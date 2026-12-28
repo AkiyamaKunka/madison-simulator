@@ -115,6 +115,9 @@ class Paths {
     add(0,[145.8,5.9,144.6,3,145.1,-18,145.5,-36,147.8,-36.8]);
     if(world.summerPiers)add(0,[49.2,7.2,49.26,4.8,56.82,-33.6,63,-32.4]);
     add(0,[49.2,7.2,45.2,5.8,45.2,2.49]);
+    // The mapped line through the upper plaza crosses the planters and
+    // west grill. Follow the clear south side to the Rathskeller doors.
+    add(0,[26.1,39.9,26.05,41.12,22.9,41.12,10.36,41.03,9.1,39.8]);
     // Cross the open aisle between Terrace tables.
     add(0,[34.2,3.9,37.8,5,37.8,16,41.4,18,41.4,21,40.2,22.5]);
   }

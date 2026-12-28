@@ -38,6 +38,8 @@ import {streetBuilding as dressed} from './street-kit.js';
 import {streetSpec} from './street-specs.js';
 import {libraryId} from './library-site.js';
 import {ovation} from './landmark-ovation.js';
+import {markWindows} from './shop-windows.js';
+import {frances,gritty} from './frances.js';
 import {globe} from './landmark-globe.js';
 import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
@@ -46,6 +48,7 @@ import {gorhamModels} from './henry-gorham.js';
 const streetLandmarks=new Map([
   ...northModels,...gorhamModels,[1059739111,olive],
   [880849781,ovation],[425416196,globe],
+  [102744378,frances],[102737839,gritty],
   [39201161,lathrop],[39015616,mcardle],[49982700,kohl],[-18849422,elvehjem],
   [37749302,hasler],[37749299,waterScience],
   [1391651477,morgridge],[1531310168,levy],[916831421,bakke],
@@ -171,6 +174,7 @@ export function building(m,b,w,lod){
   if(decks[id])return parking(m,b,w,lod);
   if(streetBuilding){
     streetBuilding(m,b,w,lod);
+    markWindows(m,id,start);
     m.at();return
   }
   if(id===-18858953&&defaultH>5){
@@ -185,6 +189,7 @@ export function building(m,b,w,lod){
   if(spec){
     const from=m.tile.length;
     dressed(m,b,w,lod,spec);
+    markWindows(m,id,start);
     (m.street||=[]).push([from,m.tile.length]);
     m.at();return
   }

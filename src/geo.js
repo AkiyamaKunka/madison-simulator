@@ -1,3 +1,4 @@
+import {francesSidewalks,outdoorDining} from './frances-site.js';
 import {onStateMall} from './state-street.js';
 import {addHenry,buildHenryHeight,henryFixtures,henryHeight,terrain} from './henry.js';
 import {unionFloor,unionWall,summitGrade} from './landmark-floor.js';
@@ -103,6 +104,7 @@ export class Campus {
     this.hillWalks=hillWalks(this.roads);
     prepareLibrary(this);
     addHenry(this);
+    francesSidewalks(this);
     const [a,b,c,d]=this.bounds,cols=this.cols=(c-a)/2+1;
     for(let i=0;i<elevation.length;i+=cols)for(let j=i+1;j<i+cols;j++)elevation[j]+=elevation[j-1];
     this.elevation=elevation;
@@ -126,6 +128,7 @@ export class Campus {
     }
     this.solid=new Grid(12);
     if(this.east)henryFixtures(this);
+    outdoorDining(this);
     restoreSurfaces(this);
     gradeDrive(this);
     preparePiers(this);

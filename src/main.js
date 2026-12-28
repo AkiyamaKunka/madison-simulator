@@ -7,6 +7,9 @@ import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {Counters} from './counters.js';
+import {VENUES} from './dining.js';
+import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
@@ -42,7 +45,8 @@ const settings={
   rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality
 };
-let origin=resolveDestination(link.get('start'))||resolveDestination(stored.origin)||PLACES[0];
+const bag=new Pocket(stored.pocket);
+let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak','sail'];
 const isWheeled=m=>m==='bike'||m==='recumbent';
 let initialCast=link.get('fish')==='1';
@@ -55,11 +59,11 @@ const audio=new Outdoors(null,stored.sound!==false);
 function persist(){
   try{
     localStorage.setItem(prefs,JSON.stringify({...settings,rays:savedRays,quality:savedQuality,origin:origin.id,mode:state.mode,
-      sound:audio.enabled,visited:[...state.visited]}))
+      sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]}))
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
-let game,player,atlas,guide,friends,helm,booting,problem,zoom=1,showed=false,zoomDirty=false;
+let game,player,atlas,guide,friends,helm,counters,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
 const active=()=>view==='game'||view==='photo';
 const flash=$('#toast'),hint=$('#hint');
@@ -161,7 +165,7 @@ async function prepare(){
       game=await new Runtime(canvas,state,settings,audio,toast).prepare();
       player=game.player;
       atlas=new Atlas(game.world,{
-        onTravel:travel,
+        destinations:VENUES,onTravel:travel,
         onClose:()=>{if(view==='map')screen('game')},
         onTarget:p=>target(p),
         onPeer:peer=>{atlas.close();popup('friends');friends.meet(peer.id).catch(()=>friends.note('Could not reach this spot.'))}
@@ -170,6 +174,9 @@ async function prepare(){
         game,atlas,read:()=>({player,state,paused:view!=='game',interior:game.interior?.id,
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
         travel:destination=>{mode(destination.mode);return travel(destination)}
+      });
+      counters=new Counters({game,state,bag,persist,popup,dismiss,atlas,target,toast,
+        travel:place=>{mode('walk');return travel(place)}
       });
       guide=new Guide(player,atlas);
       helm=new SailingPanel({hud,player,guide,game,activity,active,
@@ -185,7 +192,7 @@ async function prepare(){
       });
       enablePad($('#stick'),player,activity);
       rayOptions();
-      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,friends,travel,settings,audio,view:()=>view};
+      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,friends,counters,travel,settings,audio,view:()=>view};
     }catch(err){problem=err;console.error(err)}
   })();
   return booting
@@ -299,7 +306,7 @@ function telemetry(start=false){
     if(d<best){nearest=p;best=d}
     if(d<=p.radius&&(!visited.has(p.id)||state.target===p)&&!(guide.active&&state.target===p)){
       const first=!visited.has(p.id);
-      visited.add(p.id);persist();
+      visited.add(p.id);bag.discover(p.id);persist();
       if(!start){
         if(first&&visited.size===PLACES.length)toast('All '+visited.size+' landmarks explored!',5400,'Trophy');
         else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check')
@@ -307,7 +314,8 @@ function telemetry(start=false){
       if(state.target===p&&!isAfloat(state.mode))target(null)
     }
   }
-  const name=areaName(nearest,best);
+  counters?.update();
+  const name=counters?.near?.name||areaName(nearest,best);
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=visited.size+' / '+PLACES.length+' visited';
   const bearing=state.mode==='sail'?player.sail.viewYaw:state.yaw;
@@ -478,6 +486,7 @@ function dispatch(what){
     case 'play':travel();break;
     case 'friends':if(friends&&(view==='game'||view==='pause'))popup('friends');break;
     case 'wave':friends?.wave();break;
+    case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
     case 'home':dismiss(true);stop();screen('title');break;
     case 'help':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
     case 'touch':case 'keyboard':
@@ -545,6 +554,7 @@ window.addEventListener('keydown',e=>{
   const key=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey||view==='loading'||e.defaultPrevented)return;
   if(panelName){
+    if(key==='KeyO'&&panelName==='market'&&!e.repeat)dismiss(false,true);
     if(key==='KeyV'&&panelName==='friends'&&!e.repeat&&!(e.target instanceof HTMLInputElement))dismiss(false,true);
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
     return
@@ -586,6 +596,7 @@ window.addEventListener('keydown',e=>{
   if(view==='title'){
     if(['Enter','KeyW','Space','ArrowUp'].includes(key)){e.preventDefault();travel()}
   }else if(view==='game'){
+    if(key==='KeyO')dispatch('market');
     if(key==='KeyV')dispatch('friends');
     if(key==='KeyY')dispatch('wave');
     if(key==='KeyG')assist();

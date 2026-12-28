@@ -3,6 +3,20 @@ import {launch} from './screen.mjs';
 import {strict as assert} from 'node:assert';
 import {writeFileSync} from 'node:fs';
 const images={
+  frances:[331.65,460.1,91,8],
+  slices:[340.88,458.24,80,5],
+  tables:[335.041,567.82,117,7],
+  corner:[334.05,555.23,137,9],
+  booth:[344,574.41,311,-2],
+  mural:[339,464,89,5],
+  ians:[343,458.94,70,9],
+  dottys:[341.4,464.22,101,9],
+  gritty:[350,547.58,162,9],
+  wy:[332.4,556.4,136,10],
+  patio:[324.66,572,91,6],
+  henry:[786.61,217,47,7],
+  globe:[793.17,212.24,47,6],
+  street:[342,240.8,222,6],
   brats:[324.89,232,181,9],
   canes:[364.1,233.5,178,9],
   west:[378,236,255,6],
@@ -25,6 +39,8 @@ try{
       g.render(0,{force:true,photo:true});
       const gl=g.renderer.getContext();
       if(g.rays?.enabled)await g.rays.ready();
+      const maps=g.light.counterMaps;
+      await Promise.all([maps?.tavernMap.value.userData.loading,maps?.kitchenMap.value.userData.loading,maps?.galleyMap.value.userData.loading]);
       const data=new Uint8Array(4);
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
       const start=performance.now();

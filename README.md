@@ -60,6 +60,18 @@ Start with a rod on [the Lakeside Steps](https://odysa.github.io/madison-simulat
 
 The [fishing guide](docs/fishing.md) covers the six lures, seven species and local catch log. Friends can see the rod and line. Your records stay on your device.
 
+## Stop for a bite
+
+Press **O** or choose **Food, shops & bag** in the pause menu. Browse 22 stops, search the map for a dish and set a route to a counter. Try [fried chicken at Raising Cane’s](https://odysa.github.io/madison-simulator/?start=canes&mode=walk), [Tibetan dumplings at The Globe](https://odysa.github.io/madison-simulator/?start=globe&mode=walk) or a [draft at Der Stiftskeller](https://odysa.github.io/madison-simulator/?start=stiftskeller&mode=walk). You can also take home a souvenir from [University Book Store](https://odysa.github.io/madison-simulator/?start=book-store&mode=walk).
+
+| [Nitty Gritty at Johnson and Frances](https://odysa.github.io/madison-simulator/?start=gritty&mode=walk&light=afternoon) | [Place an order at State Street Brats](https://odysa.github.io/madison-simulator/?start=brats&mode=walk) |
+| --- | --- |
+| ![Striped awnings and patio on North Frances in the afternoon](docs/screenshots/nitty-gritty.jpg) | ![Chicken tenders and a brat combo selected in the game](docs/screenshots/brats.jpg) |
+
+You start with $65 in play money and earn $5 at each new landmark. At a counter, add items with **+**, choose **Buy**, then open **Bag** to eat or drink. You can refill a low balance for free. Beer requires a 21+ character. Your bag and balance stay in this browser. No orders or payments go to the businesses.
+
+The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price** marks an estimate. **Archive** marks an older or seasonal item. See how the [food illustrations](docs/counter-art.md) and [kitchens behind the glass](docs/shop-windows.md) were made.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
@@ -115,6 +127,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
+| Food, shops and bag | O |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
@@ -165,6 +178,10 @@ node tests/district-geometry.mjs
 node scripts/campus-buildings.mjs --check
 node tests/library.mjs
 node tests/henry.mjs
+node tests/dining.mjs --all
+node tests/dining-doors.mjs
+node tests/pocket.mjs
+node scripts/menu-guide.mjs --check
 node tests/waterfront.mjs
 node tests/guide.mjs --all
 node tests/irradiance.mjs
