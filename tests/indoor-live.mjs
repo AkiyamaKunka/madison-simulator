@@ -5,18 +5,21 @@ import {atChair} from './indoor-seats.mjs';
 const {MOBILE,WIDTH,HEIGHT,TAG,INDOOR_QUALITY,INDOOR_LIGHT}=process.env;
 const phone=MOBILE==='1',tag=TAG||'indoor-';
 const college=process.env.INSIDE==='college';
-const counterNames=college?['open-book']:['rathskeller','stiftskeller','lakeview-lounge'];
+const armory=process.env.INSIDE==='redgym';
+const counterNames=armory?[]:college?['open-book']:['rathskeller','stiftskeller','lakeview-lounge'];
 const url=new URL(process.env.URL||'http://127.0.0.1:5174/');
 url.searchParams.set('quality',INDOOR_QUALITY||'performance');
 url.searchParams.set('rt','off');url.searchParams.set('light',INDOOR_LIGHT||'morning');
-url.searchParams.set('start',counterNames[0]);url.searchParams.set('mode','walk');
-if(process.env.DIRECT)url.searchParams.set('inside',college?'college':'union');
+url.searchParams.set('start',armory?'uw-343':counterNames[0]);url.searchParams.set('mode','walk');
+if(process.env.DIRECT)url.searchParams.set('inside',armory?'redgym':college?'college':'union');
 process.env.URL=url.href;
 const {browser,page,errors,key,shot}=await launch(Number(WIDTH)||(phone?390:1190),Number(HEIGHT)||(phone?844:720),phone);
 const wait=fn=>page.waitForFunction(fn,null,{timeout:95000});
 const hit=q=>phone?page.locator(q).first().tap():page.locator(q).first().click();
 const door=()=>phone?hit('#door'):key('Enter');
-const inside=college?
+const inside=armory?
+  ()=>tour.view()==='game'&&tour.game.interior?.id===3:
+  college?
   ()=>tour.view()==='game'&&tour.game.interior?.id===2:
   ()=>tour.view()==='game'&&tour.game.interior?.id===1;
 const show=async name=>{
@@ -61,7 +64,7 @@ try{
   }
   await wait(inside);
   const r=await show('hall');
-  assert(Math.abs(r.eye-(college?11.12:5.91))<.04&&r.mode==='walk'&&r.calls<65);
+  assert(Math.abs(r.eye-(armory?4.51:college?11.12:5.91))<.04&&r.mode==='walk'&&r.calls<65);
   await key('2');assert.equal(await page.evaluate(()=>tour.state.mode),'walk');
   await page.keyboard.down('w');
   await wait(()=>tour.player.speed>.1);
@@ -87,7 +90,26 @@ try{
     assert.equal(await page.evaluate(()=>tour.counters.place.id),name);
     await key('Escape');await wait(inside)
   }
-  const seat=await atChair(page,college?110:125);
+  if(armory){
+    const path=await page.evaluate(async()=>{
+      const {game:g,player:p,state:s}=tour,r=g.interior;
+      const {roomPoint}=await import('/src/redgym-plan.js');
+      p.enter(r,r.spawn);
+      let steps=0;
+      for(const [a,b] of [[-5.712,-5.59],[6.606,-5.59],[6.606,-2.393],[-1.714,-2.393],[-1.714,-9.7],[0,-14.53],[0,-19.46],[4.853,-19.46]]){
+        const {x,z}=roomPoint(a,b);
+        p.stop();s.yaw=Math.atan2(x-s.x,s.z-z)*180/Math.PI;
+        p.keys.add('KeyW');
+        while(Math.hypot(x-s.x,z-s.z)>.04&&steps++<3000)p.tick(1/48)
+      }
+      p.stop();s.yaw=45;s.pitch=-4;g.force=true;
+      return [steps,s.foot]
+    });
+    assert(path[0]<3000&&path[1]===7.6);
+    await wait(()=>document.getElementById('area').textContent==='MSC Lounge');
+    await show('upstairs')
+  }
+  const seat=await atChair(page,armory?9:college?110:125);
   if(phone)await hit('#chair');else await key('x');
   await wait(()=>!!tour.player.chair&&document.querySelector('#chair').dataset.posture==='sit');
   const seated=await show('chair');
@@ -100,13 +122,13 @@ try{
   else {
   await hit('#map-thumb');await wait(()=>tour.view()==='map');
   await key('Escape');await wait(inside);
-  const exit=college?0:2;
+  const exit=armory||college?0:2;
   await page.evaluate(i=>{
     const {game:g,player:p}=tour;p.enter(g.interior,g.interior.exits[i]);g.force=true
   },exit);
   await door();
   await wait(()=>tour.view()==='game'&&!tour.game.interior&&!tour.player.inside);
-  const home=await show(college?'court-exit':'lakeview-exit');
+  const home=await show(armory?'langdon-exit':college?'court-exit':'lakeview-exit');
   assert.equal(home.entry,exit);
   assert.deepEqual(errors,[]);
   console.log('Entered, walked, focused, visited',counterNames,'and returned outside.')

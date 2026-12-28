@@ -3,12 +3,14 @@ import {Scene} from 'three';
 import {icon} from './interface.js';
 import {IndoorPeople} from './indoor-people.js';
 import {selectChair,standUp,sitDown} from './indoor-chair.js';
+import {grounded,together} from './indoor-level.js';
 import {IndoorMap} from './indoor-map.js';
 import {entrance,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
 const create={
   union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
-  college:async options=>(await import('./college-visit.js')).createCollege(options)
+  college:async options=>(await import('./college-visit.js')).createCollege(options),
+  redgym:async options=>(await import('./redgym.js')).createRedGym(options)
 };
 export class Indoors{
   constructor({game,hud,state,audio,atlas,friends,counters}){
@@ -149,7 +151,7 @@ export class Indoors{
     const now=performance.now();
     for(const p of this.friends.room?.peers.values()||[]){
       const s=p.motion.read(now,this.game.interior);
-      if(p.age<19000&&s?.interior===room.id)peers.push({id:p.id,x:s.x,z:s.z,seat:p.seat,color:p.color})
+      if(p.age<19000&&s?.interior===room.id&&s.mode==='walk'&&!s.fishing&&grounded(room,s)&&together(room,state,s))peers.push({id:p.id,x:s.x,z:s.z,y:s.y,seat:p.seat,color:p.color})
     }
     const player=game.player;
     // In a simultaneous sit, the lower room slot keeps the chair.
@@ -166,6 +168,6 @@ export class Indoors{
     }
     if(sitting)this.counter.hidden=true;
     room.floorplan.draw(this.map,state,peers);
-    return room.areaAt?.(state.x,state.z)||room.name
+    return room.areaAt?.(state.x,state.z,state.foot)||room.name
   }
 }

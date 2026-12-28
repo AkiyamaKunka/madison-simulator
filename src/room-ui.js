@@ -3,6 +3,7 @@ import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
 import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
 import {invitation,inviteURL,meetingPoint,closestPlace} from './room-meet.js';
+import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
 import {icon} from './interface.js';
@@ -280,7 +281,7 @@ export class Friends{
     const r=this.room;
     if(!r||r.closed||!r.peers.size)return;
     const now=performance.now();
-    const {state,interior}=this.read();
+    const {state,interior}=this.read(),room=this.game.interior;
     this.company??=new Company(this.game);
     this.company.begin();
     for(const [id,p] of r.peers){
@@ -288,7 +289,7 @@ export class Friends{
       if(!entry)continue;
       const label=entry.label;
       const s=p.motion.read(now,this.game.interior),visible=s&&p.age<19000&&(s.interior||0)===(interior||0)&&
-        (!interior||s.mode==='walk'&&!s.fishing&&Math.abs(s.y-this.game.interior.floor)<.04);
+        (!interior||s.mode==='walk'&&!s.fishing&&grounded(room,s)&&together(room,state,s)&&room.visibleAt?.(s.x,s.z,s.y)!==false);
       if(!visible){this.company.hide(id);label.hidden=true;continue}
       // A long frame during a meetup can otherwise skip every pose
       // between a lowered hand and the end of the gesture.

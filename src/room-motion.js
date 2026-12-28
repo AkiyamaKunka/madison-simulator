@@ -1,3 +1,4 @@
+import {stepHeight} from './indoor-level.js';
 import {pose} from './room-wire.js';
 import {occupiedChair} from './indoor-chair.js';
 
@@ -6,6 +7,22 @@ import {occupiedChair} from './indoor-chair.js';
 // but a lost connection must not send anyone coasting across the lake.
 const yawDelta=(a,b)=>(b-a+540)%360-180;
 const mix=(a,b,f)=>a+(b-a)*f;
+// Resolve a remote walk on the same continuous stair plane as the
+// local player. Do not extrapolate over a handrail or through a floor.
+function follow(room,from,s){
+  if(!room?.upper||s.interior!==room.id||s.mode!=='walk')return s;
+  const dx=s.x-from.x,dz=s.z-from.z;
+  if(Math.abs(dx)+Math.abs(dz)<.001)return s;
+  const n=Math.ceil(Math.hypot(dx,dz)/.12);
+  let y=from.y;
+  for(let i=1;i<=n;i++){
+    const next=stepHeight(room,from.x+dx*i/n,from.z+dz*i/n,.19,y);
+    if(next===null)return {...from};
+    y=next
+  }
+  s.y=y;
+  return s
+}
 export class FriendMotion{
   samples=[];
   receive(sample,now,fast,age=0){
@@ -14,6 +31,7 @@ export class FriendMotion{
     b.fast=fast;b.at=now;
     if(age>1400||b.paused){b.forward=b.side=0}
     if(a&&(a.mode!==b.mode||a.interior!==b.interior||now-a.at>2100||
+      b.interior&&Math.abs(b.y-a.y)>.15+.65*Math.hypot(b.x-a.x,b.z-a.z)||
       Math.hypot(b.x-a.x,b.z-a.z)>Math.min(26,1.2+.035*Math.max(0,now-a.at)))){
       this.samples.length=0
     }
@@ -42,7 +60,7 @@ export class FriendMotion{
           const extra=s[name]={};
           for(const key in next[name])extra[key]=mix(prev[name][key],next[name][key],f)
         }
-        return s
+        return follow(room,prev,s)
       }
       prev=next
     }
@@ -57,6 +75,6 @@ export class FriendMotion{
     const u=Math.sin(a),v=Math.cos(a);
     s.x+=(s.forward*u+s.side*v)*dt;
     s.z+=(-s.forward*v+s.side*u)*dt;
-    return s
+    return follow(room,last,s)
   }
 }

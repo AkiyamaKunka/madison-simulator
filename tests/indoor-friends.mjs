@@ -17,7 +17,7 @@ export async function testMeeting({a,b,wait,log,out,tag}){
       const d=Math.hypot(s.x-remote.x,s.z-remote.z);
       return {name:peer.name,room:r?.name,remote:remote.interior,d,
         seated:record?.actor.seated,chair:r.seats.indexOf(record?.chair),visitor:record?.actor.visitor?.asset.id,
-        clear:p.inside===r&&!r.blocked(s.x,s.z,.224),calls:g.renderer.info.render.calls,
+        clear:p.inside===r&&!r.blocked(s.x,s.z,.224,s.foot),calls:g.renderer.info.render.calls,
         people:record?.actor.mesh.parent===r.scene&&record?.actor.mesh.visible,
         shadows:f.company.shadows.mesh.parent===r.scene&&f.company.shadows.mesh.visible,
         wave:document.querySelector('.friend-label').textContent.includes('Waving'),
@@ -35,7 +35,36 @@ export async function testMeeting({a,b,wait,log,out,tag}){
   await wait(b,()=>[...tour.friends.room.peers.values()][0].motion.samples.at(-1).greeting===1);
   const greeting=await inspect(b,'indoor-wave');
   assert(greeting.wave);
-  const pos=await atChair(a,site.slug==='college'?110:125);
+  if(site.slug==='redgym'){
+    // The second-floor gallery projects over the entry corridor. Keep
+    // both players close in plan while separating them by a full floor.
+    const move=(page,upper)=>page.evaluate(async upper=>{
+      const {pose}=await import('/src/redgym-plan.js');
+      const {game:g,player:p}=tour,r=g.interior;
+      const at=pose(-1.714,upper?-7.317:-4.561,upper?180:0,0,upper?r.upper:r.floor);
+      if(!p.enter(r,at))throw Error('Could not reach the overlap');
+      g.force=true;
+      return at
+    },upper);
+    const lower=await move(b,false),upper=await move(a,true);
+    for(const [page,pos] of [[a,lower],[b,upper]]){
+      await wait(page,q=>{
+        const peer=[...tour.friends.room.peers.values()][0];
+        const t=peer.motion.read(performance.now(),tour.game.interior);
+        return Math.hypot(t.x-q.x,t.z-q.z,t.y-q.y)<.012
+      },pos);
+      assert(await page.evaluate(()=>{
+        const {game:g,friends:f,indoors:i}=tour,r=g.interior;
+        const peer=[...f.room.peers.values()][0];
+        i.update();g.render(.01,{force:true});
+        return !f.company.records.get(peer.id)?.actor.mesh.visible&&
+          !f.company.shadows.mesh.visible&&document.querySelector('.friend-label').hidden&&
+          !r.floorplan.last.split('/').includes(peer.id)
+      }))
+    }
+    log('No guest, label, shadow or floor-plan dot on the opposite storey.')
+  }
+  const pos=await atChair(a,site.slug==='college'?110:site.slug==='redgym'?9:125);
   await a.keyboard.press('x');
   assert(await a.evaluate(()=>!!tour.player.chair));
   await wait(b,q=>{

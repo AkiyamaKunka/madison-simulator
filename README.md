@@ -92,6 +92,16 @@ Friends can use **Meet** to join you indoors. The small floor plan shows their p
 
 The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A. The outside stairs lead to an elevated walkway. Inside, the tour stays on the first floor.
 
+## Climb the Red Gym stairs
+
+[Start at 716 Langdon Street](https://odysa.github.io/madison-simulator/?start=uw-343&mode=walk) and press **Enter**, or [step straight into the entrance hall](https://odysa.github.io/madison-simulator/?start=uw-343&mode=walk&inside=redgym). Take the stairs on your right and turn back at the landing. The arrow on the floor plan shows the way up. On the second floor, walk through the art gallery into the former drill hall.
+
+| Main stair | MSC Lounge |
+| --- | --- |
+| ![Wood banister and two flights of stairs inside the Red Gym](docs/screenshots/red-gym-stairs.jpg) | ![Students at tables in Room 249 under the steel rafters](docs/screenshots/msc.jpg) |
+
+Take a seat with **X**. Thirty seats are free across the lounge and reading area. Friends can use **Meet** to join you upstairs. The [building notes and sources](docs/redgym.md) describe the public areas, historical plans and details estimated from photographs.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
