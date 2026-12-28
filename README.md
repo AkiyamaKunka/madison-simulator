@@ -174,7 +174,13 @@ The modeled shore is an interpretation of UW photographs and plans. References i
 
 The [wooded bicycle trail](https://news.wisc.edu/content/uploads/2021/11/09Campus_Fall21_4633.jpg), [autumn vine](https://news.wisc.edu/content/uploads/2026/11/Fall-Campus-2026-10-27TW-1043.jpg) and [Willow Creek bridge](https://news.wisc.edu/content/uploads/2026/11/Fall-Campus-2026-10-27TW-1663.jpg) photographs informed the treatment of the Temin Path. The positions and colors of individual branches, vines and leaves are procedural.
 
-The first few metres of open water use an estimated submerged slope. Gravel, sand and silt are informed by the [Wisconsin DNR lake facts](https://apps.dnr.wi.gov/lakes/lakepages/LakeDetail.aspx?wbic=805400&page=facts) and UW photographs of [the fall shoreline](https://news.wisc.edu/content/uploads/2022/10/11Fall_campus_rainy_JM22_5133.jpg) and [Goodspeed Family Pier](https://news.wisc.edu/content/uploads/2021/07/Goodspeed_sunset21_4085.jpg). The shallows, moving light and drifting leaves are visual effects. They supply no depth or swimming safety information.
+The [Wisconsin DNR lake map](https://apps.dnr.wi.gov/doclink/lakes_maps/0805400a.pdf) informs the depth of the water in the game. The dark blue water offshore gives way to a shallower shelf where you can see submerged stones beneath the kayak. The 8 m grid in `src/mendota-depth.json` interpolates selected contours from the July 1981 survey and follows the in-game shoreline along the bank. The historical map and present shore differ in places. These depths are estimates for gameplay only. Never rely on them for boating, fishing or swimming.
+
+![Looking down from a touring kayak at the stones beneath the surface of Lake Mendota](docs/screenshots/mendota-shoal.jpg)
+
+Use `node tests/mendota-depth.mjs` to check the grid and interpolation. To regenerate it from the recorded controls and packed shoreline, run `python3 scripts/mendota_depth.py` with NumPy, SciPy and Shapely 2 installed. The packed shoreline includes © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data under the ODbL.
+
+Gravel, sand and silt are informed by the [Wisconsin DNR lake facts](https://apps.dnr.wi.gov/lakes/lakepages/LakeDetail.aspx?wbic=805400&page=facts) and UW photographs of [the fall shoreline](https://news.wisc.edu/content/uploads/2022/10/11Fall_campus_rainy_JM22_5133.jpg) and [Goodspeed Family Pier](https://news.wisc.edu/content/uploads/2021/07/Goodspeed_sunset21_4085.jpg). The shallows, moving light and drifting leaves are visual effects. They supply no depth or swimming safety information.
 
 ## Architectural references
 
