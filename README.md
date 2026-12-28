@@ -268,7 +268,9 @@ Use `node tests/directory.mjs --all` to check search, labels and land routes to 
 
 Run `URL=http://127.0.0.1:5174/ node tests/activities.mjs` with Vite to check the Activities grid across phone and desktop sizes. Use `node tests/activities-live.mjs` or `MOBILE=1 node tests/activities-live.mjs` to play through all 12 choices in a single session. Set `CHROME` to your Chromium binary if needed. Activity previews use screenshots from the game and menu illustrations. Run `node scripts/activities.mjs` with FFmpeg to rebuild them.
 
-## Recording the example tour
+## Record your own campus tour
+
+The [recording guide](docs/reels.md) covers individual stills, the two published edits and custom clips. For example, `REEL=vertical FRAME=30 OUT=../stills node tests/reel.mjs jump` captures a phone-sized image of a hooked fish breaking the surface.
 
 Run the Vite dev server, then set `URL` to its address and `CHROME` to the Chromium executable. The optional recording tools need FFmpeg and FFprobe. They read the live canvas from the development build. Rendering can take much longer than playback on a software graphics device.
 

@@ -1,70 +1,83 @@
-// Offline frame grab from the unmodified development renderer. Frame rate in
-// the finished video is set here, independent of GPU throughput during capture.
-// PILOT=1 saves three frames per shot for reviewing the route before recording.
-import {launch} from './screen.mjs';
-import {shots} from './reel-path.mjs';
-import {writeFileSync,mkdirSync} from 'node:fs';
-import {strict as assert} from 'node:assert';
-const W=+process.env.WIDTH||1536,H=+process.env.HEIGHT||864;
-const fps=+process.env.FPS||24,quality=process.env.Q||'2';
-const out=process.env.OUT||'../scratch/reel';
-const pilot=process.env.PILOT==='1',warm=+(process.env.WARM??4);
-const names=process.argv.slice(2);
+// A native canvas capture from the Vite development page. See docs/reels.md
+// for stills, pilots, resumable takes and the two public film edits.
+import assert from 'node:assert/strict';
+import {writeFileSync,mkdirSync,readFileSync,existsSync,renameSync} from 'node:fs';
+import {join} from 'node:path';
+import {reel,selected,resume} from './reel-edits.mjs';
+
+const env=process.env,project=reel(env.REEL),clips=selected(project,process.argv.slice(2));
+const W=Number(env.WIDTH??project.width),H=Number(env.HEIGHT??project.height);
+const fps=Number(env.FPS??24),quality=env.Q||'2',pilot=env.PILOT==='1';
+const still=env.FRAME==null?null:Number(env.FRAME);
+const out=env.OUT??=project.out+(pilot?'-pilot':'');
+assert(['0','1','2'].includes(quality)&&[W,H].every(n=>Number.isInteger(n)&&n>0));
+assert(W*H<=[1.12e6,2.44e6,5e6][quality],'Viewport exceeds the selected quality budget');
+assert(Number.isInteger(fps)&&fps>=4&&fps<=120);
+if(still!=null)assert(!pilot&&Number.isInteger(still)&&still>=0&&clips.every(s=>still<Math.round(s.seconds*fps)),
+  'FRAME must be in range for every selected shot, without PILOT');
+
+const url=new URL(env.URL||'http://127.0.0.1:5174/');
+url.searchParams.set('quality',['performance','balanced','high'][quality]);
+url.searchParams.set('light',clips[0].late?'afternoon':'morning');
+if(project.name!=='walk'&&!url.searchParams.has('rt'))url.searchParams.set('rt','on');
+env.URL=url.href;
+const {launch}=await import('./screen.mjs');
 const {browser,page,errors}=await launch(W,H);
 try{
-  await page.waitForFunction(()=>window.tour,null,{timeout:60000});
+  await page.waitForFunction(()=>window.tour,null,{timeout:180000});
   await page.evaluate(async()=>{
-    const {begin,move}=await import('/tests/reel-path.mjs');
-    const {game:g,settings}=tour;
-    window.setClip=async(shot,quality,warm)=>{
-      if(g.light.afternoon!==!!shot.late){
-        settings.afternoon=!!shot.late;await g.setAfternoon(settings.afternoon)
-      }
-      settings.quality=quality;
-      g.relocate(begin(g.player,shot));g.time=shot.time;
-      g.render(0,{force:true});
-      for(let i=0;i<warm;i++)g.render(0);
-      let previous=0,step=false;
-      g.player.audio={step(){step=true}};
-      window.takeFrame=(k,fps,sample)=>{
-        step=false;
-        if(k>0)move(g.player,shot,k-1,fps);
-        if(!sample)return null;
-        // A WebGL canvas can be cleared between presentation and the next
-        // browser task. Read it synchronously in the draw task, even at t=0.
-        g.render((k-previous)/fps);
-        previous=k;
-        const jpeg=g.canvas.toDataURL('image/jpeg',.984);
-        const {x,z,yaw,pitch,foot}=g.state;
-        return {width:g.canvas.width,height:g.canvas.height,jpeg,x,z,yaw,pitch,foot,step,speed:g.player.speed,
-          gl:g.renderer.getContext().getError(),time:g.time,vertices:g.renderer.info.render.triangles}
-      }
-    }
+    const {recorder}=await import('/tests/reel-path.mjs');
+    window.prepareClip=recorder(window.tour)
   });
-  for(const shot of shots){
-    if(names.length&&!names.includes(shot.id))continue;
-    const dir=out+'/'+shot.id;
-    const n=Math.round(shot.seconds*fps);
+  for(const shot of clips){
+    const dir=join(out,shot.id),n=Math.round(shot.seconds*fps);
+    const warm=Number(env.WARM??(project.name==='walk'||project.name==='landscape'&&shot.inside?4:5));
+    assert(Number.isInteger(warm)&&warm>=0);
+    const path=join(dir,'track.json'),measures=[];
+    const track={shot,W,H,fps,n,quality,pilot,measures};
+    const file=k=>join(dir,String(k).padStart(4,'0')+(still==null?'.jpg':'.png'));
     mkdirSync(dir,{recursive:true});
-    const measures=[];
-    console.log('Preparing',shot.id,{W,H,fps,n,quality,warm});
-    await page.evaluate(({shot,quality,warm})=>window.setClip(shot,quality,warm),{shot,quality,warm});
+    if(still==null&&existsSync(path)&&env.RETAKE!=='1'){
+      const saved=JSON.parse(readFileSync(path,'utf8'));
+      measures.push(...resume(track,saved,k=>existsSync(file(k))))
+    }
+    const from=still??measures.length;
+    if(from===n){console.log('Complete',shot.id);continue}
+    console.log('Preparing',shot.id,{W,H,fps,n,quality,warm,from});
+    await page.evaluate(async options=>{window.takeFrame=await window.prepareClip(options)},{shot,quality,warm,fps});
     const clock=performance.now();
-    for(let k=0;k<n;k++){
-      const sample=!pilot||k===0||k===Math.floor(n/2)||k===n-1;
-      const frame=await page.evaluate(({k,fps,sample})=>window.takeFrame(k,fps,sample),{k,fps,sample});
-      if(!frame)continue;
-      const {jpeg,...data}=frame;
-      assert.equal(data.gl,0);assert.equal(data.width,W);assert.equal(data.height,H);
+    // Give the camera and temporal effects a short run-in before saving.
+    const preroll=still==null?12:Math.min(warm,12);
+    for(let k=Math.max(0,from-preroll);k<n;k++){
+      if(pilot&&k!==0&&k!==Math.floor(n/2)&&k!==n-1)continue;
+      const type=k<from?null:still==null?'image/jpeg':'image/png';
+      const frame=await page.evaluate(([k,type])=>window.takeFrame(k,type),[k,type]);
       assert.deepEqual(errors,[]);
-      measures.push({k,...data});
-      assert(jpeg.length>W*H*.049,'Unexpectedly blank capture '+shot.id+' #'+k);
-      writeFileSync(dir+'/'+String(k).padStart(4,'0')+'.jpg',Buffer.from(jpeg.split(',')[1],'base64'));
-      if(pilot||k%12===0||k===n-1){
-        console.log(shot.id,k,(.001*(performance.now()-clock)).toFixed(2)+' s',data.x.toFixed(2),data.z.toFixed(2),data.foot.toFixed(2),data.vertices);
-        writeFileSync(dir+'/track.json',JSON.stringify({shot,W,H,fps,n,quality,pilot,measures}))
+      if(k<from)continue;
+      const {image,...data}=frame;
+      assert.equal(data.gl,0);
+      // High can supersample on hardware. Preserve the native pixels and
+      // let the encoder scale exactly once, after the shots are cut.
+      assert(data.width>=W&&data.height>=H&&Math.abs(data.width*H-data.height*W)<=W+H);
+      if(measures.length)assert(data.width===measures[0].width&&data.height===measures[0].height,
+        'Canvas resolution changed in '+shot.id+'. Use RETAKE=1.');
+      assert(Math.abs(data.time-shot.time-k/fps)<1e-5);
+      assert(image.startsWith('data:'+type+';base64,')&&image.length>W*H*.049,'Blank frame '+shot.id+' #'+k);
+      if(shot.mode==='sail')assert(data.speed>2&&data.depth>0,'Boat obstructed');
+      if(shot.seed!=null){
+        if(shot.id!=='cast')assert(data.mm>0,'Missed strike');
+        if(shot.id==='jump'&&k===Math.floor(n/2))assert(data.depth<-.18,'Missed leap');
+        if(k===n-1)assert.equal(data.phase,{cast:'retrieve',jump:'fight',catch:'landed'}[shot.id])
       }
+      // Replace the file, preserving any existing edit's hard-linked frame.
+      const target=file(k);
+      writeFileSync(target+'.new',Buffer.from(image.split(',')[1],'base64'));
+      renameSync(target+'.new',target);
+      if(still!=null){console.log('Wrote',file(k),data.width,data.height);break}
+      measures.push({k,...data});
+      writeFileSync(path+'.new',JSON.stringify(track));renameSync(path+'.new',path);
+      if(pilot||k%12===0||k===n-1)
+        console.log(shot.id,k,((performance.now()-clock)/1000).toFixed(2)+' s',data.x.toFixed(2),data.z.toFixed(2),data.vertices)
     }
   }
 }finally{await browser.close()}
-
