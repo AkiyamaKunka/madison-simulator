@@ -2,7 +2,7 @@
 
 [Play in your browser](https://odysa.github.io/madison-simulator/)
 
-Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or paddle past the Memorial Union Terrace. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
+Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or take a kayak or sailboat past the Memorial Union Terrace. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
@@ -34,6 +34,18 @@ These frames come from the live WebGL game. The links open the corresponding sta
 | --- | --- |
 | ![Glazed corner and deeply recessed entrance of Irving and Dorothy Levy Hall](docs/screenshots/levy.jpg) | ![Columns beneath the cantilevered floors at the east entrance to Morgridge Hall](docs/screenshots/morgridge.jpg) |
 
+## Sail Lake Mendota
+
+[Launch near the Terrace](https://odysa.github.io/madison-simulator/?start=terrace&mode=sail&light=afternoon) in a twelve-foot dinghy inspired by the Hoofer Sailing Club’s Badger Tech. Press **W** once or tap **Set sail**. Steer with **A** and **D** or the touch stick. Press **C** to see the boat from outside. **Space** stops the boat.
+
+| [By the pier](https://odysa.github.io/madison-simulator/?start=terrace&mode=sail&quality=high&rt=on) | [Looking back toward campus](https://odysa.github.io/madison-simulator/?start=mendota&mode=sail&light=afternoon) |
+| --- | --- |
+| ![A yellow dinghy with a white sail alongside a wooden pier on Lake Mendota](docs/screenshots/dinghy.jpg) | ![View over the orange cockpit and white sail toward autumn trees and the Union](docs/screenshots/helm.jpg) |
+
+Watch the pennant at the top of the mast. Pointing straight into the wind takes the pressure out of the sail. Steer across the wind to gain speed, then press **T** to tack. Automatic trim is on at launch. Try **Z** to pull in the sheet, **X** to ease it out and **R** to return to automatic trim.
+
+For a first trip, choose **Picnic Point** on the map, **Set route** and **Follow**. Take over with the steering controls or let the pilot tack upwind. Select **Dock** near shore to go ashore on foot. The [sailing guide](tests/sailing.md) covers trim, touch controls, photo mode, reference images and tests. Wind, depth and routes are simulated for play only.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
@@ -48,7 +60,9 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 2. Send the link to up to three friends. They can open it, start the game and choose **Join your friends**. They can also paste the invitation or its 16-character code in **Friends**.
 3. Pick **Meet** next to someone or tap their map pin to travel to a clear spot nearby. When possible, two walkers arrive facing each other. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
 
-<img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone">
+<img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone"> <img src="docs/screenshots/fleet.jpg" width="260" alt="Two players sailing side by side near the Terrace on a phone">
+
+On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** places you nearby in clear water. Arriving from land puts you in a boat. A player already on the water keeps their kayak or dinghy.
 
 Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name identifies you for that visit. Your in-game location, travel mode, activity, pause state and waves are shared with the room. Each device runs its own campus simulation and keeps its own progress. Traffic, pedestrians and sunlight can differ between screens.
 
@@ -57,7 +71,7 @@ Multiplayer is optional. The client contacts the room service only after you cho
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
-2. Pick a starting point, select **Walk**, **Bike**, **Recumbent** or **Kayak**, then press **Start exploring**. Allow a few seconds for the first scene to load.
+2. Pick a starting point, select **Walk**, **Bike**, **Recumbent**, **Kayak** or **Sail**, then press **Start exploring**. Allow a few seconds for the first scene to load.
 3. Open **Map** to select a landmark. Choose **Travel** to go directly there or **Set route** for directions. **Follow** moves you along a planned route. Move or drag the view to take control again.
 
 In a kayak, **Set route** draws a course over water to a landing near the selected landmark. **Follow** steers around piers, moored boats and the summer swim area. Switch to a land mode to step ashore. A water route ends at the shore even when the landmark is inland. [Try paddling on Lake Mendota](https://odysa.github.io/madison-simulator/?start=mendota&mode=kayak).
@@ -81,7 +95,9 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Move to a nearby spot | Click the ground |
 | Free look | Double-click, then Esc to release |
 | Move faster | Hold Shift |
-| Walk / bike / recumbent / kayak | 1 / 2 / 3 / 4 or B to cycle |
+| Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
+| Set sail / stop / tack / change view | W / Space or S / T / C |
+| Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
@@ -111,6 +127,7 @@ Run `npm run test:rooms` for the database, motion, meeting and avatar tests. To 
 ```sh
 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
+AFLOAT=1 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
 BROWSER=firefox DIRECT=1 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 ```
 
@@ -233,6 +250,8 @@ Use `node tests/aperture.mjs` to compare unfiltered foreground and lens depth, o
 The visual tests in `tests/` use a running Vite development server. Set `URL` to its loopback URL and `CHROME` to a Chromium executable. Run `node tests/streaming.mjs` and `MOBILE=1 node tests/streaming.mjs` to compare the initial view with a fully streamed scene. Run `node tests/temporal.mjs` for motion, teleport and history checks, or `node tests/still.mjs terrace lakeshore capitol` for four-sample photographs. `tests/journey.mjs`, `tests/seasons.mjs` and the portable test also work with a production build.
 
 ## Art, audio and licenses
+
+The two sailing loops were generated with Sound. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches them only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game.
 
 `art-source/` contains original image sheets for branches, gardens, perennials, finishes, surfaces, woods, leaves and sky. The build uses the ready-to-run files in `public/art/` and `public/sound/`. To repack the natural atlas run `node scripts/texture-pack.mjs`. Rebuild individual leaf and twig projections with `node scripts/bake-shoots.mjs`. Use `node scripts/beds.mjs` for the fall flower beds and `node scripts/web-textures.mjs woods` for the horizon and reflections. To bake the nearby treeline, run `node scripts/treeline.mjs` after preparing the other assets. It starts its own loopback Vite process and renders the in-game species from four directions. The 4K daylight environment uses `node scripts/skylight.mjs` with a CC0 Poly Haven source. `python3 scripts/materials.py` retrieves the corresponding normal, displacement and material data for `node scripts/bake-maps.mjs`. Rebuild the base materials with `node scripts/bake-art.mjs`. Compile the stone and understory models with `python3 scripts/nature-assets.py` followed by `node scripts/woodland.mjs`. Set `MENDOTA_DATA` to a writable folder for the external inputs. These two Python asset downloaders require NumPy and Requests. These optional utilities accept `CHROME_PATH` and use a local Chromium installation. The material and audio scripts describe additional processing of external inputs.
 

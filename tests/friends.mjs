@@ -8,7 +8,8 @@ import {FriendMotion} from '../src/room-motion.js';
 import {closestPlace,invitation,inviteURL,meetingPoint} from '../src/room-meet.js';
 import {People} from '../src/people.js';
 import {decodeVisitors} from '../src/visitor-library.js';
-import {Company} from '../src/room-avatars.js';
+import {SailingBoat} from '../src/sailing-boat.js';
+import {Company,crewMember} from '../src/room-avatars.js';
 import {Campus} from '../src/geo.js';
 import {PLACES} from '../src/places.js';
 import {Terrace} from '../src/terrace.js';
@@ -99,7 +100,9 @@ for(let i=0;i<14;i++){
 }
 const wet={x:50,z:-235,y:0,mode:'sail',yaw:81};
 const lake=meetingPoint(world,state,wet);
-assert(lake);assert.equal(lake.mode,'kayak');assert(!world.collideWater(lake.x,lake.z,3));
+assert(lake);assert.equal(lake.mode,'sail');
+assert.equal(meetingPoint(world,{...state,mode:'kayak'},wet).mode,'kayak');
+assert.equal(meetingPoint(world,state,{...wet,mode:'kayak'}).mode,'kayak');assert(!world.collideWater(lake.x,lake.z,3));
 assert(Math.hypot(wet.x-lake.x,wet.z-lake.z)>7.5);
 const peers=identities.map((v,seat)=>({...v,seat,id:'test'+seat}));
 const base=scene.children.length;
@@ -151,6 +154,28 @@ for(const p of peers){
   company.hide(p.id);
   assert.equal(company.records.get(p.id).actor.mesh.visible,false)
 }
+game.createFriendBoat=visitor=>new SailingBoat(scene,light,{remote:true,visitor});
+const skippers=new Set();
+for(let tick=0;tick<36;tick++){
+  company.begin();
+  for(const peer of peers){
+    const s={...wet,x:wet.x+peer.seat*9,z:wet.z-tick/16,yaw:64+tick/3,sail:sailing,forward:3.15,side:0};
+    company.draw(peer,s,Infinity,tick/24,1/24,16,1);
+    const {actor,boat}=company.records.get(peer.id);
+    assert(!actor.mesh.visible&&boat.root.visible&&boat.remote,'sailing visitor');
+    assert(boat.crew.visitor);
+    assert.equal(boat.id,crewMember(game.light,peer.seat));
+    skippers.add(boat.id);
+    assert(Math.abs(boat.root.position.x-s.x)<1e-6&&Math.abs(boat.root.position.z-s.z)<1e-6);
+    if(tick===35){
+      company.hide(peer.id);
+      assert(!boat.root.visible)
+    }
+    poses++
+  }
+  company.end()
+}
+assert.equal(skippers.size,4);
 company.dispose();
 assert.equal(scene.children.length,base);
 assert.equal(game.life.people.group.children.length,0);
