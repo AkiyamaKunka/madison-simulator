@@ -6,6 +6,18 @@ Explore the University of Wisconsin–Madison on a sunny October day. Walk up Ba
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
+![Sunburst chairs on the Memorial Union Terrace overlooking Lake Mendota in the morning](docs/screenshots/terrace.jpg)
+
+## Screenshots
+
+These frames come from the live WebGL game. The links open the corresponding starting points.
+
+| [Bike along the Lakeshore Path](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=lakeshore&mode=bike&light=afternoon) | [Walk by the Red Gym](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=redgym&mode=walk&light=morning) |
+| --- | --- |
+| ![Bicycle handlebars under fall foliage beside the lake](docs/screenshots/lakeshore-ride.jpg) | ![Red brick towers of the Armory and Gymnasium framed by autumn trees](docs/screenshots/red-gym.jpg) |
+| **[Descend the Lakeside Steps](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=steps&mode=walk&light=morning)** | **[Look back from Goodspeed Family Pier](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=mendota&mode=walk&light=afternoon)** |
+| ![Granite steps at water level along the Terrace](docs/screenshots/lakeside-steps.jpg) | ![Sunlight on Lake Mendota and the campus shoreline from the pier](docs/screenshots/goodspeed-pier.jpg) |
+
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
