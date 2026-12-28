@@ -3,7 +3,7 @@ import {physicallyBased} from './surface.js';
 import {Batch,shade,unit} from './mesh.js';
 import {random,PI} from './geo.js';
 import {waterline,deckLevel,topOfStairs,lowerStart,lowerFlight,seats,stepRun,
-  flights,center,stageRadius,arc} from './waterfront.js';
+  flights,center,stageRadius,arc,west,sideStairs} from './waterfront.js';
 import {common,relief,material,objVert} from './light.js';
 
 // Lake-facing stone darkens where it is regularly wet. Give the cut blocks
@@ -121,9 +121,18 @@ function pavingSection(b,x,X,r){
   const stone=shade(0xf8f7f5,.911+.153*r());
   seatWall(b,x,X,z,Z,stone);
   const mid=(x+X)*.5;
-  const plaza=mid>8&&mid<64;
+  const plaza=mid<64;
+  if(mid<west.corner){
+    const {north,upper,n,run,landing,top}=west;
+    horizontal(b,x,X,z+stepRun*3+.011,Z+stepRun*3+.011,north,north,deckLevel,0xffffff);
+    stair(b,x,X,north,north,deckLevel,landing,n,run,stone);
+    horizontal(b,x,X,north+n*run,north+n*run,upper,upper,landing,0xffffff);
+    stair(b,x,X,upper,upper,landing,top,n,run,stone);
+    horizontal(b,x,X,upper+n*run,upper+n*run,40.01,40.01,top,0xffffff);
+    return
+  }
   const curved=plaza&&Math.abs(mid-center)<stageRadius;
-  const base=q=>!plaza?mid<8?waterline(q)+6.4:10.22:curved?arc(q):lowerStart(q);
+  const base=q=>!plaza?10.22:curved?arc(q):lowerStart(q);
   const a=base(x),c=base(X),white=0xffffff;
   horizontal(b,x,X,z+stepRun*3+.011,Z+stepRun*3+.011,a,c,deckLevel,white);
   if(!plaza)return;
@@ -132,6 +141,12 @@ function pavingSection(b,x,X,r){
   else stair(b,x,X,a,c,deckLevel,topOfStairs,n,run,stone);
   let y=topOfStairs;
   let start=a+(curved?0:n*run),end=c+(curved?0:n*run);
+  if(mid<west.join){
+    // The west cross stair runs along X. Cut a genuine opening in the
+    // central slab instead of putting another surface on top of it.
+    horizontal(b,x,X,start,end,west.sideFirst,west.sideFirst,y,white);
+    start=end=west.sideLast
+  }
   for(const f of flights){
     horizontal(b,x,X,start,end,f.z,f.z,y,white);
     stair(b,x,X,f.z,f.z,y,f.top,f.n,f.run,stone);
@@ -152,18 +167,83 @@ function returnWall(b,w,x,z,Z){
 }
 export function shorePaving(group,w,light){
   const b=new Batch(),r=random(8473);
-  const xs=[-24,8,center-stageRadius,center+stageRadius,55.7,64,66.4,83.4,95.1,114.5,124.9,140.8,144];
+  const xs=[west.edge,west.corner,west.join,8,center-stageRadius,center+stageRadius,55.7,64,66.4,83.4,95.1,114.5,124.9,140.8,144];
   for(let j=1;j<xs.length;j++){
     const a=xs[j-1],d=xs[j]-a;
-    const arcPart=j===3;
-    const count=arcPart?28:Math.max(1,Math.round(d/(j>4?1.38:2.08)));
+    const arcPart=a===center-stageRadius;
+    const count=arcPart?40:Math.max(1,Math.round(d/(a>=55.7?1.38:2.08)));
     const point=i=>arcPart?center-stageRadius*Math.cos(i*PI/count):a+d*i/count;
     for(let i=0;i<count;i++)pavingSection(b,point(i),point(i+1),r)
   }
-  for(const x of [8,64])returnWall(b,w,x,waterline(x),40);
-  for(const x of [-24,144])returnWall(b,w,x,waterline(x),waterline(x)+9);
-  for(const x of [center-stageRadius,center+stageRadius])returnWall(b,w,x,lowerStart(x),lowerStart(x)+4.5);
+  returnWall(b,w,64,waterline(64),40);
+  returnWall(b,w,144,waterline(144),waterline(144)+9);
+  returnWall(b,w,west.edge,waterline(west.edge),9);
+  returnWall(b,w,west.corner,west.north,40);
+  const rails=new Batch();
+  westAccess(b,rails,w);
+  for(const x of [center-stageRadius,center+stageRadius]){
+    returnWall(b,w,x,lowerStart(x),lowerStart(x)+4.5);
+    // A crosswise jump through the stage cheek can span several risers.
+    for(let z=lowerStart(x)+.04;z<arc(x)+.2;z+=.126)w.circle(x,z,.061,'railing')
+  }
+  const handrails=rails.mesh(light.solid);
+  handrails.name='West landing and cross stair rails';group.add(handrails);
   const shader=material(light.u,objVert,paving);
   const m=b.mesh(shader);m.name='Granite seating steps and level promenades';
   group.add(m)
+}
+
+// Connect the upper forecourt to the path beside the Brat Stand.
+// Handrail posts and the retaining cheeks are also collision geometry.
+function westAccess(b,m,w){
+  const {corner,join,edge,sideCount:n,sideFirst:A,sideLast:B,top}=west;
+  const run=(join-corner)/n;
+  for(let j=0;j<n;j++){
+    const x=join-j*run,X=x-run,y=sideStairs(x-run*.5);
+    const lo=sideStairs(x+.002);
+    const k=shade(0xe6e3da,.979+.034*Math.cos(j*7.3));
+    for(let i=0;i<4;i++){
+      const a=A+(B-A)*i/4,c=A+(B-A)*(i+1)/4;
+      b.quad([x,lo,a],[x,lo,c],[x,y-.011,c],[x,y-.011,a],shade(k,.827),4,1,1,0,0,[1,0,0]);
+      b.quad([x,y-.011,a],[x,y-.011,c],[x-.011,y,c],[x-.011,y,a],k,4,1,1,0,0,[.707,.707,0]);
+      horizontal(b,X,x-.011,a,a,c,c,y,k,5)
+    }
+    for(const z of [A,B]){
+      const dir=z===A?-1:1;
+      b.quad([X,topOfStairs-.018,z],[x,topOfStairs-.018,z],[x,y,z],[X,y,z],
+        0xddd9cc,4,1,1,0,0,[0,0,dir]);
+      horizontal(b,X,x,z-.092,z-.092,z+.092,z+.092,y+.024,0xc9c4b5)
+    }
+  }
+  const tube=(u,v,r=.023)=>m.tube(u,v,r,r,0x797a74,10,0,1,true);
+  function rail(a,d,y,Y,continuous=false){
+    const dx=d[0]-a[0],dz=d[1]-a[1],L=Math.hypot(dx,dz),count=Math.ceil(L/1.57);
+    const pos=(t,h)=>[a[0]+dx*t,y+(Y-y)*t+h,a[1]+dz*t];
+    for(const h of [.51,.971])tube(pos(0,h),pos(1,h),h>.9?.026:.017);
+    for(let i=0;i<=count;i++){
+      const t=i/count,[x,H,z]=pos(t,0);
+      tube([x,H-.05,z],pos(t,.97),.026);
+      const foot=w.altitude(x,z);
+      m.cyl(x,foot+.015,z,.069,.032,0x4d504a,10);
+      if(!continuous)w.circle(x,z,.064,'railing')
+    }
+    if(continuous)for(let i=0;i<=Math.ceil(L/.145);i++){
+      const [x,,z]=pos(Math.min(1,i*.145/L),0);
+      w.circle(x,z,.068,'wall')
+    }
+  }
+  // Finish the end where the three seating steps meet the older path.
+  // The rail stops short of the continuous path at the top.
+  const end=waterline(edge);
+  rail([edge,end+.08],[edge,end+3*stepRun-.02],seats[0],deckLevel,true);
+  const Z1=west.north+west.n*west.run,Z2=west.upper+west.n*west.run;
+  for(const x of [edge+.024,-18,corner-.024]){
+    rail([x,west.north],[x,Z1],deckLevel,west.landing,true);
+    rail([x,Z1],[x,west.upper],west.landing,west.landing,true);
+    rail([x,west.upper],[x,Z2],west.landing,top,true);
+    if(x>corner-.2)rail([x,Z2],[x,A],top,top,true)
+  }
+  for(const z of [A+.028,(A+B)*.5,B-.028])rail([join,z],[corner,z],topOfStairs,top,true);
+  // Short screen between the back of the side stair and the building.
+  for(let z=B;z<18.6;z+=.145)w.circle(corner,z,.063,'wall')
 }
