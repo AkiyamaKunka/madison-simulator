@@ -527,11 +527,13 @@ function amongShops(b,w){
   }
   return shops>0
 }
-const chosen=new Map();
+// A relation can describe several detached footprints. House plans
+// close over their own roof coordinates, slope and entrance height.
+const chosen=new WeakMap();
 /** Description of a street building, or null for the original generator. */
 export function streetSpec(b,w){
   const id=b[0];
-  if(chosen.has(id))return chosen.get(id);
+  if(chosen.has(b))return chosen.get(b);
   let spec=streetSpecs.get(id)||(frameHouses.has(id)?houseSpec(b,w,frameHouses.get(id)):null);
   if(!spec){
     const [,name,kind,,h,n]=b,r=random(id^0x1f35);
@@ -547,6 +549,6 @@ export function streetSpec(b,w){
       if(h<13.5&&n<=3&&b.r<17)spec=houseSpec(b,w)
     }
   }
-  chosen.set(id,spec);
+  chosen.set(b,spec);
   return spec
 }
