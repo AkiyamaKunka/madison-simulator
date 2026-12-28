@@ -7,6 +7,16 @@ import {specular,raySurface} from './ray-shader.js';
 import {common,material} from './light.js';
 import {buildHorizon,shoreField} from './horizon.js';
 import {waterline} from './waterfront.js';
+import {depthGrid} from './mendota-depth.js';
+
+function bathymetry(){
+  const {data,width,height,left,top,step}=depthGrid();
+  const soundings=new T.DataTexture(data,width,height,T.RedFormat);
+  soundings.minFilter=soundings.magFilter=T.LinearFilter;
+  soundings.unpackAlignment=1;soundings.needsUpdate=true;
+  const uv=new T.Vector4(1/(width*step),1/(height*step),(.5-left/step)/width,(.5-top/step)/height);
+  return {soundings:{value:soundings},soundingsUV:{value:uv}}
+}
 
 // A narrow lookup for the curved seating at Alumni Park. Sample the same
 // analytic edge as the collision mesh instead of relying on a 2 m raster.
@@ -125,6 +135,18 @@ export const waterSlope=`
   vec3 n=normalize(vec3(micro.x-swell.x,1.,micro.y-swell.y));
 `;
 const waterFrag=common+specular+shallowWater+shoreLookup+`
+uniform sampler2D soundings;
+uniform vec4 soundingsUV;
+// Same depth scale, cell centres and bank adjustment as lakeDepth(). At
+// distant points beyond the survey, blend to the colour of open water.
+float column(vec2 q,float bank){
+  vec2 uv=q*soundingsUV.xy+soundingsUV.zw;
+  vec2 edge=min(uv,1.-uv)/soundingsUV.xy;
+  float water=texture2D(soundings,uv).r*25.5;
+  float slope=.12+.02*min(bank,8.);
+  float level=mix(slope,max(slope,water),smoothstep(0.,8.,bank));
+  return mix(12.,level,smoothstep(-4.,32.,min(edge.x,edge.y)));
+}
 void main(){
   vec3 delta=cameraPosition-p;
   float d=length(delta);
@@ -164,9 +186,7 @@ void main(){
   // between the darker troughs. Keep the grazing-angle horizon response.
   float down=smoothstep(.16,.65,view.y);
   float fres=.089+.471*grazing*(.227+.918*horizon)+down*(.036+.134*(1.-incidence));
-  // The supplied field describes distance, not measured bathymetry.
-  // Model a shallow shelf with a gradual extinction of the gravel bed.
-  float depth=.22+p.y+bank*(.12+.0031*bank);
+  float depth=max(.04,p.y+column(q,bank));
   float path=depth/(.29+.71*max(.0,view.y));
   vec3 basin=mix(vec3(.083,.267,.247),vec3(.022,.197,.274),1.-exp(-path*.51));
   basin+=down*vec3(.024,.006,-.019);
@@ -270,7 +290,7 @@ export class Weather{
     this.mirrorCam=new T.PerspectiveCamera();
     const waves=slopes();
     this.wake=new PaddleWake();
-    this.waterUniforms={...light.u,...this.wake.u,nearSails:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},...shoreField(world),seating:{value:stepsEdge()},
+    this.waterUniforms={...light.u,...this.wake.u,nearSails:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},...shoreField(world),...bathymetry(),seating:{value:stepsEdge()},
       slopes:{value:waves},lakeBed:{value:gravel(light.compact)},focusField:{value:convergence(waves)},
       mirrorVP:{value:new T.Matrix4()},reflection:{value:this.rt.texture},hasMirror:{value:0}};
     this.area=new ReflectionArea(world,this.waterUniforms.shore.value);
