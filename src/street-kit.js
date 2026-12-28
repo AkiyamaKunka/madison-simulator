@@ -24,8 +24,13 @@ export function survey(b,w){
       // A party wall is hidden up to the roof of the building next door.
       let party=-Infinity;
       const u=mx+nx*.75,v=mz+nz*.75;
-      for(const o of w.solid.get(u,v))
-        if(o.type==='building'&&o.b!==b&&inPolygon(o.rings,u,v))party=Math.max(party,o.b[3]+o.b[4]-b[3]);
+      for(const o of w.solid.get(u,v)){
+        if(o.type!=='building'||o.b===b)continue;
+        // A transferred work item is a clone. Separate parts of a single
+        // relation may share its ID, so also compare their centres.
+        if(o.b[0]===b[0]&&o.b.x===b.x&&o.b.z===b.z)continue;
+        if(inPolygon(o.rings,u,v))party=Math.max(party,o.b[3]+o.b[4]-b[3])
+      }
       let street=Infinity,path=Infinity;
       if(ring===0)for(const road of w.street.near(mx,mz,30)){
         const s=closest(road[4],mx,mz),d=s.dist-road[1]/2;
