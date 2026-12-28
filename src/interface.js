@@ -8,6 +8,7 @@ import {
   DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
+import {activityPanel,loadActivityPictures} from './activities.js';
 import {PLACES} from './places.js';
 
 const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
@@ -113,6 +114,7 @@ export function page(key,{origin,settings,audio,touch,area}){
   switch(key){
     case 'market':return ['Food & shops','<section id="market"></section>'];
     case 'friends':return ['Friends','<section id="friends"></section>'];
+    case 'activities':return ['Activities',activityPanel()];
     case 'locations':return ['Starting point',`<div class="choices">${PLACES.map(p=>`
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
     case 'help':return ['Controls',controls(touch)];
@@ -143,6 +145,7 @@ export function page(key,{origin,settings,audio,touch,area}){
       <button class="primary" data-do="close">Done</button>`];
     case 'pause':return ['Paused',`<p class="pauseloc">${icon('MapPin',17)}<span></span></p>
       <button class="primary" data-do="resume">${icon('Play',18)}Resume</button>
+      ${pauseRow('Activities','activities','Compass')}
       ${pauseRow('Campus map','map','Map')}
       ${pauseRow('Food, shops & bag','market','ShoppingBag')}
       ${pauseRow('Friends','friends','UsersRound')}
@@ -167,6 +170,7 @@ export function showPage(name,context,back=false){
     <h2 id="panel-title">${title}</h2>
     <button class="panel-x" data-do="dismiss" aria-label="Close">${icon('X')}</button>
     </header>${body}</div>`;
+  if(name==='activities')loadActivityPictures(panel);
   if(name==='about'){
     const row=panel.querySelector('.sources');
     row.append(document.createElement('br'));

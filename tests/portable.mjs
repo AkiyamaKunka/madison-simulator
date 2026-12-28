@@ -44,6 +44,8 @@ assert.equal(cursor,end,'Corrupt ZIP index');
 for(const file of ['public/world/campus.gz','public/world/height.gz','public/world/backdrop.gz','public/world/light.gz','public/world/groves.gz','public/world/henry.gz','public/world/afternoon.gz','public/art/afternoon.webp','public/art/treeline-late.webp',
   'public/art/treeline.webp','public/art/perennials.webp','public/art/close.webp','public/art/close-maps.webp',
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
+  'src/activities.js','src/activities.css','scripts/activities.mjs','public/art/activities/pike.webp',
+  'public/art/activities/dinghy.webp','public/art/activities/terrace.webp',
   'src/servings.js','src/snack.js','src/snack-menu.js','public/art/snack/pantry.webp','public/art/snack/contact.gz',
   'scripts/snack-pantry.py','scripts/snack-occlusion.mjs','docs/snack.md',
   'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
@@ -122,6 +124,17 @@ try{
   assert.equal(ready.missing,0);
   assert(ready.loaded>=2,'Expected both typefaces');
   const click=s=>page.locator(s).first().click();
+  await click('#title [data-do=activities]');
+  assert.equal(await page.locator('[data-outing]').count(),12);
+  await page.evaluate(async()=>{
+    const cards=document.querySelectorAll('[data-outing] img');
+    for(const img of cards){
+      img.loading='eager';
+      await img.decode();
+      if(!img.naturalWidth)throw Error('Missing activity picture')
+    }
+  });
+  await page.keyboard.press('Escape');
   await click('#title [data-do=about]');
   for(const f of ['credits.txt','campus.gz','height.gz','backdrop.gz','groves.gz','henry.gz','light.gz','afternoon.gz']){
     const selector='#panel a[download="'+f+'"]';
