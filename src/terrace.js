@@ -65,6 +65,16 @@ function makeSeats(w){
   ])for(const x of xs)setup(x+(rng()-.5)*.44,z+(rng()-.5)*.49,rng()>.32?4:3);
   return list
 }
+// A single small bound lets the eye, mirror and shadow cameras cull the
+// sculpture independently of the stage and seat walls. Keep it visible
+// in the scene graph for rays from windows behind the visitor.
+function parkSculpture(w,light){
+  const b=new Batch();
+  terraceBadger(b,w);
+  const mesh=b.mesh(light.solid);
+  mesh.name='Alumni Park sculpture';
+  return mesh
+}
 export class Terrace{
   constructor(scene,w,light){finish(this.assemble(scene,w,light))}
   *assemble(scene,w,light){
@@ -75,8 +85,9 @@ export class Terrace{
     pavilion(b,w);
     terraceMenus(this.root,light);
     const settings=makeSeats(w);
-    terraceBadger(b,w);
     w.terraceSeats=settings;
+    yield;
+    this.root.add(parkSculpture(w,light));
     yield;
     this.gardenUpdate=yield* gardenSteps(this.root,w,light,b);
     yield;
