@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {readCampus,unpack,clamp} from './geo.js';
 import {loadPalette,Light} from './light.js';
-import {initPlants,Drift} from './foliage.js';
+import {initPlants,plantImages,Drift} from './foliage.js';
+import textureURL from './texture-worker.js?worker&url';
 import {exposureAt} from './irradiance.js';
 import {Weather} from './weather.js';
 import {WorldStream} from './stream.js';
@@ -65,9 +66,10 @@ export class Runtime{
     const ram=navigator.deviceMemory||4;
     const compact=this.compact=phone&&(ram<=4||this.software)||(ram<=2&&this.q===0);
     const afternoon=!!this.settings.afternoon;
-    const [world,palette,florets,bounce,visitors]=await Promise.all([
-      readCampus(),loadPalette(compact,afternoon),woodlandAssets(compact),
-      unpack(afternoon?'afternoon':'light'),loadVisitors(compact)
+    const useWorker=new URLSearchParams(location.search).get('textures')!=='sync';
+    const [world,palette,florets,bounce,visitors,plants]=await Promise.all([
+      readCampus(),loadPalette(compact,afternoon,useWorker?textureURL:null),woodlandAssets(compact),
+      unpack(afternoon?'afternoon':'light'),loadVisitors(compact),plantImages(compact,afternoon)
     ]);
     this.world=world;this.audio.world=world;world.texturedShore=true;
     if(this.settings.summerPiers)world.setPiers(true);
@@ -78,7 +80,7 @@ export class Runtime{
       palette.anisotropy=2;palette.userData.reliefMap.anisotropy=1;
       palette.userData.closeTex.anisotropy=2;florets.texture.anisotropy=1
     }
-    await initPlants(light);
+    await initPlants(light,true,plants);
     this.rays=new RayWorld(this);
     this.optics=new Optics(this.renderer,light.sun,this.software,compact,light);
     this.weather=new Weather(this.scene,world,light);
