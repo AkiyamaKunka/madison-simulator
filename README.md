@@ -134,7 +134,7 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 
 ## Meet friends
 
-On a build with the [public world server](#host-a-public-campus) enabled, press **V** and choose **Play online** to share one campus with everyone connected to that server. The roster shows the total online and up to eight nearby players in the same interior or outdoors within 185 m. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your in-game position, activity, travel mode, pause state and waves. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
+On a build with the [public world server](#host-a-public-campus) enabled, press **V** and choose **Play online** to share one campus with everyone connected to that server. The roster shows the total online and up to 100 other players within 185 m, either outdoors or in the same interior. A group of 20 can start at the same landmark and see the other 19. If more than 100 players are nearby, the closest take priority. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your in-game position, activity, travel mode, pause state and waves. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
 
 For a private visit on the existing online game, use an invitation.
 
@@ -222,7 +222,7 @@ In another terminal, start the client.
 VITE_WORLD_URL=http://127.0.0.1:3000 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the local game](http://127.0.0.1:5173/) in two windows, choose the same start, press **V** and select **Play online** in each. Move a few steps apart. With a dedicated empty server, run `node tests/world.mjs` for a two-browser check. Set `CHROME` if Chromium is outside `/usr/bin/chromium`. Use `dev:rooms` with the same settings to enable private rooms alongside the public campus.
+Open [the local game](http://127.0.0.1:5173/) in two windows, choose the same start, press **V** and select **Play online** in each. Move a few steps apart. With a dedicated empty server, run `node tests/world.mjs` to check a group of 20, waves and 100 nearby avatars in Chromium. Set `CHROME` if Chromium is outside `/usr/bin/chromium`. Use `dev:rooms` with the same settings to enable private rooms alongside the public campus.
 
 For hosting, run **one replica** behind an HTTPS proxy with WebSocket upgrades at `/api/world/v1`. Check `GET /healthz` for HTTP 204. Set `ALLOWED_ORIGINS` to comma-separated game origins, including the scheme but no path, for example `https://odysa.github.io`. If unset, the server requires an HTTP or HTTPS origin matching the request host and port. Set `PORT` (default 3000) and `MAX_PLAYERS` (default 1024) as needed. Allow enough file descriptors for one socket per player plus headroom. Use proxy connection limits for a public deployment. Origin checks limit browser access, and anyone with a compatible client can join.
 
@@ -230,10 +230,11 @@ Build the game with `VITE_WORLD_URL=https://world.example.org npm run build`, re
 
 The server assigns temporary IDs, validates movement against the limits in `src/room-wire.js`, and keeps the newest pose per socket in memory. Movement is client-reported. The server controls visibility and membership. Every 100 ms it searches nearby grid cells for the closest players, favoring visible avatars over ones overlapping the camera. Unchanged views get a heartbeat every five seconds. Slow connections can queue only one snapshot. Silent players expire after 30 seconds. A restart clears the campus and connected browsers retry with fresh IDs.
 
-To test capacity, start a dedicated server with the default origin policy and run these commands from `server/go` using Go 1.26. The load client uses loopback only. Both scenarios send 10 updates per second from 512 players for 15 seconds. The second puts all players within range of one another.
+To test capacity, start a dedicated server with the default origin policy and run these commands from `server/go` using Go 1.26. The load client uses loopback only. The group check expects each player to receive all 19 others. The two larger scenarios send 10 updates per second from 512 players for 15 seconds with up to 100 neighbors per client. The final run puts everyone within range of one another.
 
 ```sh
 go test -race ./...
+go run ./cmd/load -players 20
 go run ./cmd/load
 go run ./cmd/load -dense
 ```

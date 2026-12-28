@@ -1,7 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -9,7 +11,7 @@ import (
 
 const (
 	radius      = 18500 // cm, matches the avatar draw distance
-	nearbyLimit = 8
+	nearbyLimit = 100
 	tick        = 100 * time.Millisecond
 )
 
@@ -69,11 +71,15 @@ func (p *player) cell() cell {
 	return cell{(p.x + 358400) / radius, (p.z + 179200) / radius, p.interior}
 }
 
-// Only the nine surrounding cells can intersect the draw circle. Keep a bounded
-// sorted list, with deterministic ties even at a crowded starting point.
-func (p *player) nearest(grid map[cell][]*player) [nearbyLimit]*player {
-	var result [nearbyLimit]*player
-	var distances [nearbyLimit]int
+type candidate struct {
+	peer     *player
+	distance int
+}
+
+// Reuse one list for the entire tick. Sorting once avoids shifting up to
+// 100 entries per insertion at crowded starts. Break ties by session ID.
+func (p *player) nearest(grid map[cell][]*player, scratch []candidate) []candidate {
+	nearby := scratch[:0]
 	c := p.cell()
 	for x := c.x - 1; x <= c.x+1; x++ {
 		for z := c.z - 1; z <= c.z+1; z++ {
@@ -91,29 +97,24 @@ func (p *player) nearest(grid map[cell][]*player) [nearbyLimit]*player {
 				if d < 58*58 {
 					d = radius*radius + 1
 				}
-				i := nearbyLimit
-				for i > 0 && (result[i-1] == nil || d < distances[i-1] || d == distances[i-1] && q.id < result[i-1].id) {
-					i--
-				}
-				if i == nearbyLimit {
-					continue
-				}
-				copy(result[i+1:], result[i:])
-				copy(distances[i+1:], distances[i:])
-				result[i], distances[i] = q, d
+				nearby = append(nearby, candidate{q, d})
 			}
 		}
 	}
-	return result
+	slices.SortFunc(nearby, func(a, b candidate) int {
+		if a.distance != b.distance {
+			return cmp.Compare(a.distance, b.distance)
+		}
+		return cmp.Compare(a.peer.id, b.peer.id)
+	})
+	return nearby[:min(len(nearby), nearbyLimit)]
 }
 
-func (p *player) publish(now time.Time, online int, nearby [nearbyLimit]*player) {
+func (p *player) publish(now time.Time, online int, nearby []candidate) {
 	v := view{online: online}
 	size := 56
-	for i, q := range nearby {
-		if q == nil {
-			break
-		}
+	for i, c := range nearby {
+		q := c.peer
 		v.nearby[i] = q.stamp
 		size += len(q.row) + 1
 	}
@@ -126,10 +127,8 @@ func (p *player) publish(now time.Time, online int, nearby [nearbyLimit]*player)
 	b = append(b, `,"online":`...)
 	b = strconv.AppendInt(b, int64(online), 10)
 	b = append(b, `,"nearby":[`...)
-	for i, q := range nearby {
-		if q == nil {
-			break
-		}
+	for i, c := range nearby {
+		q := c.peer
 		if i > 0 {
 			b = append(b, ',')
 		}
@@ -156,9 +155,10 @@ func (w *world) broadcast(now time.Time) {
 		grid[c] = append(grid[c], p)
 		online++
 	}
+	scratch := make([]candidate, 0, online)
 	for p := range w.players {
 		if p.seq != 0 {
-			p.publish(now, online, p.nearest(grid))
+			p.publish(now, online, p.nearest(grid, scratch))
 		}
 	}
 }

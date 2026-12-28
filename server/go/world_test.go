@@ -71,39 +71,52 @@ func TestView(t *testing.T) {
 	checkView(t, c, 4)
 }
 
-func TestCrowd(t *testing.T) {
+func TestGroupOfTwenty(t *testing.T) {
 	w := &world{players: make(map[*player]struct{})}
-	p := w.join(16)
-	w.move(p, pose(1, -15000, -10000, 0))
-	var peers []*player
-	for i := range 10 {
-		q := w.join(16)
-		w.move(q, pose(1, -15000+100*(5-i/2), -10000, 0))
-		peers = append(peers, q)
+	var group []*player
+	for i := range 20 {
+		p := w.join(20)
+		w.move(p, pose(1, 100*i, 0, 0))
+		group = append(group, p)
 	}
-	now := time.Now()
-	w.broadcast(now)
-	// Leave the first snapshot queued while moving a player closer.
-	w.move(peers[0], pose(2, -15150, -10000, 0))
-	w.broadcast(now.Add(tick))
-	checkView(t, p, 11, peers[8], peers[9], peers[6], peers[7], peers[4], peers[5], peers[2], peers[3])
-	w.broadcast(now.Add(2 * tick))
-	checkView(t, p, 11, peers[8], peers[9], peers[0], peers[6], peers[7], peers[4], peers[5], peers[2])
+	w.broadcast(time.Now())
+	for _, p := range group {
+		var others []*player
+		for _, q := range group {
+			if q != p {
+				others = append(others, q)
+			}
+		}
+		// Stable ties in join order.
+		slices.SortStableFunc(others, func(a, b *player) int {
+			return (a.x-p.x)*(a.x-p.x) - (b.x-p.x)*(b.x-p.x)
+		})
+		checkView(t, p, 20, others...)
+	}
 }
 
-func TestCrowdedSpawn(t *testing.T) {
+func TestCrowd(t *testing.T) {
 	w := &world{players: make(map[*player]struct{})}
-	p := w.join(16)
+	const total = 103
+	p := w.join(total)
 	w.move(p, pose(1, 0, 0, 0))
-	for range nearbyLimit {
-		w.move(w.join(16), pose(1, 0, 0, 0))
+	var peers []*player
+	for i := range 101 {
+		q := w.join(total)
+		w.move(q, pose(1, (i+1)*100, 0, 0))
+		peers = append(peers, q)
 	}
-	q := w.join(16)
-	w.move(q, pose(1, 300, 0, 0))
-	w.broadcast(time.Now())
-	if p.last.nearby[0] != q.stamp {
-		t.Fatal("hidden avatars displaced visible walker")
-	}
+	// Players exactly at spawn overlap the camera and rank after visible walkers.
+	w.move(w.join(total), pose(1, 0, 0, 0))
+	now := time.Now()
+	w.broadcast(now)
+	// Leave the first snapshot queued while the 101st walker moves closer.
+	w.move(peers[100], pose(2, 150, 0, 0))
+	w.broadcast(now.Add(tick))
+	checkView(t, p, total, peers[:100]...)
+	w.broadcast(now.Add(2 * tick))
+	expected := append([]*player{peers[0], peers[100]}, peers[1:99]...)
+	checkView(t, p, total, expected...)
 }
 
 func TestSockets(t *testing.T) {

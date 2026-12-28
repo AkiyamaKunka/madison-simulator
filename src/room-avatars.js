@@ -96,7 +96,7 @@ export class Company{
     this.shadows=game.interior?new IndoorShadows(game.interior.scene,capacity):new Footprints(game.scene,game.light);
     this.shadows.flush()
   }
-  begin(){this.shadows.count=0}
+  begin(){this.shadows.count=0;this.close=0}
   create(peer,mode,detail,chair){
     const style=outfit(peer.seat),y=chair&&ground(this.game.interior??this.game.outdoorChairs,chair);
     const agent={style,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
@@ -121,7 +121,13 @@ export class Company{
     let r=this.records.get(peer.id);
     const chair=occupiedChair(this.game.interior??this.game.outdoorChairs,s);
     if(r&&(r.mode!==s.mode||r.seat!==peer.seat||r.chair!==chair)){this.remove(peer.id);r=null}
-    const quality=d<(q?9:5)?2:d<(q?23:12)?1:0;
+    // Keep every player visible at a crowded spawn. Spend the detailed
+    // meshes on the closest players in the server's distance order.
+    let quality=0;
+    if(d<(q?23:12)&&this.close<(q?12:6)){
+      quality=d<(q?9:5)?2:1;
+      this.close++
+    }
     if(!r)r=this.create(peer,s.mode,quality,chair);
     const {actor,agent,parts,mode,path,boat}=r;
     const {x,z,y}=s;

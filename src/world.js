@@ -4,7 +4,9 @@ import {identities} from './friend-room.js';
 import {FriendMotion} from './room-motion.js';
 import {sample,validSample} from './room-wire.js';
 
-export const WORLD_NEARBY=8;
+export const WORLD_NEARBY=100;
+// Allow 210 bytes per pose plus ID, delimiters and header.
+const snapshotLimit=128+WORLD_NEARBY*232;
 export function worldEndpoint(location){
   const host=import.meta.env?.VITE_WORLD_URL;
   if(!host||location.protocol==='file:')return null;
@@ -61,7 +63,7 @@ export class World{
     ws.onmessage=event=>{
       let data;
       try{
-        if(typeof event.data!=='string'||event.data.length>2400)return this.retry();
+        if(typeof event.data!=='string'||event.data.length>snapshotLimit)return this.retry();
         data=JSON.parse(event.data);
         if(!validSnapshot(data))return this.retry()
       }catch{this.retry();return}

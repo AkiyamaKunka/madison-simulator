@@ -2,7 +2,7 @@
 #tools [data-do=friends].in-room{background:#17473ed9;border-color:#d1ead5bf}
 #tools [data-do=friends] span:not(:empty){
   position:absolute;right:-4px;bottom:-2px;
-  display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
+  display:grid;place-items:center;min-width:19px;padding:0 4px;height:19px;border-radius:50%;
   background:#fff9ed;color:#0b4539;font-size:12px;font-weight:820
 }
 .friend-label{

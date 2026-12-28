@@ -333,6 +333,7 @@ export class Friends{
     const {state,interior}=this.read(),room=this.game.interior;
     this.company??=new Company(this.game,r.public?WORLD_NEARBY:ROOM_SIZE);
     this.company.begin();
+    const labels=[];
     for(const [id,p] of r.peers){
       const entry=this.records.get(id);
       if(!entry)continue;
@@ -357,13 +358,21 @@ export class Friends{
       const chair=occupiedChair(this.game.interior??this.game.outdoorChairs,s);
       position.set(s.x,(chair?chair.y+.954:s.y+spot(p,s.mode)),s.z).project(camera);
       const shown=!photo&&d>1&&d<86&&position.z>0&&position.z<1&&Math.abs(position.x)<.89&&Math.abs(position.y)<.84;
-      if(label.hidden===shown)label.hidden=!shown;
-      if(shown){
-        const X=Math.round((position.x+1)*.5*innerWidth),Y=Math.round((1-position.y)*.5*innerHeight);
-        label.style.transform='translate('+X+'px,'+Y+'px) translate(-50%,-100%)';
-        const name=p.name+(since<2.2?' · Waving':'');
-        if(name!==label.textContent)label.textContent=name
+      if(!shown){if(!label.hidden)label.hidden=true;continue}
+      const X=Math.round((position.x+1)*.5*innerWidth),Y=Math.round((1-position.y)*.5*innerHeight);
+      const name=p.name+(since<2.2?' · Waving':'');
+      // Give closer players priority without measuring DOM widths every frame.
+      if(r.public){
+        const half=20+4*name.length;
+        if(labels.some(l=>Math.abs(X-l.x)<half+l.half&&Math.abs(Y-l.y)<28)){
+          if(!label.hidden)label.hidden=true;
+          continue
+        }
+        labels.push({x:X,y:Y,half})
       }
+      if(label.hidden)label.hidden=false;
+      label.style.transform='translate('+X+'px,'+Y+'px) translate(-50%,-100%)';
+      setText(label,name)
     }
     this.company.end();
     if(now-(this.lastMap||0)>128){this.lastMap=now;this.updateMap(now)}
