@@ -95,6 +95,8 @@ assert.equal(requests.length,2);
 assert.equal(maps.tavernReady.value,1);
 assert.equal(maps.kitchenReady.value,-1);
 assert.equal(maps.galleyReady.value,0);
+assert.equal(maps.bayMap.value,maps.kitchenMap.value);
+assert.equal(maps.bayPlate.value,1);
 visitWindows(light,790,210);
 await maps.galleyMap.value.userData.loading;
 assert.equal(requests.length,3);
@@ -102,8 +104,36 @@ assert.equal(maps.galleyReady.value,1);
 visitWindows(light,363,245);
 assert.equal(requests.length,3);
 assert.equal(maps.libraryReady.value,0);
+assert.equal(maps.bayMap.value,maps.galleyMap.value);
+assert.equal(maps.bayPlate.value,2);
 visitWindows(light,-104.43,41.04);
 await maps.libraryMap.value.userData.loading;
 assert.equal(maps.libraryReady.value,1);
 assert.equal(requests.length,4);
+assert.equal(maps.bayMap.value,maps.libraryMap.value);
+assert.equal(maps.bayPlate.value,3);
+visitWindows(light,344,457);
+assert.equal(maps.bayMap.value,maps.kitchenMap.value);
+assert.equal(maps.bayPlate.value,1);
+assert.equal(maps.kitchenReady.value,-1);
+assert.equal(requests.length,4,'Revisiting should not refetch any window');
+// Simulate fast travel while the first plate is decoding. The old
+// library request may finish after the new storefront becomes visible.
+let finish;
+globalThis.Image=class{
+  decode(){if(this.src.includes('library'))return new Promise(r=>{finish=r})}
+};
+const trip={};
+visitWindows(trip,-104.43,41.04);
+visitWindows(trip,363,245);
+const active=trip.counterMaps;
+await active.galleyMap.value.userData.loading;
+assert.equal(active.galleyReady.value,1);
+assert.equal(active.libraryReady.value,0);
+finish();
+await active.libraryMap.value.userData.loading;
+assert.equal(active.libraryReady.value,1);
+assert.equal(active.bayMap.value,active.galleyMap.value);
+assert.equal(active.bayPlate.value,2);
+assert.notEqual(active.tavernMap.value,active.bayMap.value);
 console.log('Door rays',rays,'shop panes',Object.fromEntries(windows),'lazy requests',requests.length);

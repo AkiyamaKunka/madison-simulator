@@ -43,6 +43,8 @@ try{
   });
   console.log('Samplers',JSON.stringify(programs));
   assert.equal(Object.keys(programs).length,14);
-  for(const n of Object.values(programs))assert(n>0&&n<=16,'excess texture units');
+  for(const [name,n] of Object.entries(programs)){
+    assert(n>0&&n<=16,name+' uses '+n+' texture units (WebGL 2 portable maximum 16)')
+  }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
