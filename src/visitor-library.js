@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {unpack} from './geo.js';
+import {inflate} from './geo.js';
 import {asset,imageFromBlob} from './game-assets.js';
 
 // Aligned streams are kept in one immutable array buffer. Per-visitor
@@ -68,18 +68,29 @@ export function visitorTextures(buffer){
   if(start!==buffer.byteLength)throw Error('Unexpected visitor texture length');
   return files
 }
+// A partial transfer can still have HTTP status 200. Decode each stream
+// inside its own retry boundary. Keep a successfully loaded rig or set of
+// images while the other download recovers.
+async function maps(response){
+  const images=visitorTextures(await response.arrayBuffer());
+  await Promise.all(Array.from(images,async ([id,blob])=>{
+    images.set(id,await imageFromBlob(blob))
+  }));
+  return images
+}
+
 export async function loadVisitors(compact=false){
-  // Download both streams in parallel, even before we know the cast.
+  // Change both hosted cache keys together when garment masks or UVs change.
+  const revision='?v=fall2';
   const [models,files]=await Promise.all([
-    unpack('visitors').then(decodeVisitors),
-    asset((compact?'art/compact/':'art/')+'visitors.bin').then(visitorTextures)
+    asset('world/visitors.gz'+revision,async r=>decodeVisitors(await inflate(r))),
+    asset((compact?'art/compact/':'art/')+'visitors.bin'+revision,maps)
   ]);
-  await Promise.all(Array.from(models,async ([id,actor])=>{
+  for(const [id,actor] of models){
     const color=files.get(id),surface=files.get(id+'-surface');
     if(!color||!surface)throw Error('Missing textures for '+id);
-    const [map,detail]=await Promise.all([imageFromBlob(color),imageFromBlob(surface)]);
-    actor.map=paint(map,compact);
-    actor.detail=paint(detail,compact)
-  }));
+    actor.map=paint(color,compact);
+    actor.detail=paint(surface,compact)
+  }
   return models
 }

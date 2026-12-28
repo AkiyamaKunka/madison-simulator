@@ -34,21 +34,29 @@ def channel(name):
         raise ValueError('Unknown limb '+name)
     return 2
 
-def expression(name):
-    if 'EyeBlinkTop' in name:return 0
-    if 'EyeBlinkBottom' in name:return 1
-    if name in ('MJaw','MBottomLip','MTongue'):return 2
-    if 'brow' in name.lower():return 3
+def expression(name,lower):
+    # Blink and brow groups do not reach the lips. Reuse those channels
+    # below the orbital rim for the rig's corner, upper lip and cheek
+    # controls, leaving one normalized byte per muscle on the GPU.
+    if lower:
+        if name.endswith('MouthCorner'):return 0
+        if name in ('MUpperLip','LUpperlip','RUpperlip'):return 1
+        if name in ('MJaw','MBottomLip','MTongue','LMouthBottom','RMouthBottom'):return 2
+        if name.endswith(('Cheek','Caninus')):return 3
+    else:
+        if 'EyeBlinkTop' in name:return 0
+        if 'EyeBlinkBottom' in name:return 1
+        if 'brow' in name.lower():return 3
     return None
 
-def weights(groups,names):
+def weights(groups,names,lower):
     joints=defaultdict(float)
     mimic=[0.]*4
     for group in groups:
         name=names[group.group]
         c=channel(name)
         joints[c]+=group.weight
-        index=expression(name)
+        index=expression(name,lower)
         if index is not None:mimic[index]+=group.weight
     active=sorted(joints.items(),key=lambda pair:-pair[1])[:4]
     total=sum(v for k,v in active)
@@ -87,8 +95,12 @@ def read(code):
         elif 'body' in label:parts.append(0)
         else:raise ValueError((code,'unexpected material',label))
     referenced=set(l.vertex_index for l in m.loops)
-    vertex={v.index:(point(trans@v.co),weights(v.groups,names))
-            for v in m.vertices if v.index in referenced and sum(g.weight for g in v.groups)>.01}
+    vertex={}
+    for v in m.vertices:
+        if v.index not in referenced or sum(g.weight for g in v.groups)<=.01:continue
+        position=point(trans@v.co)
+        lower=position[1]<J['REye'][1]-.022
+        vertex[v.index]=(position,weights(v.groups,names,lower))
     # Some exports include unused vertices. Only repair coincident UV
     # seam vertices when a referenced copy lacks its skin weights.
     for i in referenced-set(vertex):
@@ -141,8 +153,10 @@ for code in cast:
 header=json.dumps(meta,separators=(',',':')).encode('utf-8')
 header+=b' '*((-len(header))%4)
 full=struct.pack('<I',len(header))+header+b''.join(binary)
+dressed=subprocess.run(['node','scripts/visitor-tailor.mjs','--stdin'],cwd=root,
+                       input=full,stdout=subprocess.PIPE,check=True).stdout
 packed=subprocess.run(['node','scripts/visitor-distance.mjs','--stdin'],cwd=root,
-                      input=full,stdout=subprocess.PIPE,check=True).stdout
+                      input=dressed,stdout=subprocess.PIPE,check=True).stdout
 target=root/'public/world/visitors.gz'
 target.write_bytes(gzip.compress(packed,compresslevel=9,mtime=0))
 print('Visitor library',len(packed),target.stat().st_size)

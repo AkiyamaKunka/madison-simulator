@@ -35,7 +35,7 @@ function prepare(model){
   if(cache.has(model))return cache.get(model);
   const g=model.distant;
   if(!g||g.index.count>faceBudget*3)return null;
-  const idx=g.index.array,{position,uv,region,jointIds,weights}=g.attributes;
+  const idx=g.index.array,{position,uv,region,jointIds,weights,mimic}=g.attributes;
   const pos=position.array;
   const paint=swatches(model.map?.image);
   const source=new Float32Array(idx.length/3*16);
@@ -45,7 +45,14 @@ function prepare(model){
     const part=region.getX(a);
     const u=(uv.getX(a)+uv.getX(b)+uv.getX(c))/3;
     const v=(uv.getY(a)+uv.getY(b)+uv.getY(c))/3;
-    const col=paint?.(u,v,part)||[.487,.315,.252,1];
+    // Additional layers store linear colour in the three former face
+    // channels. Their UVs describe the fabric weave, not an atlas tile.
+    const layer=part===0&&mimic?.getW(a)>.5;
+    const col=layer?[
+      (mimic.getX(a)+mimic.getX(b)+mimic.getX(c))/3,
+      (mimic.getY(a)+mimic.getY(b)+mimic.getY(c))/3,
+      (mimic.getZ(a)+mimic.getZ(b)+mimic.getZ(c))/3,1
+    ]:paint?.(u,v,part)||[.487,.315,.252,1];
     if(part>1&&col[3]<.31)continue;
     for(let j=0;j<3;j++){
       source[k+j]=pos[3*a+j];
@@ -53,7 +60,11 @@ function prepare(model){
       source[k+j+8]=pos[3*c+j]-pos[3*a+j]
     }
     source[k+3]=packColor(...col);
-    source[k+14]=!part&&pos[3*a+1]>model.joints.Pelvis[1]?1:0;
+    // The dye mask excludes hands and base layers. Older body streams
+    // have no tag in channel three and retain the original waist cutoff.
+    if(!part&&!layer)source[k+14]=mimic?.getZ(a)>.9?
+      Math.round((mimic.getX(a)+mimic.getX(b)+mimic.getX(c))*85):
+      (pos[3*a+1]>model.joints.Pelvis[1]?255:0);
     source[k+15]=i;count++
   }
   const value=meshTemplate(pos,idx,source,count);
@@ -99,9 +110,16 @@ function wardrobe(actor,model){
   if(!paint)return model.colors;
   if(tints.has(actor.visitor))return tints.get(actor.visitor);
   const colors=model.colors.slice();
+  // Apply the same three-channel transform as the visible jacket. Retain
+  // the earlier component-wise dye when an old scene supplies a vector.
+  const m=paint.isMatrix3?paint.elements:null;
   for(let i=0;i<colors.length;i++)if(model.fabric[i]){
-    const c=colors[i];
-    colors[i]=packColor((c>>16)*paint.x/255,((c>>8)&255)*paint.y/255,(c&255)*paint.z/255)
+    const c=colors[i],w=model.fabric[i]/255;
+    const r=(c>>16)/255,g=((c>>8)&255)/255,b=(c&255)/255;
+    const x=m?m[0]*r+m[3]*g+m[6]*b:paint.x*r;
+    const y=m?m[1]*r+m[4]*g+m[7]*b:paint.y*g;
+    const z=m?m[2]*r+m[5]*g+m[8]*b:paint.z*b;
+    colors[i]=packColor(r+w*(x-r),g+w*(y-g),b+w*(z-b))
   }
   tints.set(actor.visitor,colors);
   return colors

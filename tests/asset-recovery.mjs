@@ -58,7 +58,7 @@ try{
       hasTouch:compact,isMobile:compact,deviceScaleFactor:1});
     await page.routeWebSocket(u=>u.protocol==='ws:',()=>{});
     const routes=[
-      /\/art\/(?:compact\/)?visitors\.bin$/,
+      /\/art\/(?:compact\/)?visitors\.bin(?:\?.*)?$/,
       /\/world\/campus\.gz$/,
       /\/art\/(?:compact\/)?daylight\.webp$/,
       /\/art\/(?:compact\/)?natural\.webp$/,
