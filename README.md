@@ -12,7 +12,9 @@ This is an independent game, unaffiliated with the university. The opening image
 
 ![Sunburst chairs on the Memorial Union Terrace overlooking Lake Mendota in the morning](docs/screenshots/terrace.jpg)
 
-[Watch a fall afternoon at UW–Madison](https://odysa.github.io/madison-simulator/watch/) or [download the MP4](https://odysa.github.io/madison-simulator/watch/madverse.mp4) (14.8 MB). Pause at a favorite spot and choose **Explore here** to start there. We captured the game frame by frame at 24 fps and synced its sound effects to the action. The video loads only on the watch page.
+Watch the [30-second campus tour](https://odysa.github.io/madison-simulator/watch/) or the [20-second vertical cut](https://odysa.github.io/madison-simulator/watch/vertical.html). Pause at a favorite spot and choose **Explore here** to start there. We captured both orientations in the game at 24 frames per second and synced the game sounds to the action. Only the chosen film loads on its watch page.
+
+Download the MP4 for [landscape screens (14.8 MB)](https://odysa.github.io/madison-simulator/watch/madverse.mp4) or [phones (14.4 MB)](https://odysa.github.io/madison-simulator/watch/madverse-vertical.mp4).
 
 ## Screenshots
 
