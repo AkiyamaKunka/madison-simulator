@@ -116,7 +116,7 @@ The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1
 | --- | --- |
 | ![Wood banister and two flights of stairs inside the Red Gym](docs/screenshots/red-gym-stairs.jpg) | ![Students at tables in Room 249 under the steel rafters](docs/screenshots/msc.jpg) |
 
-Take a seat with **X**. Thirty seats are free across the lounge and reading area. Friends can use **Meet** to join you upstairs. The [building notes and sources](docs/redgym.md) describe the public areas, historical plans and details estimated from photographs.
+Take a seat with **X**. Thirty seats are free across the lounge and reading area. Friends can use **Meet** to join you upstairs. The [interior notes](docs/redgym.md) describe the public areas and historical plans. The [exterior field guide](docs/armory-exterior.md) compares the towers, the arched Langdon entrance and the Alumni Park steps with photographs and elevation data.
 
 ## Find a class
 
