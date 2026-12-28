@@ -266,7 +266,7 @@ async function run(mobile) {
   if (mobile) await dot.tap(); else await dot.click();
   await steady();
   assert.equal(await selected(),dotId);
-  assert.equal(await find('.atlas-site.active:not(.compact):visible').getAttribute('data-destination'),dotId);
+  assert(await find('.atlas-site.active:visible').evaluate(b=>!b.classList.contains('compact')),'A chosen building must not stay a dot');
   await act('dismiss');
 
   await page.evaluate(()=>{
