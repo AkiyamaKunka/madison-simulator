@@ -14,46 +14,152 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Autumn in Madison · UW–Madison Campus Explorer</title>
   <script>
-    // An edge cache can briefly serve an earlier page after an update.
-    // Retry the entry once with a fresh URL, preserving the visit and invite.
+    // During a rollout the page, script and stylesheet can arrive in any order.
+    // Check a fresh page and both of its files before replacing this tab once.
     (function(){
-      if(location.protocol!=='https:'&&location.protocol!=='http:')return;
-      const url=new URL(location.href);
-      const retried=url.searchParams.has('refreshCampus');
-      if(retried){
-        url.searchParams.delete('refreshCampus');
-        try{history.replaceState(history.state,'',url)}catch{}
+      if(!/^https?:$/.test(location.protocol))return;
+      const home=new URL(location.href);
+      const markers=home.searchParams.getAll('refreshCampus');
+      if(markers.length){
+        // Preserve the original spelling of deep links, including their fragment.
+        home.search=home.search.slice(1).split('&').filter(p=>!new URLSearchParams(p).has('refreshCampus')).join('&');
+        try{history.replaceState(history.state,'',home)}catch{}
       }
-      let failed=false;
-      function missing(e){
-        const tag=e.target;
-        if(failed||!tag.matches?.('script[type=module][src],link[rel=stylesheet]'))return;
-        const asset=new URL(tag.src||tag.href);
-        if(asset.origin!==url.origin||!asset.pathname.includes('/assets/'))return;
-        if(document.body?.classList.contains('playing'))return;
-        failed=true;
-        if(!retried){
-          url.searchParams.set('refreshCampus',Date.now());
-          location.replace(url);
+      const initial=location.href,assets=new URL('assets/',home).pathname;
+      const script='script[type=module][src]',style='link[rel=stylesheet][href]';
+      const loaded=new Set(),missing=new Set();
+      function entry(tag){
+        const js=tag?.matches?.(script);
+        if(!js&&!tag?.matches?.(style))return;
+        let file;
+        try{file=new URL(tag.getAttribute(js?'src':'href'),tag.isConnected?document.baseURI:home)}catch{return}
+        const name=js?/^index-[\w-]+\.js$/:/^style-[\w-]+\.css$/;
+        if(file.origin===home.origin&&file.pathname.startsWith(assets)&&name.test(file.pathname.slice(assets.length)))return file.href
+      }
+      function fresh(checked){
+        const url=new URL(home);
+        url.search+=(url.search?'&':'?')+'refreshCampus='+(checked?'checked-':'')+Date.now();
+        return url
+      }
+      async function available(url,signal){
+        const options={signal,mode:'same-origin',redirect:'error',cache:'reload',referrerPolicy:'no-referrer'};
+        const res=await fetch(url,options);
+        if(!res.ok||!/^text\/html\b/i.test(res.headers.get('Content-Type')))return false;
+        const page=document.createElement('template');
+        page.innerHTML=await res.text();
+        // Read names only. Never inject or execute markup from the probe.
+        if(page.content.querySelector('base[href]'))return false;
+        for(const selector of [script,style]){
+          const file=entry(page.content.querySelector(selector));
+          if(!file)return false;
+          if(loaded.has(file))continue;
+          // A successful HEAD leaves a cached 404 intact. Read each new file
+          // once with cache:reload so the browser replaces the failed response.
+          const asset=await fetch(file,options);
+          const mime=selector===script?/^(text|application)\/(java|ecma)script\b/i:/^text\/css\b/i;
+          if(asset.status!==200||!mime.test(asset.headers.get('Content-Type'))||!(await asset.blob()).size)return false;
+          loaded.add(file)
+        }
+        return true
+      }
+      function alternate(panel){
+        // These two public copies share the same room service. Only transfer
+        // recognized invite fields after a click, keeping the code in the hash.
+        const pages='https://odysa.github.io/madison-simulator/';
+        const site='https://autumn-in-madison.sapphirewombat7.chatgpt.site/';
+        const base=new URL('./',home).href;
+        if((base!==pages&&base!==site)||![base,base+'index.html'].includes(home.origin+home.pathname))return;
+        const other=new URL(base===pages?site:pages);
+        const fields={start:'terrace bascom lakeshore mendota steps redgym library science carillon observatory capitol garden boathouse picnic avenue union stadium',
+          mode:'walk bike recumbent kayak sail',light:'morning afternoon'};
+        for(const [key,values] of Object.entries(fields)){
+          const value=home.searchParams.get(key);
+          if(values.split(' ').includes(value))other.searchParams.set(key,value)
+        }
+        const code=new URLSearchParams(home.hash.slice(1)).get('room')?.toUpperCase().replace(/[\s-]/g,'');
+        if(/^[2-9A-HJ-NP-Z]{16}$/.test(code))other.hash='room='+code;
+        const link=document.createElement('a');
+        link.href=other;link.rel='noreferrer noopener';link.referrerPolicy='no-referrer';
+        link.textContent=(other.hash?'Open invite on ':'Play on ')+(base===pages?'ChatGPT Sites':'GitHub Pages');
+        link.style.cssText='display:inline-block;margin-top:14px;color:#8a1121;font:600 14px/1.5 system-ui';
+        panel.append(document.createElement('br'),link)
+      }
+      const delays=[500,1500,3000,5000,8000,8000,8000,8000];
+      const events=new AbortController(),listen={capture:true,signal:events.signal};
+      let panel,timer,request,expires,touched=markers.some(m=>m.startsWith('checked-'));
+      function stop(){
+        events.abort();clearTimeout(timer);request?.abort();panel?.remove()
+      }
+      function active(){
+        if(!events.signal.aborted&&location.href===initial&&(!panel||panel.open)&&
+          !document.querySelector('body.playing,#loading:not([hidden]),#panel[open],#title[hidden]'))return true;
+        stop();return false
+      }
+      function schedule(){
+        if(!active())return;
+        if(touched||!delays.length||Date.now()>=expires){
+          panel.querySelector('p').textContent='Check your connection and try loading the campus again.';
           return
         }
-        const offer=()=>{
-          const panel=document.createElement('dialog');
-          panel.id='startup-failed';
-          panel.style.cssText='max-width:min(22rem,84vw);padding:1.5rem;background:#fff9ed;color:#29291f;border:none;border-radius:16px;font:16px/1.5 system-ui';
-          const note=document.createElement('p');
-          note.textContent='The campus didn’t finish loading. Check your connection and try again.';
-          const again=document.createElement('button');
-          again.textContent='Reload campus';
-          again.style.cssText='margin-top:1em;border:none;border-radius:20px;padding:10px 16px;color:white;background:#b81629;font:600 15px system-ui;cursor:pointer';
-          again.onclick=()=>location.reload();
-          panel.append(note,again);document.body.append(panel);panel.showModal()
-        };
-        if(document.body)offer();
-        else document.addEventListener('DOMContentLoaded',offer,{once:true})
+        timer=setTimeout(async()=>{
+          if(!active())return;
+          if(Date.now()>=expires)return schedule();
+          const url=fresh(true);
+          request=new AbortController();
+          const deadline=setTimeout(()=>request.abort(),12000);
+          let ready=false;
+          try{ready=await available(url,request.signal)}catch{}
+          clearTimeout(deadline);request=null;
+          if(ready&&!touched&&Date.now()<expires&&active()){stop();location.replace(url)}
+          else schedule()
+        },delays.shift())
       }
-      addEventListener('error',missing,true);
-      addEventListener('load',()=>removeEventListener('error',missing,true),{once:true})
+      function offer(){
+        if(!active())return;
+        expires=Date.now()+60000;
+        panel=document.createElement('dialog');
+        panel.id='startup-failed';panel.setAttribute('aria-labelledby','startup-heading');
+        panel.setAttribute('aria-describedby','startup-status');
+        panel.style.cssText='box-sizing:border-box;width:min(22rem,100vw - 32px);max-width:none;padding:24px;border:none;border-radius:18px;background:#fff9ed;color:#29291f;font:15px/1.5 system-ui';
+        panel.innerHTML='<style>#startup-failed::backdrop{background:#2716079e}#title .cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}</style>'+
+          '<h2 id="startup-heading" style="margin:0;font:600 23px/1.2 Georgia,serif">Loading interrupted</h2>'+
+          '<p id="startup-status" role="status" style="margin:10px 0 18px">A few campus files are unavailable. We’ll keep checking for a moment.</p>'+
+          '<button style="border:none;border-radius:24px;padding:12px 18px;color:white;background:#b81629;font:600 15px system-ui;cursor:pointer">Reload campus</button>';
+        panel.querySelector('button').onclick=()=>{if(active()){stop();location.replace(fresh(false))}};
+        panel.onkeydown=e=>e.stopPropagation();
+        panel.onclose=stop;
+        alternate(panel);document.body.append(panel);panel.showModal();schedule()
+      }
+      function resource(e){
+        const tag=e.target;
+        if(tag?.parentNode!==document.head)return;
+        const file=entry(tag);
+        if(!file)return;
+        // A failed stylesheet can still have a non-null sheet in Chromium.
+        if(e.type==='load'){
+          loaded.add(file);
+          if(missing.delete(tag.localName)&&!missing.size)stop();
+          return
+        }
+        if(loaded.has(file)||tag!==document.head.querySelector(tag.localName==='script'?script:style))return;
+        const first=!missing.size;
+        missing.add(tag.localName);
+        if(!first)return;
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',offer,{once:true});
+        else offer()
+      }
+      function interact(e){
+        touched=true;
+        if(panel&&!e.composedPath().includes(panel))stop();
+        else if(panel){clearTimeout(timer);request?.abort();schedule()}
+      }
+      addEventListener('pointerdown',interact,listen);
+      addEventListener('keydown',interact,listen);
+      addEventListener('click',interact,listen);
+      addEventListener('pagehide',stop,listen);
+      document.addEventListener('load',resource,listen);
+      document.addEventListener('error',resource,listen);
+      addEventListener('load',()=>{if(!missing.size)stop()},{once:true})
     })();
   </script>
   <link rel="icon" href="/crest.svg">
