@@ -23,13 +23,13 @@ export class FishingView{
   event(event,f,reduced){
     this.wake.event(event,f,reduced)
   }
-  prepare(game,f){
+  prepare(game,f,portrait=false,zoom=1){
     const {settings:{reduce},camera,canvas}=game;
     const cam=this.camera;
     if(cam.aspect!==camera.aspect||cam.fov!==camera.fov){
       cam.fov=camera.fov;cam.aspect=camera.aspect;cam.updateProjectionMatrix()
     }
-    this.rod.update(f,camera,reduce,globalThis.innerHeight||canvas.height);
+    this.rod.update(f,camera,reduce,portrait?Infinity:globalThis.innerHeight||canvas.height,zoom);
     this.line.update(f,canvas.width,canvas.height,reduce);
     this.catch.update(f,reduce);
     this.wake.update(f,canvas.height,reduce);

@@ -241,7 +241,7 @@ export class RodRig{
     this.solver.fit(fist);
     for(let j=2*id;j<2*id+2;j++)this.joints[j].copy(this.solver.joints[j])
   }
-  landing(f,cam,t,viewportHeight){
+  landing(f,cam,t,viewportHeight,h){
     this.net.visible=t>.002;
     if(!this.net.visible)return;
     if(!this.rim){
@@ -249,7 +249,7 @@ export class RodRig{
       this.rim=model(this.net,kit.rim,this.paint);
       this.bag=model(this.net,kit.bag,this.cord)
     }
-    const a=cam.aspect,h=Math.tan(cam.fov*RAD*.5),small=clamp((.94-a)*2);
+    const a=cam.aspect,small=clamp((.94-a)*2);
     const length=f.fish.mm*.001;
     // Keep the largest muskies inside the rim when they bend the tail
     // towards the viewer. Only the hoop extends. The grip stays fixed.
@@ -330,7 +330,7 @@ export class RodRig{
     this.rings[1].lerp(this.axis,smooth(.0,.56,open));
     for(let i=0;i<guides.length;i++)this.flex(this.rings[i+2],guides[i][0],guides[i][1])
   }
-  update(f,cam,reduced=false,viewportHeight=800){
+  update(f,cam,reduced=false,viewportHeight=800,zoom=1){
     this.eye.copy(cam.matrixWorld);
     this.reduced=reduced;
     const t=risen(f),age=f.age;
@@ -348,7 +348,9 @@ export class RodRig{
     const crank=.71+f.spool*TAU;
     const factor=reduced?.26:1;
     const idle=sin(1.31*f.clock)*.009+.0051*sin(2.47*f.clock);
-    const a=cam.aspect,h=Math.tan(cam.fov*RAD*.5),narrow=clamp((1.09-a)*1.48);
+    // Fit the net to the original field of view. Optical zoom should
+    // magnify the fish without moving the angler's arms away.
+    const a=cam.aspect,h=Math.tan(cam.fov*RAD*.5)*zoom,narrow=clamp((1.09-a)*1.48);
     const depth=.562-.143*load*factor+.091*narrow+.039*flick*factor;
     // Lead a close fish past the reel before dipping the net. On a
     // narrow screen, lowering the grip clears more of the water.
@@ -375,7 +377,7 @@ export class RodRig{
     const jitter=sin(f.clock*15.6)*f.kick*.046+sin(f.clock*24)*.022*pulse;
     this.curve.set(.091*side+.023*factor*jitter,
       -bend+factor*(.183*flick-.101*rebound-.064*load+jitter));
-    this.landing(f,cam,t,viewportHeight);
+    this.landing(f,cam,t,viewportHeight,h);
     this.wind(crank,f);
     this.hand(1,this.grip,this.twist.copy(this.pose).multiply(gripA));
     this.twist.copy(this.pose).multiply(this.fist.quaternion.setFromAxisAngle(xAxis,.224+.247*sin(crank)));

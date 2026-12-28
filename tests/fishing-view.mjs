@@ -219,7 +219,7 @@ for(const [width,height] of [[1280,720],[844,390],[740,375],[568,320],[390,844]]
   }
 }
 line.ready(castLane(world,state));
-let profiles=0;
+let profiles=0,photos=0;
 for(const species of fish)for(const mm of [species.min,species.max]){
   line.fish={mm,species:{...species}};line.distance=line.lane.start;line.depth=.05;
   const ext=new T.Box3();
@@ -245,7 +245,33 @@ for(const species of fish)for(const mm of [species.min,species.max]){
       assert(ext.min.x>-1&&ext.max.x<1&&ext.min.y>-.57&&ext.max.y<.7,
         [width,mm,JSON.stringify(ext)].join(' '));
       if(height<420)assert((1-ext.min.y)*height*.5<height-112,'fish covered by HUD');
-      profiles++
+      profiles++;
+      // With no HUD the catch should fit the uncropped photo, including
+      // on short phones. The optical zoom must not push the net away.
+      angler.photoCatch=false;
+      assert(!angler.prepare(true));
+      angler.photoCatch=true;
+      const lens=new T.Box3();
+      for(const zoom of [1,2,8]){
+        player.camera(camera,true,zoom);
+        assert(angler.prepare(true,zoom));
+        mesh.updateWorldMatrix(true,false);
+        ext.makeEmpty();
+        for(let i=0;i<p.count;i++){
+          flex(point.fromBufferAttribute(p,i),display.catch.u.motion.value).applyMatrix4(mesh.matrixWorld);
+          ext.expandByPoint(point.applyMatrix4(display.camera.projectionMatrix))
+        }
+        if(zoom===1){
+          assert(ext.min.x>-1&&ext.max.x<1&&ext.min.y>-.95&&ext.max.y<.95,
+            [species.name,width,mm,JSON.stringify(ext)].join(' '));
+          lens.copy(ext)
+        }else{
+          for(const k of ['min','max'])for(const a of ['x','y'])near(ext[k][a],lens[k][a]*zoom)
+        }
+        assert.equal(line.phase,'landed');
+        photos++
+      }
+      display.hide();
     }
   }
 }
@@ -302,4 +328,4 @@ for(const rate of [15,30,60]){
   assert.equal(sounds.length,count+1);
   assert.equal(sounds.at(-1).buffer,winding.cache.drag)
 }
-console.log('Verified',frames,'poses,',completed.size,'geometries and',profiles,'landing compositions.');
+console.log('Verified',frames,'poses,',completed.size,'geometries and',profiles,'landing compositions,',photos,'photo framings.');

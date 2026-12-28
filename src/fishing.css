@@ -156,6 +156,13 @@
 }
 .fish-call strong{font:560 26px/1.14 var(--serif);letter-spacing:-.032em}
 .fish-call span{font-size:15px;font-weight:620;white-space:nowrap}
+.fish-call:not([hidden]){grid-template-columns:auto auto 44px;padding-right:10px}
+#catch-photo{
+  grid-area:1 / 3 / 3 / 4;align-self:center;width:44px;height:44px;
+  background:var(--cream);color:#342816;border-radius:50%
+}
+#catch-photo:hover{background:#f9d68e}
+#catch-photo:focus-visible{outline:2px solid white;outline-offset:3px}
 .fishing-announce{
   position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden
 }
@@ -202,6 +209,8 @@
 @media(max-width:350px){
   .fish-call{justify-items:center;gap:2px}
   .fish-call strong,.fish-call span{grid-column:span 2}
+  .fish-call:not([hidden]){column-gap:8px}
+  #catch-photo{grid-row:1 / 4}
   #fishing-tackle{width:136px}
   #fishing-tackle>svg{display:none}
   .line-cue{font-size:12px;max-width:100%}
@@ -215,6 +224,12 @@
   #fishing-tackle i{width:48px}
   .fish-call{display:flex;align-items:center;padding:7px 14px;gap:10px}
   .fish-call small{letter-spacing:0;font-size:10px}
+  #catch-photo{height:40px;width:40px}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:669px){
+  .fish-call small{display:none}
+  .fish-call strong{font-size:17px}
+  .fish-call span{font-size:12px}
   .tackle-deck{gap:5px}
 }
 #fishing-box{

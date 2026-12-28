@@ -81,6 +81,8 @@ export class TackleUI{
       <div class="tackle-deck">
         <div class="fish-call glass" hidden>
           <strong></strong><span></span><small></small>
+          <button id="catch-photo" data-do="photo" aria-keyshortcuts="P"
+            title="Photograph your catch (P)" aria-label="Photograph your catch">${symbol('Camera',21)}</button>
         </div>
         <div class="line-cue glass"><span></span><div class="strain" hidden>
           <div></div><i></i></div>
@@ -252,7 +254,8 @@ export class TackleUI{
       ['Aim over open water','Drag the view or use the arrows. Hold Cast to build range, then let go. A tap casts a medium distance.'],
       ['Work the lure',f.lure.tip+' Hold the button to reel. Release to pause.'],
       ['Set the hook','When Strike appears, let go and press again before the timer runs out.'],
-      ['Play the fish','Reel to take up slack. Ease off as tension climbs into red. Aim for green until the fish reaches the net.']
+      ['Play the fish','Reel to take up slack. Ease off as tension climbs into red. Aim for green until the fish reaches the net.'],
+      ['Keep a photo','Use the camera beside your catch before releasing it. In photo mode, use Catch to hide or show the net.']
     ];
     return `<ol class="fish-guide">${steps.map(([name,info],i)=>`<li>
       <i>${i+1}</i><span><strong>${name}</strong><small>${info}</small></span></li>`).join('')}</ol>

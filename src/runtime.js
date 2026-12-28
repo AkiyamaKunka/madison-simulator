@@ -327,7 +327,7 @@ export class Runtime{
     const reflections=save&&!this.software?Math.max(1,q):q;
     this.landscape.view.render(this.landscape.cells,camera,reflections>0&&camera.position.y<15&&camera.position.z<135);
     this.weather.reflect(renderer,scene,camera,this.time,reflections,force||moveLens||settle);
-    const fishing=this.fishing?.prepare(photo);
+    const fishing=this.fishing?.prepare(photo,zoom);
     if(save&&q>0&&!this.software)this.optics.photograph(scene,camera,this.time);
     else this.optics.render(scene,camera,this.time,save&&!this.compact?2:q);
     this.bike.render(renderer,camera,player,dt,photo,this.settings.reduce);

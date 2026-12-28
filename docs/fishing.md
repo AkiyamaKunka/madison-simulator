@@ -11,7 +11,8 @@ From the Memorial Union Terrace, press **J** or select **Fish**. Choose **Lakesi
 3. Start with the copper spinner. Hold the same button to reel. The line follows the lure as it sinks, rises or crosses the surface.
 4. When **Strike!** appears, press again before the timer empties. If you are already holding the button, let go first.
 5. Reel when the line slackens. Let the fish run when the gauge climbs into red. Keep the marker in green to work the fish toward the net.
-6. In the net, read the length in centimetres and inches. Press **Release** to return the fish to the lake.
+6. In the net, read the length in centimetres and inches. Tap the camera next to the length or press **P** for a photo. Use **Catch** or **N** to hide or show the net. Zoom in for scales and markings. **Save photo** or **Enter** saves a PNG with the species and length in the filename when the fish is visible.
+7. Close the camera with **×** or **P**. Press **Release** to return the fish to the lake.
 
 When you fish on foot, the view dips gently to follow a fish near the water’s edge. Drag the view to take control. Reduced motion keeps your chosen angle throughout.
 
@@ -71,6 +72,7 @@ FISH_LINK=1 FISH_START=boathouse FISH_MODE=kayak MOBILE=1 node tests/fishing-sce
 FISH_SOUND=1 node tests/fishing-ui.mjs
 FISH_SPOT=pier node tests/fishing-scenes.mjs
 FISH_RUN=1 FISH_FRAMES=surface,breach,trophy node tests/fishing-scenes.mjs
+FISH_RUN=1 FISH_PHOTO=1 FISH_FRAMES=trophy node tests/fishing-scenes.mjs
 MOBILE=1 FISH_SPOT=kayak FISH_SUMMER=1 node tests/fishing-scenes.mjs
 FISH_LIGHT=afternoon FISH_GALLERY=1 node tests/fishing-scenes.mjs
 ```

@@ -260,10 +260,11 @@ export class Fishing{
     boat.mat.uniforms.shaft.value.set(0,-8,0);
     boat.effort=0
   }
-  prepare(photo){
-    if(!this.active||photo)return;
+  prepare(photo,zoom=1){
+    if(!this.active||photo&&(!this.photoCatch||this.line.phase!=='landed'))return;
     this.display??=new FishingView(this.game);
-    this.ui.point(this.display.prepare(this.game,this.line));
+    const aim=this.display.prepare(this.game,this.line,photo,zoom);
+    if(!photo)this.ui.point(aim);
     return true
   }
   draw(renderer){this.display.draw(renderer)}
