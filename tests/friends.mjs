@@ -98,6 +98,19 @@ for(let i=0;i<14;i++){
   assert(peer&&!world.collide(peer.x,peer.z,.52));
   assert(Math.abs(peer.foot-remote.y)<1.46)
 }
+// Test the two Henry entrances before and after installing the district.
+const spur={north:128,south:384,east:874};
+const patch=world.east?world:{minX:-3584,maxX:618,minZ:-1792,maxZ:1280,east:spur,
+  collide:()=>null,floor:()=>7};
+for(const [x,z,yaw] of [[795.4,210.1,45],[786,288.4,135],[871,242,90]]){
+  const y=patch.floor(x,z);
+  const host={x,z,y,yaw,mode:'walk'};
+  const meeting=meetingPoint(patch,state,host);
+  assert(meeting&&meeting.x>618&&meeting.x<=874&&meeting.z>=128&&meeting.z<=384);
+  assert.equal(patch.collide(meeting.x,meeting.z,.52),null);
+  for(const b of [{z:127.9},{z:384.1},{x:874.1},{mode:'kayak'}])
+    assert.equal(meetingPoint(patch,state,{...host,...b}),null)
+}
 const wet={x:50,z:-235,y:0,mode:'sail',yaw:81};
 const lake=meetingPoint(world,state,wet);
 assert(lake);assert.equal(lake.mode,'sail');
