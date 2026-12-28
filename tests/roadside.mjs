@@ -84,8 +84,10 @@ for(let q=0;q<3;q++){
 for(let z=55;z<670;z+=6)inspect(-52,z,1);
 // Confirm paint on the actual triangles, including the absence of
 // two-way center stripes over a one-way street or pedestrian crossing.
-function ink(x0,x1,z0,z1){
-  inspect((x0+x1)*.5,(z0+z1)*.5,2);
+function ink(x0,x1,z0,z1,audit=true){
+  const x=(x0+x1)*.5,z=(z0+z1)*.5;
+  if(audit)inspect(x,z,2);
+  else do street.update(x,z,0);while(street.jobs.length);
   let yellow=0,white=0,red=0,green=0;
   const dashes=[],stops=[];
   for(const mesh of street.group.children){
@@ -146,8 +148,8 @@ assert.equal(park.length,3,'Park and University have three inbound approaches');
 assert(park.some(b=>b.u<-.99&&b.right-b.left>12),'westbound stop bar spans the carriageway');
 assert(byControl(-68.2,545.2,22).some(b=>b.u>.99&&b.right-b.left>12),'eastbound West Johnson stop bar');
 
-// One-way streets. The list names each street by its points, so any change
-// of the map has to fail here until its script has been run again.
+// One-way streets. The list names each street by its ends, so one that is added,
+// split or moved has to fail here until the script has been run again.
 const tally=kind=>[1,-1,0].map(flow=>world.roads.filter(r=>r[0]===kind&&oneWay(r)===flow).length);
 assert.deepEqual([1,2,3].map(tally),[[247,0,124],[98,0,310],[3,0,1316]],
   'streets no longer match src/oneway.js, run scripts/oneway.mjs again');
@@ -217,6 +219,19 @@ for(const tile of new Set([...main.values()].map(([,,,,p])=>[p[0],p[1]].map(v=>M
 delete globalThis.document;
 const stray=[...main.values()].filter(r=>far.has(r)===(oneWay(r)!==0));
 assert.deepEqual(stray.map(r=>r.slice(3)),[],'distant and close lines disagree');
+// Up close too, every main street has a yellow line exactly when traffic runs both
+// ways. Look at the middle of its longest piece. Short ones may lie inside a junction.
+for(const road of main.values()){
+  const p=road[4];
+  let length=0,x,z;
+  for(let i=2;i<p.length;i+=2){
+    const l=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);
+    if(l>length){length=l;x=(p[i]+p[i-2])*.5;z=(p[i+1]+p[i-1])*.5}
+  }
+  const yellow=ink(x-9,x+9,z-9,z+9,false).dashes
+    .some(([a,b])=>closest(p,a,b).dist<3&&Math.hypot(a-x,b-z)<length*.4);
+  assert(oneWay(road)?!yellow:yellow||length<15,'center line of '+road[3]+' at '+[x,z]);
+}
 // Langdon has dashes. They fall on the same spots from near and far.
 const langdon=beneath({name:'Langdon Street',x:105,z:129,u:1,v:0}).road[4];
 const pattern=far.get(main.get(langdon.join())),{dashes}=ink(90,120,122,135);
