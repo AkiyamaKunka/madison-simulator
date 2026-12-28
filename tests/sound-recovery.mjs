@@ -60,9 +60,10 @@ assert.deepEqual(asked.map(n=>n.slice(0,-4)).sort(),[...base,'dinghy','hall','lu
 // The network is out for two seconds at Play. After that you only walk.
 start();down=true;mix.init();await live(2);
 down=false;await live(6);
-assert.deepEqual(loaded(),[]);assert.equal(asked.length,15);
+const early=[loaded().length,asked.length];
 await live(2);
 assert.deepEqual(loaded(),base,'Walking must bring the sounds back');
+assert.deepEqual(early,[0,15],'Asked before eight seconds were over');
 assert.equal(loops.size,3);assert(mix.tracks.grove.gain.value>.5,'The trees stay silent');
 const before=plays;mix.step(false);assert.equal(plays,before+1);
 const total=asked.length;await live(30);assert.equal(asked.length,total);
