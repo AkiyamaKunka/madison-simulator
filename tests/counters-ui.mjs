@@ -1,5 +1,6 @@
 // Run with a Vite dev server. FAST=1 uses real navigation and a dummy
 // renderer so the responsive ordering flow can run on a CPU-only builder.
+// ONLY=tabs checks just the bag that two open tabs share.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
