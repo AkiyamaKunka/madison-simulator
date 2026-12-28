@@ -49,7 +49,7 @@ function softwareRasterizer(){
   probe.width=probe.height=1;
   const gl=probe.getContext('webgl2');
   if(!gl)return false;
-  const soft=/swiftshader|llvmpipe|software rasterizer/i.test(label(gl));
+  const soft=/swiftshader|llvmpipe|software rasterizer|basic render/i.test(label(gl));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return soft
 }
@@ -60,7 +60,7 @@ export class Runtime{
     this.software=softwareRasterizer();
     const ctx=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
     if(!ctx)throw new Error('This browser needs WebGL 2. Try enabling hardware acceleration or using a current version of Chrome, Firefox, Edge or Safari.');
-    this.software=this.software||/swiftshader|llvmpipe|software rasterizer/i.test(label(ctx));
+    this.software=this.software||/swiftshader|llvmpipe|software rasterizer|basic render/i.test(label(ctx));
     this.frames=this.software?new FrameGate(ctx):null;
     this.renderer=new T.WebGLRenderer({canvas,context:ctx});
     this.renderer.info.autoReset=false;
