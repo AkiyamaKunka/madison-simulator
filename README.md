@@ -78,6 +78,12 @@ On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite 
 
 The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price** marks an estimate. **Archive** marks an older or seasonal item. See how the [food illustrations](docs/counter-art.md), [handheld meals](docs/snack.md) and [kitchens behind the glass](docs/shop-windows.md) were made.
 
+## Take a seat on the Terrace
+
+[Start at a lakeside table](https://odysa.github.io/madison-simulator/?start=terrace&sit=1). On foot, walk up behind a free sunburst chair and look towards its seat. Press **X** or tap **Sit down**. Look around, unpack a snack with **I** or wave to friends with **Y**. Press **X** again or start walking to stand up.
+
+The Terrace has 284 chairs. Locals occupy six of them. **Meet** brings a friend to an open spot alongside you. Friends in the same room see occupied chairs and can sit together. When two players try the same chair at once, the player with the lower room slot keeps the seat.
+
 ## Go inside Memorial Union
 
 [Start in Der Rathskeller](https://odysa.github.io/madison-simulator/?start=rathskeller&mode=walk&inside=union) or walk up to a Terrace door and press **Enter**. Order at one of the three counters with **O**. Walk west to the pool tables in Der Stiftskeller or east to the windows of Lakeview Lounge. Approach an empty chair from the side or back and press **X** to sit. Press **X** again or move to stand up. On a phone, tap the door or chair prompt.
@@ -122,7 +128,7 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 2. Send the link to up to three friends. They can open it, start the game and choose **Join your friends**. They can also paste the invitation or its 16-character code in **Friends**.
 3. Pick **Meet** next to someone or tap their map pin to travel to a clear spot nearby. When possible, two walkers arrive facing each other. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
 
-<img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone"> <img src="docs/screenshots/fleet.jpg" width="260" alt="Two players sailing side by side near the Terrace on a phone">
+<img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone"> <img src="docs/screenshots/table.jpg" width="260" alt="A friend waving from a green Terrace chair by Lake Mendota"> <img src="docs/screenshots/fleet.jpg" width="260" alt="Two players sailing side by side near the Terrace on a phone">
 
 On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** places you nearby in clear water. Arriving from land puts you in a boat. A player already on the water keeps their kayak or dinghy.
 
@@ -226,6 +232,8 @@ node tests/college-contacts.mjs
 node tests/college-visit.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
+node tests/terrace-chair.mjs
+node tests/terrace-friends.mjs
 node tests/pocket.mjs
 node tests/snack-fit.mjs
 node tests/snack-life.mjs

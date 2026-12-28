@@ -3,6 +3,7 @@ import {Scene} from 'three';
 import {icon} from './interface.js';
 import {IndoorPeople} from './indoor-people.js';
 import {selectChair,standUp,sitDown} from './indoor-chair.js';
+import {terraceChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
 import {IndoorMap} from './indoor-map.js';
 import {entrance,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
@@ -13,8 +14,9 @@ const create={
   redgym:async options=>(await import('./redgym.js')).createRedGym(options)
 };
 export class Indoors{
-  constructor({game,hud,state,audio,atlas,friends,counters}){
-    Object.assign(this,{game,hud,state,audio,atlas,friends});
+  constructor({game,hud,state,audio,atlas,friends,counters,guide}){
+    Object.assign(this,{game,hud,state,audio,atlas,friends,guide});
+    game.outdoorChairs=terraceChairs(game.world,game.life?.people.terrace.agents||[]);
     const b=this.action=document.createElement('button');
     b.id='door';b.className='glass';b.hidden=true;b.dataset.do='door';
     const actions=this.actions=document.createElement('div');
@@ -34,7 +36,7 @@ export class Indoors{
   door(){
     if(this.game.fishing?.busy)return;
     const room=this.game.interior;
-    if(!room)return entrance(this.state);
+    if(!room)return this.game.player?.chair?null:entrance(this.state);
     let i=nearestDoor(room.exits,this.state,3.7);
     if(i<0)i=room.entry;
     return {site:room,i,door:room.entries[i],leave:true}
@@ -124,10 +126,12 @@ export class Indoors{
     this.actions.classList.remove('joint')
   }
   sit(){
-    const {game,seat}=this;
-    if(!game.interior)return;
+    const {game}=this;
     if(game.player.chair)standUp(game.player);
-    else if(!seat||!sitDown(game.player,seat))return;
+    else{
+      this.update();
+      if(!this.seat||!sitDown(game.player,this.seat,game.interior??game.outdoorChairs))return
+    }
     game.optics.temporal.reset();game.force=true;
     this.update()
   }
@@ -146,12 +150,16 @@ export class Indoors{
         b.setAttribute('aria-label',room?'Step outside via '+name:'Enter '+name)
       }
     }
-    if(!room){this.seatButton.hidden=true;this.seat=null;return}
+    const area=room??game.outdoorChairs;
+    if(!room&&(state.mode!=='walk'||next||this.guide?.active||game.fishing?.busy||
+        !area?.grid.get(state.x,state.z).length)){
+      this.seatButton.hidden=true;this.seat=null;return
+    }
     const peers=[];
     const now=performance.now();
     for(const p of this.friends.room?.peers.values()||[]){
-      const s=p.motion.read(now,this.game.interior);
-      if(p.age<19000&&s?.interior===room.id&&s.mode==='walk'&&!s.fishing&&grounded(room,s)&&together(room,state,s))peers.push({id:p.id,x:s.x,z:s.z,y:s.y,seat:p.seat,color:p.color})
+      const s=p.motion.read(now,area);
+      if(p.age<19000&&s?.interior===area.id&&s.mode==='walk'&&!s.fishing&&grounded(area,s)&&together(area,state,s))peers.push({id:p.id,x:s.x,z:s.z,y:s.y,seat:p.seat,color:p.color})
     }
     const player=game.player;
     // In a simultaneous sit, the lower room slot keeps the chair.
@@ -159,7 +167,7 @@ export class Indoors{
       standUp(player);game.force=true
     }
     const sitting=!!player?.chair;
-    this.seat=sitting?player.chair.at:this.counter.hidden&&selectChair(room,state,peers);
+    this.seat=sitting?player.chair.at:this.counter.hidden&&selectChair(area,state,peers);
     const seat=this.seatButton;
     seat.hidden=!this.seat;
     if(this.seat&&seat.dataset.posture!==(sitting?'sit':'stand')){
@@ -167,6 +175,7 @@ export class Indoors{
       seat.innerHTML=icon(sitting?'Footprints':'Armchair',17)+'<span>'+(sitting?'Stand up':'Sit down')+'</span><kbd>X</kbd>'
     }
     if(sitting)this.counter.hidden=true;
+    if(!room)return;
     room.floorplan.draw(this.map,state,peers);
     return room.areaAt?.(state.x,state.z,state.foot)||room.name
   }

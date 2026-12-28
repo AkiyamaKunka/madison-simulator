@@ -96,11 +96,11 @@ export class Company{
   }
   begin(){this.shadows.count=0}
   create(peer,mode,detail,chair){
-    const style=styles[peer.seat],y=chair&&ground(this.game.interior,chair);
+    const style=styles[peer.seat],y=chair&&ground(this.game.interior??this.game.outdoorChairs,chair);
     const agent={style,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
       ride:mode==='bike',recumbent:mode==='recumbent',paddling:mode==='kayak',seated:false,coffee:false,speed:1.352,lane:0};
-    if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:.787,x:chair.x,z:chair.z,
-      seatHeight:chair.y-y,tableHeight:chair.tableY-y});
+    if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:chair.depth??.787,x:chair.x,z:chair.z,
+      tableX:chair.tableX,tableZ:chair.tableZ,seatHeight:chair.y-y,tableHeight:chair.tableY-y});
     const actor=this.people.outfit(agent,detail);
     actor.manner.paired=false;
     actor.mesh.name=peer.name;
@@ -117,7 +117,7 @@ export class Company{
   }
   draw(peer,s,since,time,dt,d,q){
     let r=this.records.get(peer.id);
-    const chair=occupiedChair(this.game.interior,s);
+    const chair=occupiedChair(this.game.interior??this.game.outdoorChairs,s);
     if(r&&(r.mode!==s.mode||r.seat!==peer.seat||r.chair!==chair)){this.remove(peer.id);r=null}
     const quality=d<(q?9:5)?2:d<(q?23:12)?1:0;
     if(!r)r=this.create(peer,s.mode,quality,chair);
