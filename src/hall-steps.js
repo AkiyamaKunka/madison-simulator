@@ -1,13 +1,15 @@
-// Walking heights and solid handrails for the front stairs of the halls,
-// the Red Gym's west door and the sides of the Terrace stage. Each flight
-// repeats the numbers it is drawn with, and the ramp under the feet runs
-// through the middle of the treads as it does at Memorial Library.
-// tests/landmarks.mjs compares every ramp and handrail with the model.
+// Walking heights, solid handrails and closed doors for the front stairs of
+// the halls, the Red Gym's west door and the sides of the Terrace stage.
+// Each flight repeats the numbers it is drawn with, and the ramp under the
+// feet runs through the middle of the treads as it does at Memorial Library.
+// tests/landmarks.mjs compares it all with the model.
 const {PI,abs,min,max,sign,cos,sin,hypot}=Math;
 
 // Entrance frame, level of the model and middle of the stair. Flights go
 // down as [y,z,width,treads,run,rise] from where the top landing begins.
-// Solid parts are [side,from,to,half width]. Open edges are [side,from,to].
+// Solid parts are [side,from,to,half width]. The one in the middle is the
+// front with the doors, which stands out from the mapped wall by up to a
+// metre. Open edges are [side,from,to].
 function stair(x,z,a,level,u,flights,back,solid,open=[]){
   const c=cos(a),s=sin(a),line=[],widths=[];
   let half,foot;
@@ -19,37 +21,38 @@ function stair(x,z,a,level,u,flights,back,solid,open=[]){
     widths.push([first,half])
   }
   // The last handrails end just above the foot of the stair.
-  const below=solid.slice(-2).map(([side,,to])=>[sign(side)*half,min(to,foot),foot]);
+  const below=solid.filter(([side])=>side).slice(-2).map(([side,,to])=>[sign(side)*half,min(to,foot),foot]);
   const m=(back+foot)*.5;
   return {x,z,c,s,u,back,foot,line,widths,solid,open:[...open,...below],
     X:x+u*c-m*s,Z:z+u*s+m*c,r:hypot(foot-m,max(...widths.map(w=>w[1])))+1.3}
 }
 const pair=(side,from,to,width)=>[[side,from,to,width],[-side,from,to,width]];
+const hill=[[0,17,17.88,2],...pair(2.026,17,20.165)];
 export const halls=[
   // Science Hall, landmark-east.js. A mapped walk crosses the foot of the
   // upper flight, so its handrails stay open there.
   stair(-74.7,125,-1.553,11.7,-.877,[[.361,1.316,6.35,13,7.286,1.975],
     [-1.702,9.134,4.94,11,4.698,1.854],[-3.566,13.828,5.07,1,.571,.183]],0,
-    [...pair(2.935,0,6.7),...pair(2.935,8,8.66),...pair(2.841,8.81,9.42,.363),...pair(2.23,9.01,13.92)],
+    [[0,0,.75,2.9],...pair(2.935,0,6.7),...pair(2.935,8,8.66),...pair(2.841,8.81,9.42,.363),...pair(2.23,9.01,13.92)],
     [...pair(3.195,6.7,8),...pair(2.555,13.87,13.92)]),
   // Washburn Observatory, landmark-towers.js. A walk leaves its landing
   // to the west.
   stair(-736,99.254,.012,31.84,0,[[1.003,1.285,4.308,5,2.131,.778]],0,
-    [[1.914,0,3.416],[-1.914,1.29,3.416]],[[-2.174,0,1.29]]),
+    [[0,0,.46,1.9],[1.914,0,3.416],[-1.914,1.29,3.416]],[[-2.174,0,1.29]]),
   // North and South Halls, landmark-hill.js
-  stair(-239.65,145.1,.144,26.78,0,[[.567,17.982,4.532,5,2.183,.657]],17,pair(2.026,17,20.165)),
-  stair(-239.65,145.1,.144+PI,26.78,0,[[.567,17.982,4.532,5,2.183,1.66]],17,pair(2.026,17,20.165)),
-  stair(-254.4,244.9,.137+PI,26.72,0,[[.567,17.982,4.532,5,2.183,.975]],17,pair(2.026,17,20.165)),
-  stair(-254.4,244.9,.137,26.72,0,[[.567,17.982,4.532,5,2.183,1.66]],17,pair(2.026,17,20.165)),
+  stair(-239.65,145.1,.144,26.78,0,[[.567,17.982,4.532,5,2.183,.657]],17,hill),
+  stair(-239.65,145.1,.144+PI,26.78,0,[[.567,17.982,4.532,5,2.183,1.66]],17,hill),
+  stair(-254.4,244.9,.137+PI,26.72,0,[[.567,17.982,4.532,5,2.183,.975]],17,hill),
+  stair(-254.4,244.9,.137,26.72,0,[[.567,17.982,4.532,5,2.183,1.66]],17,hill),
   // Birge Hall, Education, Law and the University Club, landmark-hill.js.
-  // Law has no handrails. Its east side is a ledge, and the lawn covers
-  // the other end of the steps.
-  stair(-300.058,268.096,PI+.146,29.5717,0,[[0,1.229,11.909,5,2.933,.663]],0,pair(5.714,0,4.162)),
-  stair(-187,159.78,.013,20.54,0,[[1.12,1.953,16.914,4,3.956,.546]],0,pair(8.217,0,5.909)),
-  stair(-189.72,238.92,PI+.005,20.232,0,[[0,2.525,11.813,5,2.44,.731]],0,[[-5.86,0,4.965]]),
-  stair(56.986,244.287,PI+.012,4.85,0,[[.206,1.029,5.638,4,2.45,.66]],0,pair(2.579,0,3.479)),
+  // Law has no handrails. A glazed bay hangs over both ends of its landing.
+  // The east side is a ledge, and the lawn covers the west end of the steps.
+  stair(-300.058,268.096,PI+.146,29.5717,0,[[0,1.229,11.909,5,2.933,.663]],0,[[0,0,1.15,6],...pair(5.714,0,4.162)]),
+  stair(-187,159.78,.013,20.54,0,[[1.12,1.953,16.914,4,3.956,.546]],0,[[0,0,.85,8.2],...pair(8.217,0,5.909)]),
+  stair(-189.72,238.92,PI+.005,20.232,0,[[0,2.525,11.813,5,2.44,.731]],0,[[0,0,.98,5.9],[-5.86,0,4.965]]),
+  stair(56.986,244.287,PI+.012,4.85,0,[[.206,1.029,5.638,4,2.45,.66]],0,[[0,0,.95,2.7],...pair(2.579,0,3.479)]),
   // Agricultural Dean's Residence, landmark-garden.js
-  stair(-1071.15,-5.4,.078,8.16,-2.389,[[.67,7.785,3.344,5,1.912,.845]],7.3,pair(1.432,7.3,9.697)),
+  stair(-1071.15,-5.4,.078,8.16,-2.389,[[.67,7.785,3.344,5,1.912,.845]],7.3,[[0,7.3,7.68,1.4],...pair(1.432,7.3,9.697)]),
   // Memorial Union south-east, landmark-union.js. Mapped walks cross both
   // ends of the landing.
   stair(12.58,99.72,.016,5.5,36.852,[[-.353,-4.692,11.566,1,2.728,0],[-.341,-1.922,11.278,9,3.783,1.469]],-4.65,

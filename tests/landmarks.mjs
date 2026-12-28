@@ -27,8 +27,9 @@ const peaks=new Map([
   [26720999,[107,110]], // State Capitol finial
 ]);
 for(const id of peaks.keys())assert(world.buildings.some(b=>b[0]===id),'Missing building '+id);
-const triangles=[0,0,0],entries=halls.filter(h=>h.z>50);
-let points=0,rails=0;
+// terrace-level.mjs checks the last two, at the ends of the Terrace stage.
+const triangles=[0,0,0],entries=halls.slice(0,13);
+let points=0,rails=0,doors=0;
 // The highest drawn step at each point of a 10 cm grid.
 function treads({pos,idx,ns,tile}){
   const top=new Map();
@@ -65,6 +66,25 @@ function* handrails({pos,idx,tile},h){
     }
   }
 }
+// Everything drawn at the eyes of someone on the top landing, on foot or on
+// either bike.
+function* fronts({pos,idx},h){
+  const turn=i=>{const x=pos[i]-h.x,z=pos[i+2]-h.z;return [x*h.c+z*h.s-h.u,z*h.c-x*h.s]};
+  for(const eye of [1.02,1.62,1.71])for(let k=0;k<idx.length;k+=3){
+    const cut=[];
+    for(let j=0;j<3;j++){
+      const a=idx[k+j]*3,b=idx[k+(j+1)%3]*3;
+      const [A,B]=[a,b].map(i=>pos[i+1]-h.line[0][1]-eye);
+      if((A<0)===(B<0))continue;
+      const p=turn(a),q=turn(b),t=A/(A-B);
+      cut.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])
+    }
+    if(!cut.length)continue;
+    const [p,q]=cut,n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])*20)||1;
+    for(let i=0;i<=n;i++)yield [p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n]
+  }
+}
+const on=(h,u,v)=>[h.x+(u+h.u)*h.c-v*h.s,h.z+(u+h.u)*h.s+v*h.c];
 for(const b of world.buildings)for(let lod=0;lod<3;lod++){
   const batch=new Batch();
   building(batch,b,world,lod);
@@ -101,9 +121,16 @@ for(const b of world.buildings)for(let lod=0;lod<3;lod++){
     assert(world.collide(x,z,.05),tag+' handrail open at '+[x,z]+' in the stair '+[u,v]);
     rails++
   }
+  // The first eleven stairs lead up to doors. Nobody can walk through one
+  // that is closed.
+  for(const h of entries.slice(0,11))if(Math.hypot(h.X-b.x,h.Z-b.z)<b.r+9)for(const [u,v] of fronts(batch,h)){
+    if(Math.abs(u)>h.widths[0][1]-.3||v<h.back||v>h.line[1][0])continue;
+    assert(world.collide(...on(h,u,v),.219),tag+' door open at '+on(h,u,v)+' in the stair '+[u,v]);
+    doors++
+  }
 }
 assert(triangles[0]>triangles[1]&&triangles[1]>triangles[2]);
-assert(points>75000&&rails>30000,'missing stairs or handrails');
+assert(points>75000&&rails>30000&&doors>10000,'missing stairs, handrails or doors');
 // Check the player surface against the modeled landings and railings.
 // The stone seat at Lincoln is on the edge of two survey elevations.
 const frame=(x,z,a)=>(u,v)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
@@ -128,7 +155,6 @@ descent(frame(-317.33,184.48,-1.423),0,.788,4.004);
 descent(frame(27.926,177.593,-Math.PI/2+.01547),0,8.872,14.342);
 // Every stair is clear from its door to the path, whichever way someone
 // travels. Nobody drops off an open side or behind the top step.
-const on=(h,u,v)=>[h.x+(u+h.u)*h.c-v*h.s,h.z+(u+h.u)*h.s+v*h.c];
 for(const h of entries){
   for(let v=h.line[1][0];v<h.foot-.45;v+=.1){
     const p=on(h,0,v);
