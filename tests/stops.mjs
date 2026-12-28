@@ -17,7 +17,7 @@ const h=unpack('height');
 const w=new Campus(JSON.parse(unpack('campus')),new Int16Array(h.buffer,h.byteOffset,h.byteLength/2));
 const scene=new T.Scene(),light={u:{time:{value:35}}};
 new Terrace(scene,w,light);
-const props=[...new Street(scene,w,light).tiles.cells.values()].flat();
+const street=new Street(scene,w,light),props=[...street.tiles.cells.values()].flat();
 
 // Each sign with the direction (u, v) of the traffic that can read it.
 const signs=[
@@ -70,6 +70,9 @@ for(const {x,z} of signs){
   assert(props.every(o=>o.x===x&&o.z===z||dist(o.x,o.z,x,z)>1.9),at+'is too close to street furniture');
   assert(doors.every(([a,b])=>dist(a,b,x,z)>3),at+'blocks a door');
 }
+
+// The white of a sign lies 8 mm behind its red face. This order keeps it there.
+assert.match(street.surface.vertexShader,/gl_Position=projectionMatrix\*\(viewMatrix\*p\)/);
 
 const near=(x,z,r)=>signs.filter(s=>dist(s.x,s.z,x,z)<r);
 const ways=list=>list.map(({u,v})=>'NESW'[Math.round(Math.atan2(u,-v)/(90*RAD)+4)%4]).sort().join('');
