@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {file} from './geo.js';
+import {indoorTexture} from './indoor-texture.js';
 import {spawn,exits,origin,angle,floor,upper,stair,roomPoint,redGymArea,redGymFloor} from './redgym-plan.js';
 import {M,Armory} from './redgym-kit.js';
 import {parts} from './redgym-room.js';
@@ -29,8 +29,7 @@ async function furnish(){
 
 async function loadSheet(loader,name,anisotropy){
   const stem=name==='tiles'?'rath-tiles':'redgym-'+name;
-  const path=await file('inside/'+stem+'.webp');
-  const texture=await loader.loadAsync(path);
+  const texture=await indoorTexture(loader,'inside/'+stem+'.webp');
   texture.name='Red Gym '+name;
   texture.flipY=false;
   texture.colorSpace=T.NoColorSpace;

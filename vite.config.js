@@ -5,9 +5,10 @@ export default defineConfig({
   base:'./',
   plugins:[visitorAssets()],
   build:{
-    // A shared interior module is folded into the file:// build after
-    // bundling. Let native import() resolve it without separate link
-    // preloads that would still point at the hosted output directory.
+    // A player can cross the lake while a new release removes old chunk
+    // URLs. Keep room and serving code with the running client. Their
+    // textures, lighting and generated geometry are still on demand.
+    rolldownOptions:{output:{codeSplitting:false}},
     modulePreload:false,
     assetsInlineLimit:190000,
     cssCodeSplit:false,

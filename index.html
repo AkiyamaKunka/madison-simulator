@@ -13,6 +13,49 @@
   <meta property="og:image:alt" content="An in-game view along the Howard Temin Lakeshore Path, with October trees and sailboats on Lake Mendota.">
   <meta name="twitter:card" content="summary_large_image">
   <title>Autumn in Madison · UW–Madison Campus Explorer</title>
+  <script>
+    // An edge cache can briefly serve an earlier page after an update.
+    // Retry the entry once with a fresh URL, preserving the visit and invite.
+    (function(){
+      if(location.protocol!=='https:'&&location.protocol!=='http:')return;
+      const url=new URL(location.href);
+      const retried=url.searchParams.has('refreshCampus');
+      if(retried){
+        url.searchParams.delete('refreshCampus');
+        try{history.replaceState(history.state,'',url)}catch{}
+      }
+      let failed=false;
+      function missing(e){
+        const tag=e.target;
+        if(failed||!tag.matches?.('script[type=module][src],link[rel=stylesheet]'))return;
+        const asset=new URL(tag.src||tag.href);
+        if(asset.origin!==url.origin||!asset.pathname.includes('/assets/'))return;
+        if(document.body?.classList.contains('playing'))return;
+        failed=true;
+        if(!retried){
+          url.searchParams.set('refreshCampus',Date.now());
+          location.replace(url);
+          return
+        }
+        const offer=()=>{
+          const panel=document.createElement('dialog');
+          panel.id='startup-failed';
+          panel.style.cssText='max-width:min(22rem,84vw);padding:1.5rem;background:#fff9ed;color:#29291f;border:none;border-radius:16px;font:16px/1.5 system-ui';
+          const note=document.createElement('p');
+          note.textContent='The campus didn’t finish loading. Check your connection and try again.';
+          const again=document.createElement('button');
+          again.textContent='Reload campus';
+          again.style.cssText='margin-top:1em;border:none;border-radius:20px;padding:10px 16px;color:white;background:#b81629;font:600 15px system-ui;cursor:pointer';
+          again.onclick=()=>location.reload();
+          panel.append(note,again);document.body.append(panel);panel.showModal()
+        };
+        if(document.body)offer();
+        else document.addEventListener('DOMContentLoaded',offer,{once:true})
+      }
+      addEventListener('error',missing,true);
+      addEventListener('load',()=>removeEventListener('error',missing,true),{once:true})
+    })();
+  </script>
   <link rel="icon" href="/crest.svg">
   <link rel="preload" as="image" href="/art/terrace.webp">
 </head>

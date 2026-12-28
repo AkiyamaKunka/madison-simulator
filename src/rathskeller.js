@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {file} from './geo.js';
+import {indoorTexture} from './indoor-texture.js';
 import {spawn,exits,counters,staff,origin,angle,floor} from './rathskeller-plan.js';
 import {Workshop} from './rathskeller-frame.js';
 import {parts} from './rathskeller-room.js';
@@ -25,8 +25,7 @@ async function furnish(){
 }
 
 async function loadSheet(loader,name,anisotropy){
-  const path=await file('inside/rath-'+name+'.webp');
-  const texture=await loader.loadAsync(path);
+  const texture=await indoorTexture(loader,'inside/rath-'+name+'.webp');
   texture.name='Memorial Union '+name;
   texture.flipY=false;
   texture.colorSpace=T.NoColorSpace;
