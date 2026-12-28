@@ -1,0 +1,35 @@
+name: Report a problem
+description: Something in the game breaks, gets stuck or runs slowly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Does a place look wrong? Use the [campus detail form](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) instead.
+        This report will be public. Please leave out personal details, room codes and invite links.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Tell us what you saw and what you expected. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: Say where you were, how you were getting around and what you did just before.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: MacBook Air, Chrome
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Settings you changed (optional)
+      placeholder: "Graphics High, Ray tracing Off"

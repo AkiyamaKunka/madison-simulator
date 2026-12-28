@@ -1,6 +1,6 @@
 # Madverse
 
-[Play in your browser](https://odysa.github.io/madison-simulator/) · [Watch 30 seconds](https://odysa.github.io/madison-simulator/watch/) · [Share a campus detail](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) · [Contribute](CONTRIBUTING.md)
+[Play in your browser](https://odysa.github.io/madison-simulator/) · [Watch 30 seconds](https://odysa.github.io/madison-simulator/watch/) · [Share a campus detail](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) · [Contribute](CONTRIBUTING.md) · [Maintainers wanted](docs/maintaining.md)
 
 **Welcome back, Badgers.** Madverse brings Madison and metaverse together in a campus you can revisit with friends. Remember a spot we missed? Tell us where to look and what you remember. You can help without writing code.
 
@@ -15,6 +15,16 @@ This is an independent game, unaffiliated with the university. The opening image
 Watch the [30-second campus tour](https://odysa.github.io/madison-simulator/watch/) or the [20-second vertical cut](https://odysa.github.io/madison-simulator/watch/vertical.html). Tap **Share link** to send the film. Pause at a favorite spot and choose **Explore here** to start there. We captured both orientations in the game at 24 frames per second and synced the game sounds to the action. Only the chosen film loads on its watch page.
 
 Download the MP4 for [landscape screens (14.8 MB)](https://odysa.github.io/madison-simulator/watch/madverse.mp4) or [phones (14.4 MB)](https://odysa.github.io/madison-simulator/watch/madverse-vertical.mp4).
+
+## Help build campus
+
+Alumni, students and neighbors build Madverse together. Three rules keep it working.
+
+1. **Keep it real.** Add what you could really see or do on campus, now or in the past, and put it where it belongs. A city bus on University Avenue fits. A spaceship doesn’t. Link a public photo, map or UW page so others can check. [What counts as real](CONTRIBUTING.md#keep-it-real)
+2. **Start with an issue.** [Open one](https://github.com/odysa/madison-simulator/issues/new/choose) before you build a feature, so two people don’t do the same work. Then send one pull request for that issue. [How it works](CONTRIBUTING.md#open-an-issue-first)
+3. **Help look after it.** Many people want to contribute, and we need more maintainers to answer issues, try out changes and keep these rules clear and fair. You can start without special access. [What a maintainer does](docs/maintaining.md)
+
+No code? [Tell us about a spot you remember](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml). A memory is enough.
 
 ## Screenshots
 
