@@ -4,10 +4,10 @@ export async function file(path){
   return globalThis.MENDOTA_FILES?.[path]||'./'+path
 }
 
-export async function asset(path,read=reply=>reply.arrayBuffer()){
+export async function asset(path,read=reply=>reply.arrayBuffer(),retrying=false){
   const url=await file(path);
   const attempts=url.startsWith('data:')?1:3;
-  for(let i=0;i<attempts;i++){
+  for(let i=retrying&&attempts>1?1:0;i<attempts;i++){
     let retry=true;
     try{
       const response=await fetch(url,i?{cache:'reload'}:undefined);

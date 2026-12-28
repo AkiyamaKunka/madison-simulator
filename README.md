@@ -94,7 +94,7 @@ The Terrace has 284 chairs. Locals occupy six of them. **Meet** brings a friend 
 | --- | --- |
 | ![Warm lights over the tables and timber arches in Der Rathskeller](docs/screenshots/rathskeller.jpg) | ![Students at the lake windows with the Terrace just outside](docs/screenshots/lakeview.jpg) |
 
-Friends can use **Meet** to join you indoors. The small floor plan shows their positions and the exits. Use **Step outside** to return through the entrance or walk up to another exit to leave there. The [floor plan, light and materials](docs/rathskeller.md) are interpretations of historical and recent references. Hosted builds load the room on first use.
+Friends can use **Meet** to join you indoors. The small floor plan shows their positions and the exits. Use **Step outside** to return through the entrance or walk up to another exit to leave there. The [floor plan, light and materials](docs/rathskeller.md) are interpretations of historical and recent references. Room code travels with the game so an open tab can still enter after an update. The game builds the room and loads its images on entry. A dropped image transfer gets up to two retries.
 
 ## Visit College Library
 

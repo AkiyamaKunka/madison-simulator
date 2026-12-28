@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {file} from './geo.js';
+import {indoorTexture} from './indoor-texture.js';
 import {origin,angle,floor,spawn,exits,counters,staff,areaAt} from './college-plan.js';
 import {Library} from './college-frame.js';
 import {parts} from './college-model.js';
@@ -26,8 +26,7 @@ async function assemble(){
 }
 
 async function pageTexture(loader,name){
-  const path=await file('inside/hcw-'+name+'.webp');
-  const tex=await loader.loadAsync(path);
+  const tex=await indoorTexture(loader,'inside/hcw-'+name+'.webp');
   tex.name='College Library · '+name;
   tex.flipY=false;
   tex.colorSpace=T.NoColorSpace;

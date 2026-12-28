@@ -30,9 +30,8 @@ function assetPath(parent,ref){
   return path
 }
 
-// Hosted builds fetch walk-in spaces on first use. Fold just this
-// production module graph back together for file://. Preserve each
-// worker URL so openModule can still find the original packed worker.
+// Verify all game code is available offline and preserve each worker
+// URL so openModule can still find the original packed worker.
 async function flatten(dist,entry,consumed){
   const build=await rolldown({input:resolve(dist,entry),treeshake:false});
   try{
