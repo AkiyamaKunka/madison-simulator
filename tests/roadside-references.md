@@ -29,7 +29,7 @@ These street photos on [Panoramax](https://panoramax.openstreetmap.fr) were comp
 
 | Street and photo | What it shows |
 | --- | --- |
-| [West Gorham near State, Nov. 26, 2025](https://api.panoramax.xyz/api/pictures/93315a97-e305-42a0-975e-382759b38a4a/sd.jpg) | Two lanes run southwest with white dashes between them. |
+| [West Gorham near State](https://api.panoramax.xyz/api/pictures/93315a97-e305-42a0-975e-382759b38a4a/sd.jpg) and [at State](https://api.panoramax.xyz/api/pictures/9bb1ebe6-fe48-40ca-9c1a-a9a8283ab7e2/sd.jpg), both Nov. 26, 2025 | Two lanes run southwest with white dashes between them. The stop line crosses both and follows the slanted crosswalk. |
 | [Babcock south of Campus Drive, Oct. 1, 2025](https://api.panoramax.xyz/api/pictures/f5f60f3e-359d-4ebd-8b75-6c2249351ca9/sd.jpg) | One lane runs northwest beside a bicycle lane. A second bicycle lane runs the other way behind a double yellow line on the left. The game leaves that one out. |
 | [Highland south of Observatory, June 13, 2025](https://api.panoramax.xyz/api/pictures/be9cf322-8ba3-4b0d-a841-682641124b97/sd.jpg) and [farther north, Nov. 7, 2025](https://api.panoramax.xyz/api/pictures/65335e76-bd19-4164-b827-48284b56a04f/sd.jpg) | Grass separates the directions. Each has one lane and a bicycle lane. |
 | [Highland by the hospitals, June 13, 2025](https://api.panoramax.xyz/api/pictures/2ff998ef-fa66-4946-ac9f-d9723d4aa341/sd.jpg) and [University Bay Drive at Overlook Terrace, Sept. 24, 2025](https://api.panoramax.xyz/api/pictures/07ca1bd6-decd-4610-aee3-84d19a8545bc/sd.jpg) | Two lanes in each direction. The map has no lane count here, so the script names this area. |

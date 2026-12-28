@@ -87,7 +87,7 @@ for(let z=55;z<670;z+=6)inspect(-52,z,1);
 function ink(x0,x1,z0,z1){
   inspect((x0+x1)*.5,(z0+z1)*.5,2);
   let yellow=0,white=0,red=0,green=0;
-  const dashes=[];
+  const dashes=[],stops=[];
   for(const mesh of street.group.children){
     const {position:p,tint:c,normal:n}=mesh.geometry.attributes;
     for(let i=0;i<p.count;i++){
@@ -98,11 +98,12 @@ function ink(x0,x1,z0,z1){
       const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
       if(r>1.1&&g>.75&&b<.59){yellow++;dashes.push([x,z])}
       if(Math.min(r,g,b)>1.01)white++;
+      if(Math.min(r,g,b)>.99&&Math.abs(h-.017)<.0003)stops.push([x,z]);
       if(r>.68&&g<.38&&b<.31)red++;
       if(g>.535&&r<.5)green++;
     }
   }
-  return {yellow,white,red,green,dashes};
+  return {yellow,white,red,green,dashes,stops};
 }
 const university=ink(-86,-65,405,418);
 assert(university.white>90&&university.green>20&&university.red>55&&!university.yellow);
@@ -190,14 +191,12 @@ const single=bars.map(bar=>({bar,...beneath(bar)})).filter(({road})=>oneWay(road
 assert.equal(single.filter(({road,along})=>oneWay(road)*along<0).length,0,'stop lines for traffic that never comes');
 assert(single.every(({bar})=>bar.left< -2),'a one-way stop line spans the street');
 assert.equal(bars.length,228);
-// The crosswalk at State Street is slanted. The line stops short of it at both ends.
-const [state]=byControl(688,231,4);
-assert.equal(state.name,'West Gorham Street');
-for(const o of [state.left,state.right]){
-  const x=state.x-state.v*o,z=state.z+state.u*o;
-  for(const [kind,width,,,p] of world.street.near(x,z,6)){
-    if(kind===5)assert(closest(p,x,z).dist>width*.5+.4,'stop line on the crosswalk');
-  }
+// The crosswalk at State Street is slanted. The line in front of it is as well,
+// so it reaches both curbs without touching the stripes.
+const {stops}=ink(679,694,223,241);
+assert(Math.max(...stops.map(([x,z])=>Math.hypot(x-stops[0][0],z-stops[0][1])))>6);
+for(const [x,z] of stops)for(const [kind,width,,,p] of world.street.near(x,z,6)){
+  if(kind===5)assert(closest(p,x,z).dist>width*.5+.4,'stop line on the crosswalk');
 }
 for(const {name,x,z,road,count} of facts)assert.equal(lanes(road,x,z).count,count,'lanes on '+name);
 

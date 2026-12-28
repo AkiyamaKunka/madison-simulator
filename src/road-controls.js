@@ -1,4 +1,4 @@
-import {dist,Grid} from './geo.js';
+import {clamp,dist,Grid} from './geo.js';
 import {oneWay,oneLane} from './oneway.js';
 
 // A coordinated two-phase cycle for the central campus streets. The game
@@ -47,7 +47,7 @@ export function approaches(w){
   for(const [k,width,,,p] of w.roads)if(k===5&&p.length>=4){
     for(let i=0;i<p.length;i+=2){
       const a=Math.max(0,i-2),b=Math.min(p.length-2,i+2);
-      crossings.set(key(p[i],p[i+1]),[width*.5,Math.atan2(p[b+1]-p[a+1],p[b]-p[a])]);
+      crossings.set(key(p[i],p[i+1]),[width*.5,p[b]-p[a],p[b+1]-p[a+1]]);
     }
   }
   for(const road of w.roads){
@@ -82,7 +82,7 @@ export function approaches(w){
           const a=p[j],b=p[j+1],c=p[j-step],d=p[j-step+1];
           run+=dist(a,b,c,d);
           if(run>20.7)break;
-          const [radius,angle]=crossings.get(key(a,b))??[];
+          const [radius,dx,dz]=crossings.get(key(a,b))??[];
           if(!radius||run<4.5)continue;
           // Use the incoming tangent for an oblique or curved approach.
           let u=c-a,v=d-b;
@@ -90,14 +90,16 @@ export function approaches(w){
           const length=Math.hypot(u,v);
           if(length<.02)break;
           u/=length;v/=length;
-          const {split,bus}=lanes(road,a,b);
-          const right=r-.44,left=flow?-right:split&&v>0?-2.52:.13;
-          // Across a whole street, both ends keep clear of a slanted crosswalk.
-          // The buses on University are timed to the lines they have.
-          const slant=flow&&!bus?Math.min(.75,Math.abs(u*Math.cos(angle)+v*Math.sin(angle))):0;
-          const gap=Math.max(radius+1.31,(radius+.8+right*slant)/Math.sqrt(1-slant*slant));
+          const gap=radius+1.31;
           const x=a-u*gap,z=b-v*gap;
-          if(!bars.get(x,z).some(s=>dist(s.x,s.z,x,z)<2.75))bars.insert({name,x,z,u,v,left,right},x,z);
+          const {split,bus}=lanes(road,a,b);
+          const left=flow?-r+.44:split&&v>0?-2.52:.13;
+          const right=r-.44;
+          // Across a whole street the line follows a slanted crosswalk, as it does
+          // at State Street. Where buses run it stays square, like their stops.
+          const lean=clamp((u*dx+v*dz)/(u*dz-v*dx),-1.2,1.2);
+          const slant=flow&&!bus&&Math.abs(lean)>.25?lean:0;
+          if(!bars.get(x,z).some(s=>dist(s.x,s.z,x,z)<2.75))bars.insert({name,x,z,u,v,left,right,slant},x,z);
           break;
         }
       }

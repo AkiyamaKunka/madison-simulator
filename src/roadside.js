@@ -250,14 +250,14 @@ function drape(m,w,poly,h,c,tile=37,scale=1.94,frame=null){
     }
   }
 }
-function patch(m,w,x,z,u,v){
+function patch(m,w,x,z,u,v,slant=0){
+  const map=(s,t)=>{s+=t*slant;return [x+u*s-v*t,z+v*s+u*t]};
   const p=(s,t,h)=>{
-    const a=x+u*s-v*t,b=z+v*s+u*t;
+    const [a,b]=map(s,t);
     return [a,w.altitude(a,b)+h,b];
   };
   function rect(l,r,a,b,h,color,tile=37){
     if(Math.max(r-l,b-a)>.61){
-      const map=(s,t)=>[x+u*s-v*t,z+v*s+u*t];
       drape(m,w,[map(l,b),map(r,b),map(r,a),map(l,a)],h,shade(color,1),tile);
       return;
     }
@@ -715,7 +715,7 @@ function markings(m,w,x,z,roads,cross,bars){
     });
   }
   for(const s of bars.get(x,z)){
-    const {rect}=patch(m,w,s.x,s.z,s.u,s.v);
+    const {rect}=patch(m,w,s.x,s.z,s.u,s.v,s.slant);
     rect(-.207,.207,s.left,s.right,.017,0xffffff);
   }
 }
