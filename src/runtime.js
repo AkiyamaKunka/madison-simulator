@@ -206,6 +206,7 @@ export class Runtime{
     const changed=this.stream.step(x,z,settle||(force&&!primed),camera);
     const showBoat=this.kayak.preparePose(camera,player,dt,photo,this.settings.reduce);
     this.weather.wake.update(this.kayak,this.time,this.settings.reduce);
+    if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
     this.rays.update();
     this.optics.rayBudget.update(camera,dt,this.rays.active,this.settings.quality==='auto',this.software);
     light.updateShadow(scene,camera.position,force||changed||tables||street||planted||signs||curbs||bridge);

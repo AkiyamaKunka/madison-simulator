@@ -4,6 +4,7 @@ import './panels.css';
 import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
+import {Friends} from './room-ui.js';
 import {Runtime} from './runtime.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
@@ -52,7 +53,7 @@ function persist(){
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
-let game,player,atlas,guide,booting,problem,zoom=1,showed=false,zoomDirty=false;
+let game,player,atlas,guide,friends,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
 const active=()=>view==='game'||view==='photo';
 const flash=$('#toast'),hint=$('#hint');
@@ -127,9 +128,10 @@ function screen(to){
   photoSession.reset();
   view=to;title.hidden=to!=='title';hud.hidden=to!=='game';
   $('#photo').hidden=to!=='photo';$('#tools').hidden=to==='photo';
+  action('friends').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
-  if(to==='title'){audio.mode('title');return}
+  if(to==='title'){friends?.leave();audio.mode('title');return}
   lastTick=lastDraw=performance.now();lastInfo=0;
   audio.mode('game');
   canvas.focus({preventScroll:true});
@@ -145,7 +147,13 @@ async function prepare(){
       atlas=new Atlas(game.world,{
         onTravel:travel,
         onClose:()=>{if(view==='map')screen('game')},
-        onTarget:p=>target(p)
+        onTarget:p=>target(p),
+        onPeer:peer=>{atlas.close();popup('friends');friends.meet(peer.id).catch(()=>friends.note('Could not reach this spot.'))}
+      });
+      friends=game.friends=new Friends({
+        game,atlas,read:()=>({player,state,paused:view!=='game',interior:game.interior?.id,
+          fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
+        travel:destination=>{mode(destination.mode);return travel(destination)}
       });
       guide=new Guide(player,atlas);
       $('#map-thumb').prepend(atlas.mini);
@@ -158,7 +166,7 @@ async function prepare(){
       });
       enablePad($('#stick'),player,activity);
       rayOptions();
-      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,travel,settings,audio,view:()=>view};
+      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,friends,travel,settings,audio,view:()=>view};
     }catch(err){problem=err;console.error(err)}
   })();
   return booting
@@ -203,7 +211,7 @@ async function travel(destination=origin){
     });
     loading.style.setProperty('--progress',1);
     await frame();
-    screen('game');firstWalk()
+    screen('game');firstWalk();friends.welcome()
   }catch(err){
     if(err!==problem)console.error(err);
     screen('title');popup('error',err.message||String(err))
@@ -348,11 +356,13 @@ function popup(name,error){
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error},!!previous);
+  if(name==='friends')friends?.mount();
   if(name==='options')rayOptions()
 }
 function dismiss(silent=false,back=false){
   if(!panelName)return;
   if(previous&&back){popup(previous);return}
+  if(panelName==='friends')friends?.clearInvite();
   panelName=previous='';panel.close();
   if(view==='pause'&&!silent)screen('game')
 }
@@ -422,6 +432,8 @@ function dispatch(what){
   if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
   switch(what){
     case 'play':travel();break;
+    case 'friends':if(friends&&(view==='game'||view==='pause'))popup('friends');break;
+    case 'wave':friends?.wave();break;
     case 'home':dismiss(true);stop();screen('title');break;
     case 'help':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
     case 'touch':case 'keyboard':
@@ -488,6 +500,7 @@ window.addEventListener('keydown',e=>{
   const key=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey||view==='loading'||e.defaultPrevented)return;
   if(panelName){
+    if(key==='KeyV'&&panelName==='friends'&&!e.repeat&&!(e.target instanceof HTMLInputElement))dismiss(false,true);
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
     return
   }
@@ -524,6 +537,8 @@ window.addEventListener('keydown',e=>{
   if(view==='title'){
     if(['Enter','KeyW','Space','ArrowUp'].includes(key)){e.preventDefault();travel()}
   }else if(view==='game'){
+    if(key==='KeyV')dispatch('friends');
+    if(key==='KeyY')dispatch('wave');
     if(key==='KeyG')assist();
     if(key==='KeyM')openMap();
     if(key==='KeyR'&&isWheeled(state.mode))audio.ring()

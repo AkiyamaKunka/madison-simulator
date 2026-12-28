@@ -30,6 +30,18 @@ These frames come from the live WebGL game. The links open the corresponding sta
 | --- | --- |
 | ![Backlit red and gold leaves against the blue sky](docs/screenshots/canopy.jpg) | ![View from a red touring kayak with a yellow paddle](docs/screenshots/kayak.jpg) |
 
+## Meet friends
+
+1. Start exploring in the [online game](https://odysa.github.io/madison-simulator/). Press **V** or tap the people icon. Select **Create a room**, then **Copy invite link**.
+2. Send the link to up to three friends. They can open it, start the game and choose **Join your friends**. They can also paste the invitation or its 16-character code in **Friends**.
+3. Pick **Meet** next to someone to travel to a clear spot nearby. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
+
+<img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone">
+
+Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name identifies you for that visit. Your in-game location, travel mode, activity, pause state and waves are shared with the room. Each device runs its own campus simulation and keeps its own progress. Traffic, pedestrians and sunlight can differ between screens.
+
+Multiplayer is optional. The client contacts the room service only after you choose to create or join. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Rooms have no chat, microphone or webcam access.
+
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
@@ -60,6 +72,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Walk / bike / recumbent / kayak | 1 / 2 / 3 / 4 or B to cycle |
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
+| Friends / wave | V / Y |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
@@ -76,6 +89,20 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. For a hosted release, run `npm run build` and serve the contents of `dist/` from a static web server. `npm run preview` serves that build locally. Preserve the folder hierarchy. The game can read either raw gzip bytes or already decompressed responses for the three world files.
+
+### Room development
+
+Use Node.js 24 for the local SQLite adapter. `npm run dev:rooms` runs the game and a temporary database in one process. `npm run preview:rooms` tests a production client against that adapter. The standard local server and file edition run solo. The two public deployments use the same room service. Forks can set `VITE_ROOM_URL` to their own service and configure allowed origins in `server/meeting.js`.
+
+Run `npm run test:rooms` for the database, motion, meeting and avatar tests. To exercise two browsers, run `npm run dev:rooms -- --port 5227` in one terminal and the commands below in another. Install Playwright's browsers first or set `CHROME` to a Chromium executable.
+
+```sh
+URL=http://127.0.0.1:5227/ node tests/room-link.mjs
+URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
+BROWSER=firefox DIRECT=1 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
+```
+
+`npm run build:rooms` also prepares `dist-rooms/client`, `dist-rooms/server/index.js` and the SQL in `dist-rooms/drizzle`. For a Worker deployment, bind the database to `DB`, apply the migrations in order and serve the client as static assets. The game works on a static host with a separate Worker URL. Keep secrets and local databases out of the client build and source archive.
 
 ## Package and test
 

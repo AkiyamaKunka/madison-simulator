@@ -183,6 +183,10 @@ function placeHand(actor,key,side,fore,out,inverse){
     else center.set(.069,.045,0);
     center.applyMatrix4(hand);
     m.pedal.identity().setPosition(center)
+  }else if(actor.wave&&side>0){
+    // The waving wrist follows the raised forearm, including the turn
+    // into the gesture while the other hand stays on the handlebar.
+    hand.copy(fore).multiply(roll.makeRotationY(actor.wave*.53))
   }else if(actor.ride){
     // The grip sweeps back 43 mm over its 125 mm span. Align the
     // knuckles along its axis and curl the fingers down over the bar.
@@ -206,7 +210,7 @@ function placeHand(actor,key,side,fore,out,inverse){
 export class Visitor{
   constructor(asset,actor){
     this.asset=asset;
-    if(actor.ride)this.helmet=helmets[asset.id];
+    if(actor.ride||actor.recumbent)this.helmet=helmets[asset.id];
     if(actor.seated)this.seating=seating[asset.id];
     if(actor.coffee&&(!actor.seated||asset.id==='m17'))this.cup=new V();
     const {style}=actor;
@@ -244,7 +248,7 @@ export class Visitor{
     const left=m.lthigh.elements,right=m.rthigh.elements;
     const yaw=-.43*Math.atan2(right[14]-left[14],right[12]-left[12]);
     const shift=Math.atan2(right[13]-left[13],right[12]-left[12]);
-    o[0].makeRotationFromEuler(actor.euler.set(actor.seated?.102:actor.ride?.211:.024,yaw,shift,'YXZ'))
+    o[0].makeRotationFromEuler(actor.euler.set(actor.seated?.102:actor.ride?.211:actor.recumbent?-.332:actor.paddling?.108:.024,yaw,shift,'YXZ'))
       .setPosition(origin.setFromMatrixPosition(m.body)).multiply(b[0]);
     o[1].multiplyMatrices(m.body,b[1]);o[2].multiplyMatrices(m.head,b[2]);
     const links=actor.u.pose.value;

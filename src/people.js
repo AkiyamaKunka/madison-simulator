@@ -711,7 +711,7 @@ export class People{
     const {style,ride,coffee,seated}=actor;
     // Only accessory batches and procedural fallback meshes are resident
     // in this cache. Imported bodies and both index buffers stay shared.
-    const batch=accessories?(actor.visitor.pack?768:1536):0;
+    const batch=accessories?(actor.recumbent?2304:actor.visitor.pack?768:1536):0;
     const variant=(style*2+Number(ride))*3+detail+(coffee?192:0)+(seated?384:0)+batch;
     // Webbing is fitted to the individual coat, including the shore cast.
     const key=accessories?actor.source.id+'-'+variant:variant;
@@ -776,7 +776,7 @@ export class People{
     actor.visitor??=new Visitor(source,actor);
     mesh.geometry=detail?source.geometry:source.distant||source.geometry;
     mesh.material=actor.visitor.shader;
-    if(actor.visitor.pack||actor.coffee||actor.ride){
+    if(actor.visitor.pack||actor.coffee||actor.ride||actor.recumbent){
       const extras=this.model(actor,detail,true);
       if(!actor.props){
         actor.props=new T.Mesh(extras,shader);
@@ -901,3 +901,6 @@ export class People{
 }
 
 
+
+// The same arm reach, gait and body proportions animate remote students.
+export {pose as animateStudent,flex as reachTarget,landmark as shoulderPoint};
