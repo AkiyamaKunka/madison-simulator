@@ -54,8 +54,8 @@ for(const [kind,,,name,p] of world.roads){
   for(const k of keys)taken.add(k);
   if(!flow){both++;continue}
   const turn=closest(line,...spots[1]).angle-Math.atan2(p[3]-p[1],p[2]-p[0]);
-  // Without a count, the convention of the map is one lane on a tertiary street. Photos in
-  // tests/roadside-references.md show two between the hospitals and University Avenue.
+  // Without a count, assume one lane on a tertiary street, as the OpenStreetMap wiki does.
+  // Photos in tests/roadside-references.md show two between the hospitals and University Avenue.
   const two=tags['turn:lanes']||p[0]< -2300&&p[1]>200;
   // 25 is a speed limit typed as a count, as in compile.py.
   const one=tags.lanes?[1,25].includes(+tags.lanes):tags.highway==='tertiary'&&!two;
