@@ -95,11 +95,11 @@ const up=[0,1,0];
 function horizontal(b,x,X,z,Z,c,C,y,k,kind=3){
   b.quad([x,y,z],[X,y,Z],[X,y,C],[x,y,c],k,kind,1,1,0,0,up)
 }
-function face(b,x,X,z,Z,lo,hi,k,kind=4){
+function face(b,x,X,z,Z,lo,hi,k,kind=4,u=0,width=1){
   const h=.011,zn=unit([Z-z,0,x-X]);
-  b.quad([x,lo,z],[X,lo,Z],[X,hi-h,Z],[x,hi-h,z],k,kind,1,1,0,0,zn);
+  b.quad([x,lo,z],[X,lo,Z],[X,hi-h,Z],[x,hi-h,z],k,kind,width,1,u,0,zn);
   b.quad([x,hi-h,z],[X,hi-h,Z],[X,hi,Z+h],[x,hi,z+h],
-    shade(k,1.097),kind,1,1,0,0,unit([zn[0],1.07,zn[2]]));
+    shade(k,1.097),kind,width,1,u,0,unit([zn[0],1.07,zn[2]]));
 }
 function stair(b,x,X,z,Z,y,top,count,run,k){
   for(let j=0;j<count;j++){
@@ -119,6 +119,30 @@ function seatWall(b,x,X,z,Z,k){
   }
   face(b,x,X,z+3*stepRun,Z+3*stepRun,low,deckLevel,k,1)
 }
+// Sample the rounded stage lip in angle space. Stop the fine subdivisions
+// at the two landings so the straight seating and upper stairs can share
+// the same broad stone joints as the rest of the promenade.
+const arcSegments=40;
+function stageApron(b,x,X){
+  const angle=q=>Math.acos((center-q)/stageRadius);
+  const start=angle(x),end=angle(X);
+  const segment=t=>Math.round(arcSegments*t/PI);
+  const left=start===0,right=end===PI;
+  const n=segment(end)-segment(start)+(left||right?2:0);
+  let a=x,z=arc(x);
+  for(let i=1;i<=n;i++){
+    // The first few centimetres at either end are almost vertical in
+    // plan. Tighten those chords to match the analytic collision curve.
+    const t=i/n;
+    const fraction=left?t*t:right?t*(2-t):t;
+    const c=i===n?X:center-stageRadius*Math.cos(start+(end-start)*fraction);
+    const Z=arc(c),front=3*stepRun+.011;
+    horizontal(b,a,c,waterline(a)+front,waterline(c)+front,z,Z,deckLevel,0xffffff);
+    face(b,a,c,z,Z,deckLevel,topOfStairs,0xd1c6b5,4,(i-1)/n,1/n);
+    horizontal(b,a,c,z+.011,Z+.011,flights[0].z,flights[0].z,topOfStairs,0xffffff);
+    a=c;z=Z
+  }
+}
 function pavingSection(b,x,X,r){
   const z=waterline(x),Z=waterline(X);
   const stone=shade(0xf8f7f5,.911+.153*r());
@@ -135,15 +159,17 @@ function pavingSection(b,x,X,r){
     return
   }
   const curved=plaza&&Math.abs(mid-center)<stageRadius;
-  const base=q=>!plaza?10.22:curved?arc(q):lowerStart(q);
-  const a=base(x),c=base(X),white=0xffffff;
-  horizontal(b,x,X,z+stepRun*3+.011,Z+stepRun*3+.011,a,c,deckLevel,white);
-  if(!plaza)return;
-  const {n,run}=lowerFlight;
-  if(curved)face(b,x,X,a,c,deckLevel,topOfStairs,0xd1c6b5);
-  else stair(b,x,X,a,c,deckLevel,topOfStairs,n,run,stone);
-  let y=topOfStairs;
-  let start=a+(curved?0:n*run),end=c+(curved?0:n*run);
+  const white=0xffffff;
+  let y=topOfStairs,start=flights[0].z,end=start;
+  if(curved)stageApron(b,x,X);
+  else{
+    const a=plaza?lowerStart(x):10.22,c=plaza?lowerStart(X):10.22;
+    horizontal(b,x,X,z+stepRun*3+.011,Z+stepRun*3+.011,a,c,deckLevel,white);
+    if(!plaza)return;
+    const {n,run}=lowerFlight;
+    stair(b,x,X,a,c,deckLevel,topOfStairs,n,run,stone);
+    start=a+n*run;end=c+n*run
+  }
   if(mid<west.join){
     // The west cross stair runs along X. Cut a genuine opening in the
     // central slab instead of putting another surface on top of it.
@@ -151,7 +177,7 @@ function pavingSection(b,x,X,r){
     start=end=west.sideLast
   }
   for(const f of flights){
-    horizontal(b,x,X,start,end,f.z,f.z,y,white);
+    if(start<f.z||end<f.z)horizontal(b,x,X,start,end,f.z,f.z,y,white);
     stair(b,x,X,f.z,f.z,y,f.top,f.n,f.run,stone);
     start=end=f.z+f.n*f.run;y=f.top
   }
@@ -173,10 +199,10 @@ export function shorePaving(group,w,light){
   const xs=[west.edge,west.corner,west.join,8,center-stageRadius,center+stageRadius,55.7,64,66.4,83.4,95.1,114.5,124.9,140.8,144];
   for(let j=1;j<xs.length;j++){
     const a=xs[j-1],d=xs[j]-a;
-    const arcPart=a===center-stageRadius;
-    const count=arcPart?40:Math.max(1,Math.round(d/(a>=55.7?1.38:2.08)));
-    const point=i=>arcPart?center-stageRadius*Math.cos(i*PI/count):a+d*i/count;
-    for(let i=0;i<count;i++)pavingSection(b,point(i),point(i+1),r)
+    const count=Math.max(1,Math.round(d/(a>=55.7?1.38:2.08)));
+    for(let i=0;i<count;i++)pavingSection(b,a+d*i/count,a+d*(i+1)/count,r);
+    // Preserve the seed sequence for every block east of the bandstand.
+    if(a===center-stageRadius)for(let i=count;i<arcSegments;i++)r()
   }
   returnWall(b,w,64,waterline(64),40);
   returnWall(b,w,144,waterline(144),waterline(144)+9);
