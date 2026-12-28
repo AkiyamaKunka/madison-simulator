@@ -102,6 +102,9 @@ jobs:
           node tests/dining-doors.mjs
           node tests/indoor.mjs
           node tests/asset-recovery.mjs --node
+          node tests/roadside.mjs
+          node tests/roadside-signals.mjs
+          node tests/life-traffic.mjs
 
       - name: Check visitor models, clothing, contacts and reflections
         run: |
