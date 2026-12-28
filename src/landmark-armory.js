@@ -255,6 +255,7 @@ function headhouse(m,w){
   const x=-5.712,z=-.189,r=2.314,base=-.015;
   const top=base+2.174+r+.154,h=12.61;
   m.box(0,5.702,-4.99,25.447,13.608,5.934,red,ARMORY,joint);
+  m.quad([-12.708,h,z],[12.708,h,z],[12.708,h,-7.823],[-12.708,h,-7.823],0xb6ada2,37,2.178,1.691);
   if(m.buildingLod===2){
     wall(m,0,5.731,z,25.895,13.744);return
   }
@@ -266,7 +267,6 @@ function headhouse(m,w){
     // clear of the recessed brick surface at oblique angles.
     retaining(m,u+s*.007,z,L-.014,1.441)
   }
-  m.quad([-12.708,h,z],[12.708,h,z],[12.708,h,-7.823],[-12.708,h,-7.823],0xb6ada2,37,2.178,1.691);
   gate(m,x,base,z,r,true);
   entryTablet(m,2.844,z);
   for(let i=0;i<6;i++)opening(m,-8.757+1.735*i,8.134,z,.464,.966,true,false,true);

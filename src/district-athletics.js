@@ -139,9 +139,10 @@ export function athletic(m,b,w,lod){
   const wing=[...p.slice(6,12),-910.612,839.94];
   m.at();
   m.flat([wing],15.186,0xc9c2b7,10);
-  // Upper office block behind the playing field.
-  const training=[-935.45,north,-945.12,712.16,-857.7,711.9,-856.95,north];
-  m.flat([training],19.308,0xc3c1b7,10);
+  // Trace the training wing from the fitness centre up the west wall.
+  // The staggered bays and the northwest notch sit outside the barrel.
+  const training=[x0,840,...p.slice(12),-856.95,north,x0,north];
+  m.flat([training],19.328,0xc3c1b7,10);
   elevations(m,p,0,(a,i)=>{
     if(i>=1&&i<=4)return;
     const h=i===5?15.186:19.328;

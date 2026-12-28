@@ -141,6 +141,28 @@ function porch(m,b,w,plan,two,tint,floor){
   for(let i=0;i<n;i++)m.box((gate+r)/2,ground+(i+.5)*(deck-ground)/n-.05,d+.14+(n-1-i)*.27,step-.3,(deck-ground)/n+.1,.29,0xa8a397,CUT_STONE)
 }
 
+// At a narrow return an inward mitre can turn an edge backwards or
+// cross another wing. A self-crossing crown leaves a hole when triangulated.
+// Keep the footprint and reduce the run of the slope until every edge fits.
+function roofRing(p,run){
+  retry: for(let step=0;step<7;step++,run*=.5){
+    const q=offset(p,run);
+    for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){
+      const x=q[j],z=q[j+1],u=q[i]-x,v=q[i+1]-z;
+      if(u*(p[i]-p[j])+v*(p[i+1]-p[j+1])<=0)continue retry;
+      for(let a=i+2,b=i+4;b<q.length&&b!==j;a=b,b+=2){
+        const X=q[a],Z=q[a+1],U=q[b]-X,V=q[b+1]-Z;
+        if(Math.max(X,q[b])<Math.min(x,q[i])||Math.min(X,q[b])>Math.max(x,q[i])||
+           Math.max(Z,q[b+1])<Math.min(z,q[i+1])||Math.min(Z,q[b+1])>Math.max(z,q[i+1]))continue;
+        const s=(X-x)*v-(Z-z)*u,t=(x-X)*V-(z-Z)*U,d=U*v-V*u;
+        if(s*(s+d)<=0&&t*(t-d)<=0)continue retry
+      }
+    }
+    return q
+  }
+  return p
+}
+
 /** Description for the street composer, or null when a house will not fit.
  * Houses seen in photographs pass their own color, roof and porch in o. */
 export function houseSpec(b,w,o={}){
@@ -154,6 +176,8 @@ export function houseSpec(b,w,o={}){
   const hip=o.hip??(!shed&&r()<.3),cover=choose(r,roofs);
   let rise=flat?0:Math.min(q.w*(hip?.36:.44),h*.45,4.6);
   if(!box)rise=Math.min(rise,2.1);
+  const irregular=!flat&&!box;
+  const outer=irregular&&roofRing(rings[0],.35),inner=irregular&&roofRing(rings[0],-Math.min(1.7,q.w*.17));
   const eave=flat?h:Math.max(h*.68,Math.min(h*.94,h*1.08-rise)),storeys=shed?1:Math.max(1,Math.min(n,3,Math.round((eave-.5)/2.65)));
   const floor=(eave-.5)/storeys,frame=brick?0:white,two=storeys>1&&(o.two??r()<.38);
   const pane={sash:PAINTED_SASH,frame,r:2,trim:white},H=Math.min(1.5,floor*.56),Y=floor*.27;
@@ -180,7 +204,7 @@ export function houseSpec(b,w,o={}){
         if(lod<2&&dormers){dormer(m,q,Y,rise,at,wall,cover,hip);if(q.d>11||hip)dormer(m,q,Y,rise,-at,wall,cover,hip)}
       }else if(!flat){
         // Irregular plans keep their outline: a low hip with a flat crown.
-        const p=rings[0],o=offset(p,.35),i=offset(p,-Math.min(1.7,q.w*.17)),t=Y+rise*.62;m.at();
+        const p=rings[0],o=outer,i=inner,t=Y+rise*.62;m.at();
         for(let k=0,j=p.length-2;k<p.length;j=k,k+=2){
           const len=Math.hypot(p[j]-p[k],p[j+1]-p[k+1]);
           if(len<.05)continue;
