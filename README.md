@@ -68,9 +68,15 @@ Press **O** or choose **Food, shops & bag** in the pause menu. Browse 22 stops, 
 | --- | --- |
 | ![Striped awnings and patio on North Frances in the afternoon](docs/screenshots/nitty-gritty.jpg) | ![Chicken tenders and a brat combo selected in the game](docs/screenshots/brats.jpg) |
 
-You start with $65 in play money and earn $5 at each new landmark. At a counter, add items with **+**, choose **Buy**, then open **Bag** to eat or drink. You can refill a low balance for free. Beer requires a 21+ character. Your bag and balance stay in this browser. No orders or payments go to the businesses.
+You start with $65 in play money and earn $5 at each new landmark. At a counter, add items with **+**, choose **Buy**, then open **Bag** and choose **Hold**. You can refill a low balance for free. Beer requires a 21+ character. Your bag and balance stay in this browser. No orders or payments go to the businesses.
 
-The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price** marks an estimate. **Archive** marks an older or seasonal item. See how the [food illustrations](docs/counter-art.md) and [kitchens behind the glass](docs/shop-windows.md) were made.
+On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite or sip. The dots count down as you go. Press **K** or tap the bag icon to put it away. Press **I** to pick up where you left off. Picking up a rod, a bike, a recumbent, a kayak or a sailboat also puts your order away. Friends see your movements. Contents of your bag and first-person hands stay local.
+
+| [Take a Box Combo to the Terrace](https://odysa.github.io/madison-simulator/?start=canes&mode=walk) | [Carry a Colectivo latte up Bascom Hill](https://odysa.github.io/madison-simulator/?start=colectivo&mode=walk) |
+| --- | --- |
+| ![A chicken finger and a paper basket overlooking the Terrace stage](docs/screenshots/chicken.jpg) | ![Latte in a red ceramic cup on the lawn below Bascom Hall](docs/screenshots/latte.jpg) |
+
+The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price** marks an estimate. **Archive** marks an older or seasonal item. See how the [food illustrations](docs/counter-art.md), [handheld meals](docs/snack.md) and [kitchens behind the glass](docs/shop-windows.md) were made.
 
 ## Go inside Memorial Union
 
@@ -157,7 +163,8 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
-| Food, shops and bag | O |
+| Food and shops / open bag | O / I |
+| Eat or drink / put away | Space / K |
 | Go inside or step out / sit down or stand up | Enter / X |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
@@ -220,6 +227,9 @@ node tests/college-visit.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
 node tests/pocket.mjs
+node tests/snack-fit.mjs
+node tests/snack-life.mjs
+node tests/snack-sound.mjs
 node scripts/menu-guide.mjs --check
 node tests/waterfront.mjs
 node tests/guide.mjs --all

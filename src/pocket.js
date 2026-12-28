@@ -1,4 +1,5 @@
 import {PRODUCTS,VENUES} from './dining.js';
+import {snackFor} from './snack-menu.js';
 import {PLACES} from './places.js';
 
 // Offline play money only. Store item IDs, never receipts from a store,
@@ -26,13 +27,31 @@ export class Pocket{
     const cash=data?.balance;
     this.balance=Number.isSafeInteger(cash)&&cash>=0&&cash<=limit?cash:allowance;
     this.visited=new Set(Array.isArray(data?.visited)?data.visited.filter(id=>known.has(id)):[]);
-    this.bag=new Map();
+    this.bag=new Map();this.opened=new Map();
     for(const [key,{item}] of PRODUCTS){
       const count=data?.bag?.[key];
-      if(Number.isSafeInteger(count)&&count>0)this.bag.set(key,item.type==='goods'?1:Math.min(count,999))
+      if(!Number.isSafeInteger(count)||count<=0)continue;
+      this.bag.set(key,item.type==='goods'?1:Math.min(count,999));
+      const left=data?.opened?.[key];
+      if(Number.isInteger(left)&&left>0&&left<snackFor(item)?.portions)this.opened.set(key,left)
     }
   }
-  save(){return {balance:this.balance,visited:[...this.visited],bag:Object.fromEntries(this.bag)}}
+  save(){
+    return {balance:this.balance,visited:[...this.visited],
+      bag:Object.fromEntries(this.bag),opened:Object.fromEntries(this.opened)}
+  }
+  // At most one partially eaten serving per product. Additional purchases
+  // stack behind it, so switching hands cannot refill a drink.
+  left(key){
+    return this.bag.has(key)?(this.opened.get(key)??snackFor(key)?.portions??0):0
+  }
+  taste(key,adult,accept){
+    const left=this.left(key);
+    if(!left||PRODUCTS.get(key).item.type==='beer'&&!adult||!accept(left===1))return false;
+    if(left===1)return this.use(key,adult);
+    this.opened.set(key,left-1);
+    return true
+  }
   discover(id){
     if(this.visited.has(id)||!known.has(id))return false;
     this.visited.add(id);
@@ -74,6 +93,7 @@ export class Pocket{
     if(!have)return false;
     const {item}=PRODUCTS.get(key);
     if(item.type==='goods'||item.type==='beer'&&!adult)return false;
+    this.opened.delete(key);
     if(have===1)this.bag.delete(key);
     else this.bag.set(key,have-1);
     return true

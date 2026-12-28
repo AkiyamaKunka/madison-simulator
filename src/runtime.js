@@ -265,6 +265,7 @@ export class Runtime{
       light.u.time.value=this.time;
       if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
       this.optics.renderInterior(this.interior.scene,camera,q);
+      this.snack?.render(renderer,camera,dt,{photo,save,indoor:true,seated:!!player.chair,visible:true});
       return
     }
     const meter=this.optics.u.exposure,target=exposureAt(light,camera.position)*(light.afternoon?1.061:1.);
@@ -302,6 +303,8 @@ export class Runtime{
     this.bike.render(renderer,camera,player,dt,photo,this.settings.reduce);
     this.recumbent.render(renderer,camera,player,dt,photo,this.settings.reduce);
     if(showBoat)this.kayak.draw(renderer);
-    if(fishing)this.fishing.draw(renderer)
+    if(fishing)this.fishing.draw(renderer);
+    this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:false,
+      visible:this.state.mode==='walk'&&!this.fishing?.busy})
   }
 }

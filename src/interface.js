@@ -73,6 +73,7 @@ function controls(touch){
     ${line('Enter or leave','Tap the door prompt')}
     ${line('Sit or stand','Tap the chair prompt')}
     ${line('Food & shops','Tap a counter or pause')}
+    ${line('Eat or drink','Bag · Hold · Eat or Drink')}
     ${line('Fish / change lure','Tap Fish, then the lure')}
     ${line('Cast / reel','Hold Cast, release, then hold Reel')}
     ${line('Save a photo','Tap the camera')}
@@ -90,7 +91,8 @@ function controls(touch){
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
     ${line('Enter or leave a building',key('Enter'))}
     ${line('Sit down or stand up',key('X'))}
-    ${line('Food, shops & bag',key('O'))}
+    ${line('Food & shops / bag',key('O')+' / '+key('I'))}
+    ${line('Bite or sip / put away',key('Space')+' / '+key('K'))}
     ${line('Fish / tackle box',key('J')+' / '+key('L'))}
     ${line('Cast, reel or strike',key('Space'))}
     ${line('Focus / save a photo',key('L')+' / '+key('Enter'))}

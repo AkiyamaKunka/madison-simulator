@@ -24,7 +24,9 @@ export class Runtime{
     return this
   }
   async arrive(place){this.player.relocate(place)}
-  render(){}
+  render(dt){
+    if(this.snack?.active&&!this.snack.rig.tick(dt,false))this.snack.clear()
+  }
 }`;
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
   '--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -45,6 +47,18 @@ async function play(device,width,height,touch){
   const wait=q=>page.locator(q).first().waitFor({state:'visible'});
   const balance=()=>page.evaluate(()=>tour.counters.bag.balance);
   const stock=key=>page.evaluate(key=>tour.counters.bag.bag.get(key)||0,key);
+  const taste=async(key,count)=>{
+    await wait('#serving');
+    for(let i=count;i>0;i--){
+      assert.equal(await page.evaluate(key=>tour.counters.bag.left(key),key),i);
+      assert.equal(await page.locator('#serving .amount .full').count(),i);
+      if(touch||i%2)await click('[data-do="taste"]');
+      else await page.keyboard.press('Space');
+      await page.waitForFunction(k=>tour.counters.bag.left(k)>=0&&!tour.game.snack.busy,key);
+      if(i>1)await wait('#serving [aria-disabled="false"]')
+    }
+    await page.waitForSelector('#serving',{state:'hidden'})
+  };
   const shot=async name=>{
     if(out)await page.screenshot({path:out+'/'+device+'-'+name+'.jpg',quality:94,timeout:90000})
   };
@@ -76,6 +90,11 @@ async function play(device,width,height,touch){
     await fits();await shot('receipt');
     assert.equal(await balance(),start-3800);
     await buy('bag');await fits();await buy('use','brats/tenders');
+    await wait('#serving');
+    assert.equal(await stock('brats/tenders'),1);
+    if(fast)await page.evaluate(()=>tour.settings.reduce=true);
+    await shot('in-hand');
+    await taste('brats/tenders',4);
     assert.equal(await stock('brats/tenders'),0);assert.equal(await stock('brats/tourist'),1);
     await page.keyboard.press('o');await buy('bag');await shot('bag');await buy('allowance');
     assert.equal(await balance(),6500);
@@ -111,6 +130,14 @@ async function play(device,width,height,touch){
       assert.equal(await stock('canes/box'),1);assert.equal(await stock('brats/tourist'),1);
       await buy('use','brats/tourist');await wait('.market-confirm');
       await click('[data-adult]');await buy('confirm');
+      await wait('#serving');await click('[data-do=taste]');
+      await page.waitForFunction(()=>tour.counters.bag.left('brats/tourist')===3);
+      await click('[data-do=pack]');
+      await page.reload();await click('#play');await wait('#hud .market-visit');
+      await page.keyboard.press('i');await wait('#market');
+      await buy('use','brats/tourist');await wait('.market-confirm');
+      await click('[data-adult]');await buy('confirm');
+      await taste('brats/tourist',3);
       assert.equal(await stock('brats/tourist'),0)
     }
     console.log(device,'ordering, beer confirmation, inventory, map, route and shop travel passed')

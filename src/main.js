@@ -106,6 +106,7 @@ function mode(to){
   const prev=state.mode,wheeled=isWheeled(to);
   if(prev!==to){
     game?.fishing?.stow();
+    counters?.servings.pack();
     state.mode=to;
     if(player&&active()){
       if(isAfloat(to)||isAfloat(prev)){
@@ -144,6 +145,7 @@ function mode(to){
 }
 function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
+  game?.snack?.quiet();
   game?.fishing?.suspend();
   cancelGuide();
   player?.stop();state.speed=0;
@@ -158,7 +160,7 @@ function screen(to){
   action('friends').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
-  if(to==='title'){game?.fishing?.stow();indoors?.leave();friends?.leave();audio.mode('title');return}
+  if(to==='title'){counters?.servings.pack();game?.fishing?.stow();indoors?.leave();friends?.leave();audio.mode('title');return}
   lastTick=lastDraw=performance.now();lastInfo=0;
   audio.mode('game');
   canvas.focus({preventScroll:true});
@@ -438,7 +440,7 @@ function update(){
   }
   // Environment and reflection changes must be visible on the first frame
   // on resume, even if the idle renderer is currently throttled.
-  const still=game.software&&view==='game'&&!game.force&&!zoomDirty&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02;
+  const still=game.software&&view==='game'&&!game.force&&!game.snack?.busy&&!zoomDirty&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02;
   if(game.frames&&!game.frames.ready(now,still)){
     queued=requestAnimationFrame(update);
     return
@@ -491,7 +493,7 @@ function dismiss(silent=false,back=false){
 }
 function photo(){
   if(!active())return;
-  game.fishing.suspend();
+  game.fishing.suspend();game.snack?.quiet();
   cancelGuide();player.stop();unlock();hintOff();flash.classList.remove('visible');
   setZoom(1);setFocus();screen(view==='photo'?'game':'photo')
 }
@@ -558,6 +560,8 @@ function dispatch(what){
   switch(what){
     case 'play':travel();break;
     case 'door':doorway();break;
+    case 'taste':if(view==='game')counters.servings.taste();break;
+    case 'pack':if(view==='game')counters.servings.pack();break;
     case 'sit':if(view==='game')indoors.sit();break;
     case 'friends':if(friends&&(view==='game'||view==='pause'))popup('friends');break;
     case 'wave':friends?.wave();break;
@@ -630,7 +634,7 @@ window.addEventListener('keydown',e=>{
   const key=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey||view==='loading'||e.defaultPrevented)return;
   if(panelName){
-    if(key==='KeyO'&&panelName==='market'&&!e.repeat)dismiss(false,true);
+    if((key==='KeyO'||key==='KeyI')&&panelName==='market'&&!e.repeat)dismiss(false,true);
     if(key==='KeyV'&&panelName==='friends'&&!e.repeat&&!(e.target instanceof HTMLInputElement))dismiss(false,true);
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
     return
@@ -642,6 +646,11 @@ window.addEventListener('keydown',e=>{
   if(e.target instanceof HTMLInputElement&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
   if(game?.fishing?.key(e))return;
   if((key==='Enter'||key==='Space')&&e.target.closest('button'))return;
+  if(view==='game'&&counters.servings.key&&(key==='Space'||key==='KeyK')){
+    e.preventDefault();
+    if(!e.repeat)dispatch(key==='Space'?'taste':'pack');
+    return
+  }
   const sailing=active()&&state.mode==='sail';
   if(active()&&(motionKeys.has(key)||sailing&&(key==='KeyZ'||key==='KeyX'))){
     e.preventDefault();
@@ -674,6 +683,7 @@ window.addEventListener('keydown',e=>{
   }else if(view==='game'){
     if(key==='Enter'){e.preventDefault();doorway()}
     if(key==='KeyO')dispatch('market');
+    if(key==='KeyI')counters.show(counters.here,true);
     if(key==='KeyX'&&game.interior)dispatch('sit');
     if(key==='KeyV')dispatch('friends');
     if(key==='KeyY')dispatch('wave');
