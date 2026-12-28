@@ -41,7 +41,13 @@ export function meetingPoint(world,state,friend,others=[]){
   const sail=next==='sail'||mode==='sail';
   const r=wet?(sail?3.1:2.05):.52;
   const distances=wet?(sail?[9,13,17,23]:[5.8,8,11,14]):[3.3,4.6,6,2.4,8];
-  for(const range of distances)for(const step of [119,-119,61,-61,154,-154,28,-28,0,180,90,-90]){
+  // A guest joining a stationary walker should be visible to the host.
+  // Keep moving, riding and casting players clear of the guest's path.
+  const greeting=next==='walk'&&mode==='walk'&&!friend.fishing&&
+    Math.hypot(friend.forward||0,friend.side||0)<.14;
+  const bearings=greeting?[13,-13,0,26,-26,43,-43,65,-65,90,-90,119,-119,154,-154,180]:
+    [119,-119,61,-61,154,-154,28,-28,0,180,90,-90];
+  for(const range of distances)for(const step of bearings){
     const a=(yaw+step)*Math.PI/180;
     const X=x+range*Math.sin(a),Z=z-range*Math.cos(a);
     if(X<world.minX||X>world.maxX||Z<world.minZ||Z>world.maxZ)continue;

@@ -40,11 +40,13 @@ Press **M** and choose **Buildings**. Search by name, department, address or roo
 
 The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 361 general assignment classrooms across 38 buildings in UW’s Fall 2026 snapshot and preserves the five Offline entries. Directions lead to an outdoor entrance or approach. Department-controlled rooms may be absent. Visiting these stops leaves the 17-landmark tour intact.
 
+![Map showing Blue Jay next to the Memorial Union Terrace with the building search field open](docs/screenshots/campus-friends.jpg)
+
 ## Meet friends
 
 1. Start exploring in the [online game](https://odysa.github.io/madison-simulator/). Press **V** or tap the people icon. Select **Create a room**, then **Copy invite link**.
 2. Send the link to up to three friends. They can open it, start the game and choose **Join your friends**. They can also paste the invitation or its 16-character code in **Friends**.
-3. Pick **Meet** next to someone to travel to a clear spot nearby. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
+3. Pick **Meet** next to someone or tap their map pin to travel to a clear spot nearby. When possible, two walkers arrive facing each other. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
 
 <img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone">
 
@@ -111,6 +113,8 @@ URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
 BROWSER=firefox DIRECT=1 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 ```
+
+For the production UI test, run `npm run preview:rooms -- --port 5243` and then `PAGES_URL=http://127.0.0.1:5243/ WORKER_URL=http://127.0.0.1:5243/ node tests/room-published.mjs`. Without those overrides the test creates a temporary room on the public service. It checks explicit joining, both views of the map, meeting by pin, waving and leaving. It keeps the invite code out of the logs.
 
 `npm run build:rooms` also prepares `dist-rooms/client`, `dist-rooms/server/index.js` and the SQL in `dist-rooms/drizzle`. For a Worker deployment, bind the database to `DB`, apply the migrations in order and serve the client as static assets. The game works on a static host with a separate Worker URL. Keep secrets and local databases out of the client build and source archive.
 

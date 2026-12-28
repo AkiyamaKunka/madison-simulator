@@ -24,6 +24,7 @@ import {Bicycle} from './bicycle.js';
 import {Recumbent} from './recumbent.js';
 import {Kayak} from './kayak.js';
 import {Player} from './player.js';
+import {FrameGate} from './frame-gate.js';
 
 const phone=matchMedia('(pointer:coarse)').matches;
 const label=gl=>{
@@ -48,6 +49,7 @@ export class Runtime{
     const ctx=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
     if(!ctx)throw new Error('This browser needs WebGL 2. Try enabling hardware acceleration or using a current version of Chrome, Firefox, Edge or Safari.');
     this.software=this.software||/swiftshader|llvmpipe|software rasterizer/i.test(label(ctx));
+    this.frames=this.software?new FrameGate(ctx):null;
     this.renderer=new T.WebGLRenderer({canvas,context:ctx});
     this.renderer.info.autoReset=false;
     this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,11200);
@@ -147,7 +149,8 @@ export class Runtime{
     this.size(0,false,false,true);
     this.player.camera(this.camera,this.settings.reduce);
     await this.stream.prime(this.state.x,this.state.z,this.camera,progress);
-    this.render(0,{force:true,primed:true})
+    this.render(0,{force:true,primed:true});
+    this.frames?.submit()
   }
   // Adjust pixel count under load while keeping the interface at native resolution.
   size(dt,photo,save,force){

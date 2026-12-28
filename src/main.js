@@ -329,17 +329,24 @@ function update(){
   }
   // Environment and reflection changes must be visible on the first frame
   // on resume, even if the idle renderer is currently throttled.
+  const still=game.software&&view==='game'&&!game.force&&!zoomDirty&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02;
+  if(game.frames&&!game.frames.ready(now,still)){
+    queued=requestAnimationFrame(update);
+    return
+  }
   if(view==='photo'){
     const rayChanged=photoSession.field!==game.rays.generation;
     const mode=photoSession.next(now,state,player.eye,game.force||zoomDirty||rayChanged,game.software);
     photoSession.field=game.rays.generation;
     if(mode){
       lastDraw=now;zoomDirty=false;
-      game.render(0,{...mode,zoom})
+      game.render(0,{...mode,zoom});
+      game.frames?.submit(now)
     }
-  }else if(game.force||zoomDirty||ms>=((game.software&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02)?136:9)){
+  }else if(game.force||zoomDirty||ms>=(still?136:9)){
     lastDraw=now;zoomDirty=false;
     game.render(Math.min(ms*.001,.48));
+    game.frames?.submit(now);
     atlas.projectLabels(game.camera,state,true)
   }
   queued=requestAnimationFrame(update)
