@@ -8,6 +8,8 @@ import {grainger} from './landmark-grainger.js';
 import {vilas,mosse} from './landmark-brutalist.js';
 import {chadbourne,sellery} from './landmark-residence.js';
 import {universitySquare} from './landmark-university-square.js';
+import {streetBuilding as dressed} from './street-kit.js';
+import {streetSpec} from './street-specs.js';
 import {libraryId} from './library-site.js';
 
 const universityAvenue=new Map([
@@ -17,6 +19,7 @@ const universityAvenue=new Map([
 
 const mason=new Set([-17672451,37751913,39201168,37751914,37751417,158973590,37804099,-19355831,38855394,-18793475]);
 const redBrick=new Set([37804098,37723611,39201163,37723613,412585896,37965202]);
+const historicIds=id=>mason.has(id)||redBrick.has(id);
 const custom=new Set([libraryId,565832280,565832283,38019748,153660065,-21128419,158973590,-19355831,37804098,26720999,37727228]);
 const palette=[0xdec8b8,0xf3e9d3,0xf6f4ed,0xf1e4d8,0xd8cab5,0xede4db];
 const houses=new Set(['house','detached','garage','garages','semidetached_house','shed','residential']);
@@ -112,6 +115,13 @@ export function building(m,b,w,lod){
   }
   if(custom.has(id)){
     specialBuilding(m,b,w,lod);
+    m.at();return
+  }
+  const spec=hasLandmark(id)||historicIds(id)?null:streetSpec(b,w);
+  if(spec){
+    const from=m.tile.length;
+    dressed(m,b,w,lod,spec);
+    (m.street||=[]).push([from,m.tile.length]);
     m.at();return
   }
   const style=design(b),{tint,tile,window,home,small,historic}=style;
