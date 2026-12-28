@@ -242,6 +242,11 @@ export class Optics{
     this.rays=new RayLight(this,shader,tools);
     this.filter=shader(gather);this.final=shader(finish);this.present=shader(present);
     this.focused=shader(aperture);
+    this.roomFinish=shader(tools+frameHistory+`
+      void main(){
+        float z=depth(st);
+        gl_FragColor=vec4(resolve(texture2D(colorBuffer,st).rgb,z),packDepth(z));
+      }`);
     this.localFilter=shader('#define LOCAL_LIGHT 1\n'+gather);
     this.localFinish=shader('#define LOCAL_LIGHT 1\n'+finish);
     this.layer=new T.Mesh(g,this.filter);this.layer.frustumCulled=false;this.pass.add(this.layer)
@@ -270,6 +275,38 @@ export class Optics{
     this.u.colorBuffer.value=this.image.texture;this.u.zBuffer.value=this.image.depthTexture;
     this.u.nearField.value=this.low.textures[1]||null;
     this.u.lightField.value=this.low.texture
+  }
+  // Indoor light and window reflections are already baked into the room.
+  // Reuse the lens and history buffers, skipping all outdoor light passes.
+  renderInterior(scene,cam,q){
+    const {renderer:r,u,temporal:t}=this;
+    if(!q&&!this.autoAA&&!this.lens&&!this.capturing){
+      r.setRenderTarget(null);r.render(scene,cam);return
+    }
+    this.targets(r.domElement.width,r.domElement.height,Math.max(q,1));
+    // A direct visit has no outdoor frame to set up the lens.
+    const p=cam.projectionMatrix.elements;
+    u.plane.value.set(1/p[0],1/p[5]);
+    u.clip.value.set(cam.near,cam.far);
+    u.quality.value=q;
+    const exposures=this.capturing&&q&&!this.software?4:1;
+    if(exposures>1)t.reset();
+    for(let i=0;i<exposures;i++){
+      t.start(cam,this.image.width,this.image.height,exposures>1?i:-1);
+      r.setRenderTarget(this.image);r.render(scene,cam);
+      this.layer.material=this.roomFinish;
+      r.setRenderTarget(t.buffers[0]);r.render(this.pass,this.flat);
+      if(i===exposures-1){
+        if(this.lens){
+          u.focusPoint.value.set(this.lens.x,this.lens.y);
+          u.photoTaps.value=this.capturing?52:q===2?30:20
+        }
+        this.layer.material=this.lens?this.focused:this.present;
+        r.setRenderTarget(null);r.render(this.pass,this.flat)
+      }
+      t.finish(cam)
+    }
+    if(exposures>1)t.reset()
   }
   // Keep the entire world at a single instant for subpixel sampling.
   // One history buffer stores the running average of four exposures.

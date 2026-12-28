@@ -1,4 +1,4 @@
-"""Prepare the sailing ambience loops from their Sound WAVs.
+"""Prepare the indoor and sailing ambience loops from their Sound WAVs.
 
 MENDOTA_SOUND points at the original unedited stereo recordings.
 The ready-to-play MP3s ship in public/sound. No audio tools run on startup.
@@ -49,3 +49,4 @@ def loop(name, seconds, target):
 if __name__ == '__main__':
     loop('dinghy', 1.5, -27)
     loop('luff', 1, -27)
+    loop('hall', 2, -30)

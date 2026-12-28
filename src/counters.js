@@ -51,13 +51,13 @@ export class Counters{
     return result
   }
   update(){
-    const site=this.game.fishing?.busy?null:this.here;
+    const site=this.game.fishing?.busy||this.game.player?.chair?null:this.here;
     if(this.near===site)return;
     this.near=site;
     this.trigger.hidden=!site;
     if(site){
       this.trigger.innerHTML=icon(site.category==='shop'?'ShoppingBag':'Utensils',17)+
-        `<span>${site.name}</span><kbd>O</kbd>`;
+        `<span>${site.name}</span><small>Menu</small><kbd>O</kbd>`;
       this.trigger.title='Browse '+site.name+' (O)';
       this.trigger.setAttribute('aria-label','Browse '+site.name)
     }

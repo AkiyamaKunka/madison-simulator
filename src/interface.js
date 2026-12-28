@@ -5,7 +5,7 @@ import {
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
-  ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
 import {PLACES} from './places.js';
@@ -16,7 +16,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
-  ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand,RecumbentIcon};
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -70,6 +70,8 @@ function controls(touch){
     ${line('Change mode','Tap a travel icon')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Invite friends','Tap the two people')}
+    ${line('Enter or leave','Tap the door prompt')}
+    ${line('Sit or stand','Tap the chair prompt')}
     ${line('Food & shops','Tap a counter or pause')}
     ${line('Fish / change lure','Tap Fish, then the lure')}
     ${line('Cast / reel','Hold Cast, release, then hold Reel')}
@@ -86,6 +88,8 @@ function controls(touch){
     ${line('Brake / bike bell',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
+    ${line('Enter or leave a building',key('Enter'))}
+    ${line('Sit down or stand up',key('X'))}
     ${line('Food, shops & bag',key('O'))}
     ${line('Fish / tackle box',key('J')+' / '+key('L'))}
     ${line('Cast, reel or strike',key('Space'))}

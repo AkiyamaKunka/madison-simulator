@@ -68,7 +68,7 @@ export function sourceZip(files){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const out=resolve(process.argv[2]||join(root,'..'));
   const files=sourceManifest();
-  const html=standalone(),zip=sourceZip(files);
+  const html=await standalone(),zip=sourceZip(files);
   publish(join(out,title+'.html'),html);
   publish(join(out,title+'-source.zip'),zip);
   console.log(files.length+' source files, including the processed campus database.')

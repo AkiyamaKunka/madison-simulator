@@ -128,7 +128,7 @@ export class Runtime{
     this.optics.temporal.reset();this.optics.rays.reset();
     if(this.ready&&isAfloat(this.state.mode)){
       this.player.launchWater(true)
-    }else if(this.ready&&this.world.floor(x,z)<.14){
+    }else if(!this.interior&&this.ready&&this.world.floor(x,z)<.14){
       this.player.relocate({x:49.2,z:6.67,yaw:330,pitch:-12})
     }
     this.force=true
@@ -204,6 +204,14 @@ export class Runtime{
     this.optics.autoAA=q===0&&!this.software&&this.settings.quality==='auto';
     renderer.info.reset();
     player.camera(camera,this.settings.reduce||photo,zoom);
+    if(this.interior){
+      this.interior.tick?.(this.time,dt,camera);
+      this.interior.people?.tick(this.time,dt,camera,q);
+      light.u.time.value=this.time;
+      if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
+      this.optics.renderInterior(this.interior.scene,camera,q);
+      return
+    }
     const meter=this.optics.u.exposure,target=exposureAt(light,camera.position)*(light.afternoon?1.061:1.);
     const settling=target>meter.value?1.304:2.897;
     meter.value+=((force&&!save)?1:1-Math.exp(-dt*settling))*(target-meter.value);

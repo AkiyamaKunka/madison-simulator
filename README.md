@@ -2,7 +2,7 @@
 
 [Play in your browser](https://odysa.github.io/madison-simulator/)
 
-Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or take a kayak or sailboat past the Memorial Union Terrace. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
+Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, cast a lure from the Terrace, or sail past the Memorial Union. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
@@ -72,6 +72,16 @@ You start with $65 in play money and earn $5 at each new landmark. At a counter,
 
 The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price** marks an estimate. **Archive** marks an older or seasonal item. See how the [food illustrations](docs/counter-art.md) and [kitchens behind the glass](docs/shop-windows.md) were made.
 
+## Go inside Memorial Union
+
+[Start in Der Rathskeller](https://odysa.github.io/madison-simulator/?start=rathskeller&mode=walk&inside=union) or walk up to a Terrace door and press **Enter**. Order at one of the three counters with **O**. Walk west to the pool tables in Der Stiftskeller or east to the windows of Lakeview Lounge. Approach an empty chair from the side or back and press **X** to sit. Press **X** again or move to stand up. On a phone, tap the door or chair prompt.
+
+| Der Rathskeller | Lakeview Lounge |
+| --- | --- |
+| ![Warm lights over the tables and timber arches in Der Rathskeller](docs/screenshots/rathskeller.jpg) | ![Students at the lake windows with the Terrace just outside](docs/screenshots/lakeview.jpg) |
+
+Friends can use **Meet** to join you indoors. The small floor plan shows their positions and the exits. Use **Step outside** to return through the entrance or walk up to another exit to leave there. The [floor plan, light and materials](docs/rathskeller.md) are interpretations of historical and recent references. Hosted builds load the room on first use.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
@@ -128,6 +138,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
 | Food, shops and bag | O |
+| Go inside or step out / sit down or stand up | Enter / X |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
@@ -180,6 +191,10 @@ node tests/library.mjs
 node tests/henry.mjs
 node tests/dining.mjs --all
 node tests/dining-doors.mjs
+node tests/rathskeller.mjs
+node tests/rathskeller-visit.mjs
+node tests/indoor.mjs
+node tests/indoor-chair.mjs
 node tests/pocket.mjs
 node scripts/menu-guide.mjs --check
 node tests/waterfront.mjs
@@ -219,7 +234,7 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 - `public/world/light.gz` and `public/world/afternoon.gz` each contain two layers of computed indirect lighting and sun visibility, derived from the campus grid. Regenerate them with `node scripts/irradiance.mjs` and `node scripts/irradiance.mjs --afternoon` after changes to the buildings, topography or tree list. The solver casts 64 cosine-weighted rays per sampled height and estimates diffuse light reflected by the surrounding surfaces. Filtering, sky colors, local exposure and atmospheric haze are artistic approximations. See `src/irradiance.js` for the row deltas, channel packing and metre-to-texel conversion.
 - `src/geo.js` reads the database. The Python scripts document extraction, reprojection, interpolation, filtering and simplification. The processed files are sufficient for normal builds. The original regional OSM extract, survey point clouds, elevation raster and raw sound recordings are separate inputs for those optional processing tools.
 
-The terrain and some roof and canopy heights use public-domain U.S. Geological Survey 3DEP elevation data, including a subset of the 2017 Dane County lidar survey. Survey gaps, interpolation and later construction affect accuracy. Landmark details are hand-modeled, many facades are generated, and activity, weather and reflections are simulated. Exploration focuses on outdoor spaces. Entrances, surfaces and routes may differ from current campus conditions. Use official resources for real-world navigation and accessibility planning.
+The terrain and some roof and canopy heights use public-domain U.S. Geological Survey 3DEP elevation data, including a subset of the 2017 Dane County lidar survey. Survey gaps, interpolation and later construction affect accuracy. Landmark details are hand-modeled, many facades are generated, and activity, weather and reflections are simulated. Most buildings have exterior visits only. Entrances, surfaces and routes may differ from current campus conditions. Use official resources for real-world navigation and accessibility planning.
 
 ## Visiting the lake
 
@@ -287,7 +302,7 @@ The visual tests in `tests/` use a running Vite development server. Set `URL` to
 
 ## Art, audio and licenses
 
-The two sailing loops were generated with Sound. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches them only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game.
+The indoor crowd and two sailing loops were generated with Sound. The dining hall sound starts on entry with audio enabled. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches boat sounds only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game.
 
 `art-source/` contains original image sheets for branches, gardens, perennials, finishes, surfaces, woods, leaves and sky. The build uses the ready-to-run files in `public/art/` and `public/sound/`. To repack the natural atlas run `node scripts/texture-pack.mjs`. Rebuild individual leaf and twig projections with `node scripts/bake-shoots.mjs`. Use `node scripts/beds.mjs` for the fall flower beds and `node scripts/web-textures.mjs woods` for the horizon and reflections. To bake the nearby treeline, run `node scripts/treeline.mjs` after preparing the other assets. It starts its own loopback Vite process and renders the in-game species from four directions. The 4K daylight environment uses `node scripts/skylight.mjs` with a CC0 Poly Haven source. `python3 scripts/materials.py` retrieves the corresponding normal, displacement and material data for `node scripts/bake-maps.mjs`. Rebuild the base materials with `node scripts/bake-art.mjs`. Compile the stone and understory models with `python3 scripts/nature-assets.py` followed by `node scripts/woodland.mjs`. Set `MENDOTA_DATA` to a writable folder for the external inputs. These two Python asset downloaders require NumPy and Requests. These optional utilities accept `CHROME_PATH` and use a local Chromium installation. The material and audio scripts describe additional processing of external inputs.
 
