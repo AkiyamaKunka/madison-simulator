@@ -1,3 +1,4 @@
+import {onStateMall} from './state-street.js';
 import {unionFloor,unionWall,summitGrade} from './landmark-floor.js';
 import {libraryId,prepareLibrary,registerArcade} from './library-site.js';
 import {creekLevel,reserveSpans,restoreSurfaces} from './campus-surfaces.js';
@@ -243,7 +244,7 @@ export class Campus {
     for(const r of this.street.get(x,z))if(r[0]!==5&&closest(r[4],x,z).dist<=r[1]*.5+.06)return r;
   }
   onLawn(x,z){
-    if(isShore(x,z)||this.altitude(x,z)<.42||this.roadway(x,z)||this.collide(x,z,.06))return false;
+    if(onStateMall(x,z)||isShore(x,z)||this.altitude(x,z)<.42||this.roadway(x,z)||this.collide(x,z,.06))return false;
     for(const a of this.paved.get(x,z))if(inPolygon(a[1],x,z)){
       if(!this.islands.get(a)?.some(p=>inPolygon(p,x,z)))return false
     }

@@ -394,7 +394,7 @@ export class StreetShadows{
         }
         for(const {x,z,a} of o.wheels||[])spot({x,z,a},0,0,.096,.194,-.18,.52)
       }else{
-        const radius=o.kind==='waste_basket'?.531:o.kind==='street_lamp'?.419:.195;
+        const radius=o.kind==='mall-pot'?.698:o.kind==='waste_basket'?.531:o.kind==='street_lamp'||o.kind==='mall-light'?.419:.195;
         spot(o,0,0,radius,radius,-.291,.447,radius>.32?2:1)
       }
     }

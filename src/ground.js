@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mallBase,treeWells,mallFunctions,mallJoints,mallFinish} from './state-street.js';
 import {shoulderField} from './trail.js';
 import {common,material,relief} from './light.js';
 import {closeSurface} from './closeup.js';
@@ -26,6 +27,7 @@ float seam(vec2 uv,float w){
   vec2 edge=smoothstep(vec2(w)-dx,vec2(w)+dx,f);
   return (1.-edge.x*edge.y);
 }
+${mallFunctions}
 void main(){
   if(vP.y<.001)discard;
   // A separate continuous mesh owns the Terrace and the hard water's edge.
@@ -66,6 +68,7 @@ void main(){
   vec2 uv=mat2(.99984,-.018,.018,.99984)*p;
   vec2 stoneUV=uv/1.98;
   float joint=seam(stoneUV,.0038)*.21+seam(stoneUV,.015)*.038;
+  ${mallJoints}
   vec3 fineStone=tex(37.,p/1.94).rgb;
   vec3 pavement=mix(tex(2.,p/4.31).rgb,fineStone,.81)*(1.-joint)*vec3(1.027,1.032,1.064);
   pavement*=.956+.084*hash12(floor(stoneUV));
@@ -108,6 +111,7 @@ void main(){
     else if(detailId==6.)gravel=mix(gravel,rolled,.884*nearby);
     else if(detailId==5.)pavement=mix(pavement,rolled*(1.-joint)*(.961+.08*hash12(floor(stoneUV))),.44*nearby);
   }
+  ${mallFinish}
   // The turf scan is a close-range layer. Retain a variation in growth,
   // dryness and mowing direction when its grass blades become subpixel.
   vec3 patchwork=tex(31.,mat2(.864,.503,-.503,.864)*p*.186+detail.xy*.062).rgb-.5;
@@ -253,6 +257,7 @@ function splat(world,x,z,scale){
     shape(terrainColors[n],area[1]);
     if(world.islands.has(area))for(const p of world.islands.get(area))shape(terrainColors[0],p);
   }
+  mallBase(ctx,x,z);
   for(const list of [[7],[3],[0,4,6,8],[1,2]]){
     for(const [k,w,m,,p] of roads)if(list.includes(k)&&m!==4){
       if(k===1||k===2)stroke(p,w+.55,'#eb1500')
@@ -275,6 +280,7 @@ function splat(world,x,z,scale){
       stroke(p,.092,yellow,'butt',[2,3])
     }else if(k===5&&p.length>2&&dist(p[0],p[1],p[p.length-2],p[p.length-1])>3.55)stroke(p,w,white,'butt',[.46,.54])
   }
+  treeWells(ctx,world,x,z);
   // Baked soft contact shadows beneath footprints and the measured canopy.
   ctx.globalCompositeOperation='destination-out';
   for(const b of world.buildingsGrid.get(x,z)){
@@ -352,7 +358,9 @@ export function buildGround(w,light,x,z,lod){
   const t=splat(w,x,z,scale);
   const bank=shoulderField(w.roadsGrid.get(x,z),x,z);
   const extra=bank?{shoulders:{value:bank},tileOrigin:{value:new T.Vector2(x,z)}}:{};
-  const shader=material({...light.u,...extra,groundMap:{value:t}},vert,frag,{defines:bank?{TEMIN:1}:{}});
+  const defines=bank?{TEMIN:1}:{};
+  if(z===128&&x>=128&&x<768)defines.STATE_MALL=1;
+  const shader=material({...light.u,...extra,groundMap:{value:t}},vert,frag,{defines});
   const m=new T.Mesh(g,shader);m.userData.dispose=()=>{t.dispose();bank?.dispose();shader.dispose()};
   return m
 }
