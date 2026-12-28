@@ -25,14 +25,76 @@ const guests={3:'f04',6:'f07',10:'m17',12:'m20',14:'m09',17:'f05'};
 const regular={width:.966,height:-.016,depth:.98,ear:.089,chin:-.03};
 const helmets={m07:regular,m11:regular,m16:regular,m20:regular,
   f09:{width:.932,height:-.025,depth:.96,ear:.081,chin:-.029}};
+// Alternative thread colours for duplicate outfits. Each row of these
+// small transforms sums close to one so cream screen prints, topstitching
+// and hardware keep their value. The skin mask is applied separately.
+const indigo=[.013,.741,.197,.223,.716,.061,.479,.071,.45];
+const wine=[0.,.26,.832,.893,.107,0.,.73,.061,.202];
+const russet=[.063,.336,.694,.831,.141,.041,.898,.07,.042];
 const dyes={
-  0:[.81,.87,.91],2:[.84,1.16,1.13],5:[1.27,.967,.89],
-  11:[.871,1.15,1.34],13:[1.18,.96,.84],15:[.81,1.07,1.23],
-  16:[1.15,.973,.916],18:[1.11,.883,.776],19:[.716,.828,.901],
-  20:[1.32,1.006,.932]
+  0:indigo,1:[.621,.743,.874],2:[1.169,.987,.816],5:wine,
+  11:[.831,1.141,1.184],13:russet,15:[.667,.811,1.194],
+  16:indigo,18:[.839,.919,1.024],19:[.771,.874,.934],
+  20:[0.,1.174,0.,.924,.033,0.,.764,0.,.126]
 };
+// Shoreline visitors are selected by route slot independently of style.
+// Keep the two walkers at opposite ends in different colourways.
+const shoreDyes={2:russet,3:indigo,6:dyes[20],7:indigo,8:indigo,12:wine};
+// Give passing students distinct outfits along a path. This runs once
+// when the route is built, before any meshes exist. Leave the original
+// style, seed and motion alone so changing clothes cannot change a walk.
+const carriesPack=style=>!!(style%7&&![3,11,13,16,22].includes(style));
+export function routeWardrobe(agents){
+  if(agents.length<2)return;
+  const walkers=new Map(),riders=new Map(),queue=[];
+  for(const a of agents){
+    const id=cast[a.style];
+    if(walkers.has(id)||riders.has(id))queue.push(a);
+    else (a.ride?riders:walkers).set(id,a)
+  }
+  function place(a,seen,share){
+    const own=a.ride?riders:walkers,other=a.ride?walkers:riders;
+    // Keep helmets on compatible heads and keep the existing straps.
+    // Try an unused look first. A second pass can move a previous
+    // assignment to make room for someone with fewer options.
+    // A stride of 19 visits each of the 24 styles once, starting at a
+    // stable offset. The same set of neighbours always gets the same cast.
+    const first=Math.abs(a.seed??a.style);
+    for(let move=0;move<2;move++)for(let j=0;j<cast.length;j++){
+      const i=(first+j*19)%cast.length,id=cast[i];
+      if(seen.has(id)||carriesPack(i)!==carriesPack(a.style))continue;
+      if(a.ride&&!!helmets[id]!==!!helmets[cast[a.style]])continue;
+      if(!a.ride&&!!(i%7)!==!!(a.style%7))continue;
+      const same=own.get(id),cross=other.get(id);
+      if(cross){
+        if(!share&&same)continue;
+        if(share&&dyes[i]===dyes[cross.wardrobe??cross.style])continue
+      }
+      const prior=same||(!share&&cross);
+      if(!move&&prior)continue;
+      seen.add(id);
+      if(prior&&!place(prior,seen,share))continue;
+      if(!share&&cross)other.delete(id);
+      own.set(id,a);a.wardrobe=i;return true
+    }
+    return false
+  }
+  // If there are more people than faces, a rider and walker can use one
+  // model in different colours. Two walkers keep distinct faces.
+  for(const a of queue)if(!place(a,new Set(),false))place(a,new Set(),true)
+}
+
+function palette(asset,actor){
+  const style=actor.wardrobe??actor.style;
+  const dye=actor.shoreSlot!=null?shoreDyes[actor.shoreSlot]:
+    cast[style]===asset.id?dyes[style]:null;
+  const matrix=new T.Matrix3();
+  if(!dye)return matrix;
+  if(dye.length===3)return matrix.set(dye[0],0,0,0,dye[1],0,0,0,dye[2]);
+  return matrix.set(...dye)
+}
 export function visitorFor(light,agent){
-  const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.style];
+  const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.wardrobe??agent.style];
   return light.visitors?.get(id)
 }
 
@@ -93,11 +155,13 @@ function harness(asset,style,inverse){
   let cache=fitted.get(asset);
   if(!cache)fitted.set(asset,cache=new Map());
   if(cache.has(style))return cache.get(style);
-  const {position,region}=asset.geometry.attributes;
+  const {position,region,mimic}=asset.geometry.attributes;
   const index=asset.geometry.index.array;
   const positions=new Array(position.count),surface=[];
   for(let i=0;i<position.count;i++){
-    if(region.getX(i)>.5)continue;
+    // Fit the strap to the jacket. A loose hood, slider or cord should
+    // settle over the webbing, rather than pulling it away from the body.
+    if(region.getX(i)>.5||mimic.getW(i)>.5)continue;
     // Only a strip of the coat can cross a strap. Reject the feet,
     // trousers and sleeves before transforming individual vertices.
     const x=position.getX(i),y=position.getY(i);
@@ -128,13 +192,30 @@ function harness(asset,style,inverse){
   const narrow=asset.id[0]==='f',mid=narrow?.314:.35,depth=narrow?-.049:-.017;
   for(const [x,angle,r] of [[.106,-.815,.02],[.109,-.485,.025],[.112,-.187,.026],[.117,.097,.026],
     [.117,.363,.025],[.111,.638,.025],[.108,1.098,.024],[.116,1.58,.021]])
-    place(x,mid,depth,0,Math.cos(angle),Math.sin(angle),r,.117);
+  {
+    // Over a loose hood, route the upper webbing outside its folded
+    // edge. Return to the measured chest line before the hand grip.
+    const wide=asset.id==='m04'?.048:asset.id==='m20'?.028:asset.id==='m17'?.019:
+      asset.id==='f04'?.014:0;
+    const ease=1-Math.min(1,Math.abs(angle+.013)/.975)**2;
+    place(x+wide*ease,mid,depth,0,Math.cos(angle),Math.sin(angle),r,.117)
+  }
   for(const [y,angle] of [[.27,.517],[.24,.864],[.211,1.39],[.188,1.954],[.164,2.492],[.138,2.968]])
     place(.072,y,-.013,Math.sin(angle),0,Math.cos(angle),.014,.061);
+  if(asset.id==='m04'){
+    // One probe also catches the standing edge of the hood. Constrain
+    // this point to the padded shoulder just under the folded edge.
+    path[3][1]=Math.min(path[3][1],.5*(path[2][1]+path[4][1])+.033)
+  }
   path[0][2]=Math.min(-.147,path[0][2]);path[13][2]=-.148;
   const low=path[7],high=path[6];
   const buckle=[(low[0]+high[0])*.5,(low[1]+high[1])*.5,(low[2]+high[2])*.5+.006];
-  const fit={path,buckle};
+  // Roll the palm onto the padding at the height of the curled fingers.
+  // The angle follows the front slope of the fitted strap. Three hand shapes
+  // need a small extra correction for the length of the fingers.
+  const bias=asset.id==='m09'?.061:asset.id==='f14'?-.036:asset.id==='f09'?-.014:0;
+  const palmRoll=.117+4.5*(high[2]-low[2])+bias;
+  const fit={path,buckle,palmRoll};
   cache.set(style,fit);return fit
 }
 
@@ -158,7 +239,7 @@ const seating={
 };
 
 const p=new V(),aim=new V(),z=new V(),x=new V(),origin=new V();
-const roll=new M(),hand=new M(),shin=new M();
+const roll=new M(),hand=new M(),shin=new M(),forearm=new M();
 function plantFoot(solver,index,bind,pose,sole,slope){
   const {frame,profile,foot}=sole;
   const ankle=pose[index];
@@ -179,6 +260,25 @@ function plantFoot(solver,index,bind,pose,sole,slope){
 }
 function placeHand(actor,key,side,fore,out,inverse){
   const m=actor.matrices;
+  // A free elbow softens while listening, and the open palm turns up
+  // during speech. Only the unoccupied hand of a standing pair moves.
+  // The cup, handlebars, counter, seat and remote emotes have their
+  // own solved wrists. Do not mutate their shared pose matrices.
+  const mood=actor.manner;
+  const relaxing=actor.idle&&mood.paired&&!actor.seated&&!actor.counter&&
+    !actor.ride&&!actor.wave&&!(side<0&&actor.coffee);
+  if(relaxing){
+    const {rest,gesture,listening}=mood;
+    const breath=actor.u.motion.value.y;
+    const free=side<0?1.:1.-gesture;
+    const bend=free*(.043+.111*rest+.076*listening+.061*breath*rest);
+    fore=forearm.multiplyMatrices(fore,roll.makeRotationX(-bend));
+    const index=side<0?7:12;
+    const v=actor.visitor;
+    v.pose[index].multiplyMatrices(fore,v.bind[index]);
+    v.shader.uniforms.grasp.value[side<0?'x':'y']=.25+.119*rest+.032*breath-
+        (side>0?.143*gesture:0)
+  }
   p.set(0,.279,0).applyMatrix4(fore);
   if(side<0&&actor.visitor.cup){
     // Keep a paper cup upright as the elbow moves. Set the cup axis
@@ -209,7 +309,18 @@ function placeHand(actor,key,side,fore,out,inverse){
     aim.normalize();
     z.set(0,-aim.z,aim.y).normalize();x.crossVectors(aim,z).normalize();
     hand.makeBasis(x,aim,z).multiply(roll.makeRotationY(side*(1.37-.98*gesture)));
-  }else hand.copy(m[key]);
+  }else if(relaxing){
+    const turn=side>0?-.732*mood.gesture-.059*mood.rest:.098*mood.rest;
+    hand.copy(fore).multiply(roll.makeRotationY(turn))
+  }else{
+    hand.copy(m[key]);
+    if(actor.walk?.grip===side){
+      // holdStrap moves the wrist forward 3 mm on an inhale. Tip the
+      // knuckles slightly back so the fingers keep hold of the strap.
+      const angle=actor.visitor.fit.palmRoll-.029*actor.u.motion.value.y;
+      hand.multiply(roll.makeRotationZ(.01-side*angle))
+    }
+  }
   out.multiplyMatrices(hand.setPosition(p),inverse)
 }
 
@@ -219,7 +330,7 @@ export class Visitor{
     if(actor.ride||actor.recumbent)this.helmet=helmets[asset.id];
     if(actor.seated)this.seating=seating[asset.id];
     if(actor.coffee&&(!actor.seated||asset.id==='m17'))this.cup=new V();
-    const {style}=actor;
+    const style=actor.wardrobe??actor.style;
     const inv=this.bind=[],pose=this.pose=Array.from({length:15},()=>new M());
     const read=name=>new V(...asset.joints[name]);
     const pelvis=read('Pelvis'),neck=read('Head');
@@ -245,9 +356,9 @@ export class Visitor{
       inv[j+4]=link(elbow,wrist,.279,.981);
       inv[13+i]=link(wrist,get('Finger2'),.084,.923,get('Finger4').sub(get('Finger1')));
     }
-    this.pack=!actor.idle&&!!(actor.walk?.grip||style%7&&![3,7,11,13,16,22].includes(style));
+    this.pack=!actor.idle&&!!(actor.walk?.grip||carriesPack(style));
     if(this.pack)this.fit=harness(asset,style,inv[1]);
-    this.shader=visitorMaterial(asset,pose,actor,dyes[style]||[1,1,1],this)
+    this.shader=visitorMaterial(asset,pose,actor,palette(asset,actor),this)
   }
   update(actor,grade=0){
     const m=actor.matrices,b=this.bind,o=this.pose;

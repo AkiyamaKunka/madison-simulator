@@ -13,6 +13,58 @@ export function mark(m,tile,fn){
 export function cord(m,pts,r,color,tile=0,n=5){
   for(let i=1;i<pts.length;i++)m.tube(pts[i-1],pts[i],r,r,color,n,tile)
 }
+// Reuse the pedal joint for a vertical cup on the Terrace. The tabletop
+// is 63 mm below the joint. Keep the sleeve inside the tapered contact
+// surface used by the finger solver, including at its rolled upper edge.
+export function coffeeCup(m,detail){
+  const shell=0xeee5d7,kraft=0xba8957,lid=0x373839;
+  const n=[8,12,18][detail];
+  m.cyl(0,.002,0,.03,.128,shell,n,.043);
+  if(!detail){
+    m.cyl(0,.002,0,.0359,.066,kraft,n,.04145);
+    m.cyl(0,.072,0,.0466,.016,lid,n,.04);
+    return
+  }
+  // A small red line just below the lid matches the takeaway cups
+  // served at the counters. The corrugated sleeve has two cut edges.
+  m.cyl(0,.052,0,.04150,.0041,0x9a3634,n,.04205,0,false);
+  const ring=(rows,color,tile)=>surface(m,rows.length,n,(i,t)=>{
+    const [height,radius,shadeAt]=rows[i];
+    return {p:[radius*Math.sin(t),height,radius*Math.cos(t)],tint:shade(color,shadeAt)}
+  },tile,false);
+  ring([
+    [-.0314,.0328,.59],[-.0306,.03581,.88],[.0343,.04142,1.09],[.035,.0393,.72]
+  ],kraft,leather);
+  // Rolled snap bead, tapered skirt, raised drinking lip and inset well.
+  const rim=.0804;
+  const outer=.0398,inner=.0292;
+  ring(detail===2?[
+    [.063,.0423,.54],[.0635,.0461,.78],[.066,.0468,1.28],
+    [.0672,.0435,.71],[.072,.043,.92],[.078,.0416,1.26],[rim,outer,1.17]
+  ]:[
+    [.063,.0423,.68],[.064,.0468,.96],[.068,.0435,.84],[rim,outer,1.23]
+  ],lid,rubber);
+  const edge=(radius,count=n)=>Array.from({length:count},(_,i)=>{
+    const t=TAU*i/count;
+    return [radius*Math.sin(t),radius*Math.cos(t)]
+  }).flat();
+  const top=[edge(outer),edge(inner)];
+  if(detail===2){
+    // A real cut in the rim. Use its boundary for both the short wall
+    // and the darker bottom so there is no floating painted detail.
+    const sip=edge(1,10).map((v,i)=>i%2?-.03478+.00247*v:.00738*v);
+    surface(m,2,10,(i,t,j)=>({
+      p:[sip[j*2],i?rim-.00159:rim,sip[j*2+1]],
+      tint:i?0x101010:0x202323
+    }),rubber,false);
+    top.push(sip);
+    m.flat([sip],rim-.00159,0x141210)
+  }
+  m.flat(top,rim,0x434443,rubber);
+  ring([[rim,inner,1.14],[.0752,.0274,.67]],lid,rubber);
+  m.flat([edge(.0274)],.0752,0x343634,rubber)
+}
+
 // Central differences across displaced rings keep both tailored surfaces and
 // small creases smooth. Each ring closes with a duplicate texture seam.
 export function surface(m,rows,n,sample,mat,cap=true){
@@ -132,30 +184,178 @@ function straps(m,s,bag,high,fit){
     m.box(s*x,y,z+.021,.047,.006,.006,0x535755,nylon)
   }
 }
-export function backpack(m,bag,high,style,fit){
-  const n=high?15:9;
-  const trim=shade(bag,.67),lit=shade(bag,1.21);
-  const sec=[[.077,.102,.056,-.174,.59],[.099,.142,.081,-.179,.82],[.145,.153,.094,-.185,.95],
-    [.231,.154,.098,-.186],[.367,.148,.093,-.186,.99],[.471,.139,.084,-.168,1.08],
-    [.516,.114,.073,-.155,1.11],[.541,.072,.054,-.152,1.12],[.546,.041,.043,-.15]];
-  sew(m,sec,n,bag,nylon,style,.005,.674);
-  sew(m,[[.103,.091,.034,-.257,.65],[.126,.111,.037,-.264,.94],[.178,.12,.042,-.268],
-    [.245,.119,.037,-.265],[.279,.106,.037,-.261,1.06],[.294,.064,.029,-.253]],n,lit,nylon,3,.003,.63);
-  for(const s of sides)straps(m,s,bag,high,fit);
-  if(!high)return;
+// The pack and its details share the body joint. Sample the actual two
+// triangles of each fabric cell when laying down a zipper or a strap.
+// This keeps a small pull against its pocket even on the coarser mesh.
+function panel(m,rows,n,dye,style,k=.68){
+  const rings=rows.map(([h,w,d,z,t=1,c=dye])=>Array.from({length:n},(_,i)=>{
+    const a=TAU*i/n,s=round(Math.sin(a),k),r=round(Math.cos(a),k);
+    const crease=.58*Math.sin(5*a+37*h+style)+.42*Math.cos(3*a-53*h-style);
+    const p=[(w+.0026*crease)*s,h,z+(d+.0032*crease)*r];
+    return {p,tint:shade(c,t*(1+.076*crease-.078*s*s))}
+  }));
+  surface(m,rings.length,n,(i,u,j)=>rings[i][j],nylon);
+  // u is angular position across the outer face, from left to right.
+  const face=(u,y,offset=.0015)=>{
+    let i=1;
+    while(i<rows.length-1&&y>rows[i][0])i++;
+    const x=n*(.5-u*.25),j=Math.floor(x),s=x-j;
+    const t=clamp((y-rows[i-1][0])/(rows[i][0]-rows[i-1][0]));
+    const a=rings[i-1][j].p,c=rings[i][j+1].p;
+    const b=s>t?rings[i-1][j+1].p:rings[i][j].p;
+    const lo=Math.min(s,t),hi=Math.max(s,t);
+    const p=a.map((q,j)=>q*(1-hi)+b[j]*(hi-lo)+c[j]*lo);
+    p[2]-=offset;
+    return p
+  };
+  face.columns=n/4;face.rows=rows;
+  return face
+}
+function rollTop(m,face,bag,high,style){
+  const belt=style&1?0x332f2d:0x644336;
+  const flap=panel(m,[
+    [.372,.124,.017,-.279,.49],[.381,.142,.03,-.274,.86],
+    [.458,.147,.035,-.267,1.12],[.515,.151,.048,-.246,1.02],
+    [.552,.149,.073,-.201,1.08],[.574,.137,.061,-.191,.91]
+  ],high?12:8,shade(bag,.935),style,.58);
   for(const s of sides){
-    cord(m,[[s*.146,.135,-.206],[s*.156,.287,-.216],[s*.146,.42,-.214],[s*.129,.492,-.2],[s*.087,.537,-.189],[0,.551,-.187]],.006,trim,nylon,4);
-    cord(m,[[s*.115,.166,-.295],[s*.113,.248,-.289],[s*.091,.278,-.291],[0,.284,-.295]],.004,trim,nylon,4)
+    const strap=(u,f,y,o=.004)=>{
+      // Canvas changes width at the edge of the flap. Keep each
+      // leather strap a constant width as it turns under that edge.
+      const p=f(.274*s,y,o);
+      p[0]=s*.083+u;return p
+    };
+    const edge=u=>[strap(u,flap,.541),strap(u,flap,.515),strap(u,flap,.458),
+      strap(u,flap,.381),strap(u,flap,.372),strap(u,face,.32,.01),strap(u,face,.231)];
+    const a=edge(-.012),b=edge(.012);
+    for(let j=1;j<a.length;j++)m.quad(a[j-1],b[j-1],b[j],a[j],belt,leather);
+    const [x,y,z]=strap(0,face,.32,.009);
+    m.box(x,y,z,.039,.046,.015,0x282828,rubber);
+    if(high){
+      m.box(x,y,z-.008,.029,.031,.005,shade(belt,1.21),leather);
+      m.box(x,y+.009,z-.012,.038,.006,.005,0x989085,metal);
+      m.box(x,y-.017,z-.009,.028,.003,.004,0x4e4d44,metal);
+      const pin=strap(0,flap,.421,.005);
+      m.tube(pin,[x,.421,pin[2]-.0017],.0039,.0035,0xb09877,6,metal,0,true)
+    }
   }
-  m.box(0,.392,-.281,.067,.036,.011,0xb69874,leather);
-  m.box(0,.393,-.288,.045,.007,.002,0x775042,leather);
-  cord(m,[[-.048,.521,-.161],[-.036,.573,-.159],[.036,.573,-.159],[.048,.521,-.161]],.011,trim,nylon,5);
-  cord(m,[[.084,.278,-.29],[.077,.262,-.31],[.072,.228,-.314]],.005,zip,metal,4);
-  if(style%3){
-    m.cyl(-.152,.217,-.181,.04,.161,trim,9,.042,nylon);
-    m.cyl(-.152,.328,-.181,.035,.074,0x83928e,10,.029,metal);
-    m.cyl(-.152,.376,-.181,.03,.028,0x2a2b2c,9,.03,rubber)
+}
+// A reinforced side pocket, cinch rim and double-walled bottle.
+function sidePocket(m,bag,high,style){
+  m.at(-.15,0,-.193);
+  const trim=shade(bag,.71),cap=0x28292a;
+  const bottle=[0x778784,0x54647a,0x956144][style%3];
+  if(high){
+    sew(m,[[.139,.033,.036,0,.66],[.172,.045,.046],[.253,.042,.044,0,1.04],
+      [.269,.043,.045,0,.76],[.278,.043,.045,0,1.11],[.281,.037,.041,0,.6]],
+      8,trim,nylon,style,.002,.81);
+    sew(m,[[.272,.035,.035,0,.49],[.283,.035,.035,0,.84],
+      [.354,.035,.035],[.367,.025,.025]],8,bottle,metal);
+    sew(m,[[.366,.028,.028,0,.6],[.371,.029,.029],[.39,.029,.029],
+      [.395,.024,.024,0,1.4]],8,cap,rubber)
+  }else{
+    m.cyl(0,.212,0,.037,.138,trim,6,.045,nylon);
+    m.cyl(0,.322,0,.036,.097,bottle,6,.028,metal,false);
+    m.cyl(0,.38,0,.029,.027,cap,6,.029,rubber)
   }
+  m.at()
+}
+function carryLoop(m,h,trim){
+  const path=[[-.053,.514],[-.049,h-.018],[-.036,h-.004],
+    [0,h],[.036,h-.004],[.049,h-.018],[.053,.514]];
+  surface(m,path.length,4,(i,u)=>{
+    const [x,y]=path[i],a=path[Math.max(i-1,0)],b=path[Math.min(i+1,6)];
+    const [dx,dy]=unit([b[0]-a[0],b[1]-a[1],0]);
+    const angle=u+PI/4,r=.0067*Math.cos(angle);
+    return {p:[x-dy*r,y+dx*r,-.161+.019*Math.sin(angle)],tint:shade(trim,1+.19*Math.cos(angle))}
+  },nylon,false)
+}
+export function backpack(m,bag,high,style,fit){
+  const kind=(style^(style>>2))&3;
+  const roll=kind===0,school=kind===1,commute=kind===2,trail=kind===3;
+  const n=high?16:8,trim=shade(bag,.58),lit=shade(bag,trail?1.23:1.14);
+  const base=school&&style%3?0x90613d:trim;
+  const face=panel(m,[
+    [.077,.112,.061,-.181,.61,base],[.096,commute?.132:.141,.084,-.18,.93,base],
+    [.145,.151,.094,-.185,1,base],[.159,.153,.095,-.186,.89],
+    [.231,.154,.101,-.186,1.04],[.367,trail?.154:.148,commute?.104:.093,-.186,1.02],
+    [.471,school?.132:.143,commute?.096:.084,-.168,1.08],
+    [.516,roll?.14:school?.106:.122,.073,-.155,1.11],
+    [.541,roll?.127:.077,.054,-.152,1.04],[.546,roll?.116:.038,.043,-.15,.91]
+  ],n,bag,style,roll?.54:commute?.84:school?.726:.653);
+  for(const s of sides)straps(m,s,bag,high,fit);
+  if(commute||trail)sidePocket(m,bag,high,style);
+  const ribbon=(f,from,to,h,color,mat=nylon,lift=.002)=>{
+    // Split the tape at every fold in the pocket, also on low detail.
+    const [x,y]=from,dx=to[0]-x,dy=to[1]-y;
+    const ticks=[0,1];
+    for(let j=1-f.columns;j<f.columns;j++){
+      const t=(j/f.columns-x)/dx;
+      if(t>0&&t<1)ticks.push(t)
+    }
+    if(dy&&mat!==rubber)for(const [h] of f.rows){
+      const t=(h-y)/dy;
+      if(t>0&&t<1)ticks.push(t)
+    }
+    ticks.sort((a,b)=>a-b);
+    let a,b;
+    for(const t of ticks){
+      const u=x+dx*t,v=y+dy*t;
+      const c=f(u,v-h/2,lift),d=f(u,v+h/2,lift);
+      if(t)m.quad(b,d,c,a,color,mat);
+      a=c;b=d
+    }
+  };
+  const zipper=(f,start,end)=>{
+    ribbon(f,start,end,.017,trim,nylon,.003);
+    if(!high)return;
+    ribbon(f,start,end,.0031,0x676761,leather,.0044);
+    const [u,y]=start;
+    const p=f(u,y,.0048);
+    m.box(...p,.013,.014,.008,zip,metal);
+    cord(m,[p,f(u+.009,y-.016,.012),f(u+.034,y-.043,.008)],.0037,0x63615d,metal,4)
+  };
+  if(roll){
+    rollTop(m,face,bag,high,style);
+    zipper(face,[-.466,.203],[.466,.203])
+  }else if(school){
+    const pouch=panel(m,[
+      [.159,.088,.031,-.263,.62],[.176,.114,.039,-.269,.93],
+      [.238,.122,.043,-.273,1.09],[.306,.117,.038,-.266,1.03],
+      [.321,.11,.035,-.265,.92],[.334,.068,.028,-.256,1.05]
+    ],high?12:8,lit,style+1,.61);
+    zipper(pouch,[-.6,.285],[.6,.285]);
+    // Stitched leather lash tab with a pair of webbing slots.
+    const p=face(0,.415,.003);
+    m.quad(face(-.098,.415,.004),face(0,.448,.005),face(.098,.415,.004),face(0,.382,.005),0xaf7955,leather);
+    if(high)for(const s of sides)m.box(s*.008,p[1],p[2]-.003,.004,.023,.003,0x4a3631,rubber)
+  }else if(commute){
+    zipper(face,[-.588,.224],[.56,.414]);
+    ribbon(face,[-.366,.409],[-.19,.409],.009,0xb9b9ac,leather,.003)
+  }else{
+    const lash=panel(m,[
+      [.139,.092,.029,-.265,.68],[.156,.117,.036,-.27,.88],
+      [.259,.128,.037,-.27,1.12],[.34,.12,.03,-.264,1.06],[.354,.10,.027,-.254,.75]
+    ],high?12:8,lit,style+1);
+    for(const s of sides)for(let j=0;j<2;j++){
+      const y=.177+.077*j,start=[-.536*s,y],end=[.536*s,y+.077];
+      if(!high)ribbon(lash,start,end,.007,0x1f2324,rubber,.006);
+      else{
+        const path=Array.from({length:7},(_,i)=>lash((i/3-1)*s*.536,y+.077*i/6,s>0?.006:.011));
+        cord(m,path,.0031,0x23272a,rubber,3);
+        m.box(...path[0],.021,.015,.009,trim,nylon);
+        if(j)m.box(...path[6],.021,.015,.009,trim,nylon)
+      }
+    }
+    zipper(face,[-.51,.407],[.511,.407])
+  }
+  if(!high)return;
+  if(!roll)for(const s of sides){
+    const path=[.158,.231,.367,.471,.516,.541,.546].map(h=>face(s*.75,h,0));
+    path.push(face(0,.546));
+    cord(m,path,.0051,trim,nylon,4)
+  }
+  carryLoop(m,roll?.6:.575,trim)
 }
 function pocket(m,s,coat,high){
   const edge=[[s*.083,.09,.125],[s*.112,.15,.105],[s*.132,.208,.085]];

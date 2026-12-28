@@ -76,8 +76,11 @@ export class Grid {
 }
 const empty=[];
 export {file} from './game-assets.js';
-export async function unpack(name,folder='world'){
-  const buf=await asset(folder+'/'+name+'.gz');
+export function unpack(name,folder='world'){
+  return asset(folder+'/'+name+'.gz',inflate)
+}
+export async function inflate(response){
+  const buf=await response.arrayBuffer();
   if(new Uint8Array(buf)[0]!==31)return buf;
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

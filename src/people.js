@@ -11,7 +11,7 @@ import {RidingCourse} from './life-riding.js';
 import * as tailor from './life-tailor.js';
 import {portrait as faceModel,longHair,faceAnchors} from './life-portrait.js';
 import {skinVertex,skinFragment} from './life-surface.js';
-import {Visitor,visitorFor} from './life-visitor.js';
+import {Visitor,visitorFor,routeWardrobe} from './life-visitor.js';
 import {headwear} from './life-hair.js';
 
 // The shared visitor mesh and its optional bag, bicycle or cup follow
@@ -301,9 +301,7 @@ function silhouette(style,ride,detail,coffee,seated,accessories=false){
   if(coffee){
     // The cup stays upright as the free hand gestures.
     part('pedal');
-    m.cyl(0,.002,0,.03,.128,0xe8e1d5,10,.043);
-    m.cyl(0,.003,0,.036,.066,0xad8054,10,.04);
-    m.cyl(0,.073,0,.047,.016,0x353939,10,.043)
+    tailor.coffeeCup(m,detail)
   }
   if(ride){
     bicycle(m,[0x264152,0xb72a2c,0x37564b,0x303438,0x335675,0xba7554][style%6],close?0:1,part);
@@ -482,7 +480,7 @@ function pose(actor,entry,w,time){
         shoe.identity()
       }else{
         ankle.set(j*.138,.083+j*.096*grade,j*.096);
-        if(actor.close){
+        if(actor.close&&!actor.portrait){
           const {position:p,rotation:r}=actor.mesh;
           const c=scale*Math.cos(r.y),s=scale*Math.sin(r.y);
           const floor=w.floor(p.x+c*ankle.x+s*ankle.z,p.z+c*ankle.z-s*ankle.x);
@@ -613,6 +611,7 @@ function route([code,width,,name,p],seed){
     if(i%2===1)start=2*length+PI*lane-start;
     agents.push({ride,seed:seed+i,style,scale,speed,start,lane,shoreSlot:shore?i:undefined})
   }
+  if(!shore&&!plaza)routeWardrobe(agents);
   const path={line,length,agents,shore,plaza,lakeside:name==='Howard Temin Lakeshore Path'};
   for(const a of agents)if(a.ride){
     if(!path.circuit)path.circuit=new RidingCourse(path,a,lanePoint);
@@ -708,7 +707,8 @@ export class People{
     this.fragment=skinFragment;
   }
   model(actor,detail,accessories=false){
-    const {style,ride,coffee,seated}=actor;
+    const {ride,coffee,seated}=actor;
+    const style=accessories?(actor.wardrobe??actor.style):actor.style;
     // Only accessory batches and procedural fallback meshes are resident
     // in this cache. Imported bodies and both index buffers stay shared.
     const batch=accessories?(actor.recumbent?2304:actor.visitor.pack?768:1536):0;
@@ -847,6 +847,10 @@ export class People{
     }
     visible.sort((a,b)=>a.d-b.d);
     const current=[];let fine=0;
+    // A long photo lens can enlarge a distant person enough to see
+    // their face. Reserve up to two close meshes for in-frame portraits.
+    const focal=camera.projectionMatrix.elements[5];
+    let portraits=focal>3.35&&this.light.visitors?.size?(quality===0?1:2):0;
     for(const entry of visible){
       if(current.length>=max)break;
       const {agent,x:X,z:Z,y,d,dx,dz,grade,fade}=entry;
@@ -855,7 +859,16 @@ export class People{
         return lateral<.56&&dist(X,Z,p.x,p.z)<(agent.ride||p.ride?1.24:.54)
       }))continue;
       let actor=this.active.get(agent);
-      const close=d<(quality===0?9:16)+(actor?.close?2:0);
+      // An optically close actor remains distant for contact and
+      // approach hysteresis, even after the user switches back to 1x.
+      const nearby=d<(quality===0?9:16)+(actor?.close&&!actor.portrait?2:0);
+      let close=nearby;
+      if(!close&&portraits&&d*1.52<focal*((quality===0?5.61:7.92)+(actor?.portrait ? .36 : 0))){
+        v1.set(X,y+.99,Z).project(camera);
+        if(Math.abs(v1.x)<1.09&&Math.abs(v1.y)<1.34&&v1.z<1){
+          close=true;portraits--
+        }
+      }
       const high=close&&fine<(quality===0?1:2)&&d<(quality===0?4.8:7)+(actor?.detail===2?1:0);
       const detail=high?2:close?1:0;
       if(high)fine++;
@@ -865,6 +878,7 @@ export class People{
       }else if(actor.detail!==detail){
         this.dress(actor,detail)
       }
+      actor.portrait=close&&!nearby;
       const mesh=actor.mesh;
       mesh.visible=true;mesh.position.set(X,y,Z);
       let side=entry.steer||0;

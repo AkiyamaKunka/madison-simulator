@@ -4,9 +4,11 @@ import {readFileSync,readdirSync,mkdirSync,statSync,existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {gunzipSync} from 'node:zlib';
 import {resolve} from 'node:path';
+import {decodeVisitors} from '../src/visitor-library.js';
+import {wardrobeMaps} from './visitor-surfaces.mjs';
 const actors=resolve(process.env.MENDOTA_ACTORS||'../scratch/sources/actors');
 const packed=gunzipSync(readFileSync('public/world/visitors.gz'));
-const characters=JSON.parse(packed.toString('utf8',4,4+packed.readUInt32LE(0)));
+const models=decodeVisitors(packed.buffer.slice(packed.byteOffset,packed.byteOffset+packed.byteLength));
 function tga(file){
   const data=readFileSync(file);
   const w=data.readUInt16LE(12),h=data.readUInt16LE(14),stride=data[16]>>3;
@@ -18,7 +20,7 @@ function tga(file){
 function encode(out,width,target,quality){
   execFileSync('ffmpeg',['-nostdin','-loglevel','error','-f','rawvideo','-pixel_format','rgba',
     '-video_size',width+'x'+width*1.5,'-i','pipe:0','-frames:v','1','-map_metadata','-1',
-    '-vf','format=yuva420p','-c:v','libwebp','-compression_level','5','-quality',String(quality),
+    '-filter_threads','1','-vf','format=yuva420p','-c:v','libwebp','-compression_level','5','-quality',String(quality),
     '-threads','1','-y',target],{input:out});
   return statSync(target).size
 }
@@ -58,7 +60,8 @@ function pack(out,width,part,base,gloss){
     }
   }
 }
-for(const {id,opacity} of characters){
+for(const model of models.values()){
+  const {id,opacity}=model;
   if(process.argv.length>2&&!process.argv.slice(2).includes(id))continue;
   const dir=actors+'/Assets/Avatars/Adults/'+(id[0]==='f'?'Female':'Male')+'_Adult_'+id.slice(1)+'/Textures';
   const files=readdirSync(dir);
@@ -81,12 +84,13 @@ for(const {id,opacity} of characters){
       pixels[i]=pixels[i+1]=128;pixels[i+2]=198;pixels[i+3]=255
     }
   }
+  wardrobeMaps(model,map,detail,compactMap,compactDetail);
   const result=[];
   for(const compact of [false,true]){
     const path='art-source/'+(compact?'compact/':'')+'visitors';
     if(!existsSync(path))mkdirSync(path,{recursive:true});
-    result.push(encode(compact?compactMap:map,compact?512:1024,path+'/'+id+'.webp',compact?88:89));
-    result.push(encode(compact?compactDetail:detail,compact?256:512,path+'/'+id+'-surface.webp',compact?90:92))
+    result.push(encode(compact?compactMap:map,compact?512:1024,path+'/'+id+'.webp',compact?87:88));
+    result.push(encode(compact?compactDetail:detail,compact?256:512,path+'/'+id+'-surface.webp',compact?87:89))
   }
   console.log(id,result.join(' '))
 }

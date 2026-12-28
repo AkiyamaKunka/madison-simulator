@@ -90,6 +90,8 @@ The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price
 
 The Terrace has 284 chairs. Locals occupy six of them. **Meet** brings a friend to an open spot alongside you. Friends in the same room see occupied chairs and can sit together. When two players try the same chair at once, the player with the lower room slot keeps the seat.
 
+![A visitor in a red jacket at a yellow Terrace table with Lake Mendota in the background](docs/screenshots/terrace-visitor.jpg)
+
 ## Go inside Memorial Union
 
 [Start in Der Rathskeller](https://odysa.github.io/madison-simulator/?start=rathskeller&mode=walk&inside=union) or walk up to a Terrace door and press **Enter**. Order at one of the three counters with **O**. Walk west to the pool tables in Der Stiftskeller or east to the windows of Lakeview Lounge. Approach an empty chair from the side or back and press **X** to sit. Press **X** again or move to stand up. On a phone, tap the door or chair prompt.
@@ -350,7 +352,7 @@ Balanced and High use a half-float scene buffer when the required WebGL 2 render
 
 On the unpaved Howard Temin Lakeshore Path, a distance field follows the mapped centerline and spreads gravel, soil and fallen leaves unevenly across the verges. The width and walking surface stay fixed while their visual detail changes. The parked red bicycle by the Terrace is an original addition to the scene. Its position is chosen for the game.
 
-Student movement is generated from paths and ground samples. Walkers alternate which foot is planted, transfer weight and shift their gaze. A sudden passing manoeuvre can still cause some foot sliding. Thirteen rigged adult models supply the cast. The game poses their hands on handlebars, adjusts shoes to slopes and fits bags, helmets and cups to individual models. The students and their activities are fictional.
+Student movement is generated from paths and ground samples. Walkers alternate which foot is planted, transfer weight and shift their gaze. A sudden passing manoeuvre can still cause some foot sliding. Thirteen rigged adult models wear [fall layers, knit hats and backpacks](docs/visitors.md). The game poses their hands on handlebars, adjusts shoes to slopes and fits bags, helmets and cups to individual models. The students and their activities are fictional.
 
 The near trees use bent, instanced leaves. Low, spreading maples follow the shore. New forks on the main scaffolds, broken limbs and fluted bark are computed from the same trunk centerline. The 1K material set includes eight surfaces, with cut limestone gravel on the Temin Path and drifts of dry leaves in sheltered pockets. Regenerate both sets using `node scripts/closeups.mjs` and `node scripts/mobile.mjs` after downloading the CC0 materials. Their source sprigs also supply the folded middle-distance projections, with multisample coverage on supported GPUs. The lawn layers short fescue between the individual blades and a scanned ground texture. Moving cars and campus buses follow selected lanes on University Avenue, West Johnson Street and North Park Street. They respond to crossings, walkers and other vehicles. The signals and vehicle schedules are illustrative. They are not live traffic data.
 

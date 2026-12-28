@@ -64,6 +64,16 @@ jobs:
           node tests/dining-doors.mjs
           node tests/asset-recovery.mjs --node
 
+      - name: Check visitor models, clothing, contacts and reflections
+        run: |
+          node tests/visitor-arrival.mjs
+          node tests/visitor-wardrobe.mjs
+          node tests/visitor-cast.mjs
+          node tests/visitor-attention.mjs
+          node tests/visitor-accessories.mjs
+          node tests/visitor-reflections.mjs
+          node tests/visitor-lens.mjs
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
@@ -91,6 +101,7 @@ jobs:
           node tests/launch-pad-dom.mjs
           node tests/release-recovery.mjs
           node tests/madverse.mjs
+          node tests/visitor-grip.mjs
           URL="$GAME_URL" node tests/ray-shaders.mjs
           URL="$GAME_URL" OUT="$RUNNER_TEMP" node tests/facade-fallback.mjs
           URL="$GAME_URL" STYLES=dist/assets node tests/indoor-layout.mjs
