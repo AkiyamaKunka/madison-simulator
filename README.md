@@ -26,6 +26,10 @@ These frames come from the live WebGL game. The links open the corresponding sta
 
 ![Looking west on State Street past Raising Cane’s and Colectivo toward Library Mall](docs/screenshots/state-street.jpg)
 
+| [Look into the maple canopy](https://odysa.github.io/madison-simulator/?start=lakeshore&quality=high&rt=on) | [Paddle alongside the Terrace](https://odysa.github.io/madison-simulator/?start=mendota&mode=kayak&rt=on) |
+| --- | --- |
+| ![Backlit red and gold leaves against the blue sky](docs/screenshots/canopy.jpg) | ![View from a red touring kayak with a yellow paddle](docs/screenshots/kayak.jpg) |
+
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
@@ -153,11 +157,17 @@ The State Street pedestrian mall connects the shops with broad concrete sidewalk
 
 The game uses Three.js and custom WebGL 2 shaders. A link can add `&quality=high` after the starting point to try the highest setting without changing the browser’s saved preference. Links also accept `balanced`, `performance` and `auto`. **Auto** adapts the pixel budget. **Performance** is intended for lower-power devices. **Balanced** enables temporal antialiasing, water reflections and additional close-up lighting detail. **High** adds longer draw distances, more foliage, a higher shadow resolution and multisampling where supported. Software rendering is much slower than hardware acceleration. On constrained phones, the compact texture set is chosen at startup across all settings.
 
+**Settings → Ray tracing** adds nearby reflections and diffuse light in WebGL 2. Try [the Terrace on High with ray tracing](https://odysa.github.io/madison-simulator/?start=terrace&quality=high&rt=on). Links accept `rt=on`, `rt=off` or `rt=auto`. Auto enables tracing on Balanced and High with hardware acceleration and the full texture set. On slower GPUs, turn it off first if riding feels sluggish.
+
+The main view uses rasterization. Secondary rays intersect actual triangles in a local bounding volume hierarchy, including some objects outside the view. A worker builds the static structure near the camera. Smaller trees in that hierarchy track moving visitors, vehicles, boats and the player’s kayak. The static budgets are 24,000, 51,000 and 86,000 triangles within 32, 44 or 54 metres, depending on quality. Samples are filtered and reused across frames. Glass, shiny paint and water combine these hits with conventional reflections. Small objects may be missing, reflections can lag and distant views rely on approximations. This is a hybrid renderer with one local light bounce.
+
+Building and tree geometry can also be generated on a worker while you move. The main thread retains small jobs, mesh uploads and rendering. The game falls back to local generation on low-memory devices and when a worker fails. Use `?stream=sync` for debugging. Run `node tests/district-worker.mjs` to compare the meshes or `node tests/district-live.mjs` for timing on a running dev server. The latter measures streaming CPU time separately from drawing and waiting for worker results.
+
 Balanced and High use a half-float scene buffer when the required WebGL 2 renderbuffer formats and multisampling are supported and the image fits the pixel budget. This keeps light values above white for the final colour curve. The output is an ordinary SDR canvas. The close shadow cascade carries a separate wind bit and blocker depth to estimate the width of nearby penumbras. Filtering and surface approximations still limit the visual accuracy of very fine shadows.
 
 On the unpaved Howard Temin Lakeshore Path, a distance field follows the mapped centerline and spreads gravel, soil and fallen leaves unevenly across the verges. The width and walking surface stay fixed while their visual detail changes. The parked red bicycle by the Terrace is an original addition to the scene. Its position is chosen for the game.
 
-Student movement is generated from paths and ground samples. Walkers alternate which foot is planted, transfer weight and shift their gaze. A sudden passing manoeuvre can still cause some foot sliding. The students are invented and their faces and clothing are stylised.
+Student movement is generated from paths and ground samples. Walkers alternate which foot is planted, transfer weight and shift their gaze. A sudden passing manoeuvre can still cause some foot sliding. Thirteen rigged adult models supply the cast. The game poses their hands on handlebars, adjusts shoes to slopes and fits bags, helmets and cups to individual models. The students and their activities are fictional.
 
 The near trees use bent, instanced leaves. Low, spreading maples follow the shore. New forks on the main scaffolds, broken limbs and fluted bark are computed from the same trunk centerline. The 1K material set includes eight surfaces, with cut limestone gravel on the Temin Path and drifts of dry leaves in sheltered pockets. Regenerate both sets using `node scripts/closeups.mjs` and `node scripts/mobile.mjs` after downloading the CC0 materials. Their source sprigs also supply the folded middle-distance projections, with multisample coverage on supported GPUs. The lawn layers short fescue between the individual blades and a scanned ground texture. Moving cars and campus buses follow selected lanes on University Avenue, West Johnson Street and North Park Street. They respond to crossings, walkers and other vehicles. The signals and vehicle schedules are illustrative. They are not live traffic data.
 
@@ -171,7 +181,16 @@ The visual tests in `tests/` use a running Vite development server. Set `URL` to
 
 `art-source/` contains original image sheets for branches, gardens, perennials, finishes, surfaces, woods, leaves and sky. The build uses the ready-to-run files in `public/art/` and `public/sound/`. To repack the natural atlas run `node scripts/texture-pack.mjs`. Rebuild individual leaf and twig projections with `node scripts/bake-shoots.mjs`. Use `node scripts/beds.mjs` for the fall flower beds and `node scripts/web-textures.mjs woods` for the horizon and reflections. To bake the nearby treeline, run `node scripts/treeline.mjs` after preparing the other assets. It starts its own loopback Vite process and renders the in-game species from four directions. The 4K daylight environment uses `node scripts/skylight.mjs` with a CC0 Poly Haven source. `python3 scripts/materials.py` retrieves the corresponding normal, displacement and material data for `node scripts/bake-maps.mjs`. Rebuild the base materials with `node scripts/bake-art.mjs`. Compile the stone and understory models with `python3 scripts/nature-assets.py` followed by `node scripts/woodland.mjs`. Set `MENDOTA_DATA` to a writable folder for the external inputs. These two Python asset downloaders require NumPy and Requests. These optional utilities accept `CHROME_PATH` and use a local Chromium installation. The material and audio scripts describe additional processing of external inputs.
 
-The web client uses two sets of sky and treeline textures. Rebuild them with `node scripts/skylight.mjs` and `node scripts/treeline.mjs`, then run each command a second time with `--afternoon`.
+Rebuild the two skies with `node scripts/skylight.mjs` and `node scripts/skylight.mjs --afternoon`. A single run of `node scripts/treeline.mjs` writes both sun angles, both compact atlases and `src/tree-far.json`. Run `node tests/tree-far.mjs` to compare the resulting silhouettes with the full models.
+
+The character meshes and textures adapt the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9) under the MIT license. See [credits.txt](public/credits.txt) for the notice. The game includes the prepared models. To rebuild them, set `MENDOTA_ACTORS` to a writable source cache, install Blender and FFmpeg, then run the following commands after `npm ci`.
+
+```sh
+python3 scripts/visitor_source.py
+blender -b --factory-startup --python-exit-code 1 -P scripts/visitor-rig.py
+node scripts/visitor-textures.mjs
+node tests/human-visitors.mjs
+```
 
 After downloading the optional materials, `node scripts/closeups.mjs` packs the six close-up bark, grass, leaf and pavement layers and their surface maps. Run `node scripts/mobile.mjs` last to regenerate the compact atlas set. Phones with limited available memory load those smaller files directly. The desktop textures are unchanged.
 

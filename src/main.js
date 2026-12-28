@@ -26,11 +26,14 @@ const requestedLight=link.get('light');
 // Let a visitor sample High from a direct link on one device without
 // overwriting the quality they chose for subsequent ordinary visits.
 let savedQuality=['0','1','2'].includes(stored.quality)?stored.quality:'auto';
+const rayChoice=s=>['on','off','auto'].includes(s)?s:null;
+let savedRays=rayChoice(stored.rays)||'auto';
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
 const settings={
   afternoon:requestedLight==='afternoon'||(requestedLight!=='morning'&&stored.afternoon===true),
   summerPiers:stored.summerPiers===true,
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
+  rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality
 };
 let origin=place(link.get('start'))||place(stored.origin)||PLACES[0];
@@ -44,7 +47,7 @@ const state={
 const audio=new Outdoors(null,stored.sound!==false);
 function persist(){
   try{
-    localStorage.setItem(prefs,JSON.stringify({...settings,quality:savedQuality,origin:origin.id,mode:state.mode,
+    localStorage.setItem(prefs,JSON.stringify({...settings,rays:savedRays,quality:savedQuality,origin:origin.id,mode:state.mode,
       sound:audio.enabled,visited:[...state.visited]}))
   }catch{/* exploration works even with site storage disabled */}
 }
@@ -84,7 +87,7 @@ function mode(to){
     state.mode=to;
     if(player&&active()){
       if(to==='kayak'||prev==='kayak'){
-        game.optics.temporal.reset()
+        game.optics.temporal.reset();game.optics.rays.reset()
       }
       if(to==='kayak'){
         cancelGuide();
@@ -154,6 +157,7 @@ async function prepare(){
         }
       });
       enablePad($('#stick'),player,activity);
+      rayOptions();
       if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,travel,settings,audio,view:()=>view};
     }catch(err){problem=err;console.error(err)}
   })();
@@ -313,7 +317,9 @@ function update(){
   // Environment and reflection changes must be visible on the first frame
   // on resume, even if the idle renderer is currently throttled.
   if(view==='photo'){
-    const mode=photoSession.next(now,state,player.eye,game.force||zoomDirty,game.software);
+    const rayChanged=photoSession.field!==game.rays.generation;
+    const mode=photoSession.next(now,state,player.eye,game.force||zoomDirty||rayChanged,game.software);
+    photoSession.field=game.rays.generation;
     if(mode){
       lastDraw=now;zoomDirty=false;
       game.render(0,{...mode,zoom})
@@ -324,11 +330,25 @@ function update(){
   }
   queued=requestAnimationFrame(update)
 }
+// Show the effective automatic mode once the context has identified
+// the device. A broken worker must never be presented as active.
+function rayOptions(){
+  const select=panel.querySelector('#rays');
+  if(!select||!game?.rays)return;
+  const {automatic,failed}=game.rays;
+  select.querySelector('[value=auto]').textContent='Auto · '+(automatic&&!failed?'On':'Off');
+  if(failed){
+    select.value='off';
+    select.disabled=true;
+    select.querySelector('[value=off]').textContent='Unavailable'
+  }
+}
 function popup(name,error){
   previous=panelName==='pause'&&name!=='pause'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error},!!previous)
+  showPage(name,{origin,settings,audio,touch,area,error},!!previous);
+  if(name==='options')rayOptions()
 }
 function dismiss(silent=false,back=false){
   if(!panelName)return;
@@ -369,6 +389,8 @@ async function save(){
   if(view!=='photo'||save.busy)return;
   save.busy=true;
   try{
+    if(game.rays.enabled)await game.rays.ready();
+    if(view!=='photo')return;
     game.render(0,{photo:true,save:true,zoom});
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('Capture unavailable');
@@ -450,8 +472,11 @@ panel.addEventListener('click',e=>{
 panel.addEventListener('cancel',e=>{e.preventDefault();dismiss(false,true)});
 panel.addEventListener('change',e=>{
   if(e.target.id==='sunlight')sunlightUpdate=changeSunlight(e.target);
+  if(e.target.id==='rays'){
+    settings.rays=savedRays=e.target.value;persist();game?.apply()
+  }
   if(e.target.id==='quality'){
-    settings.quality=savedQuality=e.target.value;persist();game?.apply()
+    settings.quality=savedQuality=e.target.value;persist();game?.apply();rayOptions()
   }
 });
 $('#zoom').addEventListener('input',e=>setZoom(e.target.value));

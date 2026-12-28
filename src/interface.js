@@ -82,6 +82,13 @@ export function page(key,{origin,settings,audio,touch,area}){
           return `<option value="${v}" ${settings.quality===v?'selected':''}>${q}</option>`
         }).join('')}</select>
       </label>
+      <label class="quality">Ray tracing
+        <select aria-label="Ray tracing" id="rays">
+          <option value="auto" ${settings.rays==='auto'?'selected':''}>Auto</option>
+          <option value="on" ${settings.rays==='on'?'selected':''}>On</option>
+          <option value="off" ${settings.rays==='off'?'selected':''}>Off</option>
+        </select>
+      </label>
       <label class="quality">Sunlight
         <select aria-label="Sunlight" id="sunlight">
           <option value="morning" ${settings.afternoon?'':'selected'}>Morning</option>
