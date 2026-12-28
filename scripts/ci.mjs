@@ -19,7 +19,7 @@ const suites={
   entry:{node:'asset-recovery',browser:'release-recovery madverse'},
   campus:{node:'arrival arrival-worker multipart roof-coverage quay terrace-level terrace-sculpture armory-shadow armory-ray landmark-shadow jump drone',
     browser:'ray-shaders facade-fallback'},
-  roads:{node:'roadside roadside-signals life-traffic'},
+  roads:{node:'roadside roadside-signals stops life-traffic'},
   shaders:{browser:'ray-shaders'},
   indoors:{node:'dining-doors indoor indoor-stairs running snack-life',browser:'indoor-layout'},
   foliage:{node:'tree-view',browser:'leaf-lighting ray-shaders'},
