@@ -23,6 +23,9 @@ import {Optics} from './optics.js';
 import {Bicycle} from './bicycle.js';
 import {Recumbent} from './recumbent.js';
 import {Kayak} from './kayak.js';
+import {isAfloat} from './sailing-rules.js';
+import {updateSailing} from './sailing-scene.js';
+import {SailingBoat} from './sailing-boat.js';
 import {Player} from './player.js';
 import {FrameGate} from './frame-gate.js';
 
@@ -85,6 +88,7 @@ export class Runtime{
     this.stream=new WorldStream(this.scene,world,light,this.q,threaded?new DistrictQueue(world,districtURL):null);
     this.lake=new Lake(this.scene,world,light);
     this.world.moorings=this.lake.moored;
+    this.world.sailFleet=this.lake.fleet;
     this.wildlife=new Wildlife(this.scene,world,light);
     this.life=new CampusLife(this.scene,world,light);
     this.leaves=new Drift(this.scene,world,light);
@@ -101,6 +105,9 @@ export class Runtime{
     this.ready=true;
     return this
   }
+  createFriendBoat(visitor){
+    return new SailingBoat(this.scene,this.light,{remote:true,visitor})
+  }
   async setAfternoon(enabled){
     await this.light.setAfternoon(!!enabled);
     this.optics.temporal.reset();this.optics.rays.reset();
@@ -114,9 +121,10 @@ export class Runtime{
     this.world.setPiers(show);
     this.lake=new Lake(this.scene,this.world,this.light);
     this.world.moorings=this.lake.moored;
+    this.world.sailFleet=this.lake.fleet;
     this.optics.temporal.reset();this.optics.rays.reset();
-    if(this.ready&&this.state.mode==='kayak'){
-      this.player.launchWater()
+    if(this.ready&&isAfloat(this.state.mode)){
+      this.player.launchWater(true)
     }else if(this.ready&&this.world.floor(x,z)<.14){
       this.player.relocate({x:49.2,z:6.67,yaw:330,pitch:-12})
     }
@@ -207,8 +215,12 @@ export class Runtime{
     const curbs=this.roads.update(x,z,q);
     const bridge=this.bridge.update(x,z,q);
     const changed=this.stream.step(x,z,settle||(force&&!primed),camera);
+    // Sailing uses the world camera. Never draw an outgoing cockpit
+    // overlay across the dinghy, even on an immediate B-key switch.
+    if(this.state.mode==='sail')this.kayak.raising=this.recumbent.raising=this.bike.raising=0;
     const showBoat=this.kayak.preparePose(camera,player,dt,photo,this.settings.reduce);
     this.weather.wake.update(this.kayak,this.time,this.settings.reduce);
+    updateSailing(this,this.settings.reduce||photo);
     if(this.friends?.room)this.friends.frame(camera,dt,this.time,q,photo);
     this.rays.update();
     this.optics.rayBudget.update(camera,dt,this.rays.active,this.settings.quality==='auto',this.software);

@@ -5,8 +5,12 @@ import {animateStudent,reachTarget,shoulderPoint} from './people.js';
 import {Vehicles,pedals,spindle,crankHeight} from './room-vehicles.js';
 import {Batch} from './mesh.js';
 import {bridgeFloor} from './park-bridge.js';
+import {visitorFor} from './life-visitor.js';
 
 const styles=[3,7,16,21],sideNames=[['l',-1],['r',1]];
+export function crewMember(light,seat){
+  return visitorFor(light,{style:styles[seat]??styles[0]})?.id||'f09'
+}
 const V=T.Vector3;
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const breath=actor=>actor.u.motion.value.y;
@@ -163,7 +167,7 @@ export class Company{
     if(boat){
       actor.mesh.visible=false;
       boat.root.visible=true;
-      boat.sync({x,z,yaw:s.yaw,speed},s.sail,time);
+      boat.sync({x,z,yaw:s.yaw,speed},s.sail,time,{distance:d,still:this.game.settings?.reduce});
       return
     }
     if(actor.detail!==quality)this.people.dress(actor,quality);
