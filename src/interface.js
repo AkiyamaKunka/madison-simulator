@@ -70,6 +70,8 @@ function controls(touch){
     ${line('Change mode','Tap a travel icon')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Invite friends','Tap the two people')}
+    ${line('Fish / change lure','Tap Fish, then the lure')}
+    ${line('Cast / reel','Hold Cast, release, then hold Reel')}
     ${line('Save a photo','Tap the camera')}
     ${line('Focus a photo','Tap the subject')}
     ${line('Pause or adjust settings','Tap pause')}`:`
@@ -83,6 +85,8 @@ function controls(touch){
     ${line('Brake / bike bell',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
+    ${line('Fish / tackle box',key('J')+' / '+key('L'))}
+    ${line('Cast, reel or strike',key('Space'))}
     ${line('Focus / save a photo',key('L')+' / '+key('Enter'))}
     ${line('Pause / controls',key('Esc')+' / '+key('H'))}`;
   return `<div class="tabs" role="group" aria-label="Input method">
