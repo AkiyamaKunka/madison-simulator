@@ -18,6 +18,10 @@ These frames come from the live WebGL game. The links open the corresponding sta
 | **[Descend the Lakeside Steps](https://odysa.github.io/madison-simulator/?start=steps&mode=walk&light=morning)** | **[Look back from Goodspeed Family Pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon)** |
 | ![Granite steps at water level along the Terrace](docs/screenshots/lakeside-steps.jpg) | ![Sunlight on Lake Mendota and the campus shoreline from the pier](docs/screenshots/goodspeed-pier.jpg) |
 
+[Ride a recumbent along the Lakeshore Path](https://odysa.github.io/madison-simulator/?start=lakeshore&mode=recumbent&light=afternoon)
+
+![Shoes on the pedals of a recumbent bike as the afternoon sun shines through the trees by Lake Mendota](docs/screenshots/recumbent.jpg)
+
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
