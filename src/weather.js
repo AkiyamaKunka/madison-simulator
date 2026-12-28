@@ -279,19 +279,19 @@ class ReflectionArea{
 }
 
 export class Weather{
-  constructor(scene,world,light){
+  constructor(scene,world,light,prepared){
     this.light=light;
     const sMat=material(light.u,skyVert,skyFrag,{depthWrite:false,side:T.BackSide});
     this.sky=new T.Mesh(new T.SphereGeometry(1,24,12),sMat);
     this.sky.frustumCulled=false;this.sky.renderOrder=95;scene.add(this.sky);
-    this.horizon=buildHorizon(world,light);
+    this.horizon=buildHorizon(world,light,prepared?.geometry);
     if(this.horizon)scene.add(this.horizon);
     this.rt=new T.WebGLRenderTarget(576,320,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
     this.mirrorCam=new T.PerspectiveCamera();
-    const waves=slopes();
+    const waves=slopes(prepared?.waves);
     this.wake=new PaddleWake();
     this.waterUniforms={...light.u,...this.wake.u,nearSails:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},...shoreField(world),...bathymetry(),seating:{value:stepsEdge()},
-      slopes:{value:waves},lakeBed:{value:gravel(light.compact)},focusField:{value:convergence(waves)},
+      slopes:{value:waves},lakeBed:{value:gravel(light.compact,prepared?.bed)},focusField:{value:convergence(waves,prepared?.focus)},
       mirrorVP:{value:new T.Matrix4()},reflection:{value:this.rt.texture},hasMirror:{value:0}};
     this.area=new ReflectionArea(world,this.waterUniforms.shore.value);
     const wMat=material(this.waterUniforms,waterVert,waterFrag);

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {TAU,random,clamp} from './geo.js';
 // A repeatable spectrum of wind-driven surface slopes. Integer wave counts
 // on each axis make the texture periodic, without a repeating square grid.
-export function slopes(){
+function gradient(){
   const n=256,rnd=random(9401);
   const a=new Float32Array(n*n*2),wave=new Float32Array(n);
   for(let k=0;k<n;k++)wave[k]=Math.sin(k*TAU/n);
@@ -19,7 +19,10 @@ export function slopes(){
       }
     }
   }
-  const data=Uint8Array.from(a,e=>clamp(127.5+e*28,0,255));
+  return Uint8Array.from(a,e=>clamp(127.5+e*28,0,255))
+}
+export function slopes(data=gradient()){
+  const n=256;
   const tex=new T.DataTexture(data,n,n,T.RGFormat,T.UnsignedByteType);
   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;tex.anisotropy=4;tex.needsUpdate=true;

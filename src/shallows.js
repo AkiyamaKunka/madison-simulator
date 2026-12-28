@@ -35,7 +35,8 @@ function sediment(n,rnd){
 // bottom. Use that mix to model the appearance of the nearshore shelf.
 // 3.14 metres to a tile. R is wet reflectance, G mineral warmth and BA store
 // the two horizontal components of the bed normal for either time of day.
-export function gravel(compact=false){
+export function gravel(compact=false,bytes){
+  if(bytes)return tiled(bytes,compact?256:512,T.RGBAFormat);
   const n=compact?256:512,mask=n-1,rnd=random(805400),silt=sediment(n,rnd);
   const data=new Uint8ClampedArray(n*n*4),relief=new Float32Array(n*n);
   for(let k=0;k<silt.length;k++){
@@ -88,7 +89,8 @@ export function gravel(compact=false){
 // Parallel rays refract through the wave, spreading at troughs and bunching
 // at crests. Store the inverse area change once rather than taking extra
 // wave samples per fragment. The second channel holds a broader silt field.
-export function convergence(slopes){
+export function convergence(slopes,bytes){
+  if(bytes)return tiled(bytes,slopes.image.width,T.RGFormat);
   const {data,width:n}=slopes.image,patch=sediment(n,random(3741)),mask=n-1;
   const result=new Uint8ClampedArray(n*n*2);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){

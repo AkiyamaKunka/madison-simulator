@@ -1,4 +1,5 @@
-import {garden} from './terrace-garden.js';
+import {finish} from './scenery-build.js';
+import {gardenSteps} from './terrace-garden.js';
 import {terraceWells} from './terrace-wells.js';
 import {terraceMenus} from './terrace-menus.js';
 import {table} from './terrace-seats.js';
@@ -64,7 +65,8 @@ function makeSeats(w){
   return list
 }
 export class Terrace{
-  constructor(scene,w,light){
+  constructor(scene,w,light){finish(this.assemble(scene,w,light))}
+  *assemble(scene,w,light){
     this.scene=scene;this.w=w;this.light=light;
     this.root=new T.Group();this.groups=new Map();this.inactive=new Map();
     Object.assign(this,furniture(light));
@@ -73,7 +75,9 @@ export class Terrace{
     terraceMenus(this.root,light);
     const settings=makeSeats(w);
     w.terraceSeats=settings;
-    this.gardenUpdate=garden(this.root,w,light,b);
+    yield;
+    this.gardenUpdate=yield* gardenSteps(this.root,w,light,b);
+    yield;
     terraceWells(this.root,w,light,b);
     this.root.add(contacts(settings));
     for(let set of settings){
@@ -82,6 +86,7 @@ export class Terrace{
       this.groups.get(key).sets.push(set)
     }
     this.root.add(b.mesh(light.solid));scene.add(this.root);
+    yield;
     shorePaving(scene,w,light);
   }
   // Keep a small set of recently hidden meshes for turns and backtracking.

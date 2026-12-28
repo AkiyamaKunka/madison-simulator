@@ -1,4 +1,5 @@
 import {courtPaving,courtFloor,courtBlock,courtEntrance} from './white-site.js';
+import {finish,prepareScenery} from './scenery-build.js';
 import {asset} from './game-assets.js';
 import {francesSidewalks,outdoorDining} from './frances-site.js';
 import {onStateMall} from './state-street.js';
@@ -82,10 +83,11 @@ export async function unpack(name,folder='world'){
 }
 export async function readCampus(){
   const [pack,raw,backdrop]=await Promise.all([unpack('campus'),unpack('height'),unpack('backdrop')]);
-  return new Campus(JSON.parse(new TextDecoder().decode(pack)),new Int16Array(raw),new Uint8Array(backdrop))
+  return prepareScenery(Campus,JSON.parse(new TextDecoder().decode(pack)),new Int16Array(raw),new Uint8Array(backdrop))
 }
 export class Campus {
-  constructor(data,elevation,backdrop=null){
+  constructor(data,elevation,backdrop=null){finish(this.assemble(data,elevation,backdrop))}
+  *assemble(data,elevation,backdrop=null){
     this.backdrop=backdrop;
     Object.assign(this,data);
     // Way 182888668 in the bundled survey repeats the 25 mph limit as
@@ -97,17 +99,21 @@ export class Campus {
     // before indexing the tree for walking, shadows and reflections.
     const pyle=this.trees.find(t=>t[0]===165&&t[1]===110&&t[2]===15.2);
     if(pyle){pyle[0]=168.8;pyle[1]=112}
+    yield;
     restoreLinks(this);
     this.hillWalks=hillWalks(this.roads);
     prepareLibrary(this);
+    yield;
     addHenry(this);
     francesSidewalks(this);
     courtPaving(this);
+    yield;
     const [a,b,c,d]=this.bounds,cols=this.cols=(c-a)/2+1;
     for(let i=0;i<elevation.length;i+=cols)for(let j=i+1;j<i+cols;j++)elevation[j]+=elevation[j-1];
     this.elevation=elevation;
     if(this.east)this.henryField=buildHenryHeight(this);
     for(const key of ['buildings','roads','areas','trees','props','walls','gardens']){
+      yield;
       const grid=this[key+'Grid']=new Grid();
       for (const o of this[key]){
         if(key==='buildings') grid.extent(o,o[6][0],3);
@@ -124,11 +130,13 @@ export class Campus {
         else grid.insert(o,o[1],o[2]);
       }
     }
+    yield;
     this.solid=new Grid(12);
     if(this.east)henryFixtures(this);
     outdoorDining(this);
     courtEntrance(this);
     restoreSurfaces(this);
+    yield;
     gradeDrive(this);
     preparePiers(this);
     this.setPiers(false);
@@ -138,6 +146,7 @@ export class Campus {
     for (const r of this.roads)this.street.extent(r,r[4],r[1]/2+2);
     for (const p of this.areas)if([1,2,3,4,7,9].includes(p[0]))this.paved.extent(p,p[1][0]);
     reserveSpans(this.paved);
+    yield;
     gradePorticoes(this);
     // OSM plaza outlines may contain landscaped traffic islands as separate
     // features. Preserve those islands without painting over smaller footpaths.
@@ -155,17 +164,23 @@ export class Campus {
         this.islands.get(plaza).push(a[1])
       }
     }
+    yield;
+    let count=0;
     for (const b of this.buildings) {
+      if(++count%1024===0)yield;
       const [x,z,X,Z]=bbox(b[6][0]);
       b.x=(x+X)/2;b.z=(z+Z)/2;b.r=Math.hypot(X-x,Z-z)*.5;
       this.solid.extent({type:'building',rings:b.groundRings??porticoRings(b),b},b[6][0],.6);
       if(b[0]===libraryId&&b.groundRings)registerArcade(this,b);
     }
+    yield;
     for (let i=0;i<this.trees.length;i++){
+      if(i%4096===4095)yield;
       const t=this.trees[i];t.id=i;
       this.circle(t[0],t[1],.08+t[2]*.012,'tree');
     }
     this.minX=a+110;this.minZ=b+50;this.maxX=c-150;this.maxZ=d-128;
+    yield;
     this.grovesGrid=new Grid(16);
     if(a===-3584&&b===-1792)this.addShoreGroves();
   }

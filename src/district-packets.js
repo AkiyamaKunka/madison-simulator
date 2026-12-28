@@ -11,6 +11,9 @@ import {building} from './architecture.js';
 import {facadeMesh,facadeDetail} from './landmark-surfaces.js';
 import {registerGlazing} from './building-glazing.js';
 import {subdivide} from './partitions.js';
+import {horizonGeometry,skylineHeights} from './horizon.js';
+import {slopes} from './ripples.js';
+import {gravel,convergence} from './shallows.js';
 
 // Party walls need the roof heights and footprints on the adjacent lot.
 // Rebuild the small facade index in the worker. No trees, street furniture,
@@ -53,6 +56,28 @@ function geometry(attrs,{index,center,radius,bounds}){
   g.boundingSphere=new T.Sphere(new T.Vector3().fromArray(center),radius);
   if(bounds)g.boundingBox=new T.Box3(new T.Vector3().fromArray(bounds[0]),new T.Vector3().fromArray(bounds[1]));
   return g
+}
+// Distant buildings use only the heights. Do not structured-clone
+// its much larger shoreline mask. Trees and their bins travel in one message
+// so that matching a surveyed tree by object identity still works.
+export function lakeSeed(world,compact){
+  const {trees,treesGrid,shore}=world;
+  return {trees,treesGrid,shore,compact,backdrop:skylineHeights(world)}
+}
+export function lakePacket(world,seed,transfer){
+  const {compact,trees,treesGrid,shore,backdrop}=seed;
+  const wave=slopes(),waves=wave.image.data,bed=gravel(compact).image.data,focus=convergence(wave).image.data;
+  transfer.push(waves.buffer,bed.buffer,focus.buffer);
+  if(!backdrop)return {waves,bed,focus};
+  const lake=Object.assign(Object.create(world),{
+    trees,treesGrid:Object.setPrototypeOf(treesGrid,Grid.prototype),shore,backdrop
+  });
+  const mesh=horizonGeometry(lake);
+  return {waves,bed,focus,attributes:packAttributes(mesh,transfer),indices:packIndices(mesh,transfer)}
+}
+export function unpackLake(packet){
+  const {waves,bed,focus}=packet;
+  return {waves,bed,focus,geometry:packet.indices&&geometry(attributes(packet.attributes),packet.indices)}
 }
 function packBlock(items,w,lod,transfer){
   const batch=new Batch();

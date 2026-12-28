@@ -6,6 +6,7 @@ import {loadCrowns} from './treeline.js';
 import textureURL from './texture-worker.js?worker&url';
 import {exposureAt} from './irradiance.js';
 import {Weather} from './weather.js';
+import {breathe,prepareScenery} from './scenery-build.js';
 import {WorldStream} from './stream.js';
 import {DistrictQueue} from './district-client.js';
 import districtURL from './district-worker.js?worker&url';
@@ -47,9 +48,6 @@ function softwareRasterizer(){
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return soft
 }
-// Let an input or paint task run between CPU-bound batches. A frame
-// callback can stall indefinitely on a hidden tab, even during startup.
-const breathe=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
 export class Runtime{
   constructor(canvas,state,settings,audio,toast){
     Object.assign(this,{canvas,state,settings,audio,toast});
@@ -65,6 +63,20 @@ export class Runtime{
     this.q=this.quality();
   }
   async prepare(inside=false){
+    try{return await this.initialize(inside)}
+    catch(error){
+      // A network error can arrive before or after geometry creation.
+      // Do not leave a worker waiting for a scene that will never open.
+      this.cancelled=true;
+      this.releaseDistricts();
+      throw error
+    }
+  }
+  releaseDistricts(){
+    this.districts?.fallback();
+    this.districts=null;this.lakeData=null
+  }
+  async initialize(inside){
     // Keep WebKit and low-memory phones below their texture budget even
     // when deviceMemory is unavailable. Larger hardware uses full atlases.
     const ram=navigator.deviceMemory||4;
@@ -102,14 +114,18 @@ export class Runtime{
     this.rays=new RayWorld(this);
     this.optics=new Optics(this.renderer,light.sun,this.software,this.compact,light);
     await breathe();
-    if(!inside)this.weather=new Weather(this.scene,world,light);
-    await breathe();
-    this.terrace=new Terrace(this.scene,world,light);
+    this.threaded=threaded;
+    if(!inside){
+      if(threaded)this.prepareLake();
+      else this.weather=new Weather(this.scene,world,light);
+      await breathe()
+    }
+    this.terrace=await prepareScenery(Terrace,this.scene,world,light);
     drive(this.scene,world,light);
     await breathe();
     // Piers, seated guests and street furniture are also used in the
     // indoor lake views, map routes and multiplayer meeting points.
-    this.lake=new Lake(this.scene,world,light);
+    this.lake=await prepareScenery(Lake,this.scene,world,light);
     world.moorings=this.lake.moored;
     world.sailFleet=this.lake.fleet;
     await breathe();
@@ -120,7 +136,6 @@ export class Runtime{
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
     this.bridge=new ParkBridge(this.scene,world,light);
-    this.threaded=threaded;
     if(!inside)await this.vehicles()
   }
   async vehicles(){
@@ -132,6 +147,13 @@ export class Runtime{
     this.kayak=new Kayak(light);
     this.optics.reflections.boat=this.kayak
   }
+  prepareLake(){
+    if(this.cancelled||!this.threaded||this.districts)return;
+    // Reuse the streaming worker while the main thread builds the piers,
+    // Terrace and vehicles. Indoor links wait until the first exit.
+    const queue=this.districts=new DistrictQueue(this.world,districtURL);
+    this.lakeData=queue.prepareLake(this.world,this.compact)
+  }
   outdoorAssets(){
     return Promise.all([getImage('woods',this.compact),woodlandAssets(this.compact)])
   }
@@ -140,25 +162,31 @@ export class Runtime{
     if(this.software)florets.texture.anisotropy=1;
     plantDetails(light,woods);
     await breathe();
-    this.weather??=new Weather(scene,world,light);
+    this.weather??=new Weather(scene,world,light,await this.lakeData);
+    this.lakeData=null;
     this.wildlife??=new Wildlife(scene,world,light);
     if(!this.kayak)await this.vehicles();
     this.leaves=new Drift(scene,world,light);
     this.landscape=new Landscape(scene,world,light);
     this.woodland=new Woodland(scene,world,light,florets);
     await breathe();
-    this.stream=new WorldStream(scene,world,light,this.q,this.threaded?new DistrictQueue(world,districtURL):null);
+    this.stream=new WorldStream(scene,world,light,this.q,this.districts);
     this.outdoors=true
   }
   async prepareOutside(){
     if(this.outdoors)return;
     if(this.opening)return this.opening;
+    this.prepareLake();
     this.opening=Promise.all([this.outdoorAssets(),loadDetails(this.compact,this.textureWorker)])
       .then(([plants,details])=>{
         this.light.surfaces(details);
         return this.finishOutside(plants)
       });
-    try{await this.opening}finally{this.opening=null}
+    try{await this.opening}
+    catch(error){
+      this.releaseDistricts();
+      throw error
+    }finally{this.opening=null}
   }
   createFriendBoat(visitor){
     return new SailingBoat(this.scene,this.light,{remote:true,visitor})

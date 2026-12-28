@@ -48,7 +48,7 @@ async function visit(phone,inside){
       // sets of textures, cockpits, workers or outdoor scenery.
       await page.evaluate(async()=>{
         const {game:g,settings}=tour;
-        if(g.stream||g.light.u.reliefMap.value||g.kayak)throw Error('Early scene creation');
+        if(g.stream||g.districts||g.lakeData||g.light.u.reliefMap.value||g.kayak)throw Error('Early scene creation');
         settings.quality='1';g.apply();settings.quality='auto';g.apply();
         await Promise.all([g.prepareOutside(),g.prepareOutside()]);
         await g.prepareOutside()
@@ -60,6 +60,8 @@ async function visit(phone,inside){
       const {game:g}=tour;
       const {light:l,world:w}=g,u=l.u,mat=l.plants.uniforms;
       if(!g.stream||!g.weather||!g.signs||!g.roads||!g.woodland||!g.life.traffic)throw Error('Incomplete campus');
+      if(g.lakeData||g.stream.queue!==(g.districts??null))throw Error('District worker ownership');
+      if(g.threaded&&!g.districts?.worker)throw Error('Unexpected inline fallback');
       if(!g.bike||!g.recumbent||g.optics.reflections.boat!==g.kayak)throw Error('Missing vehicle');
       g.life.traffic.begin(1);
       for(const val of [u.palette,u.skyDome,u.skyField,u.closeTex,u.reliefMap,mat.shoots,mat.trees,mat.tissue,

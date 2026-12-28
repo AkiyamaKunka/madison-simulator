@@ -42,6 +42,7 @@ try{
   assert.equal(lost.length,3);
   await wait(inside);
   assert.deepEqual(await read(),before);
+  assert(await page.evaluate(()=>!tour.game.districts&&!tour.game.lakeData));
   console.log('Still seated after failed download',JSON.stringify(before));
   await shot(tag+'recover');
   await page.unrouteAll({behavior:'wait'});

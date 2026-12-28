@@ -8,6 +8,7 @@ import {common,material} from './light.js';
 // derived from actual shoreline polygons on the game's finer two-metre grid.
 const cols=213,rows=225,step=64,left=-8960,top=-10112,water=255;
 const offset=cols*rows;
+export const skylineHeights=world=>world.backdrop?.slice(0,offset);
 
 export function shoreField(world){
   const [x,z,u,v]=world.bounds;
@@ -336,16 +337,20 @@ void main(){
   gl_FragColor=vec4(color,1.);
 }`;
 
-export function buildHorizon(world,light){
-  if(!world.backdrop)return null;
+export function horizonGeometry(world){
   const b=new Batch(),rng=random(4937);
   hills(b,world.backdrop,rng);
   bank(b,world,rng);
   const faces=rooftops(b,world,random(984));
+  const geometry=b.geometry();
+  geometry.setAttribute('blockN',faces);
+  return geometry
+}
+export function buildHorizon(world,light,geometry){
+  if(!world.backdrop)return null;
   const shader=material({...light.u,woods:light.plants.uniforms.trees,
     bounds:{value:new T.Vector4(...world.bounds)}},vertex,fragment);
-  const mesh=b.mesh(shader,false);
-  mesh.geometry.setAttribute('blockN',faces);
+  const mesh=new T.Mesh(geometry??horizonGeometry(world),shader);
   mesh.name='Mendota far shore and Madison skyline';
   // Draw the local campus first for early depth rejection inland.
   mesh.renderOrder=44;
