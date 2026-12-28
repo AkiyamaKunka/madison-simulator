@@ -79,7 +79,13 @@ export class FriendRoom{
   }
   wave(){
     this.greeting=(this.greeting+1)%256;
-    this.send();this.schedule(0)
+    this.send();
+    // The Wave button also closes the room panel. Post before that draws
+    // the first full scene again on a software renderer.
+    if(!this.pending&&performance.now()-this.lastPost>=160){
+      clearTimeout(this.timer);
+      this.sync()
+    }else this.schedule(0)
   }
   links(snapshot){
     const now=performance.now(),seen=new Set();
@@ -125,7 +131,13 @@ export class FriendRoom{
     if(this.closed||this.pending)return;
     this.lastPost=performance.now();
     const controller=this.pending=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),8500);
+    let timer=setTimeout(()=>{
+      // A blocked main thread can queue both this timeout and an already
+      // completed response. Give that response one turn to reach us if
+      // the timer itself ran late. An unresponsive server still times out.
+      if(performance.now()-this.lastPost>9150)timer=setTimeout(()=>controller.abort(),1250);
+      else controller.abort()
+    },8500);
     const frame=this.frame(),outgoing=this.outgoing[0];
     let delay=1700;
     try{

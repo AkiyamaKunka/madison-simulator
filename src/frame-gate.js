@@ -7,14 +7,16 @@ export class FrameGate{
   constructor(gl){
     this.gl=gl;
     this.enabled=typeof gl.fenceSync==='function'&&typeof gl.clientWaitSync==='function';
-    this.pending=null;this.skipped=0;
+    this.pending=null;this.skipped=0;this.resume=0;
   }
   clear(){
     const marker=this.pending;
     this.pending=null;
     if(marker)this.gl.deleteSync(marker)
   }
-  submit(){
+  submit(start=performance.now()){
+    this.resume=0;
+    this.start=start;
     if(!this.enabled)return;
     // An explicit jump can replace a frame in flight.
     this.clear();
@@ -28,8 +30,11 @@ export class FrameGate{
       gl.flush()
     }
   }
-  ready(now){
-    if(!this.pending)return true;
+  ready(now,still=false){
+    if(!this.pending){
+      if(still&&now<this.resume){this.skipped++;return false}
+      return true
+    }
     if(now<this.next){this.skipped++;return false}
     const gl=this.gl,result=gl.clientWaitSync(this.pending,0,0);
     if(result===gl.TIMEOUT_EXPIRED&&now-this.posted<15000){
@@ -40,6 +45,16 @@ export class FrameGate{
       return false
     }
     this.clear();
+    // Some drivers block the next rAF until the entire image is visible.
+    // A signalled fence then arrives too late to prevent back-to-back
+    // long frames. Leave room for input, downloads and other visitors while
+    // stationary. Start moving at any time to bypass this rest period.
+    const cost=now-this.start;
+    if(still&&cost>180&&cost<15000&&result!==gl.WAIT_FAILED){
+      this.resume=now+Math.min(1950,cost*.68);
+      this.skipped++;
+      return false
+    }
     // If fences are unreliable keep the original present path.
     if(result===gl.WAIT_FAILED&&!gl.isContextLost())this.enabled=false;
     return true
