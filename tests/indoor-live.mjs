@@ -4,17 +4,21 @@ import {launch} from './screen.mjs';
 import {atChair} from './indoor-seats.mjs';
 const {MOBILE,WIDTH,HEIGHT,TAG,INDOOR_QUALITY,INDOOR_LIGHT}=process.env;
 const phone=MOBILE==='1',tag=TAG||'indoor-';
+const college=process.env.INSIDE==='college';
+const counterNames=college?['open-book']:['rathskeller','stiftskeller','lakeview-lounge'];
 const url=new URL(process.env.URL||'http://127.0.0.1:5174/');
 url.searchParams.set('quality',INDOOR_QUALITY||'performance');
 url.searchParams.set('rt','off');url.searchParams.set('light',INDOOR_LIGHT||'morning');
-url.searchParams.set('start','rathskeller');url.searchParams.set('mode','walk');
-if(process.env.DIRECT)url.searchParams.set('inside','union');
+url.searchParams.set('start',counterNames[0]);url.searchParams.set('mode','walk');
+if(process.env.DIRECT)url.searchParams.set('inside',college?'college':'union');
 process.env.URL=url.href;
 const {browser,page,errors,key,shot}=await launch(Number(WIDTH)||(phone?390:1190),Number(HEIGHT)||(phone?844:720),phone);
 const wait=fn=>page.waitForFunction(fn,null,{timeout:95000});
 const hit=q=>phone?page.locator(q).first().tap():page.locator(q).first().click();
 const door=()=>phone?hit('#door'):key('Enter');
-const inside=()=>tour.view()==='game'&&tour.game.interior?.id===1;
+const inside=college?
+  ()=>tour.view()==='game'&&tour.game.interior?.id===2:
+  ()=>tour.view()==='game'&&tour.game.interior?.id===1;
 const show=async name=>{
   const data=await page.evaluate(()=>{
     const {game:g,indoors:i,player:p,state:s,counters:c}=tour;
@@ -34,7 +38,7 @@ try{
   await wait(()=>tour.view()==='game'&&document.querySelector('#loading').hidden);
   if(!process.env.DIRECT){
     const ext=await show('outside');
-    assert.equal(ext.counter,'rathskeller');assert.equal(ext.entry,0);
+    assert.equal(ext.counter,counterNames[0]);assert.equal(ext.entry,0);
     if(process.env.RECOVERY){
       const recovered=await page.evaluate(async()=>{
         const {state:s,player:p,game:g,enter,indoors}=tour,d=indoors.door(),draw=g.render;
@@ -57,7 +61,7 @@ try{
   }
   await wait(inside);
   const r=await show('hall');
-  assert(Math.abs(r.eye-5.91)<.04&&r.mode==='walk'&&r.calls<65);
+  assert(Math.abs(r.eye-(college?11.12:5.91))<.04&&r.mode==='walk'&&r.calls<65);
   await key('2');assert.equal(await page.evaluate(()=>tour.state.mode),'walk');
   await page.keyboard.down('w');
   await wait(()=>tour.player.speed>.1);
@@ -71,7 +75,7 @@ try{
   });
   await show('lens');
   await key('Escape');
-  for(const [i,name] of ['rathskeller','stiftskeller','lakeview-lounge'].entries()){
+  for(const [i,name] of counterNames.entries()){
     await page.evaluate(i=>{
       const {game:g,player:p}=tour,r=g.interior;
       p.enter(r,r.counters[i]);g.force=true
@@ -83,7 +87,7 @@ try{
     assert.equal(await page.evaluate(()=>tour.counters.place.id),name);
     await key('Escape');await wait(inside)
   }
-  const seat=await atChair(page,125);
+  const seat=await atChair(page,college?110:125);
   if(phone)await hit('#chair');else await key('x');
   await wait(()=>!!tour.player.chair&&document.querySelector('#chair').dataset.posture==='sit');
   const seated=await show('chair');
@@ -96,14 +100,15 @@ try{
   else {
   await hit('#map-thumb');await wait(()=>tour.view()==='map');
   await key('Escape');await wait(inside);
-  await page.evaluate(()=>{
-    const {game:g,player:p}=tour;p.enter(g.interior,g.interior.exits[2]);g.force=true
-  });
+  const exit=college?0:2;
+  await page.evaluate(i=>{
+    const {game:g,player:p}=tour;p.enter(g.interior,g.interior.exits[i]);g.force=true
+  },exit);
   await door();
   await wait(()=>tour.view()==='game'&&!tour.game.interior&&!tour.player.inside);
-  const home=await show('lakeview-exit');
-  assert.equal(home.entry,2);
+  const home=await show(college?'court-exit':'lakeview-exit');
+  assert.equal(home.entry,exit);
   assert.deepEqual(errors,[]);
-  console.log('Entered, walked, focused, visited all three counters and returned by the lake doors.')
+  console.log('Entered, walked, focused, visited',counterNames,'and returned outside.')
   }
 }finally{await browser.close()}

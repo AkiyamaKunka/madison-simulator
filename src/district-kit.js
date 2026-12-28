@@ -101,12 +101,11 @@ export function blade(m,x,b,t,w,depth,co,mat,z=0){
 // the single-edge frontage selector cannot inset them. These dimensions
 // describe the two-panel entry sets, not the much wider main entrances.
 // OSM nodes 5448561143 (White Hall) and 2993377984 (Van Hise).
-export function sideLobby(m,w,id,lod){
+export function sideLobby(m,w,lod){
   if(lod===2)return;
-  const v=id===37727228,[x,z,a]=v?[-521.3,157.3,-1.5645]:[-104.4,39.2,.011];
-  const d=v?.064:.126;
+  const x=-521.3,z=157.3,a=-1.5645,d=.064;
   m.at(x,w.altitude(x,z)-.049,z,a);
-  m.box(0,1.436,d-.169,3.072,3.179,.431,v?0xcac2b3:0xd4bc98,CUT_STONE);
+  m.box(0,1.436,d-.169,3.072,3.179,.431,0xcac2b3,CUT_STONE);
   m.panel(0,1.358,d+.057,2.435,2.923,0x33342f,ENAMEL);
   lobbyDoor(m,0,0,d+.067,2,lod,'',1.073);
   if(!lod){

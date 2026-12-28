@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdirSync,writeFileSync} from 'node:fs';
-const afloat=process.env.AFLOAT==='1',indoors=process.env.INDOORS==='1',fishing=process.env.ANGLING==='1';
+const afloat=process.env.AFLOAT==='1',indoors=!!process.env.INSIDE||process.env.INDOORS==='1',fishing=process.env.ANGLING==='1';
 const base=process.env.URL||'http://127.0.0.1:5227/';
 const out=process.env.OUT||'../scratch',tag=process.env.TAG||'players-';
 mkdirSync(out,{recursive:true});
@@ -32,8 +32,8 @@ async function enter(link,phone){
   url.searchParams.set('quality','performance');url.searchParams.set('rt','off');
   if(indoors){
     url.searchParams.set('mode','walk');
-    url.searchParams.set('start','rathskeller');
-    if(!phone)url.searchParams.set('inside','union')
+    url.searchParams.set('start',process.env.INSIDE==='college'?'open-book':'rathskeller');
+    if(!phone)url.searchParams.set('inside',process.env.INSIDE||'union')
   }
   if(afloat){url.searchParams.set('mode','sail');url.searchParams.set('start','terrace');url.searchParams.set('light','afternoon')}
   if(fishing){url.searchParams.set('mode','walk');url.searchParams.set('start','mendota')}
@@ -144,7 +144,7 @@ try{
   await tap(a,'[data-room="leave"]');
   assert.equal(await a.evaluate(()=>tour.friends.company),null);
   assert.deepEqual(errors,[]);
-  if(indoors)log('Invitation, four doors, interior meeting, wave and return passed.');
+  if(indoors)log('Invitation, interior meeting, wave and return passed.');
   else if(fishing)log('Consent, pier and kayak casting, visible lure, stowing and leaving passed.');
   else if(afloat)log('Consent, two boats, five rig channels and leaving passed.');
   else log('No network calls before consent. Invitation, one mobile guest, meeting, wave, riding and leaving passed.')

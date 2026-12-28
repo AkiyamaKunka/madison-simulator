@@ -183,8 +183,11 @@ vec3 glassColor(vec3 n,vec3 V,vec2 uv,float seed,float detail,float height,float
   room*=.834+.185*smoothstep(.012,.31,pane.y);
   if(detail>.147&&abs(n.y)<.267){
     vec3 inside=behindGlass(n,V,room,seed,pane,height);
-    float shop=16.*(vTile-floor(vTile+.5));
-    if(shop>.5&&vTile<0.)inside=serviceBay(inside,n,V,shop);
+    // A perspective-interpolated tile number can be one ulp off even
+    // across a constant quad. Decode the material before testing it.
+    float id=floor(vTile+.5),shop=16.*(vTile-id);
+    if(shop>.5&&id<0.)inside=serviceBay(inside,n,V,shop);
+    else if(id==-1.)inside=vestibuleGlass(inside,n,V);
     room=mix(room,inside,.887*smoothstep(.147,.654,detail));
   }
   // A roller shade hangs inside the sash, not on the reflected sky.

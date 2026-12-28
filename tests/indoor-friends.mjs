@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
+import {findSite} from '../src/indoor-sites.js';
 import {atChair} from './indoor-seats.mjs';
 
 // Two invited guests cross from the Terrace to the same room. A third
 // party outside must never see a visitor behind an exterior wall.
 export async function testMeeting({a,b,wait,log,out,tag}){
+  const site=findSite(process.env.INSIDE||'union');
   async function inspect(page,which){
     const data=await page.evaluate(()=>{
       const {game:g,player:p,friends:f,state:s}=tour;
@@ -24,7 +26,7 @@ export async function testMeeting({a,b,wait,log,out,tag}){
     const {pixels,...r}=data;
     log(which,r);
     writeFileSync(out+'/'+tag+which+'.jpg',Buffer.from(pixels,'base64'));
-    assert(r.clear&&r.remote===1&&r.d>=(r.seated?.566:1.2)&&r.d<=3.46&&r.shadows&&r.people&&r.error===0);
+    assert(r.clear&&r.remote===site.id&&r.d>=(r.seated?.566:1.2)&&r.d<=3.46&&r.shadows&&r.people&&r.error===0);
     return r
   }
   assert.equal((await inspect(b,'indoor-guest')).name,'Cardinal');
@@ -33,7 +35,7 @@ export async function testMeeting({a,b,wait,log,out,tag}){
   await wait(b,()=>[...tour.friends.room.peers.values()][0].motion.samples.at(-1).greeting===1);
   const greeting=await inspect(b,'indoor-wave');
   assert(greeting.wave);
-  const pos=await atChair(a,125);
+  const pos=await atChair(a,site.slug==='college'?110:125);
   await a.keyboard.press('x');
   assert(await a.evaluate(()=>!!tour.player.chair));
   await wait(b,q=>{

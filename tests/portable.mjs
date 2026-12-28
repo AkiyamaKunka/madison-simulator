@@ -46,6 +46,7 @@ for(const file of ['public/world/campus.gz','public/world/height.gz','public/wor
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
   'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
   'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/rathskeller.js','src/indoor-sites.js',
+  'src/college-visit.js','public/inside/hcw-light.webp','public/inside/hcw-volumes.webp','public/art/windows/library.webp',
   'public/inside/rath-light.webp','public/inside/rath-tiles.webp','src/district-worker.js','src/texture-worker.js','src/ray-worker.js','src/ray-shader.js','src/main.js','README.md','package.json','package-lock.json','scripts/package.mjs','tests/portable.mjs']){
   assert(names.has(file),'Missing '+file)
 }
@@ -97,8 +98,17 @@ try{
     // setting and feed the same bytes to a local test URL, still offline.
     console.log('Local files blocked by browser policy. Testing the HTML as an isolated offline page.');
     url=new URL(title+'.html'+indoorLink,process.env.PACKAGE_URL||'http://127.0.0.1:3000/').href;
-    await page.route(url,route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
-    await page.goto(url)
+    // route.fulfill base64-encodes its response again. A 76 MiB
+    // standalone page can exceed the browser's protocol message limit
+    // and close the connection. Use an empty local document and feed the
+    // exact same HTML to its parser in smaller messages, still offline.
+    await page.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html>'}));
+    await page.goto(url);
+    await page.evaluate(()=>document.open());
+    const chunk=4*1024*1024;
+    for(let i=0;i<html.length;i+=chunk)
+      await page.evaluate(text=>document.write(text),html.slice(i,i+chunk));
+    await page.evaluate(()=>document.close())
   }
   await page.waitForSelector('#where svg');
   const ready=await page.evaluate(async()=>{
@@ -129,14 +139,21 @@ try{
   if(location){
     await page.waitForSelector('#hud.inside #door:visible');
     console.log('Visited',await page.textContent('#area'),'offline.');
-    await page.keyboard.press('o');
-    await page.waitForSelector('#market');
-    await page.keyboard.press('Escape');
+    if(location==='union'){
+      await page.keyboard.press('o');
+      await page.waitForSelector('#market');
+      await page.keyboard.press('Escape')
+    }else if(location==='college'){
+      assert.equal(await page.textContent('#area'),'College Library');
+      await page.keyboard.down('w');
+      await page.waitForTimeout(500);
+      await page.keyboard.up('w')
+    }
     await click('#door');
     await page.waitForSelector('#hud:not(.inside):visible');
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
-    console.log('Indoor module, menu and return outdoors available without a connection.');
+    console.log('Indoor module and return outdoors available without a connection.');
   }else{
     assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
     await page.keyboard.press('2');

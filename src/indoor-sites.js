@@ -25,7 +25,15 @@ export const INDOORS=[
       [69,71,3,10],[83,84,14,6],[89,90,12,17],[108,109,3,10]
     ],
     attendants:[7,13,21],
-    bounds:[-15,39,72,93]}
+    bounds:[-15,39,72,93]},
+  {id:2,slug:'college',name:'College Library',floor:9.47,sound:'hall',
+    entries:[door('College Library',-104.4344,41.03968,1.071431,2)],
+    tables:[
+      [22,23,6,10],[32,33,14,17],[44,45,12,3],[97,98,17,12],
+      [106,107,14,6],[136,137,3,10],[173,174,12,17]
+    ],
+    attendants:[0,13],
+    bounds:[-155,3,-60,72]}
 ];
 export const findSite=key=>INDOORS.find(site=>site.id===key||site.slug===key);
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

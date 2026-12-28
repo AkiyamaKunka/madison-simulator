@@ -1,3 +1,4 @@
+import {courtPaving,courtFloor,courtBlock,courtEntrance} from './white-site.js';
 import {asset} from './game-assets.js';
 import {francesSidewalks,outdoorDining} from './frances-site.js';
 import {onStateMall} from './state-street.js';
@@ -101,6 +102,7 @@ export class Campus {
     prepareLibrary(this);
     addHenry(this);
     francesSidewalks(this);
+    courtPaving(this);
     const [a,b,c,d]=this.bounds,cols=this.cols=(c-a)/2+1;
     for(let i=0;i<elevation.length;i+=cols)for(let j=i+1;j<i+cols;j++)elevation[j]+=elevation[j-1];
     this.elevation=elevation;
@@ -125,6 +127,7 @@ export class Campus {
     this.solid=new Grid(12);
     if(this.east)henryFixtures(this);
     outdoorDining(this);
+    courtEntrance(this);
     restoreSurfaces(this);
     gradeDrive(this);
     preparePiers(this);
@@ -214,6 +217,7 @@ export class Campus {
   }
   floor(x,z){
     const y=this.altitude(x,z);
+    if(x> -115&&x< -108&&z>44&&z<55)return courtFloor(x,z,y);
     if(x> -1790&&x< -1726&&z> -106&&z<178)return creekLevel(x,z,y);
     return unionFloor(x,z,driveFloor(x,z,Math.max(y,this.deck(x,z))));
   }
@@ -224,7 +228,7 @@ export class Campus {
     if(x<this.minX||z<this.minZ||z>this.maxZ)return 'boundary';
     if(x>this.maxX&&(!this.east||z<this.east.north||z>this.east.south||x>this.east.east))return 'boundary';
     if(this.floor(x,z)<.14)return 'lake';
-    if(unionWall(x,z,r))return 'wall';
+    if(unionWall(x,z,r)||x> -116&&x< -97&&z>37&&z<56&&courtBlock(x,z,r))return 'wall';
     for(const o of this.solid.get(x,z)){
       if(o.type==='swimObject'&&!this.summerPiers)continue;
       if(o.rings){

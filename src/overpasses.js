@@ -1,3 +1,4 @@
+import {nearWhite,courtDeck,courtRail,courtExit} from './white-site.js';
 import {ashmanApproach,ashmanBlocked,ashmanExit,ashmanLevel,nearAshman} from './ashman.js';
 
 // OSM ways on either side of these underpasses stop where their layer
@@ -106,12 +107,14 @@ function plate(x,z,pad=0){
   for(const o of overpasses)if(Math.abs(along(o,x,z))<=o.l+pad&&Math.abs(across(o,x,z))<=o.r+pad)return o;
 }
 export function upperLevel(x,z){
+  if(nearWhite(x,z))return courtDeck(x,z);
   if(nearAshman(x,z))return ashmanLevel(x,z);
   const o=plate(x,z);
   return o?height(o,along(o,x,z)):null;
 }
 export function upperBlocked(x,z,r,last){
   if(last===undefined)return false;
+  if(nearWhite(x,z))return courtRail(x,z,r,last);
   if(nearAshman(x,z))return ashmanBlocked(x,z,r,last);
   const o=plate(x,z,r);
   if(!o)return false;
@@ -122,6 +125,7 @@ export function upperBlocked(x,z,r,last){
 }
 export function upperExit(state,target=state.target){
   const {x,z,foot}=state;
+  if(nearWhite(x,z))return courtExit(state);
   if(nearAshman(x,z))return ashmanExit(state,target);
   const o=plate(x,z);
   if(!o||Math.abs(foot-height(o,along(o,x,z)))>.55||!Number.isFinite(foot))return null;

@@ -7,7 +7,8 @@ import {IndoorMap} from './indoor-map.js';
 import {entrance,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
 const create={
-  union:async options=>(await import('./rathskeller.js')).createRathskeller(options)
+  union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
+  college:async options=>(await import('./college-visit.js')).createCollege(options)
 };
 export class Indoors{
   constructor({game,hud,state,audio,atlas,friends,counters}){
