@@ -429,6 +429,35 @@ export function facadeMaterial(light,world){
   return result
 }
 
+// A driver can reject a complex shader even if the sampler count fits.
+// Check the actual program once before any district can reference it.
+// The landmark shader keeps the same meshes, window openings, masks and
+// inscriptions. Only the close-up treatment changes on a failed link.
+const simple=new WeakSet();
+export async function prepareFacades(light,world,camera){
+  const r=light.renderer,gl=r.getContext();
+  const close=facadeMaterial(light,world);
+  const probe=new T.Mesh(undefined,close);
+  const target=r.getRenderTarget();
+  let ready;
+  try{
+    // Use an offscreen target so Three compiles the same color-space
+    // variant as the regular scene. No pixels are drawn here.
+    r.setRenderTarget(light.target);
+    if(r.extensions.has('KHR_parallel_shader_compile'))ready=r.compileAsync(probe,camera);
+    else r.compile(probe,camera)
+  }finally{r.setRenderTarget(target)}
+  if(ready)await ready;
+  const handle=r.properties.get(close).currentProgram;
+  if(!handle||gl.isContextLost())return;
+  if(!gl.getProgramParameter(handle.program,gl.LINK_STATUS)){
+    console.warn('Using the lighter building material.',gl.getProgramInfoLog(handle.program));
+    simple.add(light.solid);
+    // Traffic still uses these uniforms for tree and building reflections.
+    close.dispose()
+  }
+}
+
 // A 128 m block can contain both the building at the camera and a whole
 // facade across the hill. On software renderers, choose the material for
 // each visible partition on its next draw. Three has already selected the
@@ -463,6 +492,8 @@ export function facadeMesh(batch,w,light,lod){
     return batch.mesh(light.solid,lod!==2);
   const software=light.software&&light.u.highQuality.value<.5;
   const {decorated,landmark}=batch.decorated==null?facadeDetail(batch,lod):batch;
+  if((lod===0||landmark)&&simple.has(light.solid))
+    return registerGlazing(batch.mesh(distantFacade(light,true,atlas(light.solid)),true));
   if(!software&&(lod===0||landmark))
     return registerGlazing(batch.mesh(facadeMaterial(light,w),true));
   const far=distantFacade(light,decorated,decorated?atlas(light.solid):null);
