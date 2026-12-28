@@ -255,6 +255,19 @@ async function run(mobile) {
   if (mobile) await pin.tap(); else await pin.click();
   assert.equal(await selected(),pinId);
   await act('dismiss');
+  // Buildings without room for a name are dots until somebody chooses one.
+  await page.evaluate(()=>{
+    atlas.view={k:.9,x:-343,z:207};
+    atlas.request();
+  });
+  await steady();
+  const dot=find('.atlas-site.compact:visible').first();
+  const dotId=await dot.getAttribute('data-destination');
+  if (mobile) await dot.tap(); else await dot.click();
+  await steady();
+  assert.equal(await selected(),dotId);
+  assert.equal(await find('.atlas-site.active:not(.compact):visible').getAttribute('data-destination'),dotId);
+  await act('dismiss');
 
   await page.evaluate(()=>{
     atlas.view={k:2.3,x:-343,z:207};
