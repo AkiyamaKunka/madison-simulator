@@ -239,6 +239,12 @@ export class Friends{
       this.records.set(id,{label,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
       if(this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
     }
+    // The transport can receive the greeting while the GPU is still
+    // drawing. Notify the visitor now and keep the pose for the next view.
+    for(const [id,p] of room.peers){
+      const event=p.motion.samples.at(-1);
+      if(event)this.greet(this.records.get(id),event.greeting,performance.now())
+    }
     if(this.open)this.refresh();
     if(this.waiting){
       const {id,until}=this.waiting,p=room.peers.get(id);
@@ -250,6 +256,16 @@ export class Friends{
       }
     }
     this.updateMap(performance.now())
+  }
+  greet(entry,greeting,now){
+    if(!entry||entry.greeting===greeting)return;
+    const back=(greeting-entry.greeting+256)%256;
+    if(back>=128)return;
+    entry.greeting=greeting;entry.wave=0;entry.fresh=now;
+    if(this.view()==='game'){
+      this.toast(entry.name+' waved',1830,'Hand');
+      if(!entry.label.hidden)entry.label.textContent=entry.name+' · Waving'
+    }
   }
   updateMap(now){
     const peers=[];
@@ -277,12 +293,10 @@ export class Friends{
       const step=(now-entry.lastPose)*.001;
       entry.lastPose=now;
       entry.wave=step>7?Infinity:entry.wave+Math.min(.36,step);
-      if(entry.greeting!==s.greeting){
-        const back=(s.greeting-entry.greeting+256)%256;
-        if(back<128){
-          entry.greeting=s.greeting;entry.wave=Math.min(.14,step*.5);
-          if(this.view()==='game')this.toast(p.name+' waved',1830,'Hand')
-        }
+      this.greet(entry,s.greeting,now);
+      if(entry.fresh!=null){
+        entry.wave=now-entry.fresh<7000?Math.min(.14,step*.5):Infinity;
+        entry.fresh=null
       }
       const since=entry.wave;
       const d=distance(state,s);

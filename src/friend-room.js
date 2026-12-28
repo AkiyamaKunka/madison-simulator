@@ -146,7 +146,9 @@ export class FriendRoom{
       const n=this.peers.size;
       const motion=snapshot.members.some(m=>active(m[3]));
       const interval=document.hidden?7000:this.outgoing.length?0:!n?1240:this.fast===n?2650:motion?275:580;
-      delay=Math.max(0,interval-(performance.now()-this.lastPost))
+      // A wave sent while this request was in flight belongs to the
+      // following snapshot. Post it as soon as the service allows.
+      delay=this.greeting!==frame[9]?0:Math.max(0,interval-(performance.now()-this.lastPost))
     }catch{
       if(this.closed)return;
       this.status='reconnecting';this.attempts++;

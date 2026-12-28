@@ -34,7 +34,12 @@ async function open(host,code){
   let updates=0;
   p.on('request',r=>{if(r.url().includes('/api/lakeside/'))updates++});
   p.on('response',r=>{
-    if(r.url().includes('/api/lakeside/'))stats.push(r.status());
+    if(r.url().includes('/api/lakeside/')){
+      stats.push(r.status());
+      if(phone&&!p.sawGesture&&r.status()===200)r.json().then(({members})=>{
+        if(!p.sawGesture&&members?.some(row=>row[3][9])){p.sawGesture=true;log('Guest received wave packet')}
+      }).catch(()=>{})
+    }
     if(r.status()>=400)log('HTTP',r.status(),new URL(r.url()).pathname)
   });
   const url=new URL(host);
