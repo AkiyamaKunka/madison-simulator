@@ -46,6 +46,20 @@ Watch the pennant at the top of the mast. Pointing straight into the wind takes 
 
 For a first trip, choose **Picnic Point** on the map, **Set route** and **Follow**. Take over with the steering controls or let the pilot tack upwind. Select **Dock** near shore to go ashore on foot. The [sailing guide](tests/sailing.md) covers trim, touch controls, photo mode, reference images and tests. Wind, depth and routes are simulated for play only.
 
+## Go fishing
+
+Start with a rod on [the Lakeside Steps](https://odysa.github.io/madison-simulator/?start=steps&mode=walk&fish=1), at [Goodspeed Family Pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon&fish=1) or in [a kayak](https://odysa.github.io/madison-simulator/?start=boathouse&mode=kayak&fish=1). On a regular visit press **J** or tap **Fish** by the water. At the Terrace this opens a choice of fishing spots.
+
+| [Play a fish off the pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon&fish=1) | [Land a northern pike](docs/fishing.md) |
+| --- | --- |
+| ![Rod bending as a fish surfaces off Goodspeed Family Pier](docs/screenshots/cast.jpg) | ![Northern pike in a wooden landing net in the afternoon sun](docs/screenshots/pike.jpg) |
+
+- Aim at a ripple. Hold **Space** or **Cast** and release to throw. Hold again to reel.
+- When **Strike!** appears, release and press again. Ease off in the red and reel in the green. Release your catch from the net.
+- Press **L** or tap the lure to change tackle or check personal bests. Press **J** again to put the rod away.
+
+The [fishing guide](docs/fishing.md) covers the six lures, seven species and local catch log. Friends can see the rod and line. Your records stay on your device.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
@@ -101,6 +115,7 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
+| Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
