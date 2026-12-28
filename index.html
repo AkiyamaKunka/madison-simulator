@@ -82,8 +82,13 @@
           const value=home.searchParams.get(key);
           if(values.split(' ').includes(value))other.searchParams.set(key,value)
         }
-        const code=new URLSearchParams(home.hash.slice(1)).get('room')?.toUpperCase().replace(/[\s-]/g,'');
-        if(/^[2-9A-HJ-NP-Z]{16}$/.test(code))other.hash='room='+code;
+        const rooms=new URLSearchParams(home.hash.slice(1)).getAll('room');
+        const code=rooms[0]?.toUpperCase().replace(/[\s-]/g,'');
+        if(rooms.length===1&&/^[2-9A-HJ-NP-Z]{16}$/.test(code)){
+          other.hash='room='+code;
+          const piers=home.searchParams.getAll('piers');
+          if(piers.length===1&&['summer','fall'].includes(piers[0]))other.searchParams.set('piers',piers[0])
+        }
         const link=document.createElement('a');
         link.href=other;link.rel='noreferrer noopener';link.referrerPolicy='no-referrer';
         link.textContent=(other.hash?'Open invite on ':'Play on ')+(base===pages?'ChatGPT Sites':'GitHub Pages');

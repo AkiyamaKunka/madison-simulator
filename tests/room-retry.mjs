@@ -9,6 +9,7 @@ try{
   await page.goto(process.env.URL||'http://127.0.0.1:5174');
   const result=await page.evaluate(async()=>{
     const {Friends}=await import('/src/room-ui.js');
+    const {invitation}=await import('/src/room-meet.js');
     const {identities}=await import('/src/friend-room.js');
     let trips=0,fetches=0;
     const state={x:1,z:0,yaw:88,mode:'walk'},peer={id:'a',seat:1,age:12500,
@@ -33,8 +34,27 @@ try{
     ui.waiting.until=0;ui.room.status='live';ui.changed(ui.room);
     const expired=[!!ui.waiting,trips];
     await ui.meet('a');
+    // Only consume the original invitation. A reload must restore the
+    // guest's own defaults and keep unrelated URL fields intact.
+    const keep='?quality=performance&label=Great%20Hall&rt=off';
+    const scene=keep+'&start=bascom&%6dode=walk&light=morning';
+    const link=scene+'&piers=summer';
+    const code='#room=23456789ABCDEFGH';
+    for(const [initial,want,later] of [
+      [link+code,keep],[scene+code,keep],
+      [scene,scene],[link+'#room=bad',link+'#room=bad'],
+      [link+code+'&room=bad',link+code+'&room=bad'],
+      [link+code,scene+'#places',scene+'#places'],
+      [scene,link+code,link+code]
+    ]){
+      history.replaceState({check:1},'',initial);
+      ui.invite=invitation(location.hash);
+      if(later)history.replaceState(history.state,'',later);
+      ui.clearInvite();
+      if(location.search+location.hash!==want||history.state?.check!==1)throw Error('Incorrect invitation cleanup')
+    }
     return {pending,arrived,dismissed,expired,trips}
   });
   assert.deepEqual(result,{pending:[true,0,1],arrived:[false,1],dismissed:[false,1],expired:[false,1],trips:2});
-  console.log('A delayed meeting follows one fresh update, respects dismissal and expires.');
+  console.log('Delayed meetings, dismissal and expiry passed. Only consumed invitations reset scene fields.');
 }finally{await browser.close()}

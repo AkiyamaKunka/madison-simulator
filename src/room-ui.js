@@ -2,7 +2,7 @@ import './room-ui.css';
 import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
 import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
-import {invitation,inviteURL,meetingPoint,closestPlace} from './room-meet.js';
+import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './room-meet.js';
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
@@ -71,12 +71,26 @@ export class Friends{
   query(q){return this.panel.querySelector(q)}
   // Let the person read the invitation. The hash never joins by itself.
   welcome(){
+    if(this.invite)this.invite=invitation(location.hash);
     if(this.invite&&this.endpoint&&!this.room)this.popup('friends')
   }
   clearInvite(){
-    if(!this.invite)return;
+    const code=this.invite;
+    if(!code)return;
     this.invite=null;
-    try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+    try{
+      const url=new URL(location.href);
+      if(invitation(url.hash)!==code)return;
+      url.hash='';
+      // After the room code is gone, a reload would treat the host's
+      // choices as the guest's own. Keep unrelated fields byte-for-byte.
+      const scene=['start','mode','light','piers'];
+      url.search=url.search.slice(1).split('&').filter(part=>{
+        const params=new URLSearchParams(part);
+        return !scene.some(key=>params.has(key))
+      }).join('&');
+      history.replaceState(history.state,'',url)
+    }catch{}
   }
   updateButton(){
     const room=this.room;
@@ -123,7 +137,7 @@ export class Friends{
   async copy(link){
     const room=this.room;
     if(!room)return;
-    const text=link?inviteURL(room.code,this.read().state):humanCode(room.code);
+    const text=link?inviteURL(room.code,{...this.read().state,summerPiers:this.game.world.summerPiers}):humanCode(room.code);
     const input=this.query('#friend-link');
     try{
       await navigator.clipboard.writeText(text);
@@ -138,6 +152,13 @@ export class Friends{
     switch(what){
       case 'create':this.start(roomCode());break;
       case 'join':{
+        // A fragment-only navigation can change rooms without a reload.
+        // Never join the previous invitation from a stale dialog.
+        if(this.invite&&this.invite!==invitation(location.hash)){
+          this.invite=null;this.mount();
+          this.note('The invitation changed. Paste the current link to join.');
+          break
+        }
         const code=this.invite||invitation(this.query('#room-code')?.value);
         if(code)this.start(code);
         else{this.note('Enter the 16 letters and digits, or paste an invite link.');this.query('#room-code')?.focus()}
@@ -179,8 +200,14 @@ export class Friends{
       if(this.enterRoom&&await this.enterRoom(s.interior,s,others))return;
       this.note('Your friend is indoors. Meet them when they step outside.');return
     }
-    const destination=meetingPoint(this.game.world,state,s,others);
-    if(!destination){this.note('No clear spot nearby. Ask your friend to move a few steps.');return}
+    const world=this.game.world,destination=meetingPoint(world,state,s,others);
+    if(!destination){
+      // Prediction can briefly carry a moving peer past the edge of a dock.
+      const last=p.motion.samples?.at(-1)??s;
+      if(pierMismatch(world,last))this.note(`In Settings, turn Summer piers ${world.summerPiers?'off':'on'} and try Meet again.`,7000);
+      else this.note('No clear spot nearby. Ask your friend to move a few steps.');
+      return
+    }
     destination.name='Meet '+p.name;
     await this.travel(destination);
     if(this.view()==='game')this.toast('Near '+p.name,2100,'Navigation')

@@ -145,8 +145,35 @@ try{
   }
   // An older client may already have done a blind refresh with its numeric marker.
   const retired=source.replace(js,'assets/index-old.js').replace(css,'assets/style-old.css');
-  const start=pages+'?start=bascom&mode=bike&light=afternoon';
+  const start=pages+'?start=bascom&mode=bike&light=afternoon&piers=summer';
   const invite='#room=23456789ABCDEFGH';
+  await visit('invitation defaults',{url:start+invite},async({page})=>{
+    await page.evaluate(()=>localStorage.setItem('mendota.v1',JSON.stringify({
+      origin:'library',mode:'walk',afternoon:false,summerPiers:false,sound:false
+    })));
+    await page.reload();
+    const result=await page.evaluate(()=>{
+      const click=q=>document.querySelector(q).click();
+      const read=()=>{
+        const {origin,mode,afternoon,summerPiers}=JSON.parse(localStorage.getItem('mendota.v1'));
+        return [origin,mode,afternoon,summerPiers]
+      };
+      click('#tools [data-do=options]');
+      const light=document.querySelector('#sunlight');
+      const actual=[light.value,document.querySelector('[data-do=piers]').getAttribute('aria-checked')];
+      click('[data-do=motion]');
+      const before=read();
+      click('[data-do=piers]');click('[data-do=piers]');
+      for(const value of ['morning','afternoon']){
+        light.value=value;light.dispatchEvent(new Event('change',{bubbles:true}))
+      }
+      click('#panel [data-do=close]');
+      click('#welcome [data-do=walk]');click('#welcome [data-do=bike]');
+      click('#where');click('[data-start=bascom]');
+      return [actual,before,read()]
+    });
+    assert.deepEqual(result,[['afternoon','true'],['library','walk',false,false],['bascom','bike',true,true]])
+  });
   await visit('old page, new assets',{url:start+'&refreshCampus=123&%72efreshCampus=7'+invite,initial:retired},async t=>{
     assert.equal(await t.page.locator('#startup-failed[open]').count(),1);
     await nextPage(t);
@@ -233,17 +260,21 @@ try{
   // referrer, second fragment field or malformed invitation to the other copy.
   for(const [from,to,hash] of [[pages,site,invite],[site,pages,'#room=not-a-room']]){
     const query='?start=bascom&mode=bike&light=afternoon';
-    await visit('mirror '+from,{url:from+query+'&private=secret'+hash+'&token=secret',loss:both},async t=>{
+    await visit('mirror '+from,{url:from+query+'&piers=fall&private=secret'+hash+'&token=secret',loss:both},async t=>{
       const link=t.page.locator('#startup-failed a');
-      const target=to+query+(hash===invite?hash:'');
+      const publicURL=to+query+(hash===invite?'&piers=fall':'');
+      const target=publicURL+(hash===invite?hash:'');
       assert.equal(await link.getAttribute('href'),target);
       assert.equal(t.outside.length,0);
       await nextPage(t,()=>link.click());
       assert.equal(t.page.url(),target);
       assert.equal(t.outside[0].headers().referer,undefined);
-      assert.equal(t.outside[0].url(),to+query)
+      assert.equal(t.outside[0].url(),publicURL)
     })
   }
+  await visit('ambiguous invitation',{url:site+'?piers=summer'+invite+'&%72oom=other',loss:both},async({page})=>{
+    assert.equal(await page.locator('#startup-failed a').getAttribute('href'),pages)
+  });
   // Optional full single-file smoke test without starting WebGL.
   if(process.env.OFFLINE){
     const page=await browser.newPage({offline:true});
