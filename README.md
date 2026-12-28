@@ -140,6 +140,8 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 
 <img src="docs/screenshots/friends.jpg" width="260" alt="A friend on the Terrace, seen from a phone"> <img src="docs/screenshots/table.jpg" width="260" alt="A friend waving from a green Terrace chair by Lake Mendota"> <img src="docs/screenshots/fleet.jpg" width="260" alt="Two players sailing side by side near the Terrace on a phone">
 
+Opening an invite link sets a nearby starting point, travel mode, light and pier layout for that visit. Your usual settings return on the next visit unless you change them yourself. Pasting a link or code into **Friends** keeps your current scene. If the docks differ, **Meet** can prompt you to change **Summer piers** in Settings.
+
 On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** places you nearby in clear water. Arriving from land puts you in a boat. A player already on the water keeps their kayak or dinghy.
 
 Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name identifies you for that visit. Your in-game location, travel mode, activity, pause state and waves are shared with the room. Each device runs its own campus simulation and keeps its own progress. Traffic, pedestrians and sunlight can differ between screens.
@@ -209,6 +211,7 @@ Run `npm run test:rooms` for the database, motion, meeting and avatar tests. To 
 ```sh
 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
+PIERS=summer URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
 AFLOAT=1 URL=http://127.0.0.1:5227/ node tests/friends-live.mjs
 BROWSER=firefox DIRECT=1 URL=http://127.0.0.1:5227/ node tests/room-link.mjs
 ```

@@ -1,5 +1,7 @@
 import {bridgeFloor,bridgeBlocked} from './park-bridge.js';
 import {sailingWater} from './sailing-chart.js';
+import {contains,inPolygon} from './geo.js';
+import {berthRadius,swimWater} from './water-access.js';
 import {PLACES} from './places.js';
 import {CODE,cleanCode,MODES} from './room-wire.js';
 
@@ -8,9 +10,18 @@ export function invitation(value){
   let code=cleanCode(s);
   if(s.includes('#')){
     const hash=s.slice(s.indexOf('#')+1);
-    code=cleanCode(new URLSearchParams(hash).get('room')||'')
+    const rooms=new URLSearchParams(hash).getAll('room');
+    if(rooms.length!==1)return null;
+    code=cleanCode(rooms[0])
   }
   return CODE.test(code)?code:null
+}
+// Only an actual invitation can select a different layout for this visit.
+// An old link or a manually entered room code keeps the visitor's choice.
+export function invitedPiers({search,hash}){
+  if(!invitation(hash))return;
+  const piers=new URLSearchParams(search).getAll('piers');
+  if(piers.length===1&&['summer','fall'].includes(piers[0]))return piers[0]==='summer'
 }
 export function closestPlace({x,z}){
   let d=Infinity,nearest;
@@ -23,14 +34,27 @@ export function closestPlace({x,z}){
 export function inviteURL(code,state,base=location.href){
   if(!CODE.test(code))throw Error('Missing invitation');
   const url=new URL(base);
-  url.search='';url.hash='';
+  url.username='';url.password='';url.search='';url.hash='';
   url.searchParams.set('start',closestPlace(state).id);
   url.searchParams.set('mode',MODES.includes(state.mode)?state.mode:'walk');
   url.searchParams.set('light',state.afternoon?'afternoon':'morning');
+  url.searchParams.set('piers',state.summerPiers?'summer':'fall');
   url.hash='room='+code;
   return url.href
 }
 export const onWater=mode=>mode==='kayak'||mode==='sail';
+// Even on the 23 m search ring, sample at intervals below the 4 m
+// spacing between kayaks. Start aft of the other paddler.
+const dockBearings=Array.from({length:48},(_,i)=>120+i*7.5);
+// A code-only join or an in-game change can leave a peer on a dock
+// that's water here, or paddling inside the summer swimming enclosure.
+export function pierMismatch(world,{x,z,mode}){
+  if(!world.swimPier||!Number.isFinite(x+z))return false;
+  const seasonal=inPolygon(world.swimPier,x,z)||
+    inPolygon(world.mooredPier,x,z)&&!inPolygon(world.octoberPier,x,z);
+  if(onWater(mode))return world.summerPiers&&(seasonal||contains(swimWater,x,z));
+  return !world.summerPiers&&seasonal&&world.collide(x,z)==='lake'
+}
 // Keep the lake bounds rectangular. A surveyed land extension can have
 // an eastern boundary only within its own north–south range.
 function insideMap(world,x,z,wet){
@@ -45,10 +69,15 @@ export function meetingPoint(world,state,friend,others=[]){
   const {x,z,y,yaw,mode}=friend;
   const wet=onWater(mode);
   if(!Number.isFinite(x+z+y+yaw)||!insideMap(world,x,z,wet))return null;
+  // The first sightline sample is 38 cm from the peer. Check their
+  // actual surface too, even at the edge of a missing dock.
+  if(wet?world.collideWater(x,z,.17):bridgeFloor(x,z,world.floor(x,z),y)<.14)return null;
   const next=wet===onWater(state.mode)?state.mode:wet?mode:'walk';
   const sail=next==='sail'||mode==='sail';
   const water=sail?sailingWater(world):world;
-  const r=wet?(sail?3.1:2.05):.52;
+  // Reserve the same clearance as findWater so the actual launch
+  // won't move a guest away from the spot checked alongside a dock.
+  const r=wet?(sail?3.1:berthRadius):.52;
   const distances=wet?(sail?[9,13,17,23]:[5.8,8,11,14]):[3.3,4.6,6,2.4,8];
   // A guest joining a stationary walker should be visible to the host.
   // Keep moving, riding and casting players clear of the guest's path.
@@ -56,9 +85,15 @@ export function meetingPoint(world,state,friend,others=[]){
     Math.hypot(friend.forward||0,friend.side||0)<.14;
   const bearings=greeting?[13,-13,0,26,-26,43,-43,65,-65,90,-90,119,-119,154,-154,180]:
     [119,-119,61,-61,154,-154,28,-28,0,180,90,-90];
-  for(const range of distances)for(const step of bearings){
-    const a=(yaw+step)*Math.PI/180;
-    const X=x+range*Math.sin(a),Z=z-range*Math.cos(a);
+  const searches=[{distances,bearings}];
+  // A kayak can paddle deep into a slip with no space to launch a second
+  // boat. Try the other side of a low dock only after all open approaches
+  // fail. Keep the same checks for moorings, shore and the swimming area.
+  if(wet&&!sail)
+    searches.push({distances:[...distances,17,21,23],bearings:dockBearings,acrossDock:true});
+  for(const search of searches)for(const range of search.distances)for(const step of search.bearings){
+    const a=(yaw+step)*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a);
+    const X=x+range*dx,Z=z+range*dz;
     if(!insideMap(world,X,Z,wet))continue;
     if(wet?water.collideWater(X,Z,r):world.collide(X,Z,r)||bridgeBlocked(X,Z,r,y))continue;
     if(others.some(p=>p&&!p.interior&&Math.hypot(p.x-X,p.z-Z)<(wet?4:1.3)))continue;
@@ -68,8 +103,9 @@ export function meetingPoint(world,state,friend,others=[]){
     // Leave space around the other person's feet, especially if they
     // are right at the edge of a stair or dock.
     for(let d=.38;d<range-.32;d+=.24){
-      const u=x+d*Math.sin(a),v=z-d*Math.cos(a);
-      if(wet?water.collideWater(u,v,.17):world.collide(u,v,.124)||bridgeBlocked(u,v,.125,y)){
+      const u=x+d*dx,v=z+d*dz;
+      const hit=wet?water.collideWater(u,v,.17):world.collide(u,v,.124)||bridgeBlocked(u,v,.125,y);
+      if(hit&&!(search.acrossDock&&hit==='pier')){
         blocked=true;break
       }
     }

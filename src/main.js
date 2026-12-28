@@ -9,6 +9,7 @@ import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
 import {Indoors} from './indoors.js';
 import {findSite} from './indoor-sites.js';
@@ -42,10 +43,19 @@ const requestedLight=link.get('light');
 let savedQuality=['0','1','2'].includes(stored.quality)?stored.quality:'auto';
 const rayChoice=s=>['on','off','auto'].includes(s)?s:null;
 let savedRays=rayChoice(stored.rays)||'auto';
+// Joining a room can set the scene for this visit. Keep the guest's
+// own defaults on autosaves until they make a choice for that field.
+const guestDefaults={};
+if(invitation(location.hash)){
+  if(link.has('start'))guestDefaults.origin=stored.origin;
+  if(link.has('mode'))guestDefaults.mode=stored.mode;
+  if(link.has('light'))guestDefaults.afternoon=stored.afternoon===true;
+  if(link.has('piers'))guestDefaults.summerPiers=stored.summerPiers===true
+}
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
 const settings={
   afternoon:requestedLight==='afternoon'||(requestedLight!=='morning'&&stored.afternoon===true),
-  summerPiers:stored.summerPiers===true,
+  summerPiers:invitedPiers(location)??(stored.summerPiers===true),
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality
@@ -63,9 +73,11 @@ const state={
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
-function persist(){
+function persist(changed){
+  if(changed)delete guestDefaults[changed];
   try{
-    localStorage.setItem(prefs,JSON.stringify({...settings,rays:savedRays,quality:savedQuality,origin:origin.id,mode:state.mode,
+    localStorage.setItem(prefs,JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
+      origin:origin.id,mode:state.mode,...guestDefaults,
       sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]}))
   }catch{/* exploration works even with site storage disabled */}
 }
@@ -141,7 +153,7 @@ function mode(to){
         if(state.target)atlas.routeTo(state.target,state)
       }
     }
-    persist()
+    persist('mode')
   }
   for(const m of MODES)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
   $('#speed').hidden=to==='walk'||to==='sail';
@@ -231,7 +243,7 @@ async function changeSunlight(select){
     }
     if(change!==lightChange)return;
     settings.afternoon=state.afternoon=enabled;
-    persist();
+    persist('afternoon');
     if(info)info.textContent=''
   }catch(error){
     if(change!==lightChange)return;
@@ -613,7 +625,7 @@ function dispatch(what){
         game.setPiers(settings.summerPiers);atlas.updateDocks();
         if(state.target)atlas.routeTo(state.target,state)
       }
-      persist();break;
+      persist('summerPiers');break;
     case 'motion':
       settings.reduce=!settings.reduce;
       panel.querySelector('[data-do="motion"]').setAttribute('aria-checked',String(settings.reduce));
@@ -649,7 +661,7 @@ document.addEventListener('click',e=>{
     initialVisit=null;
     initialCast=false;initialSeat=false;
     origin=place(b.dataset.start);$('#origin').textContent=origin.name;
-    persist();dismiss()
+    persist('origin');dismiss()
   }
 });
 panel.addEventListener('click',e=>{

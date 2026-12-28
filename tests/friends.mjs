@@ -5,7 +5,9 @@ import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {sample,validSample,pose,roomCode,humanCode} from '../src/room-wire.js';
 import {FriendMotion} from '../src/room-motion.js';
-import {closestPlace,invitation,inviteURL,meetingPoint} from '../src/room-meet.js';
+import {closestPlace,invitation,inviteURL,invitedPiers,meetingPoint,pierMismatch} from '../src/room-meet.js';
+import {swim} from '../src/waterfront.js';
+import {berthRadius} from '../src/water-access.js';
 import {People} from '../src/people.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 import {SailingBoat} from '../src/sailing-boat.js';
@@ -32,7 +34,20 @@ const code=roomCode();
 const state={...PLACES[0],mode:'bike',yaw:359.7,afternoon:true};
 state.foot=world.floor(state.x,state.z);
 const link=inviteURL(code,state,'https://example.org/campus/?rt=on&debug=1#start');
-assert.deepEqual([...new URL(link).searchParams.keys()],['start','mode','light']);
+assert.equal(inviteURL(code,state,'https://test:placeholder@example.org/campus/'),link);
+assert.deepEqual([...new URL(link).searchParams.keys()],['start','mode','light','piers']);
+assert.equal(new URL(link).hash,'#room='+code);
+assert.equal(invitedPiers(new URL(link)),false);
+for(const suffix of ['?piers=summer','?piers=summer#room=bad','#room='+code,'?piers=sun#room='+code])
+  assert.equal(invitedPiers(new URL('https://example.org/'+suffix)),undefined);
+const ambiguous=new URL(link);
+ambiguous.search+='&%70iers=summer';
+assert.equal(invitation(ambiguous),code);
+assert.equal(invitedPiers(ambiguous),undefined);
+ambiguous.hash+='&%72oom='+code;
+assert.equal(invitation(ambiguous),null);
+assert.equal(invitedPiers(ambiguous),undefined);
+assert.equal(invitation('#room=%'),null);
 assert.equal(invitation(link),code);
 assert.equal(invitation(humanCode(code).toLowerCase()),code);
 assert.equal(invitation(''),null);assert.equal(invitation('A'.repeat(17)),null);
@@ -84,6 +99,7 @@ for(const p of PLACES){
 }
 assert(met>=15,'Missing meeting points at landmarks: '+met);
 const host={...PLACES[0],y:world.floor(state.x,state.z),mode:'walk'};
+assert(!pierMismatch(world,host));
 const guest=meetingPoint(world,{...state,mode:'walk'},host);
 assert(guest);
 const bearing=Math.atan2(guest.x-host.x,host.z-guest.z);
@@ -110,6 +126,58 @@ for(const [x,z,yaw] of [[795.4,210.1,45],[786,288.4,135],[871,242,90]]){
   assert.equal(patch.collide(meeting.x,meeting.z,.52),null);
   for(const b of [{z:127.9},{z:384.1},{x:874.1},{mode:'kayak'}])
     assert.equal(meetingPoint(patch,state,{...host,...b}),null)
+}
+// At these positions a summer visitor can walk and an October visitor
+// can paddle. The link must work in both directions with opposite saves.
+for(const summerPiers of [true,false]){
+  for(const [x,z] of [swim.point(0,32),[160,-38.7]]){
+    world.setPiers(summerPiers);
+    const here={x,z,yaw:2,mode:summerPiers?'walk':'kayak',foot:world.floor(x,z),summerPiers};
+    const remote=pose(sample(1,here,player,0,0,true,false));
+    const url=new URL(inviteURL(code,here,link));
+    assert.equal(invitation(url),code);
+    assert.equal(invitedPiers(url),summerPiers);
+    world.setPiers(!summerPiers);
+    assert(pierMismatch(world,remote));
+    assert.equal(meetingPoint(world,state,remote),null);
+    world.setPiers(invitedPiers(url));
+    assert(!pierMismatch(world,remote));
+    const m=meetingPoint(world,state,remote);
+    assert(m);
+    assert.equal(summerPiers?world.collide(m.x,m.z,.52):world.collideWater(m.x,m.z,berthRadius),null);
+    if(!summerPiers){
+      const next=meetingPoint(world,state,{...remote,yaw:152});
+      assert(next);
+      const launch=world.findWater(next.x,next.z);
+      assert.equal(launch.x,next.x);
+      assert.equal(launch.z,next.z)
+    }
+  }
+}
+// A kayaker can paddle farther into the narrow Porter slips than a
+// fresh boat can launch. A guest should face the host from a real berth.
+const slip={mode:'kayak',x:-995.59,z:-185.8,yaw:89.9,y:0};
+const berth=meetingPoint(world,state,slip);
+assert(berth);
+assert.equal(world.collideWater(berth.x,berth.z,berthRadius),null);
+assert(Math.cos(berth.yaw*Math.PI/180-Math.atan2(slip.x-berth.x,berth.z-slip.z))>.999);
+const another=meetingPoint(world,state,slip,[berth]);
+assert(another&&Math.hypot(another.x-berth.x,another.z-berth.z)>=4);
+const crowdedSlip={...slip,x:-983.8,z:-187.5,yaw:306.4},alongside=[];
+for(let i=0;i<3;i++){
+  const newcomer=meetingPoint(world,state,crowdedSlip,alongside);
+  assert(newcomer&&!world.collideWater(newcomer.x,newcomer.z,berthRadius));
+  assert(alongside.every(p=>Math.hypot(p.x-newcomer.x,p.z-newcomer.z)>=4));
+  alongside.push(newcomer)
+}
+// The extra search can cross a low dock, never a narrow bank, boat
+// or swimming enclosure, even if the final berth itself is clear.
+const paddler={x:0,z:0,y:0,yaw:0,mode:'kayak'};
+const inlet={minX:-50,maxX:50,minZ:-50,maxZ:50,collideWater:(x,z,r)=>x<r?'shore':null};
+assert.equal(meetingPoint(inlet,state,{...paddler,x:-.04}),null);
+for(const obstacle of ['shore','mooring','swim','boundary','pier']){
+  const ring={...inlet,collideWater:(x,z,r)=>Math.abs(Math.hypot(x,z)-2)<.06+r?obstacle:null};
+  assert.equal(!!meetingPoint(ring,state,paddler),obstacle==='pier',obstacle)
 }
 const wet={x:50,z:-235,y:0,mode:'sail',yaw:81};
 const lake=meetingPoint(world,state,wet);
