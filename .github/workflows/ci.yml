@@ -47,7 +47,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check the sailboat, lake traffic, and lure fishing
+      - name: Check lake activities and building entry
         run: |
           node tests/sailing.mjs
           node tests/sailing-geometry.mjs
@@ -55,6 +55,7 @@ jobs:
           node tests/fishing-sim.mjs
           node tests/fishing-view.mjs
           node tests/fishing-water.mjs
+          node tests/arrival.mjs
           node tests/dining-doors.mjs
           node tests/asset-recovery.mjs --node
 

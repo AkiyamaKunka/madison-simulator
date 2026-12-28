@@ -165,10 +165,10 @@ export class WorldStream{
     if(node){node.name=id;this.scene.add(node)}
     this.active.set(id,{node,lod});
   }
-  // During a teleport, build the entire surrounding neighborhood and
-  // everything farther away in the initial view. Left and right planes
-  // alone suffice here. They include objects seen in the water mirror.
-  // Idle frame budgets catch up on distant blocks behind the player.
+  // Before handing control back, have a building mesh on every bearing.
+  // Large footprints can span several blocks. View tests on the block
+  // centre leave holes in the skyline after a quick turn. A district with
+  // an existing mesh can still change detail in the background.
   async prime(x,z,cam,progress){
     this.eye=cam?.position;
     this.schedule(x,z,cam);
@@ -178,6 +178,11 @@ export class WorldStream{
     const center=new T.Vector3();
     const initial=[],later=[];
     for(const j of this.jobs){
+      if(j.kind==='b'&&!this.active.has(j.id)){
+        initial.push(j);
+        continue
+      }
+      // Only horizontal limits are needed for the first view and mirror.
       const h=j.kind==='t'?24:64;
       center.set(j.x+h,22,j.z+h);
       const r=j.kind==='t'?68:j.kind==='g'?118:172;
