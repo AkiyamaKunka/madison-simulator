@@ -11,9 +11,9 @@ export function registerGlazing(mesh){
   const p=position.array,st=uv.array,t=tile.array;
   let data;
   for(let i=0;i<=t.length-4;i++){
-    const id=t[i];
+    const id=Math.round(t[i]);
     if(id!==-1&&id!==-13&&id!==-14&&id!==-26)continue;
-    if(t[i+3]!==id||st[2*i]!==0||st[2*i+1]!==0||
+    if(t[i+3]!==t[i]||st[2*i]!==0||st[2*i+1]!==0||
       st[2*i+3]!==0||st[2*i+6]!==0||st[2*i+7]===0)continue;
     const a=3*i,h=p[a+10]-p[a+1];
     if(h<=.061||Math.abs(p[a+4]-p[a+1])>.001||Math.abs(p[a+7]-p[a+10])>.001)continue;
@@ -183,6 +183,8 @@ vec3 glassColor(vec3 n,vec3 V,vec2 uv,float seed,float detail,float height,float
   room*=.834+.185*smoothstep(.012,.31,pane.y);
   if(detail>.147&&abs(n.y)<.267){
     vec3 inside=behindGlass(n,V,room,seed,pane,height);
+    float shop=16.*(vTile-floor(vTile+.5));
+    if(shop>.5&&vTile<0.)inside=serviceBay(inside,n,V,shop);
     room=mix(room,inside,.887*smoothstep(.147,.654,detail));
   }
   // A roller shade hangs inside the sash, not on the reflected sky.

@@ -9,6 +9,7 @@ import {facadeGrid,reflectedFacadeShader} from './landmark-reflections.js';
 import {distantFacade} from './landmark-distance.js';
 import {bondedSurface} from './building-masonry.js';
 import {apertureVertex,registerGlazing,glazingShader} from './building-glazing.js';
+import {counterMaps,counterShader} from './shop-windows.js';
 import {picketShader} from './landmark-pickets.js';
 
 export const GLASS=-1,ENAMEL=-2,CUT_STONE=-3,OAK=-4,BRONZE=-5,
@@ -173,6 +174,7 @@ vec3 reflection(vec3 n,vec3 V,float detail){
   outdoor=mix(outdoor,distanceView,trace*.976);
   return traceReflection(outdoor,vP,n*sign(dot(n,V)),ray,trace,.064,44.);
 }
+${counterShader}
 ${glazingShader}
 ${bondedSurface}
 void main(){
@@ -417,7 +419,7 @@ export function facadeMaterial(light,world){
   if(cache.has(base))return cache.get(base);
   if(typeof document==='undefined'||!light.plants?.uniforms?.trees)return base;
   const shared=base.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/,'void campusSurface(){');
-  const uniforms={...base.uniforms,letterMask:{value:atlas(base)},
+  const uniforms={...base.uniforms,...counterMaps(light),letterMask:{value:atlas(base)},
     canopyAtlas:light.plants.uniforms.trees,treeGrid:{value:reflectionGrid(world)},wallGrid:{value:facadeGrid(world)}};
   const result=material(uniforms,apertureVertex(base.vertexShader),shared+specular+reflectedFacadeShader+surfaceShader);
   result.defaultAttributeValues.opening=[0,0,0,0];

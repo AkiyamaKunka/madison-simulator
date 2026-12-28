@@ -38,8 +38,12 @@ function makeSeats(w){
       seats.push([u,v,a+.337*(rng()-.5),coastal&&j%2===0?0x343533:color()])
     }
     if(!seats.length)return;
+    const co=coastal?0x404443:color();
+    // Reserve the flat approach to the Brat Stand's east service window.
+    // Consume its layout sample so all other chairs stay in place.
+    if(x<10.6&&z>19&&z<20.3)return;
     w.circle(x,z,.783,'table');
-    list.push({x,y,z,co:coastal?0x404443:color(),seats})
+    list.push({x,y,z,co,seats})
   }
   // The first row follows the shoreline just south of the swim pier.
   const edge=w.props.filter(([kind,x,z])=>kind==='picnic_table'&&z<7&&x>-1&&x<68).sort((a,b)=>a[1]-b[1]);

@@ -44,7 +44,8 @@ varying float vTile;
 void main(){
   vTile=tile;
   #ifdef RAY_PANES
-    if(!(vTile==-1.||vTile==-13.||vTile==-14.||vTile==-26.||
+    float tag=floor(vTile+.5);
+    if(!(tag==-1.||tag==-13.||tag==-14.||tag==-26.||
        (vTile>=16.&&vTile<=19.)||vTile>=100.)){
       gl_Position=vec4(2.,2.,2.,1.);
       return;

@@ -5,7 +5,7 @@ import {
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
-  UsersRound,Copy,Link2,Bird,LogOut,Hand
+  ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
 import {PLACES} from './places.js';
@@ -16,7 +16,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
-  UsersRound,Copy,Link2,Bird,LogOut,Hand,RecumbentIcon};
+  ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -70,6 +70,7 @@ function controls(touch){
     ${line('Change mode','Tap a travel icon')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Invite friends','Tap the two people')}
+    ${line('Food & shops','Tap a counter or pause')}
     ${line('Fish / change lure','Tap Fish, then the lure')}
     ${line('Cast / reel','Hold Cast, release, then hold Reel')}
     ${line('Save a photo','Tap the camera')}
@@ -85,6 +86,7 @@ function controls(touch){
     ${line('Brake / bike bell',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
+    ${line('Food, shops & bag',key('O'))}
     ${line('Fish / tackle box',key('J')+' / '+key('L'))}
     ${line('Cast, reel or strike',key('Space'))}
     ${line('Focus / save a photo',key('L')+' / '+key('Enter'))}
@@ -103,6 +105,7 @@ function pauseRow(name,action,image){
 }
 export function page(key,{origin,settings,audio,touch,area}){
   switch(key){
+    case 'market':return ['Food & shops','<section id="market"></section>'];
     case 'friends':return ['Friends','<section id="friends"></section>'];
     case 'locations':return ['Starting point',`<div class="choices">${PLACES.map(p=>`
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
@@ -135,6 +138,7 @@ export function page(key,{origin,settings,audio,touch,area}){
     case 'pause':return ['Paused',`<p class="pauseloc">${icon('MapPin',17)}<span></span></p>
       <button class="primary" data-do="resume">${icon('Play',18)}Resume</button>
       ${pauseRow('Campus map','map','Map')}
+      ${pauseRow('Food, shops & bag','market','ShoppingBag')}
       ${pauseRow('Friends','friends','UsersRound')}
       ${pauseRow('Controls','help','Gamepad2')}
       ${pauseRow('Settings','options','Settings')}

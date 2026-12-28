@@ -4,6 +4,7 @@ import {release} from './mesh.js';
 import {buildGround} from './ground.js';
 import {WalkField} from './walk-surface.js';
 import {terrain} from './henry.js';
+import {visitWindows} from './shop-windows.js';
 import {cityBlock} from './architecture.js';
 import {updateCanopy} from './near-canopy.js';
 import {stand} from './foliage.js';
@@ -53,6 +54,7 @@ export class WorldStream{
       new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)):null;
     const center=new T.Vector3();
     this.lastX=px;this.lastZ=pz;
+    visitWindows(this.light,px,pz);
     const w=this.w,q=this.quality;
     const [minX,minZ,maxX,maxZ]=w.bounds;
     const waiting=new Map(this.jobs.map(job=>[job.id,job]));
