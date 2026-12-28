@@ -47,9 +47,12 @@ export function markWindows(m,id,start){
   }
 }
 
-// Use a separate, lazily loaded image for each subject. Both bind to one
-// shared sampler object per subject, never to a per-window material. In
-// particular, starting on the lake downloads none of these textures.
+// Nearby shops can share a street with a tavern. The kitchen, galley
+// and library are each more than two loading radii apart. Keep their
+// images lazy and cached, but bind only the current one for drawing.
+// WebGL 2 guarantees just 16 fragment texture units for the entire facade.
+const plates={kitchen:1,galley:2,library:3};
+const radius=86;
 export function counterMaps(light){
   if(light.counterMaps)return light.counterMaps;
   const maps={};
@@ -61,6 +64,8 @@ export function counterMaps(light){
     maps[name+'Map']={value:t};
     maps[name+'Ready']={value:0}
   }
+  maps.bayMap={value:maps.kitchenMap.value};
+  maps.bayPlate={value:0};
   return light.counterMaps=maps
 }
 function loadWindow(maps,name){
@@ -86,8 +91,14 @@ export function visitWindows(light,x,z){
   if(typeof Image==='undefined')return;
   const maps=counterMaps(light);
   for(const [,name,cx,cz] of nearby){
-    if(maps[name+'Ready'].value===0&&(cx-x)**2+(cz-z)**2<=86**2)
-      loadWindow(maps,name)
+    if((cx-x)**2+(cz-z)**2>radius**2)continue;
+    // Bind at visit time, never on decode. A late image from an earlier
+    // visit updates its own texture without replacing the current plate.
+    if(name!=='tavern'){
+      maps.bayMap.value=maps[name+'Map'].value;
+      maps.bayPlate.value=plates[name]
+    }
+    if(maps[name+'Ready'].value===0)loadWindow(maps,name)
   }
 }
 const lookup=counters.map(([,name,x,z,y,d],i)=>
@@ -95,7 +106,8 @@ const lookup=counters.map(([,name,x,z,y,d],i)=>
 ).join('\n');
 
 export const counterShader=`
-uniform sampler2D tavernMap,kitchenMap,galleyMap,libraryMap;
+uniform sampler2D tavernMap,bayMap;
+uniform float bayPlate;
 uniform float tavernReady,kitchenReady,galleyReady,libraryReady;
 // View through the two door banks using an unoccupied render of the
 // actual vestibule. Intersect a finite box before projecting back onto
@@ -103,7 +115,7 @@ uniform float tavernReady,kitchenReady,galleyReady,libraryReady;
 // the side walls fixed when the viewer walks past the door.
 vec3 vestibuleGlass(vec3 room,vec3 n,vec3 V){
   vec3 offset=vP-vec3(-104.405,9.47,39.47);
-  if(libraryReady<.5||abs(offset.z)>.14||abs(offset.x)>4.778||
+  if(bayPlate!=${plates.library}.||libraryReady<.5||abs(offset.z)>.14||abs(offset.x)>4.778||
     offset.y<.055||offset.y>3.279||n.z<.986)return room;
   vec2 axis=vec2(n.z,-n.x);
   vec2 pos=vec2(dot(offset.xz,axis),offset.y-1.65);
@@ -112,7 +124,7 @@ vec3 vestibuleGlass(vec3 room,vec3 n,vec3 V){
   float depth=clamp(min(limits.x,limits.y),.243,3.58);
   vec2 hit=pos+slope*depth;
   vec2 uv=.5+hit/(max(2.13,depth)*vec2(4.013,1.605));
-  vec3 wall=texture2D(libraryMap,clamp(uv,.002,.998)).rgb;
+  vec3 wall=texture2D(bayMap,clamp(uv,.002,.998)).rgb;
   float blend=1.-smoothstep(29.,49.,distance(cameraPosition,vP));
   return mix(room,wall*.78,blend);
 }
@@ -123,14 +135,13 @@ vec3 serviceBay(vec3 ordinary,vec3 n,vec3 V,float k){
   vec3 center=vec3(0.);float depth=4.;bool bar=false,galley=false;
 ${lookup}
   float strength=bar?tavernReady:galley?galleyReady:kitchenReady;
-  if(strength<.5)return ordinary;
+  if(strength<.5||(!bar&&bayPlate!=(galley?${plates.galley}.:${plates.kitchen}.)))return ordinary;
   vec2 axis=vec2(n.z,-n.x);
   vec2 pos=vec2(dot(vP.xz-center.xz,axis),vP.y-center.y);
   vec2 slope=-vec2(dot(V.xz,axis),V.y)/max(.142,abs(dot(V,n)));
   vec2 hit=pos+slope*depth;
   vec2 st=hit/vec2(8.5,3.4)+vec2(.5,0.);
-  vec3 wall=bar?texture2D(tavernMap,st).rgb:
-    galley?texture2D(galleyMap,st).rgb:texture2D(kitchenMap,st).rgb;
+  vec3 wall=bar?texture2D(tavernMap,st).rgb:texture2D(bayMap,st).rgb;
   float ceiling=smoothstep(3.36,3.465,hit.y),floorMask=1.-smoothstep(-.05,.046,hit.y);
   vec3 paint=bar?vec3(.209,.129,.076):vec3(.328,.297,.256);
   float distanceToCeiling=(3.4-pos.y)/max(.002,slope.y);

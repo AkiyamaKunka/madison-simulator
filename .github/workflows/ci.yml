@@ -55,6 +55,7 @@ jobs:
           node tests/fishing-sim.mjs
           node tests/fishing-view.mjs
           node tests/fishing-water.mjs
+          node tests/dining-doors.mjs
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -66,7 +67,7 @@ jobs:
           npm run package -- /tmp/mendota-dist
           npm run test:portable -- /tmp/mendota-dist
 
-      - name: Run vehicle & cockpit tests
+      - name: Check WebGL texture limits and run vehicle tests
         env:
           GAME_URL: http://127.0.0.1:5174
         run: |
@@ -79,6 +80,7 @@ jobs:
             fi
             sleep 1
           done
+          CHROME="$(node -p "require('playwright').chromium.executablePath()")" URL="$GAME_URL" node tests/ray-shaders.mjs
           MOBILE=1 node tests/vehicle-layout.mjs
           MOBILE=0 node tests/vehicle-layout.mjs
           if [ -f tests/recumbent.mjs ]; then
