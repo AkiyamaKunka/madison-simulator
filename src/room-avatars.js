@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {clamp} from './geo.js';
+import {ground,level} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {IndoorShadows,indoorVisitor} from './indoor-visitors.js';
 import {Footprints} from './life-shadows.js';
@@ -95,11 +96,11 @@ export class Company{
   }
   begin(){this.shadows.count=0}
   create(peer,mode,detail,chair){
-    const style=styles[peer.seat];
+    const style=styles[peer.seat],y=chair&&ground(this.game.interior,chair);
     const agent={style,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
       ride:mode==='bike',recumbent:mode==='recumbent',paddling:mode==='kayak',seated:false,coffee:false,speed:1.352,lane:0};
     if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:.787,x:chair.x,z:chair.z,
-      seatHeight:chair.y-this.game.interior.floor,tableHeight:chair.tableY-this.game.interior.floor});
+      seatHeight:chair.y-y,tableHeight:chair.tableY-y});
     const actor=this.people.outfit(agent,detail);
     actor.manner.paired=false;
     actor.mesh.name=peer.name;
@@ -149,7 +150,7 @@ export class Company{
     const tilt=water?.013*Math.sin(time*2.3+x):0;
     const roll=water?.022*Math.cos(time*1.78+z):agent.ride?-turn*.24:0;
     const {world}=this.game;
-    const floor=s.interior?{floor:()=>y}:{floor:(X,Z)=>bridgeFloor(X,Z,world.floor(X,Z),y)};
+    const floor=s.interior?{floor:(u,v)=>level(this.game.interior,u,v,y)}:{floor:(X,Z)=>bridgeFloor(X,Z,world.floor(X,Z),y)};
     const grade=water||d>65?0:clamp(floor.floor(x+.5*dx,z+.5*dz)-floor.floor(x-.5*dx,z-.5*dz),-.265,.265);
     const root=actor.mesh;
     root.visible=true;root.position.set(x,y+(water?.013*Math.cos(time*1.6+z):0),z);

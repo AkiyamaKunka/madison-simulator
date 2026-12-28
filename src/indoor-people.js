@@ -1,6 +1,7 @@
 import {Vector3,Matrix4,Frustum,Sphere} from 'three';
 import {animateStudent,reachTarget,shoulderPoint} from './people.js';
 import {IndoorShadows,indoorVisitor} from './indoor-visitors.js';
+import {ground} from './indoor-level.js';
 import {clamp} from './geo.js';
 
 // Use the same measured shoulder, wrist and sole contacts as outdoors.
@@ -9,17 +10,17 @@ const size={3:.952,6:.976,10:1.012,12:1.024,14:1.028,17:.993};
 const idlePath={};
 function station(p,style,seed,room,partner,speaker){
   const a=p.yaw*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a),{x,z}=p;
-  const seated=!!partner;
+  const seated=!!partner,y=ground(room,p);
   const agent={x,z,dx,dz,seed,style,seated,coffee:false,idle:true,ride:false,
-    scale:size[style]??1,counter:!seated,counterReach:p.reach,speed:1,speaker,start:style,tableHeight:p.tableY-room.floor};
+    scale:size[style]??1,counter:!seated,counterReach:p.reach,speed:1,speaker,start:style,tableHeight:p.tableY-y};
   if(seated){
     const u=partner.x-x,v=partner.z-z;
     const look=clamp(Math.atan2(u*dz-v*dx,u*dx+v*dz),-.49,.49);
-    Object.assign(agent,{look:look||.001,seatHeight:p.y-room.floor,
+    Object.assign(agent,{look:look||.001,seatHeight:p.y-y,
       tableX:x+.5*u,tableZ:z+.5*v,depth:clamp(.41+.31*Math.hypot(u,v),.768,.837)})
   }
-  return {x,z,dx,dz,y:room.floor,grade:0,travel:0,agent,path:idlePath,
-    body:new Sphere(new Vector3(x,room.floor+(seated?.73:.947),z),seated?1.01:1.17)}
+  return {x,z,dx,dz,y,grade:0,travel:0,agent,path:idlePath,
+    body:new Sphere(new Vector3(x,y+(seated?.73:.947),z),seated?1.01:1.17)}
 }
 
 const head=new Matrix4(),wrist=new Vector3();
@@ -56,7 +57,7 @@ export class IndoorPeople{
   constructor(room,people){
     this.room=room;
     this.people=people;
-    this.floor={floor:()=>room.floor};
+    this.floor={floor:room.floorAt??(()=>room.floor)};
     this.cast=[];
     for(const [i,j,s,t] of room.tables||[]){
       const a=room.seats[i],b=room.seats[j];
@@ -78,7 +79,7 @@ export class IndoorPeople{
       const {agent,x,y,z,dx,dz,body}=entry;
       let actor=entry.actor;
       const d=entry.d=body.center.distanceTo(camera.position);
-      if(d>range||!this.view.intersectsSphere(body)||room.visibleAt?.(x,z)===false){
+      if(d>range||!this.view.intersectsSphere(body)||room.visibleAt?.(x,z,y)===false){
         if(actor)actor.mesh.visible=false;
         continue
       }

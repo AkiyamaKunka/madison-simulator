@@ -1,6 +1,7 @@
 // One room number covers all connected spaces. It is sent over the
 // wire, so keep existing numbers stable when another room becomes public.
 // All exterior and interior coordinates use the campus metre grid.
+import {ground,grounded,level,stepHeight,together} from './indoor-level.js';
 import {occupiedChair,besideChair} from './indoor-chair.js';
 import {inside as unionPoint} from './rathskeller-plan.js';
 function unionArea(x,z){
@@ -33,7 +34,11 @@ export const INDOORS=[
       [106,107,14,6],[136,137,3,10],[173,174,12,17]
     ],
     attendants:[0,13],
-    bounds:[-155,3,-60,72]}
+    bounds:[-155,3,-60,72]},
+  {id:3,slug:'redgym',name:'Red Gym',floor:2.86,sound:'hall',useSpawn:true,
+    entries:[door('Red Gym',121.18633,106.76843,.91673,4)],
+    tables:[[0,2,6,10],[5,7,12,17],[12,14,3,14]],
+    bounds:[111,47,143,106]}
 ];
 export const findSite=key=>INDOORS.find(site=>site.id===key||site.slug===key);
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -68,34 +73,38 @@ export function stepOut(site,i){
 }
 export function approach(room,i){
   const spot=room.exits[i];
-  if(!spot)return room.spawn;
+  if(!spot||room.useSpawn)return room.spawn;
   const src=room.entries[i],a=src.yaw*Math.PI/180;
   // Look into the hall, with a little room to turn around at the door.
   let player={...spot,yaw:src.yaw,pitch:0};
   for(let d=.15;d<1.45;d+=.15){
     const x=spot.x+d*Math.sin(a),z=spot.z-d*Math.cos(a);
-    if(room.blocked(x,z,.36))break;
+    if(room.blocked(x,z,.36,ground(room,spot)))break;
     player={x,z,yaw:src.yaw,pitch:-1}
   }
-  return room.blocked(player.x,player.z,.23)?room.spawn:player
+  return room.blocked(player.x,player.z,.23,ground(room,spot))?room.spawn:player
 }
 export function clearWalk(room,a,b,r=.224){
   const n=Math.max(1,Math.ceil(gap(a,b)/.12));
+  let y=ground(room,a);
   for(let i=0;i<=n;i++){
     const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
-    if(room.blocked(x,z,r))return false
+    y=stepHeight(room,x,z,r,y);
+    if(y===null)return false
   }
-  return true
+  return Math.abs(y-ground(room,b))<.04
 }
 export function indoorMeeting(room,p,others=[]){
   if(!p||p.interior!==room.id||p.mode!=='walk'||!Number.isFinite(p.x+p.z+p.yaw))return;
-  const seat=occupiedChair(room,p);
-  if(!seat&&room.blocked(p.x,p.z,.19))return;
+  if(room.upper&&!grounded(room,p))return;
+  const seat=occupiedChair(room,p),y=ground(room,p);
+  if(!seat&&room.blocked(p.x,p.z,.19,y))return;
   const gaps=[0,16,-16,40,-40,66,-66,90,-90,124,-124,145,-145,180];
   for(const r of (seat?[1.39,1.17,.96,.76,.58]:[2.78,2.12,3.44,1.65,1.21]))for(const delta of gaps){
     const yaw=(p.yaw+delta+360)%360,angle=yaw*Math.PI/180;
     const spot={x:p.x+r*Math.sin(angle),z:p.z-r*Math.cos(angle),yaw:(yaw+180)%360,pitch:-6};
-    if(room.blocked(spot.x,spot.z,.32)||others.some(v=>v?.interior===p.interior&&gap(v,spot)<1.18))continue;
+    spot.y=level(room,spot.x,spot.z,y);
+    if(room.blocked(spot.x,spot.z,.32,y)||others.some(v=>v?.interior===p.interior&&gap(v,spot)<1.18&&together(room,v,spot)))continue;
     if(seat?besideChair(room,spot,seat,.049):clearWalk(room,p,spot,.085))return spot
   }
 }
@@ -103,7 +112,7 @@ export function validateInterior(visit){
   if(visit.entries.length!==visit.exits?.length||!Number.isInteger(visit.id)||visit.id<1||visit.id>31)
     throw Error('A matching public entrance is missing.');
   for(const p of [visit.spawn,...visit.exits,...visit.counters||[]]){
-    if(!p||!Number.isFinite(p.x+p.z+p.yaw)||visit.blocked(p.x,p.z,.224))
+    if(!p||!Number.isFinite(p.x+p.z+p.yaw)||visit.blocked(p.x,p.z,.224,ground(visit,p)))
       throw Error('One of the public areas is currently unavailable.')
   }
   return visit

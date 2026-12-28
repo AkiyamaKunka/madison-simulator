@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {ground,stepHeight} from './indoor-level.js';
 import {standUp} from './indoor-chair.js';
 import {paddleRadius,berthRadius} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
@@ -45,11 +46,12 @@ export class Player {
   }
   enter(room,place){
     this.stop();
-    if(room.blocked(place.x,place.z,.224))return false;
+    const foot=ground(room,place);
+    if(room.blocked(place.x,place.z,.224,foot))return false;
     this.chair=null;this.inside=room;
     Object.assign(this.state,{mode:'walk',x:place.x,z:place.z,yaw:place.yaw,
-      pitch:place.pitch||0,foot:room.floor,speed:0});
-    this.eye=room.floor+1.65;
+      pitch:place.pitch||0,foot,speed:0});
+    this.eye=foot+1.65;
     this.lastNotice=0;
     this.gait=0;
     return true
@@ -119,15 +121,21 @@ export class Player {
     if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
-    if(d.y>.1)return;
     if(this.inside){
-      if(d.y>=-.018)return;
-      const t=(this.inside.floor-p.y)/d.y;
-      if(t<=.36||t>65)return;
-      for(let u=.18;u<=t;u+=.09)
-        if(this.inside.blocked(p.x+u*d.x,p.z+u*d.z,.23))return;
-      this.goal=[p.x+t*d.x,p.z+t*d.z];return this.goal
+      if(d.y>=(this.inside.upper?.53:-.018))return;
+      let foot=this.state.foot;
+      for(let t=.09;t<=65;t+=.09){
+        const u=p.x+t*d.x,v=p.z+t*d.z;
+        foot=stepHeight(this.inside,u,v,.23,foot);
+        if(foot===null)return;
+        if(p.y+t*d.y<=foot){
+          if(t<=.36)return;
+          this.goal=[u,v];return this.goal
+        }
+      }
+      return
     }
+    if(d.y>.1)return;
 
     const water=isAfloat(this.state.mode);
     for(let r=.45;r<95;r+=.26){
@@ -190,9 +198,10 @@ export class Player {
       if(Math.abs(dx)+Math.abs(dz)>.00006){
         const x=s.x,z=s.z;
         const test=(u,v)=>{
-          const reason=this.inside?this.inside.blocked(u,v,.224)&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r)||(bridgeBlocked(u,v,r,s.foot)&&'bridge'));
+          const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
+          const reason=this.inside?y===null&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r)||(bridgeBlocked(u,v,r,s.foot)&&'bridge'));
           if(reason){blocked=reason;return false}
-          s.x=u;s.z=v;return true
+          s.x=u;s.z=v;s.foot=y;return true
         };
         if(!test(x+dx,z+dz)){
           // Preserve tangential movement along oblique walls or shorelines.
@@ -206,7 +215,7 @@ export class Player {
         moved+=dist(x,z,s.x,s.z)
       }
       // Track exact deck height independently of the camera's damped eye.
-      s.foot=this.inside?this.inside.floor:kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
+      if(!this.inside)s.foot=kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
       const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
       this.eye=mix(this.eye,target,1-Math.exp(-12*delta));
     }

@@ -32,7 +32,7 @@ async function enter(link,phone){
   url.searchParams.set('quality','performance');url.searchParams.set('rt','off');
   if(indoors){
     url.searchParams.set('mode','walk');
-    url.searchParams.set('start',process.env.INSIDE==='college'?'open-book':'rathskeller');
+    url.searchParams.set('start',process.env.INSIDE==='college'?'open-book':process.env.INSIDE==='redgym'?'uw-343':'rathskeller');
     if(!phone)url.searchParams.set('inside',process.env.INSIDE||'union')
   }
   if(afloat){url.searchParams.set('mode','sail');url.searchParams.set('start','terrace');url.searchParams.set('light','afternoon')}

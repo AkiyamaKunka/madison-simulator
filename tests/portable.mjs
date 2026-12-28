@@ -46,7 +46,7 @@ for(const file of ['public/world/campus.gz','public/world/height.gz','public/wor
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
   'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
   'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/rathskeller.js','src/indoor-sites.js',
-  'src/college-visit.js','public/inside/hcw-light.webp','public/inside/hcw-volumes.webp','public/art/windows/library.webp',
+  'src/redgym.js','public/inside/redgym-light.webp','src/college-visit.js','public/inside/hcw-light.webp','public/inside/hcw-volumes.webp','public/art/windows/library.webp',
   'public/inside/rath-light.webp','public/inside/rath-tiles.webp','src/district-worker.js','src/texture-worker.js','src/ray-worker.js','src/ray-shader.js','src/main.js','README.md','package.json','package-lock.json','scripts/package.mjs','tests/portable.mjs']){
   assert(names.has(file),'Missing '+file)
 }
@@ -143,8 +143,8 @@ try{
       await page.keyboard.press('o');
       await page.waitForSelector('#market');
       await page.keyboard.press('Escape')
-    }else if(location==='college'){
-      assert.equal(await page.textContent('#area'),'College Library');
+    }else if(location==='college'||location==='redgym'){
+      assert.equal(await page.textContent('#area'),location==='college'?'College Library':'Entrance Hall');
       await page.keyboard.down('w');
       await page.waitForTimeout(500);
       await page.keyboard.up('w')
