@@ -403,7 +403,7 @@ export class AtlasDirectory {
     } else {
       // Let native text editing and select navigation handle letter keys.
       // In particular, "m" must never be interpreted as the map shortcut.
-      if (input||e.target===this.select) e.stopPropagation();
+      if (input||e.target===this.select&&e.key!=='Escape') e.stopPropagation();
       return false;
     }
     e.stopPropagation();

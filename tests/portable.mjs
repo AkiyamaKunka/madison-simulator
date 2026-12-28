@@ -248,8 +248,15 @@ try{
     await page.keyboard.press('2');
     await page.waitForSelector('#speed:visible');
     await page.keyboard.press('r');
+    const overlay=page.locator('.atlas-overlay');
     await page.keyboard.press('m');
-    await page.waitForSelector('.atlas-overlay:visible');
+    await page.fill('.atlas-input input','Van Vleck');
+    await click('.atlas-results [data-destination="uw-482"]');
+    await page.selectOption('.atlas-rooms select','B115');
+    await page.press('.atlas-rooms select','Escape');
+    assert(await overlay.isHidden(),'Escape left the map open after picking a room');
+    await page.keyboard.press('m');
+    await page.fill('.atlas-input input','');
     await click('[data-place="bascom"]');
     await click('[data-action="travel"]');
     await page.waitForFunction(()=>document.querySelector('#area').textContent==='Bascom Hill'&&document.querySelector('#loading').hidden);

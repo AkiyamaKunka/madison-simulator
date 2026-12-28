@@ -197,6 +197,13 @@ async function run(mobile) {
   assert.equal(await page.evaluate(()=>state.target.id),'uw-482-rb115');
   await open();
   assert.equal(await selected(),'uw-482-rb115');
+  // The room picker keeps its letters but not Escape.
+  await find('.atlas-rooms select').focus();
+  await key('m');
+  assert(await find('.atlas-overlay').isVisible(),'M in the room picker must not close the map');
+  await key('Escape');
+  assert(await find('.atlas-overlay').isHidden(),'Escape must close the map after picking a room');
+  await open();
   await act('route');
   await open();
   await list();
