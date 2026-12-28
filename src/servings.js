@@ -63,6 +63,7 @@ export class Servings{
     const {counter,game,bag,key}=this;
     const snack=game.snack;
     if(!key||game.state.mode!=='walk'||game.fishing?.busy||snack?.key!==key||snack.busy||this.finished)return;
+    counter.catchUp();
     const final=bag.left(key)===1;
     if(!bag.taste(key,counter.adult,last=>snack.taste(last)))return;
     this.finished=final;
@@ -80,11 +81,13 @@ export class Servings{
   update(){
     if(!this.key)return;
     const {game,info,bag,key}=this,snack=game.snack;
-    if(snack?.key!==key||game.state.mode!=='walk'||game.fishing?.active){this.pack();return}
+    // Another tab may have had a bite of this serving, or the last one.
     const left=this.finished?0:bag.left(key);
+    if(snack?.key!==key||game.state.mode!=='walk'||game.fishing?.active||!left&&!this.finished){this.pack();return}
     const tag=left*2+Number(snack.busy);
     if(this.last===tag)return;
     this.last=tag;
+    if(left&&!snack.busy)snack.hold(this.item,left);
     this.tray.hidden=false;this.hud.classList.add('carrying');
     const hint=info.action+' '+this.item.name+' · '+label(left,info.action);
     this.take.setAttribute('aria-label',hint);
