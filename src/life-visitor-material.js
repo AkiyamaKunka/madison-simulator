@@ -15,7 +15,7 @@ uniform vec3 eye,knuckle,cup,sun;
 uniform vec2 gear;
 varying vec2 contact;
 uniform vec2 grasp;
-uniform float hipY,seatedScale;
+uniform float hipY,seatedScale,seatHeight;
 uniform vec2 cuff;
 varying float cornea,exposed;
 vec3 turn(vec3 p,vec3 axis,float a){
@@ -121,7 +121,7 @@ void main(){
     // Let fabric compress against the curved metal chair without letting
     // the trouser hem poke through the underside of the seat.
     float r=length(posed.xz)*seatedScale;
-    posed.y+=max(0.,.461/seatedScale-posed.y)*(1.-smoothstep(.183,.266,r));
+    posed.y+=max(0.,(seatHeight-.002)/seatedScale-posed.y)*(1.-smoothstep(.183,.266,r));
   }
   world=(modelMatrix*vec4(posed,1.)).xyz;
   normalAt=normalize(mat3(modelMatrix)*mat3(bones)*nn);
@@ -158,6 +158,18 @@ void main(){
   float pigment=smoothstep(.028,.124,base.r-base.b)*smoothstep(-.004,.047,base.g-base.b);
   float skinTone=max(cheeks,exposed)*pigment*smoothstep(.149,.331,base.r);
   base*=mix(vec3(1.),coat,cloth*(1.-exposed));
+  #ifdef INDOOR_VISITOR
+    // Cooler light at the lake windows, diffuse amber from above.
+    float windowLight=max(0.,dot(n,normalize(vec3(-.22,.31,-1.))));
+    float overhead=max(0.,dot(n,normalize(vec3(.47,.83,.32))));
+    float under=mix(.65,1.,smoothstep(-.78,.26,n.y));
+    vec3 color=base*(vec3(.73,.59,.465)*under+.49*overhead*vec3(1.,.81,.62)+
+      windowLight*vec3(.26,.293,.325));
+    vec3 h=normalize(normalize(cameraPosition-world)+normalize(vec3(-.2,.29,-1.)));
+    color+=pow(max(0.,dot(h,n)),55.)*(.066+.43*cornea);
+    color*=mix(.68,1.,smoothstep(-.005,.135,rest.y))*contact.y;
+    gl_FragColor=vec4(color,coverage);
+  #else
   float sh=visibility(world,n)*contact.x;
   float sole=smoothstep(-.012,.057,rest.y);
   float shadow=(.749+.251*sole)*contact.y;
@@ -187,6 +199,7 @@ void main(){
   color+=skinTone*shelter*(base*bounce*(.942-.111*n.y)+vec3(.004+.013*skylight));
   color+=vec3(.048,.035,.021)*cutout*rim*sh;
   gl_FragColor=vec4(fogged(color,world),coverage);
+  #endif
 }`;
 
 // Bind-space sleeve ends, in metres from the ground. One sleeve of the
@@ -199,7 +212,7 @@ export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
   const grip=side=>{
     if(actor.ride)return 1;
     if(cup&&side<0)return .968;
-    if(actor.seated)return .084;
+    if(actor.seated||actor.counter)return .084;
     return actor.walk?.grip===side ? .831 : .237
   };
   return cutoutMaterial({...actor.u,skin:{value:rig},
@@ -207,7 +220,7 @@ export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
     gear:{value:new T.Vector2(helmet ? .95*.174+helmet.height+asset.joints.Head[1]-y : 0,
       fit?fit.path[6][0]/bind[1].elements[0]:0)},
     cup:{value:cup||new T.Vector3()},
-    seatedScale:{value:actor.seated?actor.scale:0},
+    seatedScale:{value:actor.seated?actor.scale:0},seatHeight:{value:actor.seatHeight??.463},
     hipY:{value:asset.joints.Pelvis[1]},eye:{value:new T.Vector3(Math.abs(x),y,z)},
     // The long cardigan extends below the hip. Finish the dye transition
     // inside its hem so the entire coat remains the same color.

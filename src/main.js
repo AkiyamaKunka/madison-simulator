@@ -7,6 +7,8 @@ import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {Indoors} from './indoors.js';
+import {findSite} from './indoor-sites.js';
 import {Counters} from './counters.js';
 import {VENUES} from './dining.js';
 import {Pocket} from './pocket.js';
@@ -49,8 +51,9 @@ const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak','sail'];
 const isWheeled=m=>m==='bike'||m==='recumbent';
-let initialCast=link.get('fish')==='1';
-const initialMode=MODES.includes(link.get('mode'))?link.get('mode'):initialCast?'walk':stored.mode;
+let initialVisit=findSite(link.get('inside'));
+let initialCast=!initialVisit&&link.get('fish')==='1';
+const initialMode=initialVisit?'walk':MODES.includes(link.get('mode'))?link.get('mode'):initialCast?'walk':stored.mode;
 const state={
   ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:MODES.includes(initialMode)?initialMode:'walk',
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
@@ -63,7 +66,7 @@ function persist(){
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
-let game,player,atlas,guide,friends,helm,counters,booting,problem,zoom=1,showed=false,zoomDirty=false;
+let game,player,atlas,guide,friends,helm,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
 const active=()=>view==='game'||view==='photo';
 const flash=$('#toast'),hint=$('#hint');
@@ -96,6 +99,9 @@ function sound(){
   panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled))
 }
 function mode(to){
+  if(game?.interior&&to!=='walk'){
+    if(view==='game')toast('Step outside first',2100,'DoorOpen');return
+  }
   const prev=state.mode,wheeled=isWheeled(to);
   if(prev!==to){
     game?.fishing?.stow();
@@ -151,7 +157,7 @@ function screen(to){
   action('friends').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
-  if(to==='title'){game?.fishing?.stow();friends?.leave();audio.mode('title');return}
+  if(to==='title'){game?.fishing?.stow();indoors?.leave();friends?.leave();audio.mode('title');return}
   lastTick=lastDraw=performance.now();lastInfo=0;
   audio.mode('game');
   canvas.focus({preventScroll:true});
@@ -173,16 +179,19 @@ async function prepare(){
       friends=game.friends=new Friends({
         game,atlas,read:()=>({player,state,paused:view!=='game',interior:game.interior?.id,
           fishing:game.fishing?.pose?.()}),toast,dismiss,popup,view:()=>view,
-        travel:destination=>{mode(destination.mode);return travel(destination)}
+        travel:destination=>travel(destination,destination.mode)
       });
       counters=new Counters({game,state,bag,persist,popup,dismiss,atlas,target,toast,
-        travel:place=>{mode('walk');return travel(place)}
+        travel:place=>travel(place,'walk')
       });
       guide=new Guide(player,atlas);
       helm=new SailingPanel({hud,player,guide,game,activity,active,
         focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk')});
       game.fishing=new Fishing(game,{view:()=>view,guide,activity,physics,travel,mode,unlock});
       $('#map-thumb').prepend(atlas.mini);
+      indoors=new Indoors({game,hud,state,audio,atlas,friends,counters});
+      friends.roomName=id=>findSite(id)?.name;
+      friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
       enableLook(canvas,player,{
         active,photo:()=>zoom,activity,
         moveTo:(x,y)=>{
@@ -192,7 +201,7 @@ async function prepare(){
       });
       enablePad($('#stick'),player,activity);
       rayOptions();
-      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,friends,counters,travel,settings,audio,view:()=>view};
+      if(import.meta.env.DEV)window.tour={game,state,player,atlas,guide,friends,counters,indoors,enter,travel,settings,audio,view:()=>view};
     }catch(err){problem=err;console.error(err)}
   })();
   return booting
@@ -222,8 +231,45 @@ async function changeSunlight(select){
     console.warn('Lighting change was cancelled.',error)
   }finally{select.disabled=false}
 }
-async function travel(destination=origin){
+async function enter(site,i=-1,peer,others){
+  if(!site||view==='loading')return false;
+  const starting=view==='title';
+  dismiss(true);stop();view='loading';
+  loading.querySelector('strong').textContent=site.name;loading.hidden=false;
+  loading.style.setProperty('--progress',.23);
+  let arrived=false;
+  try{
+    await frame();
+    if(sunlightUpdate)await sunlightUpdate;
+    arrived=await indoors.enter(site,i,peer,others,()=>{
+      game.apply();
+      loading.style.setProperty('--progress',.82);
+      game.render(0,{force:true});game.frames?.submit()
+    });
+    if(!arrived)return false;
+    mode('walk');zoom=1;
+    loading.style.setProperty('--progress',1);
+    await frame();
+    return true
+  }catch(err){
+    console.warn('Indoor visit unavailable',err);
+    return false
+  }finally{
+    loading.hidden=true;loading.style.removeProperty('--progress');
+    if(!starting||arrived)screen('game');
+    if(!starting&&!arrived)toast(peer?'No clear spot nearby':'Could not open the door. Try again.',3200,'DoorOpen')
+  }
+}
+function doorway(){
+  if(view!=='game')return;
+  const d=indoors.door();
+  if(d?.leave)return travel(indoors.outside(),'walk');
+  if(d)return enter(d.site,d.i)
+}
+async function travel(destination=origin,to){
   if(view==='loading')return;
+  const visit=view==='title'&&state.mode==='walk'&&initialVisit;
+  initialVisit=null;
   dismiss(true);stop();audio.init();view='loading';
   loading.querySelector('strong').textContent=destination.name;
   loading.hidden=false;await frame();await frame();
@@ -231,13 +277,24 @@ async function travel(destination=origin){
     await prepare();
     if(sunlightUpdate)await sunlightUpdate;
     if(problem)throw problem;
+    indoors.leave();
+    if(to)mode(to);
     state.target=null;atlas.routeTo(null,state);zoom=1;
+    if(visit){
+      // Direct interior links should not start a district build or spend
+      // a frame compiling the outdoor scene just to cover it immediately.
+      view='title';
+      if(await enter(visit)){friends.welcome();return}
+      view='loading';loading.hidden=false;
+      loading.querySelector('strong').textContent=destination.name
+    }
     await game.arrive(destination,fraction=>{
       loading.style.setProperty('--progress',.12+.84*fraction)
     });
     loading.style.setProperty('--progress',1);
     await frame();
     screen('game');firstWalk();friends.welcome();
+    if(visit)toast('The room is unavailable. Try the door again.',3200,'DoorOpen');
     if(initialCast){
       initialCast=false;
       if(view==='game'&&(state.mode==='walk'||state.mode==='kayak'))game.fishing.toggle()
@@ -251,7 +308,7 @@ function openMap(){
   if(view==='map'){atlas.close();return}
   if(view!=='game'&&view!=='pause')return;
   dismiss(true);stop();view='map';
-  atlas.open(state)
+  atlas.open(game.interior?{...state,...indoors.outside()}:state)
 }
 function assistanceUI(){
   const b=$('[data-do="follow"]');
@@ -274,6 +331,10 @@ function assist(){
   assistanceUI()
 }
 function target(p){
+  if(p&&game.interior){
+    travel(indoors.outside(),'walk').then(()=>{if(view==='game'&&!game.interior)target(p)});
+    return
+  }
   cancelGuide();
   state.target=p;
   atlas.routeTo(p,state);
@@ -301,7 +362,7 @@ function telemetry(start=false){
   game.fishing.refresh(start);
   const {x,z,visited}=state;
   let nearest=null,best=Infinity;
-  for(const p of PLACES){
+  if(!game.interior)for(const p of PLACES){
     const d=dist(x,z,p.x,p.z);
     if(d<best){nearest=p;best=d}
     if(d<=p.radius&&(!visited.has(p.id)||state.target===p)&&!(guide.active&&state.target===p)){
@@ -315,14 +376,15 @@ function telemetry(start=false){
     }
   }
   counters?.update();
-  const name=counters?.near?.name||areaName(nearest,best);
+  const room=indoors.update();
+  const name=counters?.near?.name||room||areaName(nearest,best);
   if(area!==name||start){area=name;$('#area').textContent=name}
-  $('#visited').textContent=visited.size+' / '+PLACES.length+' visited';
+  $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
   const bearing=state.mode==='sail'?player.sail.viewYaw:state.yaw;
   $('#ribbon').style.transform='translateX('+(-2.4*bearing)+'px)';
   $('#speed b').textContent=(state.speed*2.23694).toFixed(state.speed<4?1:0);
   if(state.mode==='sail')helm.update();
-  let nav=atlas.draw(state);
+  let nav=room?null:atlas.draw(state);
   if(nav?.landfall&&!guide.active){
     target(null);nav=null;
     toast(state.mode==='sail'?'Reached the landing · Dock to step ashore':'Reached the shore · Switch to Walk or Bike to continue',3700,'Waves')
@@ -384,7 +446,7 @@ function update(){
     lastDraw=now;zoomDirty=false;
     game.render(Math.min(ms*.001,.48));
     game.frames?.submit(now);
-    atlas.projectLabels(game.camera,state,true)
+    atlas.projectLabels(game.camera,state,!game.interior)
   }
   queued=requestAnimationFrame(update)
 }
@@ -484,6 +546,8 @@ function dispatch(what){
   if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
   switch(what){
     case 'play':travel();break;
+    case 'door':doorway();break;
+    case 'sit':if(view==='game')indoors.sit();break;
     case 'friends':if(friends&&(view==='game'||view==='pause'))popup('friends');break;
     case 'wave':friends?.wave();break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
@@ -524,6 +588,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b?.dataset.do)dispatch(b.dataset.do);
   if(b?.dataset.start){
+    initialVisit=null;
     initialCast=false;
     origin=place(b.dataset.start);$('#origin').textContent=origin.name;
     persist();dismiss()
@@ -596,7 +661,9 @@ window.addEventListener('keydown',e=>{
   if(view==='title'){
     if(['Enter','KeyW','Space','ArrowUp'].includes(key)){e.preventDefault();travel()}
   }else if(view==='game'){
+    if(key==='Enter'){e.preventDefault();doorway()}
     if(key==='KeyO')dispatch('market');
+    if(key==='KeyX'&&game.interior)dispatch('sit');
     if(key==='KeyV')dispatch('friends');
     if(key==='KeyY')dispatch('wave');
     if(key==='KeyG')assist();

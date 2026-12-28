@@ -3,6 +3,7 @@ import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
 import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
 import {invitation,inviteURL,meetingPoint,closestPlace} from './room-meet.js';
+import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
 import {icon} from './interface.js';
 
@@ -160,7 +161,7 @@ export class Friends{
     this.waiting=null;
     const r=this.room,p=r?.peers.get(id);
     if(!p){this.note('Your friend has left the room.');return}
-    const time=performance.now(),s=p.motion.read(time);
+    const time=performance.now(),s=p.motion.read(time,this.game.interior);
     // Map pins are retained briefly across dropped packets. If a person
     // clicks during that gap, use the next fresh location exactly once.
     if(!s||p.age>10500||r.status!=='live'){
@@ -172,9 +173,9 @@ export class Friends{
       return
     }
     const {state}=this.read();
-    const others=[...r.peers.values()].filter(v=>v!==p).map(v=>v.motion.read(time));
+    const others=[...r.peers.values()].filter(v=>v!==p).map(v=>v.motion.read(time,this.game.interior));
     if(s.interior){
-      if(this.enterRoom&&await this.enterRoom(s.interior))return;
+      if(this.enterRoom&&await this.enterRoom(s.interior,s,others))return;
       this.note('Your friend is indoors. Meet them when they step outside.');return
     }
     const destination=meetingPoint(this.game.world,state,s,others);
@@ -204,11 +205,11 @@ export class Friends{
     for(const item of list.children){
       const p=r.peers.get(item.dataset.member);
       const small=item.querySelector('small');
-      if(!p){small.textContent=closestPlace(state).name;continue}
-      const s=p.motion.read(time);
+      if(!p){small.textContent=this.game.interior?.name||closestPlace(state).name;continue}
+      const s=p.motion.read(time,this.game.interior);
       if(!s)continue;
       const paused=s.paused?' · Paused':'';
-      small.textContent=p.age>10500?'Waiting for location':s.interior?'Indoors'+paused:
+      small.textContent=p.age>10500?'Waiting for location':s.interior?(this.roomName?.(s.interior)||'Indoors')+paused:
         (s.fishing?'Fishing':titles[s.mode])+' · '+units(distance(s,state))+paused;
       item.querySelector('button').disabled=!live||p.age>10500;
     }
@@ -270,7 +271,7 @@ export class Friends{
   updateMap(now){
     const peers=[];
     for(const [id,p] of this.room?.peers||[]){
-      const s=p.motion.read(now);
+      const s=p.motion.read(now,this.game.interior);
       if(s&&p.age<19000)peers.push({id,name:p.name,color:p.color,x:s.x,z:s.z,yaw:s.yaw})
     }
     this.atlas.setPeers?.(peers)
@@ -286,7 +287,8 @@ export class Friends{
       const entry=this.records.get(id);
       if(!entry)continue;
       const label=entry.label;
-      const s=p.motion.read(now),visible=s&&p.age<19000&&(s.interior||0)===(interior||0);
+      const s=p.motion.read(now,this.game.interior),visible=s&&p.age<19000&&(s.interior||0)===(interior||0)&&
+        (!interior||s.mode==='walk'&&!s.fishing&&Math.abs(s.y-this.game.interior.floor)<.04);
       if(!visible){this.company.hide(id);label.hidden=true;continue}
       // A long frame during a meetup can otherwise skip every pose
       // between a lowered hand and the end of the gesture.
@@ -302,7 +304,8 @@ export class Friends{
       const d=distance(state,s);
       if(d<.58||d>185)this.company.hide(id);
       else this.company.draw(p,s,since,time,dt,d,q);
-      position.set(s.x,s.y+spot(p,s.mode),s.z).project(camera);
+      const chair=occupiedChair(this.game.interior,s);
+      position.set(s.x,(chair?chair.y+.954:s.y+spot(p,s.mode)),s.z).project(camera);
       const shown=!photo&&d>1&&d<86&&position.z>0&&position.z<1&&Math.abs(position.x)<.89&&Math.abs(position.y)<.84;
       if(label.hidden===shown)label.hidden=!shown;
       if(shown){

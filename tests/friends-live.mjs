@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdirSync,writeFileSync} from 'node:fs';
-const afloat=process.env.AFLOAT==='1',fishing=process.env.ANGLING==='1';
+const afloat=process.env.AFLOAT==='1',indoors=process.env.INDOORS==='1',fishing=process.env.ANGLING==='1';
 const base=process.env.URL||'http://127.0.0.1:5227/';
 const out=process.env.OUT||'../scratch',tag=process.env.TAG||'players-';
 mkdirSync(out,{recursive:true});
@@ -22,6 +22,7 @@ async function enter(link,phone){
     hasTouch:phone,isMobile:phone,deviceScaleFactor:1});
   page.setDefaultTimeout(125000);
   page.on('console',m=>{
+    if(indoors&&m.type()==='warning'&&m.text().includes('GL_'))log(m.text().slice(0,320));
     if(m.type()==='error'){errors.push(m.text());console.error('console',m.text().slice(0,490))}
   });
   page.on('pageerror',e=>{console.error('Game error',e.message);errors.push(e.message)});
@@ -29,6 +30,11 @@ async function enter(link,phone){
   await page.routeWebSocket(u=>u.protocol==='ws:'&&u.hostname==='127.0.0.1',()=>{});
   const url=new URL(link);
   url.searchParams.set('quality','performance');url.searchParams.set('rt','off');
+  if(indoors){
+    url.searchParams.set('mode','walk');
+    url.searchParams.set('start','rathskeller');
+    if(!phone)url.searchParams.set('inside','union')
+  }
   if(afloat){url.searchParams.set('mode','sail');url.searchParams.set('start','terrace');url.searchParams.set('light','afternoon')}
   if(fishing){url.searchParams.set('mode','walk');url.searchParams.set('start','mendota')}
   await page.goto(url.href);
@@ -48,7 +54,7 @@ async function enter(link,phone){
     game.render=(dt,opt)=>{
       if(dt===0||opt?.force||game.force||!game.ready)draw(dt,opt)
     }
-  },afloat||fishing?'afloat':process.env.DRAW_LIMIT==='1');
+  },afloat||indoors||fishing?'afloat':process.env.DRAW_LIMIT==='1');
   await tap(page,'#play');
   await wait(page,()=>!document.querySelector('#hud').hidden&&document.querySelector('#loading').hidden);
   log('Ready',phone?'touch':'desktop');
@@ -104,9 +110,12 @@ try{
   await tap(b,'[data-room="meet"]');
   await wait(b,()=>tour.view()==='game'&&document.querySelector('#loading').hidden);
   await wait(a,()=>{const s=tour.state,p=[...tour.friends.room.peers.values()][0].motion.read(performance.now());
-    return Math.hypot(s.x-p.x,s.z-p.z)>2});
+    return p.interior||Math.hypot(s.x-p.x,s.z-p.z)>2});
   await tap(a,'.room-resume');
-  if(fishing){
+  if(indoors){
+    const {testMeeting}=await import('./indoor-friends.mjs');
+    await testMeeting({a,b,wait,log,out,tag})
+  }else if(fishing){
     const {testFishing}=await import('./fishing-friends.mjs');
     await testFishing({a,b,wait,log,out,tag})
   }else if(afloat){
@@ -135,7 +144,8 @@ try{
   await tap(a,'[data-room="leave"]');
   assert.equal(await a.evaluate(()=>tour.friends.company),null);
   assert.deepEqual(errors,[]);
-  if(fishing)log('Consent, pier and kayak casting, visible lure, stowing and leaving passed.');
+  if(indoors)log('Invitation, four doors, interior meeting, wave and return passed.');
+  else if(fishing)log('Consent, pier and kayak casting, visible lure, stowing and leaving passed.');
   else if(afloat)log('Consent, two boats, five rig channels and leaving passed.');
   else log('No network calls before consent. Invitation, one mobile guest, meeting, wave, riding and leaving passed.')
 }finally{await browser.close()}

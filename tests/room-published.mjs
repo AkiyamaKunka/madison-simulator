@@ -6,7 +6,7 @@ import {mkdirSync} from 'node:fs';
 import {cleanCode,CODE} from '../src/room-wire.js';
 const home=process.env.PAGES_URL||'https://odysa.github.io/madison-simulator/';
 const companion=process.env.WORKER_URL||'https://autumn-in-madison.sapphirewombat7.chatgpt.site/';
-const output=process.env.OUT;
+const output=process.env.OUT,angling=process.env.ANGLING==='1';
 if(output)mkdirSync(output,{recursive:true});
 const start=Date.now(),log=(...v)=>console.log(Math.round((Date.now()-start)/1000)+'s',...v);
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
@@ -32,11 +32,13 @@ async function open(host,code){
     log('console',m.text().replace(/https?:[^ ]+/g,'…').slice(0,214));errors.push('console')
   }});
   let updates=0;
+  p.lineOut=false;
   p.on('request',r=>{if(r.url().includes('/api/lakeside/'))updates++});
   p.on('response',r=>{
     if(r.url().includes('/api/lakeside/')){
       stats.push(r.status());
-      if(phone&&!p.sawGesture&&r.status()===200)r.json().then(({members})=>{
+      if(phone&&(!p.sawGesture||angling&&!p.lineOut)&&r.status()===200)r.json().then(({members})=>{
+        if(angling&&members?.some(([, , ,s])=>s[12]===2&&Math.hypot(s[13],s[14])>700))p.lineOut=true;
         if(!p.sawGesture&&members?.some(row=>row[3][9])){p.sawGesture=true;log('Guest received wave packet')}
       }).catch(()=>{})
     }
@@ -45,7 +47,12 @@ async function open(host,code){
   const url=new URL(host);
   url.searchParams.set('quality','performance');
   url.searchParams.set('rt','off');
-  url.searchParams.set('start','terrace');
+  url.searchParams.set('start',angling?'mendota':'terrace');
+  if(angling){
+    url.searchParams.set('light','afternoon');
+    url.searchParams.set('mode','walk');
+    if(!phone)url.searchParams.set('fish','1')
+  }
   if(code)url.hash='room='+code;
   const response=await p.goto(url.href,{waitUntil:'domcontentloaded'});
   assert(response.ok());
@@ -83,6 +90,19 @@ try{
   assert.match(await b.locator('.friend-label').textContent(),/Cardinal/);
   log('Guest meets host');
   await capture(b,'phone-meet');
+  if(angling){
+    await hit(a,'.room-resume');await show(a);
+    await ready(a,'#fishing-hud[data-phase="ready"]');
+    await capture(a,'tackle');
+    await a.keyboard.press('Space',{delay:295});
+    await ready(a,'#fishing-hud[data-phase="retrieve"]');
+    for(let i=0;i<70&&!b.lineOut;i++)await b.waitForTimeout(165);
+    assert(b.lineOut,'cast distance sent to guest');
+    log('Guest received the cast from the pier');
+    await capture(b,'friend-fishing');
+    await a.keyboard.press('j');await a.locator('#fishing-hud').waitFor({state:'hidden'});
+    await a.keyboard.press('v');await ready(a,'.room-resume')
+  }
   await hit(b,'#map-thumb');
   await ready(b,'button[data-peer]');
   await hit(a,'.room-resume');

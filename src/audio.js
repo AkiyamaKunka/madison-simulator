@@ -35,7 +35,7 @@ export class Outdoors {
     if(!this.mix)return;
     const t=this.ctx.currentTime;
     this.mix.gain.setTargetAtTime(!this.enabled||document.hidden?0:this.zone==='game'?.87:this.zone==='title'?.47:.22,t,.11);
-    this.tracks.grove?.gain.setTargetAtTime(.61,t,.55);
+    this.tracks.grove?.gain.setTargetAtTime(this.indoor?.046:.61,t,.55);
     if(this.zone!=='game'||!this.enabled||document.hidden){
       for(const key of this.layers.keys())this.layer(key,0);
       this.tracks.bike?.gain.setTargetAtTime(0,t,.094);
@@ -108,6 +108,7 @@ export class Outdoors {
   update(s,rig){
     if(!this.ctx||this.zone!=='game'||!this.enabled)return;
     const sailing=s.mode==='sail',power=clamp(s.speed/4.15);
+    this.layer('hall',this.indoor==='hall'?.63:0);
     this.layer('dinghy',sailing?.054+.6*power:0,.83+.32*power);
     // A slack main snaps in a tack. Once filled, cloth noise falls
     // away while the bow wave grows with speed.
@@ -119,6 +120,7 @@ export class Outdoors {
     let water=clamp(1-this.bankDist/89)**2;
     if(this.world.deck(s.x,s.z)||isAfloat(s.mode))water=1;
     const t=this.ctx.currentTime;
+    if(this.indoor)water*=.08;
     this.tracks.lake?.gain.setTargetAtTime(water*(s.mode==='sail'?.759+.197*clamp(s.speed/4):s.mode==='kayak'?.85:.673),t,.63);
     if(this.tracks.bike){
       const wheeled=s.mode==='bike'||s.mode==='recumbent';

@@ -381,7 +381,7 @@ function landmark(actor,side,style,breath){
 // furniture in world units so feet, elbows and cups stay put across sizes.
 function sit(actor,t,w){
   const {matrices:m,style,scale,look,depth,x,z}=actor;
-  const seat=.463/scale,table=.763/scale;
+  const seat=(actor.seatHeight??.463)/scale,table=(actor.tableHeight??.763)/scale;
   const breathing=actor.u.motion.value.y;
   const turn=.049*Math.sin(.691*t)+look*.332;
   const lean=(style===14?.286:style===10?.254:style%2?.117:.194)+.034*Math.sin(.723*t+style);

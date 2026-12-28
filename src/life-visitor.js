@@ -32,7 +32,7 @@ const dyes={
   20:[1.32,1.006,.932]
 };
 export function visitorFor(light,agent){
-  const id=(agent.seated&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.style];
+  const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.style];
   return light.visitors?.get(id)
 }
 
@@ -143,6 +143,12 @@ function harness(asset,style,inverse){
 // thick sweatshirt needs more clearance than a bare forearm. Setbacks keep
 // the inside elbow on the near side of the round edge as the torso leans.
 const seating={
+  // A friend's avatar keeps its outfit and identity when seated.
+  // The three odd-numbered outfits rest the left hand on a knee.
+  f09:{lift:.005,arms:[[.187,.25,-.107],[.041,.44,.039]]},
+  m11:{lift:0,arms:[[.187,.25,-.107],[.048,.51,.033]]},
+  m07:{lift:0,arms:[[.062,1.07,-.096],[.062,1.07,-.096]]},
+  m16:{lift:0,arms:[[.187,.25,-.107],[.048,.51,.033]]},
   f04:{lift:.011,arms:[[.187,.25,-.107],[.043,.41,.039]]},
   f05:{lift:.003,arms:[[.044,.37,.021],[.043,.388,.029]]},
   f07:{lift:0,arms:[[.043,.366,.039],[.043,.41,.039]]},
@@ -194,12 +200,12 @@ function placeHand(actor,key,side,fore,out,inverse){
     aim.set(side*.043,-.012,.125).normalize();
     x.crossVectors(aim,z).normalize();
     hand.makeBasis(x,aim,z).premultiply(m.steer)
-  }else if(actor.seated){
+  }else if(actor.seated||actor.counter){
     // Lay the palm on the table, independently of the elbow angle.
-    const gesture=side>0?actor.manner.gesture:0;
+    const gesture=side>0?(actor.counter?actor.offer||0:actor.manner.gesture):0;
     const support=actor.visitor.seating?.arms[side<0?0:1];
     aim.setFromMatrixColumn(fore,1);
-    aim.y=support?support[2]+.071*gesture:clamp(aim.y,-.093,.13);
+    aim.y=actor.counter?.012+.168*gesture:support?support[2]+.071*gesture:clamp(aim.y,-.093,.13);
     aim.normalize();
     z.set(0,-aim.z,aim.y).normalize();x.crossVectors(aim,z).normalize();
     hand.makeBasis(x,aim,z).multiply(roll.makeRotationY(side*(1.37-.98*gesture)));

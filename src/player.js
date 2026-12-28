@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {standUp} from './indoor-chair.js';
 import {paddleRadius,berthRadius} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {Sailing} from './sailing.js';
@@ -42,7 +43,19 @@ export class Player {
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
   }
+  enter(room,place){
+    this.stop();
+    if(room.blocked(place.x,place.z,.224))return false;
+    this.chair=null;this.inside=room;
+    Object.assign(this.state,{mode:'walk',x:place.x,z:place.z,yaw:place.yaw,
+      pitch:place.pitch||0,foot:room.floor,speed:0});
+    this.eye=room.floor+1.65;
+    this.lastNotice=0;
+    this.gait=0;
+    return true
+  }
   relocate(place){
+    this.chair=null;this.inside=null;
     if(this.state.mode==='sail')return this.sail.launch(place);
     this.stop();
     const s=this.state,w=this.world,kayak=s.mode==='kayak';
@@ -103,9 +116,19 @@ export class Player {
     this.goal=null;
   }
   moveToPoint(camera,x,y){
+    if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
     if(d.y>.1)return;
+    if(this.inside){
+      if(d.y>=-.018)return;
+      const t=(this.inside.floor-p.y)/d.y;
+      if(t<=.36||t>65)return;
+      for(let u=.18;u<=t;u+=.09)
+        if(this.inside.blocked(p.x+u*d.x,p.z+u*d.z,.23))return;
+      this.goal=[p.x+t*d.x,p.z+t*d.z];return this.goal
+    }
+
     const water=isAfloat(this.state.mode);
     for(let r=.45;r<95;r+=.26){
       const u=p.x+d.x*r,v=p.z+d.z*r;
@@ -133,6 +156,7 @@ export class Player {
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
     let side=held('KeyD')-held('KeyA')+this.pad[0];
     let turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ');
+    if(this.chair&&(front||side))standUp(this);
     if(steerMode){turn+=side;side=0}
     if(front||side||turn)this.goal=null;
     if(this.goal){
@@ -145,7 +169,7 @@ export class Player {
     }
     if(steerMode&&keys.has('Space'))front=0;
     const boost=held('ShiftLeft','ShiftRight')||this.stickBoost;
-    const top=travelSpeed(s.mode,boost);
+    const top=this.inside?(boost?2.87:1.59):travelSpeed(s.mode,boost);
     const mag=Math.max(1,Math.hypot(front,side));
     front=front/mag;side=side/mag;
     if(front<0)front*=kayak?.45:recumbent?.18:bike?.39:.72;
@@ -166,7 +190,7 @@ export class Player {
       if(Math.abs(dx)+Math.abs(dz)>.00006){
         const x=s.x,z=s.z;
         const test=(u,v)=>{
-          const reason=kayak?w.collideWater(u,v,r):(w.collide(u,v,r)||(bridgeBlocked(u,v,r,s.foot)&&'bridge'));
+          const reason=this.inside?this.inside.blocked(u,v,.224)&&'furniture':kayak?w.collideWater(u,v,r):(w.collide(u,v,r)||(bridgeBlocked(u,v,r,s.foot)&&'bridge'));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;return true
         };
@@ -182,8 +206,8 @@ export class Player {
         moved+=dist(x,z,s.x,s.z)
       }
       // Track exact deck height independently of the camera's damped eye.
-      s.foot=kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
-      const target=kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
+      s.foot=this.inside?this.inside.floor:kayak?0:bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
+      const target=this.chair?this.chair.at.y+.766:this.inside?s.foot+1.65:kayak?.86:s.foot+(recumbent?1.02:bike?1.62:1.71);
       this.eye=mix(this.eye,target,1-Math.exp(-12*delta));
     }
     if(blocked&&moved<.08*dt&&performance.now()>this.lastNotice){
@@ -194,7 +218,7 @@ export class Player {
         swim:'Stay outside the marked swim area',
         mooring:'Steer around the moored boats',
         boundary:'You’ve reached the edge of the campus tour',
-        building:'Exterior tour · follow the path around',
+        building:'Follow the wall to a public entrance',
         table:'Steer around the tables'
       };
       if(words[blocked]){this.notice(words[blocked]);this.lastNotice=performance.now()+5700}

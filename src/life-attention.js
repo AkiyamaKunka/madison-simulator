@@ -30,7 +30,7 @@ function conversation(actor,person,time,t){
   const place=actor.tableX||0;
   const beat=(.989+.057*Math.cos(place))*time+.599*Math.sin(.94*time+place)
     +.41*Math.sin(.547*time)+.517*place;
-  const turn=(actor.coffee?1:-1)*Math.sin(beat);
+  const turn=(actor.speaker??(actor.coffee?1:-1))*Math.sin(beat);
   const pause=.143+.41*clamp(Math.cos(.36*beat)+.048);
   const speaking=ease((turn-pause)*3.24);
   const listening=person.listening=ease((-turn-pause)*3.24);

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {clamp} from './geo.js';
+import {occupiedChair} from './indoor-chair.js';
+import {IndoorShadows,indoorVisitor} from './indoor-visitors.js';
 import {Footprints} from './life-shadows.js';
 import {animateStudent,reachTarget,shoulderPoint} from './people.js';
 import {Vehicles,pedals,spindle,crankHeight} from './room-vehicles.js';
@@ -88,33 +90,39 @@ export class Company{
     this.game=game;
     this.people=game.life.people;
     this.frames=new Vehicles(game.light.solid);
-    this.shadows=new Footprints(game.scene,game.light);
+    this.shadows=game.interior?new IndoorShadows(game.interior.scene):new Footprints(game.scene,game.light);
     this.shadows.flush()
   }
   begin(){this.shadows.count=0}
-  create(peer,mode,detail){
+  create(peer,mode,detail,chair){
     const style=styles[peer.seat];
     const agent={style,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
       ride:mode==='bike',recumbent:mode==='recumbent',paddling:mode==='kayak',seated:false,coffee:false,speed:1.352,lane:0};
+    if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:.787,x:chair.x,z:chair.z,
+      seatHeight:chair.y-this.game.interior.floor,tableHeight:chair.tableY-this.game.interior.floor});
     const actor=this.people.outfit(agent,detail);
     actor.manner.paired=false;
     actor.mesh.name=peer.name;
     const parts=this.frames.create(mode);
-    this.game.scene.add(parts.root);
+    if(this.game.interior){
+      this.game.interior.scene.add(actor.mesh,parts.root);
+      indoorVisitor(actor)
+    }else this.game.scene.add(parts.root);
     const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:10000}],length:10000};
-    const record={mode,actor,agent,parts,path,travel:30,stroke:0,effort:0,heading:0,hidden:true,seat:peer.seat};
+    const record={mode,actor,agent,chair,parts,path,travel:30,stroke:0,effort:0,heading:0,hidden:true,seat:peer.seat};
     if(mode==='sail'&&this.game.createFriendBoat)record.boat=this.game.createFriendBoat(actor.source?.id);
     this.records.set(peer.id,record);
     return record
   }
   draw(peer,s,since,time,dt,d,q){
     let r=this.records.get(peer.id);
-    if(r&&(r.mode!==s.mode||r.seat!==peer.seat)){this.remove(peer.id);r=null}
+    const chair=occupiedChair(this.game.interior,s);
+    if(r&&(r.mode!==s.mode||r.seat!==peer.seat||r.chair!==chair)){this.remove(peer.id);r=null}
     const quality=d<(q?9:5)?2:d<(q?23:12)?1:0;
-    if(!r)r=this.create(peer,s.mode,quality);
+    if(!r)r=this.create(peer,s.mode,quality,chair);
     const {actor,agent,parts,mode,path,boat}=r;
     const {x,z,y}=s;
-    const speed=Math.hypot(s.forward,s.side),heading=s.yaw*Math.PI/180;
+    const speed=Math.hypot(s.forward,s.side),heading=(chair?.yaw??s.yaw)*Math.PI/180;
     const dx=Math.sin(heading),dz=-Math.cos(heading);
     if(boat){
       actor.mesh.visible=false;
@@ -122,7 +130,10 @@ export class Company{
       boat.sync({x,z,yaw:s.yaw,speed},s.sail,time,{distance:d,still:this.game.settings?.reduce});
       return
     }
-    if(actor.detail!==quality)this.people.dress(actor,quality);
+    if(actor.detail!==quality){
+      this.people.dress(actor,quality);
+      if(this.game.interior)indoorVisitor(actor)
+    }
     const water=mode==='kayak',seated=mode==='recumbent'||water;
     const step=r.hidden?0:Math.hypot(r.x-x,r.z-z);
     const delta=bearing(heading,r.heading);
@@ -156,6 +167,10 @@ export class Company{
       actor.walk=null;actor.idle=true;
       resetGait(walk)
     }
+    if(chair){
+      actor.look=clamp(bearing(heading,s.yaw*Math.PI/180),-.88,.88);
+      actor.dx=dx;actor.dz=dz;entry.travel=time
+    }
     animateStudent(actor,entry,floor,time);
     if(seated){
       r.effort+=(clamp(speed/2.4)-r.effort)*(1-Math.exp(-8*Math.abs(dt)));
@@ -171,8 +186,8 @@ export class Company{
     if(actor.visitor){
       const grip=actor.visitor.shader.uniforms.grasp.value;
       const closed=agent.ride||seated||s.fishing;
-      grip.x=closed?.962:actor.walk?.grip===-1?.831:.237;
-      grip.y=(closed?.962:actor.walk?.grip===1?.831:.237)*(1-actor.wave);
+      grip.x=chair?.084:closed?.962:actor.walk?.grip===-1?.831:.237;
+      grip.y=(chair?.084:closed?.962:actor.walk?.grip===1?.831:.237)*(1-actor.wave);
       actor.visitor.update(actor,grade)
     }
     if(mode==='recumbent'){entry.ride=true;entry.lowCycle=parts}
@@ -200,6 +215,7 @@ export class Company{
   dispose(){
     for(const id of this.records.keys())this.remove(id);
     this.frames.dispose();
+    if(this.shadows instanceof IndoorShadows){this.shadows.dispose();return}
     const {day,afternoon,mesh,texture,tables}=this.shadows;
     mesh.removeFromParent();tables.mesh.removeFromParent();
     day.g.dispose();afternoon.g.dispose();mesh.material.dispose();

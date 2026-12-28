@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {root} from '../scripts/standalone.mjs';
+import {root,standalone} from '../scripts/standalone.mjs';
 import {title} from '../scripts/package.mjs';
 
 const out=resolve(process.argv[2]||join(root,'..'));
@@ -42,7 +42,8 @@ for(const file of ['public/world/campus.gz','public/world/height.gz','public/wor
   'public/art/treeline.webp','public/art/perennials.webp','public/art/close.webp','public/art/close-maps.webp',
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
   'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
-  'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/district-worker.js','src/texture-worker.js','src/ray-worker.js','src/ray-shader.js','src/main.js','README.md','package.json','package-lock.json','scripts/package.mjs','tests/portable.mjs']){
+  'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/rathskeller.js','src/indoor-sites.js',
+  'public/inside/rath-light.webp','public/inside/rath-tiles.webp','src/district-worker.js','src/texture-worker.js','src/ray-worker.js','src/ray-shader.js','src/main.js','README.md','package.json','package-lock.json','scripts/package.mjs','tests/portable.mjs']){
   assert(names.has(file),'Missing '+file)
 }
 for(const dep of ['three','lucide','@fontsource-variable/dm-sans','@fontsource-variable/fraunces']){
@@ -55,9 +56,17 @@ if(process.env.PACKAGE_URL){
   assert(served.ok,'Build unavailable at '+url);
   const js=(await served.text()).match(/<script\b[^>]*\bsrc="([^"]+)"/)?.[1];
   assert(js,'Missing Vite entry in hosted build');
-  const bundle=await fetch(new URL(js,served.url));
-  assert(bundle.ok);
-  assert(html.includes((await bundle.text()).replace(/<\/script/gi,'<\\/script')),'Different production bundle');
+  const local=join(root,'dist'),home=readFileSync(join(local,'index.html'),'utf8');
+  assert(home.includes(js),'Different production entry');
+  // Check every hosted script against the precise set of chunks used to
+  // link the standalone HTML, including late imports and all workers.
+  const {readdirSync}=await import('node:fs');
+  for(const file of readdirSync(join(local,'assets')).filter(f=>f.endsWith('.js'))){
+    const res=await fetch(new URL(file,new URL(js,served.url)));
+    assert(res.ok,file);
+    assert(Buffer.from(await res.arrayBuffer()).equals(readFileSync(join(local,'assets',file))),file+' differs')
+  }
+  assert(html===await standalone(local),'Offline modules differ from the production build');
   console.log('Matched production JavaScript at '+url)
 }
 
@@ -66,7 +75,9 @@ const browser=await chromium.launch({executablePath:bin,args:['--enable-unsafe-s
 try{
   const context=await browser.newContext({viewport:{width:910,height:560},offline:true,serviceWorkers:'block'});
   const page=await context.newPage();
-  let url=pathToFileURL(path).href;
+  const location=process.env.INSIDE||'';
+  const indoorLink=location?'?start=rathskeller&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
+  let url=pathToFileURL(path).href+indoorLink;
   const trace=process.env.RT==='on';
   const errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -82,7 +93,7 @@ try{
     // Some managed browsers disable all file:// navigation. Respect that
     // setting and feed the same bytes to a local test URL, still offline.
     console.log('Local files blocked by browser policy. Testing the HTML as an isolated offline page.');
-    url=new URL(title+'.html',process.env.PACKAGE_URL||'http://127.0.0.1:3000/').href;
+    url=new URL(title+'.html'+indoorLink,process.env.PACKAGE_URL||'http://127.0.0.1:3000/').href;
     await page.route(url,route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
     await page.goto(url)
   }
@@ -112,32 +123,45 @@ try{
   await click('#panel .primary[data-do=close]');
   await click('#play');
   await page.waitForSelector('#hud:visible');
-  assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
-  await page.keyboard.press('2');
-  await page.waitForSelector('#speed:visible');
-  await page.keyboard.press('r');
-  await page.keyboard.press('m');
-  await page.waitForSelector('.atlas-overlay:visible');
-  await click('[data-place="bascom"]');
-  await click('[data-action="travel"]');
-  await page.waitForFunction(()=>document.querySelector('#area').textContent==='Bascom Hill'&&document.querySelector('#loading').hidden);
-  await page.keyboard.press('1');
-  await page.keyboard.press('p');
-  await page.waitForSelector('#photo:visible');
-  const snap=page.waitForEvent('download');
-  await click('#photo [data-do=save]');
-  const photo=await snap;
-  assert.match(photo.suggestedFilename(),/\.png$/i);
-  const png=readFileSync(await photo.path());
-  assert.equal(png.readUInt32BE(0),0x89504e47);
-  assert(png.length>12000,'Expected a detailed scene in the saved photo');
-  const workers=await Promise.all(page.workers().filter(w=>w.url().startsWith('blob:')).map(w=>w.evaluate(()=>self.name)));
-  if(await page.evaluate(()=>(navigator.deviceMemory||4)>=3)){
-    assert(workers.includes('Campus geometry'),'Offline campus generation worker failed')
+  if(location){
+    await page.waitForSelector('#hud.inside #door:visible');
+    console.log('Visited',await page.textContent('#area'),'offline.');
+    await page.keyboard.press('o');
+    await page.waitForSelector('#market');
+    await page.keyboard.press('Escape');
+    await click('#door');
+    await page.waitForSelector('#hud:not(.inside):visible');
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(requests,[]);
+    console.log('Indoor module, menu and return outdoors available without a connection.');
+  }else{
+    assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+    await page.keyboard.press('2');
+    await page.waitForSelector('#speed:visible');
+    await page.keyboard.press('r');
+    await page.keyboard.press('m');
+    await page.waitForSelector('.atlas-overlay:visible');
+    await click('[data-place="bascom"]');
+    await click('[data-action="travel"]');
+    await page.waitForFunction(()=>document.querySelector('#area').textContent==='Bascom Hill'&&document.querySelector('#loading').hidden);
+    await page.keyboard.press('1');
+    await page.keyboard.press('p');
+    await page.waitForSelector('#photo:visible');
+    const snap=page.waitForEvent('download');
+    await click('#photo [data-do=save]');
+    const photo=await snap;
+    assert.match(photo.suggestedFilename(),/\.png$/i);
+    const png=readFileSync(await photo.path());
+    assert.equal(png.readUInt32BE(0),0x89504e47);
+    assert(png.length>12000,'Expected a detailed scene in the saved photo');
+    const workers=await Promise.all(page.workers().filter(w=>w.url().startsWith('blob:')).map(w=>w.evaluate(()=>self.name)));
+    if(await page.evaluate(()=>(navigator.deviceMemory||4)>=3)){
+      assert(workers.includes('Campus geometry'),'Offline campus generation worker failed')
+    }
+    if(trace)assert(workers.includes('Local reflections'),'Offline ray tracing worker failed');
+    console.log('Running offline workers',workers);
+    assert.deepEqual(requests,[],'Unexpected resources requested while offline');
+    assert.deepEqual(errors,[],'Browser errors');
+    console.log('Verified offline launch, walk, bike, map travel, light switching, About downloads and photo capture.')
   }
-  if(trace)assert(workers.includes('Local reflections'),'Offline ray tracing worker failed');
-  console.log('Running offline workers',workers);
-  assert.deepEqual(requests,[],'Unexpected resources requested while offline');
-  assert.deepEqual(errors,[],'Browser errors');
-  console.log('Verified offline launch, walk, bike, map travel, light switching, About downloads and photo capture.')
 }finally{await browser.close()}

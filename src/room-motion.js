@@ -1,4 +1,5 @@
 import {pose} from './room-wire.js';
+import {occupiedChair} from './indoor-chair.js';
 
 // Receive timestamps use this browser's monotonic clock. Interpolate a small
 // distance behind the newest sample. Brief prediction covers late packets,
@@ -19,7 +20,7 @@ export class FriendMotion{
     this.samples.push(b);
     if(this.samples.length>14)this.samples.shift()
   }
-  read(now){
+  read(now,room){
     const last=this.samples.at(-1);
     if(!last)return null;
     const t=now-(last.fast?112:310);
@@ -29,6 +30,10 @@ export class FriendMotion{
       const next=this.samples[i];
       if(t<=next.at){
         const f=(t-prev.at)/(next.at-prev.at||1);
+        // Sit and stand move directly between a safe aisle and the seat.
+        // Sliding a standing guest through the chair back looks like a fall.
+        if(room&&room.id===next.interior&&occupiedChair(room,prev)!==occupiedChair(room,next))
+          return {...(f<.5?prev:next)};
         const s={...next};
         for(const key of ['x','z','y','forward','side'])s[key]=mix(prev[key],next[key],f);
         s.yaw=(prev.yaw+f*yawDelta(prev.yaw,next.yaw)+360)%360;

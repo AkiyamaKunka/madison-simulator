@@ -1,6 +1,7 @@
 /** Assemble the Vite production output into a single, offline file:// page. */
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,renameSync,rmSync} from 'node:fs';
-import {extname,dirname,join,posix,resolve} from 'node:path';
+import {rolldown} from 'rolldown';
+import {extname,dirname,join,posix,resolve,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
@@ -29,7 +30,28 @@ function assetPath(parent,ref){
   return path
 }
 
-export function standalone(dist=join(root,'dist')){
+// Hosted builds fetch walk-in spaces on first use. Fold just this
+// production module graph back together for file://. Preserve each
+// worker URL so openModule can still find the original packed worker.
+async function flatten(dist,entry,consumed){
+  const build=await rolldown({input:resolve(dist,entry),treeshake:false});
+  try{
+    const {output}=await build.generate({format:'es',codeSplitting:false,
+      minify:{compress:false,mangle:false,codegen:true}});
+    const chunk=output[0];
+    if(output.length!==1||chunk.type!=='chunk'||chunk.imports.length||chunk.dynamicImports.length)
+      throw Error('A game module still requires a network request.');
+    for(const path of chunk.moduleIds){
+      if(path.startsWith('\0'))continue;
+      const name=relative(dist,path).replaceAll('\\','/');
+      if(!/^assets\/[\w-]+\.js$/.test(name))throw Error('Unexpected game module '+name);
+      consumed.add(name)
+    }
+    return chunk.code
+  }finally{await build.close()}
+}
+
+export async function standalone(dist=join(root,'dist')){
   const read=name=>readFileSync(join(dist,name));
   const consumed=new Set(['index.html','credits.txt']);
   const inline=name=>{
@@ -45,7 +67,7 @@ export function standalone(dist=join(root,'dist')){
   if(!script||!css)throw Error('Build with npm run build before packaging.');
   const entry=assetPath('index.html',script[1]),style=assetPath('index.html',css[1]);
   consumed.add(entry);consumed.add(style);
-  const js=read(entry).toString().replace(/<\/script/gi,'<\\/script');
+  const js=(await flatten(dist,entry,consumed)).replace(/<\/script/gi,'<\\/script');
   const sheet=read(style).toString().replace(/url\((["']?)([^"')]+)\1\)/g,(m,quote,url)=>{
     if(url.startsWith('data:')||url.startsWith('#'))return m;
     return 'url("'+inline(assetPath(style,url))+'")'
@@ -53,12 +75,13 @@ export function standalone(dist=join(root,'dist')){
   html=html.replace(script[0],'')
     .replace(css[0],()=>'<style>'+sheet+'</style>')
     .replace(/<link rel="preload" as="image"[^>]*>/g,'')
+    .replace(/<link rel="modulepreload"[^>]*>/g,'')
     .replace(/\b(src|href)="(\.\/[^"]+)"/g,(_,attr,url)=>attr+'="'+inline(assetPath('index.html',url))+'"');
   if(/<(?:script|img|link)\b[^>]*\b(?:src|href)="(?!data:)/i.test(html))
     throw Error('Discovered a non-inline resource in index.html.');
 
-  // Every non-entry file must be accounted for. Detect split JS/CSS builds
-  // instead of silently shipping an offline game with missing dependencies.
+  // Refuse unaccounted scripts or styles, even when no indoor location
+  // was selected during the smoke test.
   const files={};
   function visit(folder){
     for(const item of readdirSync(join(dist,folder),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
@@ -82,5 +105,5 @@ globalThis.MENDOTA_FILES["credits.txt"]="data:text/plain;charset=utf-8,"+encodeU
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  publish(resolve(process.argv[2]||join(root,'../Autumn-in-Madison.html')),standalone())
+  publish(resolve(process.argv[2]||join(root,'../Autumn-in-Madison.html')),await standalone())
 }
