@@ -58,6 +58,7 @@ jobs:
           node tests/launch-touch.mjs
           node tests/arrival.mjs
           node tests/watch.mjs
+          node tests/watch-share.mjs
           node tests/reel-check.mjs
           node tests/arrival-worker.mjs
           node tests/multipart.mjs
