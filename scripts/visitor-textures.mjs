@@ -83,7 +83,7 @@ for(const {id,opacity} of characters){
   }
   const result=[];
   for(const compact of [false,true]){
-    const path='public/art/'+(compact?'compact/':'')+'visitors';
+    const path='art-source/'+(compact?'compact/':'')+'visitors';
     if(!existsSync(path))mkdirSync(path,{recursive:true});
     result.push(encode(compact?compactMap:map,compact?512:1024,path+'/'+id+'.webp',compact?88:89));
     result.push(encode(compact?compactDetail:detail,compact?256:512,path+'/'+id+'-surface.webp',compact?90:92))

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {unpack} from './geo.js';
-import {getImage} from './light.js';
+import {asset,imageFromBlob} from './game-assets.js';
 
 // Aligned streams are kept in one immutable array buffer. Per-visitor
 // pose palettes live on the actor. This prevents a tessellated head or
@@ -54,13 +54,30 @@ function paint(image,compact){
 // Each WebP atlas is shared by all matching visitors. In UV coordinates
 // the upper two thirds hold the body. The bottom row contains head and
 // opacity, in that order. Detail maps include a corresponding roughness.
+export function visitorTextures(buffer){
+  const length=new DataView(buffer).getUint32(0,true);
+  const index=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,length)));
+  const files=new Map();
+  let start=4+length;
+  for(const [key,size] of index){
+    if(files.has(key)||!Number.isSafeInteger(size)||size<12)throw Error('Invalid visitor texture index');
+    const data=new Uint8Array(buffer,start,size);
+    files.set(key,new Blob([data],{type:'image/webp'}));
+    start+=size
+  }
+  if(start!==buffer.byteLength)throw Error('Unexpected visitor texture length');
+  return files
+}
 export async function loadVisitors(compact=false){
-  const models=decodeVisitors(await unpack('visitors'));
+  // Download both streams in parallel, even before we know the cast.
+  const [models,files]=await Promise.all([
+    unpack('visitors').then(decodeVisitors),
+    asset((compact?'art/compact/':'art/')+'visitors.bin').then(visitorTextures)
+  ]);
   await Promise.all(Array.from(models,async ([id,actor])=>{
-    const path='visitors/'+id;
-    const [map,detail]=await Promise.all([
-      getImage(path,compact),getImage(path+'-surface',compact)
-    ]);
+    const color=files.get(id),surface=files.get(id+'-surface');
+    if(!color||!surface)throw Error('Missing textures for '+id);
+    const [map,detail]=await Promise.all([imageFromBlob(color),imageFromBlob(surface)]);
     actor.map=paint(map,compact);
     actor.detail=paint(detail,compact)
   }));

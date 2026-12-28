@@ -314,8 +314,11 @@ The character meshes and textures adapt the [Microsoft Rocketbox Avatar Library]
 python3 scripts/visitor_source.py
 blender -b --factory-startup --python-exit-code 1 -P scripts/visitor-rig.py
 node scripts/visitor-textures.mjs
+node tests/visitor-library.mjs
 node tests/human-visitors.mjs
 ```
+
+Each device downloads a single texture pack for visitors alongside the rig library. Vite assembles it from the 26 original colour and surface WebPs in the selected resolution under `art-source/`. The offline HTML contains both resolutions. `tests/visitor-library.mjs` checks every slice against its source bytes.
 
 After downloading the optional materials, `node scripts/closeups.mjs` packs the six close-up bark, grass, leaf and pavement layers and their surface maps. Run `node scripts/mobile.mjs` last to regenerate the compact atlas set. Phones with limited available memory load those smaller files directly. The desktop textures are unchanged.
 

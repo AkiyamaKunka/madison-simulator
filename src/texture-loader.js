@@ -1,6 +1,6 @@
 import {sheets,packSheets} from './atlas-pixels.js';
 import {openModule} from './module-worker.js';
-import {file} from './geo.js';
+import {asset,imageFromBlob} from './game-assets.js';
 
 async function threaded(source,side,downloads){
   const {worker,url}=openModule(source,'Campus textures');
@@ -36,12 +36,7 @@ async function threaded(source,side,downloads){
 
 export async function loadSheets(compact,source=null){
   const side=compact?256:512;
-  const downloads=sheets.map(async key=>{
-    const uri=await file((compact?'art/compact/':'art/')+key+'.webp');
-    const response=await fetch(uri);
-    if(!response.ok)throw Error('Cannot load '+key+' ('+response.status+')');
-    return response.blob()
-  });
+  const downloads=sheets.map(key=>asset((compact?'art/compact/':'art/')+key+'.webp',r=>r.blob()));
   if(source&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function'){
     try{
       const data=await threaded(source,side,downloads);
@@ -51,11 +46,7 @@ export async function loadSheets(compact,source=null){
   const {copy,data}=packSheets(side,document.createElement('canvas'));
   const blobs=await Promise.all(downloads);
   for(const [i,blob] of blobs.entries()){
-    const uri=URL.createObjectURL(blob);
-    try{
-      const image=new Image();image.src=uri;
-      await image.decode();copy(image,i)
-    }finally{URL.revokeObjectURL(uri)}
+    copy(await imageFromBlob(blob),i)
   }
   return {...data,threaded:false}
 }

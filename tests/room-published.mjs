@@ -6,7 +6,7 @@ import {mkdirSync} from 'node:fs';
 import {cleanCode,CODE} from '../src/room-wire.js';
 const home=process.env.PAGES_URL||'https://odysa.github.io/madison-simulator/';
 const companion=process.env.WORKER_URL||'https://autumn-in-madison.sapphirewombat7.chatgpt.site/';
-const output=process.env.OUT,angling=process.env.ANGLING==='1';
+const output=process.env.OUT,indoor=process.env.INSIDE||'',angling=!indoor&&process.env.ANGLING==='1';
 if(output)mkdirSync(output,{recursive:true});
 const start=Date.now(),log=(...v)=>console.log(Math.round((Date.now()-start)/1000)+'s',...v);
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:[
@@ -53,6 +53,10 @@ async function open(host,code){
     url.searchParams.set('mode','walk');
     if(!phone)url.searchParams.set('fish','1')
   }
+  if(indoor&&!phone){
+    url.searchParams.set('mode','walk');
+    url.searchParams.set('inside',indoor)
+  }
   if(code)url.hash='room='+code;
   const response=await p.goto(url.href,{waitUntil:'domcontentloaded'});
   assert(response.ok());
@@ -60,6 +64,14 @@ async function open(host,code){
   await ready(p,phone?room('join'):'#hud');
   const bytes=await p.evaluate(()=>performance.getEntriesByType('resource').reduce((sum,entry)=>sum+entry.transferSize,0));
   log(phone?'Guest ready':'Host ready',url.hostname,await p.locator('script[src*="index-"]').first().getAttribute('src'),Math.round(bytes/1024)+' KiB transferred');
+  if(indoor){
+    const bytes=await p.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>/\/inside\/|\/assets\/(rathskeller|college-visit|redgym)-/.test(new URL(r.name).pathname))
+      .reduce((total,r)=>total+r.transferSize,0));
+    if(phone)assert.equal(bytes,0,'The outdoor guest downloaded the room before going inside');
+    else await ready(p,'#hud.inside');
+    log('Interior resources before Meet',Math.round(bytes/1024),'KiB')
+  }
   assert.equal(updates,0);
   assert.equal(await p.evaluate(()=>!!window.tour),false);
   if(!phone){await p.keyboard.press('v');await ready(p,room('create'))}
@@ -89,6 +101,7 @@ try{
   await ready(b,'.friend-label');
   assert.match(await b.locator('.friend-label').textContent(),/Cardinal/);
   log('Guest meets host');
+  if(indoor)await ready(b,'#hud.inside #door');
   await capture(b,'phone-meet');
   if(angling){
     await hit(a,'.room-resume');await show(a);
@@ -138,7 +151,12 @@ try{
   log('Sent wave');
   await b.waitForFunction(()=>window.sawWave,null,{timeout:27000});
   log('Guest sees wave');
-  await a.keyboard.press('v');
+  if(indoor){
+    await hit(a,'#door');await show(a);await ready(a,'#hud:not(.inside)');
+    await b.locator('.friend-label').waitFor({state:'hidden'});
+    log('The indoor guest cannot see through the walls')
+  }
+  await hit(a,'[data-do="friends"]');await members(a,2);
   await leave(b);await members(a,1);
   await leave(a);
   log('Both left, service responses',stats.length,'errors',errors.length);

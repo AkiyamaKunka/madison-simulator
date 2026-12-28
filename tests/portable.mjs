@@ -8,10 +8,13 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {root,standalone} from '../scripts/standalone.mjs';
 import {title} from '../scripts/package.mjs';
+import {visitorPack} from '../scripts/visitor-packs.mjs';
 
 const out=resolve(process.argv[2]||join(root,'..'));
 const path=join(out,title+'.html');
 const html=readFileSync(path,'utf8');
+for(const compact of [true,false])
+  assert(html.includes(visitorPack(compact).toString('base64')),'Missing or stale textures for visitors');
 const archive=readFileSync(join(out,title+'-source.zip'));
 const end=archive.length-22;
 assert.equal(archive.readUInt32LE(end),0x06054b50,'Missing ZIP end record');
