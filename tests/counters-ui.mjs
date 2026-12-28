@@ -206,11 +206,29 @@ async function share(){
   await hold(a);await hold(b);
   await bite(b);await inHand(a,3);await bite(a);await inHand(b,2);
   await bite(b);await inHand(a,1);await bite(b);
-  // The second serving is whole again in both hands.
+  // The older hand moves on to the second serving. Finishing it empties both.
   await inHand(a,4);await both(6500-3*price,1,4);
+  await b.waitForSelector('#serving',{state:'hidden'});await hold(b);
   for(let i=0;i<4;i++)await bite(a);
   await both(6500-3*price,0,0);
   for(const page of [a,b])await page.waitForSelector('#serving',{state:'hidden'});
+  // A page gets no event for its own write, like a tab that slept through one.
+  // It must still buy, eat and earn on top of the newest bag.
+  const miss=(page,pocket)=>page.evaluate(pocket=>{
+    const key='mendota.v1',save=JSON.parse(localStorage.getItem(key));
+    Object.assign(save.pocket,pocket);localStorage.setItem(key,JSON.stringify(save))
+  },pocket);
+  await a.keyboard.press('o');await a.click(row+'[data-buy=more]');
+  await miss(a,{balance:5000});
+  await a.click('[data-buy=pay]');await both(5000-price,1,4);
+  await a.keyboard.press('Escape');await hold(a);
+  await miss(a,{opened:{[tenders]:2}});
+  await bite(a);await both(5000-price,1,1);await inHand(a,1);
+  await bite(a);await a.waitForSelector('#serving',{state:'hidden'});
+  await miss(a,{balance:9000});
+  await a.keyboard.press('i');assert.match(await a.innerText('.market-head'),/\$90\.00/);
+  await a.keyboard.press('Escape');
+  await miss(a,{balance:4000});
   // Both tabs find the same landmark. It pays once.
   for(const page of [a,b]){
     await page.click('#map-thumb');await page.click('[data-place=bascom]');
@@ -218,9 +236,9 @@ async function share(){
     await page.waitForFunction(()=>tour.view()==='game'&&tour.state.visited.has('bascom'))
   }
   const visited=await a.evaluate(()=>tour.state.visited.size);
-  await both(6500-3*price+500*visited,0,0);
+  await both(4000+500*visited,0,0);
   for(const page of [a,b]){await page.reload();await page.waitForSelector('#where svg');await page.waitForFunction(()=>window.tour)}
-  await both(6500-3*price+500*visited,0,0);
+  await both(4000+500*visited,0,0);
   console.log('Two tabs shared one bag, balance and landmark reward');
   await context.close()
 }

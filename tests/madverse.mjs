@@ -183,14 +183,21 @@ try{
     await other.goBack({waitUntil:'commit'});
     await other.waitForFunction(()=>window.kept!==undefined&&document.querySelector('#where svg'));
     if(await other.evaluate(()=>window.kept))returned++;
+    await other.waitForSelector('body.still');
     await ride(other,'sail',visit);
-    // With storage full, a new choice still lasts for this visit.
+    // A click counts in a tab that missed a save. With storage full, it lasts for the visit.
     await page.waitForSelector('body.still');
-    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}});
     await press(page,'#tools [data-do=options]');
+    const reduce=page.locator('#panel [data-do=motion]');
+    await write(page,JSON.stringify({...visit,visited:['terrace']}));
+    await press(page,'#panel [data-do=motion]');
+    assert.equal(await reduce.getAttribute('aria-checked'),'false');
+    const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    assert.deepEqual([saved.reduce,saved.visited],[false,[...visit.visited,'terrace']]);
+    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}});
     await press(page,'#panel [data-do=motion]');
     await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
-    assert.equal(await page.locator('#panel [data-do=motion]').getAttribute('aria-checked'),'false');
+    assert.equal(await reduce.getAttribute('aria-checked'),'true');
     assert.deepEqual(errors,[]);
     await context.close()
   }
