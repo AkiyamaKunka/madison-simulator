@@ -1,7 +1,8 @@
 import {addTip} from './near-canopy.js';
-import {overhang,trailGrowth} from './woodbine.js';
-import {grow,through,wound,onWood} from './arbor.js';
-import {random,clamp,TAU,PI} from './geo.js';
+import {trunkFrame,scaffold,terminal,boughs,lift} from './twig-habit.js';
+import {overhang} from './woodbine.js';
+import {grow,wound,onWood} from './arbor.js';
+import {random,clamp,PI} from './geo.js';
 import {plus,vec,cross,shade} from './mesh.js';
 
 // An open crown is grown around a handful of scaffold limbs. Terminal branches
@@ -16,9 +17,48 @@ function unit(v){
 const lerp=(p,q,t)=>plus(p,vec(p,q),t);
 const shifted=(p,a,r,h)=>[p[0]+Math.sin(a)*r,p[1]+h,p[2]+Math.cos(a)*r];
 
-function branch(b,p,q,ra,rb,n=5,tint=0xd6cbb6){
+function branch(b,p,q,ra,rb,n=5,tint=0xd6cbb6,skin=11){
   const d=vec(p,q);
-  b.tube(p,q,ra,rb,tint,n,11,Math.hypot(...d)/Math.max(.42,ra*5.26))
+  b.tube(p,q,ra,rb,tint,n,skin,Math.hypot(...d)/Math.max(.42,ra*5.26))
+}
+
+// At middle distances a fine, tapered fork is smaller than a pixel across.
+// Two intersecting slivers hold its thickness through a turn. Three smaller
+// spurs connect the visible ends to the same shoots as the close mesh.
+const stemWood=[.784,.726,.641];
+export function stem(b,p,q,r,s=.019){
+  const U=unit(vec(p,q)),L=unit(cross(U,Math.abs(U[1])>.96?[1,0,0]:up));
+  const V=cross(U,L);
+  b.quad(plus(p,L,-r),plus(p,L,r),plus(q,L,s),plus(q,L,-s),stemWood,11,.53,1);
+  b.quad(plus(p,V,-r),plus(p,V,r),plus(q,V,s),plus(q,V,-s),stemWood,11,.53,1,.47,0,L);
+  return {U,L,V,index:b.tile.length-6}
+}
+// Continue from the broader of the two visible end chords. Sharing both
+// edge vertices leaves no gap, and costs just one extra vertex per twig.
+function extension(b,stem,p,q){
+  const {U,L,V,index}=stem;
+  const x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2];
+  const dot=v=>x*v[0]+y*v[1]+z*v[2];
+  // The spread of the projected chord averaged over ground-level
+  // sightlines. A branch reaching out horizontally still has depth
+  // when it is seen at eye height.
+  const loss=v=>dot(v)**2+.79*(v[2]*x-v[0]*z)**2;
+  const side=loss(L)<loss(V);
+  const start=index+(side?0:4),k=b.tile.length;
+  b.v(q,side?[-V[0],-V[1],-V[2]]:L,stemWood,side?.265:.735,1.37,11);
+  if(dot(U)>0)b.idx.push(start+1,start,k);
+  else b.idx.push(start,start+1,k)
+}
+
+function deflect(axis,rise,length){
+  if(axis[1]>=rise)return;
+  axis[1]=rise;
+  // Keep an almost-vertical twig from collapsing to a point as it turns.
+  const run=axis[0]*axis[0]+axis[2]*axis[2],target=.687*length*length-rise*rise;
+  if(target>run){
+    const k=Math.sqrt(target/(run||1));
+    axis[0]*=k;axis[2]*=k
+  }
 }
 // Two folded half sprays. The central vein rises out from the tip of an
 // actual twig. Off-axis light is interpolated away from the canopy's core.
@@ -56,9 +96,13 @@ export function bough(b,start,axis,width,tilt,color,tex,N,fold=.173,tree=false){
   const n=unit(plus(N,U,.491)),k=b.tile.length;
   b.v(lo,L0,color,0,0,tex);b.v(start,N,color,.5,0,tex);
   b.v(t,n,color,.5,1,tex);b.v(a,L1,color,0,1,tex);
-  b.v(start,N,color,.5,0,tex);b.v(hi,R0,color,1,0,tex);
-  b.v(z,R1,color,1,1,tex);b.v(t,n,color,.5,1,tex);
-  b.idx.push(k,k+1,k+2,k,k+2,k+3,k+4,k+5,k+6,k+4,k+6,k+7)
+  // Only the close mesh needs the full pair of quads for its live
+  // twig replacement. The smaller stand stores the six unique points.
+  if(!b.sharedRib)b.v(start,N,color,.5,0,tex);
+  const i=b.tile.length;
+  b.v(hi,R0,color,1,0,tex);b.v(z,R1,color,1,1,tex);
+  if(!b.sharedRib)b.v(t,n,color,.5,1,tex);
+  b.idx.push(k,k+1,k+2,k,k+2,k+3,k+1,i,i+1,k+1,i+1,k+2)
 }
 
 function shoot(b,start,axis,width,tilt,color,tex,N,fold){
@@ -67,17 +111,34 @@ function shoot(b,start,axis,width,tilt,color,tex,N,fold){
 
 // Older lower limbs develop short shoots where the canopy opens up.
 // Use an independent seed to preserve the crown layout as levels change.
-function spurGrowth(limb,wood,foliage,R,angle,tone,species,seed,heavy){
+function spurGrowth(limb,wood,foliage,R,angle,tone,species,seed,heavy,coarse=false){
   const r=random(seed);
   const start=.545+r()*.789;
-  const span=heavy?3:1;
+  const span=heavy&&!coarse?3:1;
   const axis=angle+(r()<.5?-1:1)*(.893+r()*.926);
   for(let j=0;j<span;j++){
-    const o=onWood(limb,start+j*.59,2);
+    const o=coarse?lerp(limb[0],limb[1],start*.443):onWood(limb,start+j*.59,2);
     const a=axis+j*2.49+.674*r(),ext=.524+r()*.991;
     const m=shifted(o,a+.239,ext*.413,.131+ext*.263);
     const p=shifted(m,a-.17,ext*.587,ext*(r()-.284)*.87);
     const thick=Math.max(heavy?.019:.036,R*(.136+r()*.104));
+    if(coarse){
+      // Retain the first, most exposed inner spur. The smaller silhouette
+      // is carried on the chord of its coarser parent instead of floating
+      // at the old attachment in the gap under the canopy.
+      const U=unit(vec(o,p)),V=unit(cross(U,Math.abs(U[1])>.96?[1,0,0]:up)),F=cross(U,V);
+      wood.quad(plus(o,F,-thick),plus(o,F,thick),plus(p,F,.018),plus(p,F,-.018),stemWood,11,.482,1.);
+      for(let k=0;k<3;k++){
+        const point=k===0?p:lerp(o,p,k===1?.88:.676);
+        const b=a+(k-1)*1.31+r()*.492;
+        const w=.891+.427*r();
+        const dir=unit([Math.sin(b),r()-.39,Math.cos(b)]);
+        const axis=dir.map(d=>d*w*(k===0?1.126:.962));
+        const tile=61.0625+3*species+Math.floor(3*r());
+        shoot(foliage,point,axis,w*.926,(r()-.5)*PI,shade(tone,.819),tile,unit(plus(dir,up,.57)),.168)
+      }
+      continue
+    }
     grow(wood,[o,m,p],[thick,thick*.738,heavy?.011:.016],seed+j,4,1);
     if(!heavy){
       // On open-grown trees a fork reaches for the light halfway down
@@ -123,20 +184,17 @@ function spurGrowth(limb,wood,foliage,R,angle,tone,species,seed,heavy){
 }
 
 export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=false){
-  const [x,z,H]=t,{wide,s,species}=traits;
-  const rng=random(s),tint=random(s+5149),small=random(s+9866),near=lod===0;
-  const sway=rng()*TAU,lean=H*(rng()-.51)*.131;
-  const Y=ground,h=H*(.946+.123*rng()),W=wide*(.947+.18*rng());
-  const clipped=x>28&&x<56&&z>=10&&z<64;
-  const taper=H*(.014+.008*rng()),split=h*(.18+.142*rng());
-  const groundPt=[x,Y,z],fork=shifted(groundPt,sway,lean*.58,split);
-  const head=shifted(fork,sway+.44,lean*.59,h*.354);
-  const foot=shifted(groundPt,sway+1.7,lean*.134,h*.065);
-  const belly=shifted(groundPt,sway+.33,lean*.38,split*.6);
-  const column=shifted(groundPt,sway,lean*.64,h*.469);
-  const bark=0xd3cbc2,skin=H<5.32?11:species===2||s%5===2?11.2:11.1;
-  const path=[[x,Y-.49,z],groundPt,lerp(groundPt,foot,.39),foot,belly,fork,column,head];
-  const trail=trailGrowth(t,path,world,s);
+  const frame=trunkFrame(t,ground,traits,world);
+  const {rng,H,s,species,Y,h,W,clipped,taper,groundPt,fork,head,foot,belly,column,
+    bark,skin,path,trail,nx,nz,form}=frame;
+  const tint=random(s+5149),small=random(s+9866),near=lod===0;
+  // The size of the leaf-bearing tips levels off sooner than the spread
+  // of a mature tree. Keep buds fairly close together at the ends of
+  // longer, exposed boughs so each fork still reads as a single flush.
+  const maturity=clipped?0:clamp((h-12.2)/8.6);
+  const reach=clipped?1:1.-.214*clamp((W-3.43)/3.9);
+  const innerScale=clipped?1.358:1.388+.166*clamp((h-10.)/8);
+  const weight=.0114*clamp(W*.195);
   let trunkShape;
   if(near){
     trunkShape=grow(trunk,path,[1.72,1.447,1.168,1.063,1.022,.913,.678,.247].map(v=>v*taper),s,H>=11?24:17,2,true,skin);
@@ -157,23 +215,32 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
       wound(trunk,p,q,taper*(.212+.077*Math.sin(angle)),angle,skin)
     }
   }else{
-    branch(trunk,[x,Y-.52,z],fork,taper*1.345,taper*.844,7,bark);
-    branch(trunk,fork,head,taper*.869,taper*.287,6,bark)
+    branch(trunk,path[0],foot,taper*1.76,taper*1.102,6,bark,skin);
+    branch(trunk,foot,fork,taper*1.12,taper*.952,6,bark,skin);
+    branch(trunk,fork,column,taper*.992,taper*.725,5,bark,skin);
+    branch(trunk,column,head,taper*.744,taper*.27,4,bark,skin);
+    // The first eight roots and any scars use the same random sequence
+    // as the detailed trunk. Only the strongest flares reach this scale.
+    for(let j=0;j<8;j++){
+      const a=j*.7854+small()*.489,sz=.7+small()*.79;
+      const y=taper*small();
+      if(j%2)continue;
+      const root=shifted(groundPt,a,taper*2.87*sz,-.28);
+      root[1]=Math.min(root[1],world.altitude(root[0],root[2])-.117);
+      const heel=shifted(foot,a,taper*.739,y);
+      const left=shifted(groundPt,a-.318,1.35*taper,.1);
+      const right=shifted(groundPt,a+.318,1.35*taper,.1);
+      trunk.tri(root,heel,left,bark,skin);
+      trunk.tri(root,right,heel,bark,skin)
+    }
+    for(let i=0;i<s%3;i++)small()
   }
   overhang(t,path,taper,skin,trunk,crown,traits,trail,near,shoot,trunkShape);
   const primary=species===0?[1.054,.855+tint()*.325,.77+tint()*.314]:
     species===1?[1.165,.957+tint()*.361,.869+tint()*.263]:[.987+tint()*.19,1.055+tint()*.19,.946];
-  const highCrown=clamp(7/h)*.138;
-  const boughs=7;
   for(let i=0;i<boughs;i++){
-    const f=(i+rng()*.64)/(boughs-.58),a=sway+i*2.399+(rng()-.5)*.59;
-    const outward=i===boughs-1?.19:(.72+.229*rng())*(1.-f*f*.48);
-    const crownH=(.459+highCrown+f*(.393-highCrown)+(rng()-.48)*.13)*h;
-    const attach=clamp(f**.82*.95);
-    const anchor=near?through(path,5.+2.*attach):lerp(fork,head,attach);
-    const meet=shifted(head,a,outward*W+.012,-(head[1]-Y)+crownH);
-    const elbow=shifted(lerp(anchor,meet,.46),a+(rng()-.5)*2.26,W*(rng()-.39)*.37,h*(rng()-.324)*.08);
-    const R=taper*(.445+.17*rng())*(1.-.53*f);
+    const arm=scaffold(frame,i);
+    const {f,a,sunward,attach,anchor,meet,elbow,R,count}=arm;
     let limb;
     if(near){
       const step=shifted(lerp(anchor,elbow,.418),a+.97,W*(.026+.019*Math.sin(s+i)),h*.018);
@@ -183,100 +250,136 @@ export function hardwood(t,ground,lod,trunk,crown,traits,tips,world,layered=fals
       if(h>9.6&&i<(trail?4:2)&&W>2.78)
         spurGrowth(limb,trunk,crown,R,a,primary,species,s+i*491+21861,!!trail);
     }else{
-      branch(trunk,anchor,elbow,R,R*.691,5);
-      branch(trunk,elbow,meet,R*.73,.019,4)
+      const root=attach<.5?lerp(fork,column,attach*2):lerp(column,head,attach*2-1);
+      branch(trunk,root,elbow,R*1.19,R*.792,4);
+      branch(trunk,elbow,meet,R*.826,.024,3);
+      if(h>9.6&&i<(trail?4:2)&&W>2.78)
+        spurGrowth([root,elbow],trunk,crown,R,a,primary,species,s+i*491+21861,!!trail,true)
     }
-    const count=4+(i%2);
+    const flush=.107*Math.sin(s+a)+.137*sunward;
     for(let j=0;j<count;j++){
-      const b=a+j*2.399+.53*rng();
-      const part=clamp((j+rng())/count);
+      const {b,part,tip}=terminal(frame,arm,j);
       const from=near?onWood(limb,2.+part*2.,2):lerp(elbow,meet,part);
-      const off=(.124+.354*rng())*W;
-      const tip=shifted(lerp(elbow,meet,.689+.365*rng()),b,off,h*(rng()-.416)*.29);
-      tip[1]=Math.max(Y+Math.min(3.42,h*.48),tip[1]);
       const knuckle=shifted(lerp(from,tip,.481),b+1.42,(rng()-.54)*W*.176,(rng()-.5)*h*.123);
       const spur=[from,knuckle,tip];
+      const end=Math.min(.034,.225*R,.128*R+weight+.0012);
+      let stemEnd;
       if(near){
         const previous=part>.792?onWood(limb,1.751+part*2.,2):null;
         const high=Math.min(from[1],tip[1])-Y>12.2;
-        const wood=[R*(.56-.219*part),R*(.321-.067*part),clamp(.093*R,.008,.017)];
+        const wood=[R*(.56-.219*part),R*(.321-.067*part),end];
         grow(trunk,spur,wood,s+3*i+j,5,2,false,skin,{previous,high})
       }
-      else branch(trunk,from,tip,R*.36,.013,3);
-      const lateral=near?onWood(spur,1.89,2):tip;
+      else {
+        const girth=Math.min(.043+.014*maturity,.69*R+.012);
+        stemEnd=stem(trunk,from,tip,Math.max(girth,R*.511),girth)
+      }
+      const lateral=onWood(spur,1.89,2);
       for(let k=0;k<3;k++){
         const d=b+k*2.399+.41*rng();
-        const p=shifted(tip,d,(k===0?.031:.157+rng()*.202)*W,(rng()-.53)*h*.174);
+        const p=shifted(tip,d,(k===0?.031:(.157+rng()*.202)*reach)*W,(rng()-.53)*h*.174);
         p[1]=clamp(p[1],Y+Math.min(3.,h*.451),Y+.918*h);
+        if(trail)lift(trail,p,nx,nz);
         const normal=unit([p[0]-head[0],(p[1]-Y-.643*h)*1.52,p[2]-head[2]]);
-        const shadeScale=clamp(.971+.136*normal[1]+(rng()-.454)*.213,.74,1.18);
-        // Alternate buds along real branch segments instead of fanning
-        // four identical sprays from one point. At medium range the first
-        // shoot grows from the last visible stem and supports the next.
+        const open=Math.min(1,(Math.abs(p[0]-head[0])+Math.abs(p[2]-head[2]))/(1.18*W));
+        const exposure=1.-form*.186*(1.-open)*(1.-.72*f);
+        const shadeScale=exposure*clamp(.971+.136*normal[1]+(rng()-.454)*.213,.74,1.18);
+        // Keep the same lead bud and its neighbour at both distances.
+        // The coarser fork reaches the same tip on a single chord.
         const base=k===0?tip:lateral;
-        const joint=!near?tip:k===0?lerp(tip,p,.5):shifted(lerp(base,p,.534),d+1.4,W*.024,h*.009);
+        const joint=k===0?lerp(tip,p,.5):shifted(lerp(base,p,.534),d+1.4,W*.024,h*.009);
         if(near){
           const bud=s+131*i+11*j+k;
           // Keep a fork thinner than the wood supporting it, including
           // the short branches on the sheltered side of a young tree.
           const heel=Math.min(.018,(k?.117:.102)*R);
           const high=Math.min(base[1],p[1])-Y>12.2;
-          const origin={high,parent:!high&&heel>.0147?vec(lateral,tip):null};
-          if(k===0)grow(trunk,[tip,p],[heel,.004],bud,3,1,false,11,origin);
-          else grow(trunk,[base,joint,p],[heel,.681*heel,.003],bud,3,1,false,11,origin)
+          const girth=Math.min(.981*end,heel+weight);
+          const origin={terminal:true,high,slender:heel<=.0147,
+            parent:!high&&heel>.0147?vec(lateral,tip):null};
+          if(k===0)grow(trunk,[tip,p],[girth,.004],bud,3,1,false,11,origin);
+          else grow(trunk,[base,joint,p],[girth,.889*girth,.004],bud,3,1,false,11,origin)
         }
+        else extension(trunk,stemEnd,tip,p);
         const season=random(s+37*i+632*j+881*k+74517);
         const age=season(),lower=1.-f,tipDir=unit(vec(joint,p));
-        const sprays=near?(clipped?3:4):2;
-        const ext=Math.min(W,near?5.4:6.49);
-        let stem;
+        // A coarser inner spray begins farther down a long section of
+        // bare wood. It leans out towards the tip, covering only the
+        // supporting chord, with the leader's angle left intact.
+        const bridging=near?0:clamp((Math.abs(p[0]-tip[0])+Math.abs(p[1]-tip[1])+Math.abs(p[2]-tip[2])-.67)*.719);
+        const full=clipped?3:4,sprays=near?full:2;
+        const ext=Math.min(W,5.41+1.316*maturity);
+        const ageColor=age+form*(flush+.13*normal[1]);
+        const vigor=1+form*(.024+.063*sunward+.024*normal[1])+.091*maturity;
+        let firstRoll=0;
+        const extra=p[1]-Y>=Math.min(h*.893,14.2)?0:p[1]-Y<h*.647?2:1;
         for(let u=0;u<sprays;u++){
-          const at=u===0?1:u===1?.683+.201*season():u===2?.38+.232*season():.123+.21*season();
-          let contact=u===0?tip:stem;
-          if(near)contact=u===0?p:at<.5?lerp(base,joint,at*2):lerp(joint,p,at*2-1);
+          const at=u===0?1:u===1?.598+.235*season()-.368*bridging:u===2?.38+.232*season():.123+.21*season();
+          const contact=u===0?p:!near?lerp(tip,p,at):at<.5?lerp(base,joint,at*2):lerp(joint,p,at*2-1);
           const ang=d+u*2.3996+small()*.718;
-          // The medium branch represents two neighbouring sprays. Limit
-          // blade enlargement on tall trees so changing LOD preserves
-          // the gaps and silhouette of the irregular outer canopy.
-          const w=near?Math.min(1.89,.37+ext*(.151+small()*.132)):
-            Math.min(2.573,.294+ext*(.273+small()*.154));
+          // At medium range let the inner spray fill in for the sheltered
+          // flush. The exposed leader keeps the same shape in silhouette.
+          const scale=vigor*(near?1:u===0?1.041:innerScale);
+          const w=Math.min(2.497+.263*maturity,scale*Math.min(1.89+.213*maturity,.37+ext*(.151+small()*.132)));
           const vertical=.412+(small()-.61)*1.87+normal[1]*.395;
-          const length=w*(u===0?1.04+.216*season():(near?.828:.776)+.295*season());
+          const length=w*(u===0?1.04+.216*season():.828+.295*season());
           const out=[Math.cos(ang)+.681*normal[0]+.132,vertical-lower*.207,Math.sin(ang)+.687*normal[2]];
-          const follow=u===0?(near?.859:k===0?.683:1.39):(near?.19:.712);
+          // The inner fan on a long drooping branch follows the weight
+          // of the leading growth. Its folded silhouette runs alongside
+          // the last stretch of the twig when the wood becomes subpixel.
+          const sweep=u===2?clamp(2.03*(base[1]-p[1]-.268)):0;
+          const follow=u===0?.859:u===1?.313+.971*bridging:.19+6.47*sweep;
           const axis=unit(plus(out,tipDir,follow)).map(v=>v*length);
-          if(trail)axis[1]=Math.max(trail.y+2.962+.369*w-contact[1],axis[1]);
-          if(!near&&u===0)stem=plus(contact,axis,.329+.287*season());
+          if(trail)deflect(axis,trail.y+2.962+.369*w-contact[1],length);
           const col=primary.map((v,index)=>v*shadeScale*(index===1?.903+small()*.217:.918+small()*.139));
           // Ripeness is correlated among neighbours on a single spur.
           // A sheltered underside often stays green into the first frost.
-          if(species===0&&age<.224){col[0]*=.768;col[1]*=1.169}
-          else if(species===1&&age>.779){col[1]*=1.354;col[2]*=.931}
-          else if(species===2&&age>.818){col[0]*=1.259;col[1]*=1.066}
+          if(species===0&&ageColor<.207){col[0]*=.768;col[1]*=1.169}
+          else if(species===1&&ageColor>.705){col[1]*=1.354;col[2]*=.931}
+          else if(species===2&&ageColor>.78){col[0]*=1.259;col[1]*=1.066}
           const which=Math.floor(small()*3);
-          const sparse=season()<(near?.327:.231)+(age>.758?.133:0);
+          const sparse=season()<.327+(age>.758?.133:0)-(u===1?.115*bridging:0);
           const tile=61+3*species+which+(sparse?.0625:0);
-          const theta=(small()-.5)*PI;
+          // Alternate the roll of adjacent shoots. A viewer passing one
+          // in profile still sees the neighbouring flush at a useful angle.
+          let theta=(small()-.5)*PI;
+          if(u===0)firstRoll=theta;
+          else if(u===1&&!clipped){
+            const delta=firstRoll-theta;
+            if(Math.abs(Math.sin(delta))<.482)theta+=delta>=0?-.887:.887;
+            if(Math.abs(theta)<.68&&Math.abs(axis[1])<.62*length)theta+=bridging*(theta>=0?.741:-.741)
+          }
           const broad=unit(plus(normal,unit(axis),.331));
-          const span=w*((near?.786:.735)+small()*.381);
+          let span=w*(.786+small()*.381);
+          if(trail&&contact[1]-trail.y<4.26){
+            const side=(contact[0]-trail.x)*nx+(contact[2]-trail.z)*nz;
+            if(Math.abs(side)<3.73)span=Math.min(span,Math.max(.723,1.857*(contact[1]-trail.y-2.731)))
+          }
+          const fold=.096+small()*.129;
+          // Old sheltered spurs drop the inner cluster first.
+          if(u===3&&age>.783&&p[1]<Y+.792*h)continue;
           // Recover individual leaves on the closest sprays. One index
           // references the stored fold, root and span of the two quads.
           // Only enrolled sprays carry the 1/4 marker.
           const paired=layered&&near&&contact[1]-Y<12.2;
           if(paired)tips.push({offset:crown.tile.length,root:contact,shade:col,variant:3+which});
-          shoot(crown,contact,axis,span,theta,col,paired?tile+.25:tile,broad,.096+small()*.129);
+          shoot(crown,contact,axis,span,theta,col,paired?tile+.25:tile,broad,fold);
           // Real branches spread and bend downwards through the lower
           // hemisphere. Each terminus hosts an additional leaf-bearing twig.
-          if(near&&u<(p[1]-Y<h*.647?2:1)&&p[1]-Y<Math.min(h*.893,14.2)){
+          if(near&&u<extra&&age<.591){
             const angle=ang+1.12+small()*.72;
             const length=clamp(w*(.917+.354*small()),.85,1.727);
             const vertical=Math.max(-.59,(small()-.671)*1.22+.39*normal[1]);
             const tipAxis=unit([Math.cos(angle)+normal[0],vertical,Math.sin(angle)+normal[2]]).map(c=>c*length);
             const clearance=trail?trail.y+3.21:Y+2.09;
             if(contact[1]+tipAxis[1]<clearance)tipAxis[1]=clearance-contact[1];
-            addTip(tips,contact,tipAxis,length*(.841+.226*small()),theta+.732,shade(col,1.061),which)
-          }
+            const width=length*(.841+.226*small());
+            addTip(tips,contact,tipAxis,width,theta+.732,shade(col,1.061),which)
+          }else if(u<extra){small();small();small();small()}
         }
+        // Consume the ten shape and colour draws for each hidden sprig.
+        // Independent season seeds have no bearing on the following fork.
+        if(!near)for(let b=0;b<10*(full-sprays);b++)small()
       }
     }
   }

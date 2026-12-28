@@ -23,8 +23,10 @@ export function leader(wood,crown,neck,angle,seed,species,floor,tone,live){
   const node=stem(heel,a-curl*.586,.366,dip*.41+.123*(r()-.72));
   const end=stem(node,a-curl,.39,dip*.25+.063+.17*r());
   const spur=stem(heel,a+hand*(.6+r()),.381,.31*(r()-.55));
-  grow(wood,[base,heel,node,end],[.00512,.00418,.00289,.00133],seed,3,1);
-  wood.tube(heel,spur,.00321,.00124,0xbe9171,3,11,.269);
+  // These exposed distal twigs are usually seen in silhouette. Keep the
+  // last few centimetres stout enough to hold the outermost petioles.
+  grow(wood,[base,heel,node,end],[.00632,.00588,.00486,.00365],seed,3,1);
+  wood.tube(heel,spur,.00471,.00362,0xbe9171,3,11,.269);
   // Cold and exposure leave runs of bare twigs among the later flush.
   if(!live&&r()<.458)return;
   const tiles=speciesTiles[species],count=live?9+Math.floor(r()*5):3+Math.floor(3*r());

@@ -1,16 +1,17 @@
 import {writeBlocker} from './penumbra.js';
 import * as T from 'three';
-import {treetop,loadCrowns} from './treeline.js';
+import {distantStand,loadCrowns} from './treeline.js';
 import {registerTree,enrollLaterals} from './near-canopy.js';
 import {twigDistance} from './leaf-range.js';
 import {shootField} from './tree-field.js';
 import {fitProjections,shootSlope} from './shoot.js';
 import {leafOptics,leafModel} from './leaf-optics.js';
 import {physicallyBased} from './surface.js';
-import {hardwood,bough} from './botany.js';
+import {conifer} from './twig-conifer.js';
+import {hardwood} from './botany.js';
 import { Batch,rgb,shade,unit,vec,plus,cross } from './mesh.js';
 import { common,material,cutoutMaterial,getImage } from './light.js';
-import { closest,TAU,clamp,random } from './geo.js';
+import { TAU,clamp,random } from './geo.js';
 
 const colors=[0xffbd25,0xf69413,0xffcc2d,0xe35517,0xdc4018,0xff9b15,0xd2ba24,0xe86d10,0xf88115,0xaa3216,0x90a137,0x859e36,0xaeb838,0x759138,0xfac030,0xdc6e16,0xf5a923,0xc3401e];
 const gold=[0xffc623,0xff9512,0xe64513,0xeb7611,0xffbd19,0xe2471d,0xeaa31d];
@@ -148,27 +149,32 @@ void main(){
     vec4 effect=texture(shoots,vec3(vUv,floor(vTile+.5)-61.));
     vec3 incline=a*(2.*effect.r-1.)+b*(2.*effect.g-1.);
     cut+=detail*.041+fade*.018;
-    if(fade>0.){
-      // Undo the bend about the leader before measuring incidence. Both
-      // derivatives flip together on the back face. Both flanks then
-      // agree on the angle right up to the centre seam.
-      vec3 surface=normalize(cross(x,y));
-      const float bend=${shootSlope};
-      vec3 plane=surface+a*(vUv.x<.5?bend:-bend);
-      float facing=abs(dot(plane,view))*inversesqrt(1.+bend*bend);
-      // At grazing incidence, individual blades turn out of sight
-      // in the order of their slopes in the projected optical field.
-      float aperture=smoothstep(.169,.446,facing+.073*dot(incline,view));
-      // A bare petiole has a dark pigment and the neutral optical field
-      // left between blades. Keep thin stems down to the shadow cutoff,
-      // only while the texture footprint still resolves the little forks.
-      vec3 bare=effect.rgb-vec3(.502,.502,.537);
-      float wood=clamp(1.-79.*dot(bare,bare),0.,1.)*min(1.,4.*effect.a);
-      wood*=clamp(1.-13.*dot(sampleCol,vec4(.55,.40,.05,-.34)),0.,1.);
-      float resolve=clamp(1.25-325.*max(dot(u,u),dot(v,v)),0.,1.);
-      cut-=max(0.,cut-.31)*wood*resolve*fade;
-      sampleCol*=mix(1.,aperture,fade);
-    }
+    // Undo the bend about the leader before measuring incidence. Both
+    // derivatives flip together on the back face. Both flanks then
+    // agree on the angle right up to the centre seam.
+    vec3 surface=normalize(cross(x,y));
+    const float bend=${shootSlope};
+    vec3 plane=surface+a*(vUv.x<.5?bend:-bend);
+    float facing=abs(dot(plane,view))*inversesqrt(1.+bend*bend);
+    // At grazing incidence, individual blades turn out of sight
+    // in the order of their slopes in the projected optical field.
+    float aperture=smoothstep(.183,.424,facing+.095*dot(incline,view));
+    // A bare petiole has a dark pigment and the neutral optical field
+    // left between blades. Keep thin stems down to the shadow cutoff,
+    // only while the texture footprint still resolves the little forks.
+    vec3 bare=effect.rgb-vec3(.502,.502,.537);
+    float wood=clamp(1.-79.*dot(bare,bare),0.,1.)*min(1.,4.*effect.a);
+    wood*=clamp(1.-13.*dot(sampleCol,vec4(.55,.40,.05,-.34)),0.,1.);
+    float resolve=clamp(1.25-325.*max(dot(u,u),dot(v,v)),0.,1.);
+    cut-=max(0.,cut-.31)*wood*resolve*fade;
+    // A rolling sheet otherwise becomes a bright disconnected bar
+    // across the skyline. Keep the edge response into the middle
+    // distance. Recover the narrow, dark stalk in its own mip band.
+    float petiole=wood*(1.-smoothstep(.059,.169,abs(vUv.x-.5)))*
+      (1.-smoothstep(.084,.354,vUv.y))*smoothstep(.024,.146,sampleCol.a);
+    float add=max(0.,.539*petiole-sampleCol.a)*(1.-.735*fade)*min(1.,11.*detail);
+    sampleCol+=vec4(.238,.158,.086,1.)*add;
+    sampleCol*=mix(1.,aperture,detail*(1.-petiole));
     float sparse=fract(vTile*4.+.0625)>.3125?detail:0.;
     if(vTile-floor(vTile+.5)>.125){
       // The matching individual blades overlap for a short distance.
@@ -176,7 +182,7 @@ void main(){
       float radius=twigRadius(highQuality,lens,small);
       sampleCol*=smoothstep(radius-1.424,radius+1.272,d);
     }
-    sampleCol*=mix(1.,.07+.93*effect.a,sparse);
+    sampleCol*=mix(1.,.07+.93*effect.a,sparse*(1.-petiole));
     // Keep the canopy's volume normal, but let individual blades turn
     // toward and away from the sun as their orientation changes.
     normal+=incline*(sign(u.x*v.y-u.y*v.x)*1.091*detail);
@@ -289,99 +295,80 @@ export function spray(batch,center,N,w,h,color,tex,a=0,normal=N){
   const lo=plus(center,u,-1),hi=plus(center,u);
   batch.quad(plus(lo,v,-1),plus(hi,v,-1),plus(hi,v),plus(lo,v),color,tex,1,1,0,0,normal)
 }
-function conifer(t,ground,lod,trunk,crown,world){
-  const [x,z,h]=t,{wide,s}=identity(t),r=random(s),bark=0xc8c3bd;
-  const near=lod===0;
-  const radius=h*.011,lean=h*(r()-.5)*.073,trunkHeight=h*.89;
-  const root=[x,ground-.58,z],fork=[x+lean,ground+trunkHeight,z-.2*lean];
-  const first=[x+.28*lean,ground+.72,z+.16*lean];
-  const base=[x+.53*lean,ground+trunkHeight*.45,z-.28*lean];
-  if(near){
-    trunk.tube(root,first,radius*1.53,radius,bark,10,11,.88);
-    trunk.tube(first,base,radius,radius*.84,bark,10,11,(base[1]-first[1])/1.67);
-    trunk.tube(base,fork,radius*.88,radius*.42,bark,9,11,(fork[1]-base[1])/1.67);
-    for(let i=0;i<5;i++){
-      let a=i*TAU/5;
-      trunk.tube([x,ground+.64,z],[x+Math.cos(a)*radius*2.7,ground-.095,z+Math.sin(a)*radius*2.7],radius*.68,.028,bark,6,11)
-    }
-  }else trunk.tube(root,fork,radius*1.13,radius*.43,bark,6,11,trunkHeight*.47);
-  // Whorls around the trunk, with long low branches bending under
-  // their own weight. Each fan of needles has a physical attachment.
-  let start=Math.min(.235*h,3.81);
-  const levels=h<8?6:9;
-  const size=Math.min(1.51,.184+.405*wide);
-  // On the edge of the Temin path the low whorls are pruned. Allow
-  // room for drooping needle fans above the grade of the lane itself.
-  if(world.street&&x< -224&&z<32){
-    for(const road of world.street.near(x,z,10)){
-      if(road[3]!=='Howard Temin Lakeshore Path')continue;
-      const c=closest(road[4],x,z);
-      if(c.dist>wide+1.9*size+1.64)continue;
-      const floor=world.altitude(c.x,c.z)-ground;
-      start=Math.max(start,Math.min(.56*h,floor+2.79+.218*wide+1.38*size))
-    }
+// Build the larger stands directly in compact working buffers. Positions
+// retain their double precision through the final bend of the shoots.
+// Trees use world coordinates throughout, with no per-batch transform.
+// Signed normalised shorts retain sub-degree lighting precision and
+// save six bytes per vertex while keeping UVs and layer tags exact.
+function reserve(Type,data,n){
+  const array=new Type(n);
+  array.set(data);
+  return array
+}
+
+class StandBatch extends Batch{
+  constructor(n){
+    super();
+    this.sharedRib=true;
+    this.grow(n)
   }
-  const at=(a,b,f)=>plus(a,vec(a,b),f);
-  for(let i=0;i<levels;i++){
-    const f=i/(levels-1),azimuth=s+i*2.399;
-    const count=near?6:4;
-    for(let j=0;j<count;j++){
-      const bud=random(s+9311+i*351+j*67);
-      const u=clamp(f+(bud()-.5)*.061),a=azimuth+(j+.53*bud())*TAU/count;
-      const y=ground+start+(trunkHeight-start)*u;
-      const [lo,hi]=near?(y<base[1]?[first,base]:[base,fork]):[root,fork];
-      const origin=at(lo,hi,(y-lo[1])/(hi[1]-lo[1]||1));
-      const len=wide*(1.-.809*u)*(.618+.417*bud());
-      const fall=len*(.47*u-.116+(bud()-.5)*.233);
-      const tip=plus(origin,[Math.cos(a)*len,fall,Math.sin(a)*len]);
-      const mid=plus(at(origin,tip,.479),[-Math.sin(a),-.718,Math.cos(a)],len*.119);
-      const w=radius*(.14+.086*bud())*(1.-.548*u);
-      if(near){
-        trunk.tube(origin,mid,w,w*.64,bark,4,11,1.);
-        trunk.tube(mid,tip,w*.66,w*.21,bark,3,11,1.)
-      }else trunk.tube(origin,tip,w,w*.237,bark,3,11,1.);
-      const sprays=near?4:2;
-      for(let k=0;k<sprays;k++){
-        const t=k===0?1.:1.-k*.213-.06*bud();
-        const root=near?(t>.5?at(mid,tip,t*2-1):at(origin,mid,t*2)):at(origin,tip,t);
-        const dir=a+(k===0?0:(k%2?1:-1)*(.623+.81*bud()));
-        const rise=(u-.46)*1.12+(bud()-.43)*.787+(i===levels-1?.629:0);
-        const axis=unit([Math.cos(dir),rise,Math.sin(dir)]);
-        const d=size*(.843+.361*bud())*(near?1:1.316)*(1.-.256*u);
-        const color=shade([.869,1.026,.936],.793+.18*u+.292*bud());
-        const n=unit(plus(axis,[0,1,0],.52));
-        bough(crown,root,axis.map(v=>v*d),d*(.788+.338*bud()),(bud()-.5)*1.379,color,35,n,.17)
-      }
-    }
+  grow(n){
+    this.pos=reserve(Float64Array,this.pos,3*n);
+    this.ns=reserve(Int16Array,this.ns,3*n);
+    this.uv=reserve(Float32Array,this.uv,2*n);
+    this.col=reserve(Float32Array,this.col,3*n)
+  }
+  v(p,n,c,u,v,tile){
+    const i=this.tile.length,k=i*3;
+    if(k>=this.pos.length)this.grow((i*3>>1)+384);
+    this.pos[k]=p[0];this.pos[k+1]=p[1];this.pos[k+2]=p[2];
+    this.ns[k]=Math.round(32767*clamp(n[0],-1,1));
+    this.ns[k+1]=Math.round(32767*clamp(n[1],-1,1));
+    this.ns[k+2]=Math.round(32767*clamp(n[2],-1,1));
+    this.col[k]=c[0];this.col[k+1]=c[1];this.col[k+2]=c[2];
+    this.uv[2*i]=u;this.uv[2*i+1]=v;
+    this.tile.push(tile);
+    return this
+  }
+  geometry(){
+    const g=new T.BufferGeometry(),n=this.tile.length;
+    g.setAttribute('position',new T.Float32BufferAttribute(this.pos.subarray(0,n*3),3));
+    g.setAttribute('normal',new T.BufferAttribute(this.ns.slice(0,n*3),3,true));
+    g.setAttribute('uv',new T.BufferAttribute(this.uv.slice(0,n*2),2));
+    g.setAttribute('tint',new T.BufferAttribute(this.col.slice(0,n*3),3));
+    g.setAttribute('tile',new T.Float32BufferAttribute(this.tile,1));
+    g.setIndex(this.idx);
+    g.computeBoundingSphere();
+    return g
   }
 }
+
 export function stand(trees,world,light,lod,collect=null){
-  const g=new T.Group(),crown=new Batch(),trunk=new Batch();
-  let maxWidth=0;
+  if(lod>=2)return distantStand(trees,world,light,identity);
+  const g=new T.Group();
+  // Reserve a typical broadleaf's vertex count. Taller specimens or
+  // especially dense stands grow these buffers as the sprays are added.
+  const crown=lod===0?new Batch():new StandBatch(trees.length*1224);
+  const trunk=lod===0?new Batch():new StandBatch(trees.length*492);
   for(const t of trees){
-    const [x,z,h]=t,ground=world.altitude(x,z);
-    if(lod<2){
-      if(t[3])conifer(t,ground,lod,trunk,crown,world);
-      else {
-        const tips=[],traits=identity(t),first=crown.tile.length;
-        const quality=light.u?.highQuality?.value??0;
-        hardwood(t,ground,lod,trunk,crown,traits,tips,world,quality>.5);
-        fitProjections(crown,first);
-        if(lod===0){
-          if(quality>.5)enrollLaterals(crown,tips,first,ground);
-          if(collect)collect(t,traits.species,tips);
-          else registerTree(g,t,traits.species,tips,light)
-        }
+    const ground=world.altitude(t[0],t[1]);
+    if(t[3])conifer(t,ground,lod,trunk,crown,world,identity(t));
+    else {
+      const tips=[],traits=identity(t),first=crown.tile.length;
+      const quality=light.u?.highQuality?.value??0;
+      hardwood(t,ground,lod,trunk,crown,traits,tips,world,quality>.5);
+      fitProjections(crown,first);
+      if(lod===0){
+        if(quality>.5)enrollLaterals(crown,tips,first,ground);
+        if(collect)collect(t,traits.species,tips);
+        else registerTree(g,t,traits.species,tips,light)
       }
-      continue
     }
-    maxWidth=Math.max(maxWidth,treetop(crown,t,ground,identity(t)))
   }
   if(crown.idx.length){
-    const obj=crown.mesh(lod<2?light.plants:light.crowns,lod<2);
+    const obj=crown.mesh(light.plants,true);
     if(lod===0)g.userData.folds=obj.geometry.getAttribute('position');
-    if(lod<2)obj.userData.depth=light.plantDepth;
-    else obj.geometry.boundingSphere.radius+=maxWidth;
+    obj.userData.depth=light.plantDepth;
     g.add(obj)
   }
   if(trunk.idx.length)g.add(trunk.mesh(light.solid));

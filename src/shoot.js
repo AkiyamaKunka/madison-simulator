@@ -105,30 +105,30 @@ export function makeShoot(species,variant,flat=false){
 // still shows a whole blade. Fit the margins to a shallow, known slope
 // of about six degrees so the shader can recover the common plane.
 export const shootSlope=.104;
-function fitAxis(pos,k,r,bend,left,right){
+function fitAxis(pos,k,j,r,bend,left,right){
   const root=pos[k+3],tip=pos[k+6],axis=tip-root;
   const lo=-r-bend,hi=r-bend;
-  pos[k]=root+lo;pos[k+15]=root+hi;
+  pos[k]=root+lo;pos[j]=root+hi;
   pos[k+9]=tip+.963*lo+left*axis;
-  pos[k+18]=tip+.963*hi+right*axis
+  pos[j+3]=tip+.963*hi+right*axis
 }
-export function fitProjections({pos:p,tile},first=0){
+export function fitProjections({pos:p,tile,sharedRib},first=0){
   for(let i=first;i<tile.length;i+=4){
     const id=tile[i];
     if(id<=60.5||id>=69.5||id%1===0)continue;
-    // The two quads share their root (1, 4) and leader (2, 7).
-    // Preserve them and the span 5 - 0 used by near-canopy.js.
-    const k=i*3;
+    // Both layouts keep the root and leader at 1 and 2. The
+    // right margin starts at 5 in a matched close shoot, otherwise 4.
+    const k=i*3,j=k+(sharedRib?12:15);
     const a=p[k+6]-p[k+3],b=p[k+7]-p[k+4],c=p[k+8]-p[k+5];
-    const x=(p[k+15]-p[k])*.5,y=(p[k+16]-p[k+1])*.5,z=(p[k+17]-p[k+2])*.5;
+    const x=(p[j]-p[k])*.5,y=(p[j+1]-p[k+1])*.5,z=(p[j+2]-p[k+2])*.5;
     const inv=1/(a*a+b*b+c*c||1),depth=shootSlope*Math.sqrt(inv);
     // Retain some of each tip's droop along the stem. Lateral taper
     // approaches the orthographic width of the paired three-dimensional shoot.
     const left=.38*inv*((p[k+9]-p[k+6])*a+(p[k+10]-p[k+7])*b+(p[k+11]-p[k+8])*c);
-    const right=.38*inv*((p[k+18]-p[k+6])*a+(p[k+19]-p[k+7])*b+(p[k+20]-p[k+8])*c);
-    fitAxis(p,k,x,(y*c-z*b)*depth,left,right);
-    fitAxis(p,k+1,y,(z*a-x*c)*depth,left,right);
-    fitAxis(p,k+2,z,(x*b-y*a)*depth,left,right);
-    i+=4
+    const right=.38*inv*((p[j+3]-p[k+6])*a+(p[j+4]-p[k+7])*b+(p[j+5]-p[k+8])*c);
+    fitAxis(p,k,j,x,(y*c-z*b)*depth,left,right);
+    fitAxis(p,k+1,j+1,y,(z*a-x*c)*depth,left,right);
+    fitAxis(p,k+2,j+2,z,(x*b-y*a)*depth,left,right);
+    i+=sharedRib?2:4
   }
 }

@@ -92,7 +92,7 @@ export function profile(path,widths,seed,sides,steps,bole,through,joint){
   if(steps===1){
     // Thin shoots retain their original knots and finish in a tapered
     // bud. Add a short flexure on exposed sections of thicker shoots.
-    const wide=!joint?.high&&widths[0]>.0147;
+    const wide=!joint?.high&&!joint?.slender&&widths[0]>.0147;
     if(last===1&&wide){
       const d=vec(path[0],path[1]),len=Math.hypot(...d);
       if(len>.541){
@@ -114,16 +114,16 @@ export function profile(path,widths,seed,sides,steps,bole,through,joint){
           rows.push(row(p,widths[0]*.935,sides,.181))
         }
       }
-      if(i===1&&last===2&&(sides>=4||wide)){
+      if(i===1&&last===2&&(sides>=4||wide)&&!joint?.terminal){
         const s=span(path[0],path[1],.712),d=vec(path[1],path[2]);
         const scale=Math.min(.128,widths[0]*(sides===3?.62:1.1)/(Math.hypot(...d)||1));
         rows.push(row(plus(s,d,-scale),mix(widths[0],widths[1],.697),sides,.71))
       }
-      if(sides===4&&last===3&&i>0&&i<3&&widths[i]>.019){
+      if(sides===4&&last===3&&i===1&&widths[i]>.019){
         // The shoulder of a low lateral eases into its next internode.
         const d=vec(path[i-1],path[i]),out=unit(vec(path[i],path[i+1]));
         const a=unit(d),pivot=plus(out,a,-dot(a,out));
-        if(i===1&&widths[0]>.031){
+        if(widths[0]>.031){
           // The first buds on a low lateral are beyond u=.678. Its free
           // heel can grow around the supporting limb before that point.
           const lateral=unit(cross(d,[Math.sin(seed),.544,Math.cos(seed)]));
@@ -131,10 +131,27 @@ export function profile(path,widths,seed,sides,steps,bole,through,joint){
           const start=plus(plus(path[0],d,.348),lateral,bend);
           rows.push(row(start,.905*widths[0],4,.348))
         }
-        const p=plus(plus(path[i],d,-.326),pivot,-widths[i]*.784);
-        rows.push(row(p,mix(widths[i-1],widths[i],.671),4,i-.326))
+        // Keep the extra bend only at a substantial change of direction.
+        if(dot(a,out)<.88){
+          const p=plus(plus(path[i],d,-.326),pivot,-widths[i]*.784);
+          rows.push(row(p,mix(widths[i-1],widths[i],.671),4,i-.326))
+        }
       }
-      rows.push(row(path[i],widths[i],n,i))
+      rows.push(row(path[i],widths[i],n,i));
+      // Low, jointed laterals over the lakeshore trail carry another
+      // shoot at the far end. Leave a narrow neck beneath the bud so
+      // the entire internode does not taper to a hairline against sky.
+      if(i===last-1&&(last===3&&sides===4&&widths[1]>.019||
+        last===4&&sides===3&&Math.hypot(...vec(path[i],path[last]))>.168)){
+        const r=Math.min(.981*widths[i],Math.max(widths[last],.0063));
+        const t=sides===4?.972:.938;
+        rows.push(row(span(path[i],path[last],t),r,3,i+t))
+      }
+      // On a terminal shoot use the shoulder ring near the outer bud.
+      // An entire long segment tapering to a single point vanishes at
+      // middle distance, leaving only the leaves it carries in the sky.
+      if(i===1&&last===2&&wide&&joint?.terminal)
+        rows.push(row(span(path[1],path[2],.751),widths[1]*.73,sides,1.751))
     }
     return rows
   }

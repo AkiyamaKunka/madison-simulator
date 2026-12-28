@@ -19,6 +19,37 @@ const at=(attr,i)=>new T.Vector3().fromBufferAttribute(attr,i);
 const between=(a,b)=>b.clone().sub(a);
 const face=(a,b)=>new T.Vector3().crossVectors(a,b).normalize();
 
+// Expand only the two repeated points of the older 4 + 4 layout.
+// The projection test below uses the same eight logical corners for both
+// meshes and still checks every triangle against the unmodified batch.
+function expandRibs(mesh){
+  const {tile,normal}=mesh.attributes;
+  assert(normal.normalized&&normal.array instanceof Int16Array);
+  const src=[],dst=new Uint32Array(tile.count);
+  for(let i=0;i<tile.count;){
+    const code=tile.getX(i);
+    if(code>=61&&code<=69.5&&code%1!==0){
+      src.push(i,i+1,i+2,i+3,i+1,i+4,i+5,i+2);
+      i+=6
+    }else{
+      src.push(i,i+1,i+2,i+3);
+      i+=4
+    }
+  }
+  for(let i=src.length-1;i>=0;i--)dst[src[i]]=i;
+  assert.equal(new Set(mesh.index.array).size,tile.count);
+  const g=new T.BufferGeometry();
+  g.setIndex(Array.from(mesh.index.array,i=>dst[i]));
+  for(const [key,attr] of Object.entries(mesh.attributes)){
+    const n=attr.itemSize,expanded=new Float32Array(src.length*n);
+    for(let i=0;i<src.length;i++)for(let j=0;j<n;j++){
+      expanded[i*n+j]=attr.getComponent(src[i],j)
+    }
+    g.setAttribute(key,new T.BufferAttribute(expanded,n))
+  }
+  return g
+}
+
 // An orthographic sweep over all directions has mean projected area
 // proportional to surface area. Track it independently of the shared mask.
 function measure(geometry,i,visit,compare){
@@ -50,12 +81,19 @@ for(const id of [1251,5911,8584,4089])for(const lod of [0,1])for(const q of [0,2
   if(!lod&&q)enrollLaterals(crown,tips,0,ground);
   const raw=crown.geometry();
   light.u.highQuality.value=q;
-  const mesh=stand([tree],world,light,lod).children[0].geometry;
+  const streamed=stand([tree],world,light,lod).children[0].geometry;
+  const mesh=lod===1?expandRibs(streamed):streamed;
   const {position:p,tile}=mesh.attributes,original=raw.attributes.position;
   if(!lod&&q===2)separate.push({tree,positions:p.array});
   assert.deepEqual(mesh.index.array,raw.index.array);
   assert.deepEqual(Object.keys(mesh.attributes),Object.keys(raw.attributes));
-  for(const name of ['uv','tint','normal','tile'])assert.deepEqual(mesh.attributes[name].array,raw.attributes[name].array);
+  for(const name of ['uv','tint','tile'])assert.deepEqual(mesh.attributes[name].array,raw.attributes[name].array);
+  const a=mesh.attributes.normal.array,b=raw.attributes.normal.array;
+  if(lod===1){
+    assert.equal(a.length,b.length);
+    // At most half a signed short step plus two Float32 roundings.
+    for(let j=0;j<a.length;j++)assert(Math.abs(a[j]-b[j])<=.5/32767+1e-7)
+  }else assert.deepEqual(a,b);
   for(let i=0;i<tile.count;i+=4){
     const code=tile.getX(i);
     if(code<61||code>69.5||code%1===0){
