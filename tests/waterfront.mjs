@@ -43,6 +43,19 @@ for(const show of [false,true,false]){
   assert.equal(w.piers.includes(w.swimPier),show);
   assert.equal(w.piers.includes(w.goodspeed),true);
   assert.equal(w.collide(main.x,main.z,.32),null);
+  const porter=PLACES.find(p=>p.id==='boathouse');
+  eq(w.floor(porter.x,porter.z),.86);
+  // Traverse the old gap by increments below both controller step sizes.
+  // Include a wheel track on either side of the main walking line.
+  for(const x of [-1009.08,-1000.88])for(const d of [-.47,0,.47]){
+    let last=w.floor(x+d,-180);
+    for(let k=0;k<=1200;k++){
+      const z=-180-k*.01,h=w.floor(x+d,z);
+      assert.equal(w.collide(x+d,z,.33),null);
+      assert(Math.abs(h-last)<.024,'Sudden ledge at '+(x+d)+', '+z);
+      last=h
+    }
+  }
   for(let d=0;d<swim.length;d+=.208){
     const [x,z]=swim.point(0,d);
     if(show){

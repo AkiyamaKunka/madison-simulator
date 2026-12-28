@@ -1,13 +1,16 @@
 import {
   Armchair, Landmark, Trees, Sailboat, Castle, BookOpen, FlaskConical, Bell,
   Telescope, Flower2, Waves, TreePine, Coffee, Trophy, Camera, BusFront, ArrowRight, LocateFixed,
-  Check, Navigation, X, Plus, Minus, Route, Footprints, Bike, Gauge, Maximize, List,
+  Check, Navigation, X, Plus, Minus, Route, Footprints, Bike, Kayak, Maximize, List,
   Map as MapIcon, Link2, createElement,
 } from 'lucide';
+import { RecumbentIcon } from './ride-icons.js';
 import { Grid, RAD, TAU, clamp, dist, closest, inPolygon } from './geo.js';
 import { PLACES } from './places.js';
 import { bridgeBlocked, bridgeExit } from './park-bridge.js';
 import { nearOverpass } from './overpasses.js';
+import {WaterRoutes} from './water-route.js';
+import {swimWater} from './water-access.js';
 import './atlas.css';
 
 const icons = {
@@ -25,7 +28,6 @@ const weight = {
   walk: [1, 1.55, 1.35, 1.25, 1, 1, 1.07, Infinity, 1],
   bike: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
   recumbent: [1.24, 1.4, 1.12, 1.2, 1, 1.15, 6, Infinity, 1.45],
-  kayak: [1, 1.55, 1.35, 1.25, 1, 1, 1.07, Infinity, 1],
 };
 
 class Queue {
@@ -246,8 +248,10 @@ function disk(ctx,x,y,r,fill) {
   ctx.fillStyle=fill; ctx.fill();
 }
 function water(ctx,world,k,x,z,w,h) {
-  // Draw a series of light bands along the true lakeshore.
-  polygon(ctx,world.shore,'#91c5d6');
+  // The survey follows the actual paddling edge. On wider maps, use the
+  // unclipped lake so its artificial north boundary never looks like land.
+  const local=x-w/2>world.minX&&x+w/2<world.maxX&&z-h/2>world.minZ;
+  polygon(ctx,local?world.water[0]:world.shore,'#91c5d6');
   ctx.save();
   ctx.clip('evenodd');
   const u=clamp(1/k,.65,2.5);
@@ -308,6 +312,18 @@ function drawGround(ctx,world,x,z,w,h,k,mini) {
         stroke(ctx,kind===8?'#f6e8c2':'#fffcf0',Math.max(width,.86/k));
       }
     }
+  }
+  if(world.summerPiers){
+    polygon(ctx,[swimWater],'#fffae648');
+    ctx.beginPath(); trace(ctx,swimWater);
+    stroke(ctx,'#fffbea',2/k);
+    ctx.setLineDash([1.2/k,3.3/k]); stroke(ctx,'#b16437',1.45/k); ctx.setLineDash([]);
+  }
+  if(k>.68)for(const {x:a,z:b,L,a:yaw} of world.moorings||[]){
+    if(Math.abs(x-a)>w/2+6||Math.abs(z-b)>h/2+6)continue;
+    const u=L*.34*Math.cos(yaw),v=-L*.34*Math.sin(yaw);
+    ctx.beginPath(); ctx.moveTo(a-u,b-v); ctx.lineTo(a+u,b+v);
+    stroke(ctx,'#688e9f',L*.36+.68/k); stroke(ctx,'#f4f3e5',L*.34);
   }
   for (const rings of near('piers')) {
     polygon(ctx,rings,'#ead3a7'); stroke(ctx,'#af9278',.58/k);
@@ -458,7 +474,8 @@ function miniMarker(ctx,place,x,y,r,active,visited) {
   ctx.strokeStyle='#fffdf4'; ctx.stroke(glyph(place.icon));
   ctx.restore();
 }
-function miniMap(canvas,base,state,s,dpr,path) {
+function miniMap(canvas,base,state,s,dpr,route) {
+  const path=route?.path;
   const ctx=setup(canvas,s,s,dpr), r=s/2, k=s/209;
   const {x,z,yaw,visited,target}=state;
   base.paint(ctx,x,z,s,s,k,dpr);
@@ -468,7 +485,8 @@ function miniMap(canvas,base,state,s,dpr,path) {
   const factor=small ? .84 : 1;
   for (const place of PLACES) {
     const active=place.id===target?.id;
-    let dx=(place.x-x)*k, dy=(place.z-z)*k;
+    const mark=active&&path?.length&&route.water||place;
+    let dx=(mark.x-x)*k, dy=(mark.z-z)*k;
     let d=Math.hypot(dx,dy);
     const maxR=r-13*factor;
     if (active && d>maxR && path?.length) {
@@ -483,7 +501,7 @@ function miniMap(canvas,base,state,s,dpr,path) {
     if (Math.hypot(a-r,b-12*factor)<17*factor) continue;
     if (!active && shown.some(([u,v])=>dist(a,b,u,v)<19*factor)) continue;
     shown.push([a,b]);
-    miniMarker(ctx,place,a,b,(active?10:8.8)*factor,active,visited.has(place.id));
+    miniMarker(ctx,mark===place?place:{icon:'Waves'},a,b,(active?10:8.8)*factor,active,visited.has(place.id));
   }
   player(ctx,r,r,yaw,factor);
   disk(ctx,r,12*factor,9.85*factor,'#fffdf3ee');
@@ -631,12 +649,20 @@ export class Atlas {
   }
 
   updateDocks() {
-    this.paths=this.preview=this.nav=this.lastMini=null;
+    this.paths=this.channel=this.preview=this.nav=this.lastMini=this.lastMap=null;
+    this.directions=this.previewRoute=null;
     this.base.k=this.miniBase.k=0
   }
   plan(place,state) {
-    this.paths??=new Paths(this.world);
     const start={x:state.x,z:state.z};
+    if(state.mode==='kayak'){
+      const chart=this.world.waterways;
+      if(!this.channel||this.channel.chart!==chart)this.channel=new WaterRoutes(this.world,Queue);
+      const water=this.channel.stop(place,start);
+      const points=this.channel.find(start,water).slice(1);
+      return {goal:place,mode:state.mode,from:start,last:start,points,water,chart}
+    }
+    this.paths??=new Paths(this.world);
     const exit=bridgeExit(state,place);
     const route=this.paths.find(exit||start,place,state.mode);
     if(exit?.via&&route.length)route.unshift(...exit.via);
@@ -648,12 +674,16 @@ export class Atlas {
     this.nav=null;
     if (!place) return null;
     const p=this.preview;
-    this.nav=p?.goal===place && p.mode===state.mode && distance(p.last,state)<.1 ? p : this.plan(place,state);
+    const same=p?.goal===place&&p.mode===state.mode&&distance(p.last,state)<.1;
+    this.nav=same&&(state.mode!=='kayak'||p.chart===this.world.waterways)?p:this.plan(place,state);
     return this.progress(state,this.nav);
   }
-  progress(state,nav) {
-    const {goal,points}=nav;
-    const next=points[0]||goal;
+  pilot(track) {
+    if(this.nav?.water)this.nav.track=track;
+  }
+  progress(state,nav,points=nav.points) {
+    const {goal}=nav;
+    const next=points[0]||nav.water||goal;
     let total=distance(state,next);
     const path=points.length ? [[state.x,state.z]] : [];
     for (let i=0;i<points.length;i++) {
@@ -661,7 +691,14 @@ export class Atlas {
       if (i) total+=distance(points[i-1],p);
       path.push([p.x,p.z]);
     }
-    return {distance:total,next:{x:next.x,z:next.z},bearing:angle(state,next),path};
+    if(nav.track?.active)total=Math.max(0,nav.track.length-nav.track.distance);
+    const route={distance:total,next:{x:next.x,z:next.z},bearing:angle(state,next),path};
+    if(nav.water){
+      route.water=nav.water;
+      route.landfall=!!path.length&&total<.95;
+      if(total<.02)route.bearing=nav.water.yaw
+    }
+    return route;
   }
   advance(state,nav) {
     // Look just beyond nearby vertices, without steering through obstacles.
@@ -673,12 +710,13 @@ export class Atlas {
       nav.exit=null;
     }
     const ahead=state.mode==='walk'?7:13;
+    const paths=nav.water?this.channel:this.paths;
     const {points}=nav;
     let n=0;
     for (let i=1;i<Math.min(12,points.length);i++) {
       const limit=points[i-1].raised||points[i].raised?1.07:ahead;
       if (distance(state,points[i-1])>limit) break;
-      if (this.paths.clear(state,points[i])) n=i;
+      if (paths.clear(state,points[i])) n=i;
     }
     if (n) {
       points.splice(0,n);
@@ -689,10 +727,30 @@ export class Atlas {
   follow(state) {
     if (!state.target) { this.nav=null; return null; }
     const nav=this.nav;
-    if (nav?.goal.id!==state.target.id || nav.mode!==state.mode || !nav.exit && bridgeExit(state))
+    if (nav?.goal!==state.target || nav.mode!==state.mode ||
+        (state.mode==='kayak'?nav.chart!==this.world.waterways:!nav.exit&&bridgeExit(state)))
       return this.routeTo(state.target,state);
+    if(nav.track){
+      const track=nav.track;
+      if(track.active){
+        const line=track.points;
+        while(line.length>1&&line[0].station<=track.distance+.002)line.shift();
+        return this.progress(state,nav,line.length?line:[nav.water]);
+      }
+      // Resume manual directions from the actual bow position on cancel.
+      nav.track=null;
+      if(distance(state,nav.water)>=.95)return this.routeTo(state.target,state);
+    }
     const {points,from,last}=nav;
+    // A time skip or the last guide substep can bypass several vertices.
+    // Detect actual contact with the berth, never with an inland pin.
+    if(nav.water&&points.length>1&&distance(state,nav.water)<.95){
+      points.splice(0,points.length-1);
+      nav.from=nav.last={x:state.x,z:state.z};
+      return this.progress(state,nav)
+    }
     const moved=distance(state,last);
+    if(nav.water&&moved>7)return this.routeTo(state.target,state);
     if (moved>.25) {
       // The two levels of a switchback overlap on the map. Track progress
       // on its physical ramp until reaching a street-level junction.
@@ -704,7 +762,8 @@ export class Atlas {
       }
       const front=[from.x,from.z];
       for (const p of points.slice(0,12)) front.push(p.x,p.z);
-      if ((points.length && closest(front,state.x,state.z).dist>8) || (!points.length && moved>16)) {
+      if ((points.length && closest(front,state.x,state.z).dist>(nav.water?4:8)) ||
+          (!points.length && moved>(nav.water?2:16))) {
         return this.routeTo(state.target,state);
       }
       if (points.length) this.advance(state,nav);
@@ -721,7 +780,7 @@ export class Atlas {
     if (signature!==this.lastMini) {
       const s=this.miniSize||this.mini.clientWidth;
       if (s>0) {
-        miniMap(this.mini,this.miniBase,state,s,dpr,this.directions?.path);
+        miniMap(this.mini,this.miniBase,state,s,dpr,this.directions);
         this.lastMini=signature;
       }
     }
@@ -757,25 +816,31 @@ export class Atlas {
     this.clearLink();
     const target=place.id===state.target?.id;
     const d=distance(place,state);
-    const here=d<place.radius;
-    if (!here && !target) {
+    const kayak=state.mode==='kayak';
+    if ((kayak||d>=place.radius) && !target) {
       this.preview=this.plan(place,state);
       this.previewRoute=this.progress(state,this.preview);
     }
     const route=target ? this.directions : this.previewRoute;
+    const here=d<place.radius||route?.landfall;
     const mode=state.mode==='kayak'?'Kayak':state.mode==='recumbent'?'Recumbent':state.mode==='bike'?'Bike':'Walk';
-    const modeIcon=state.mode==='kayak'?Waves:state.mode==='recumbent'?Gauge:state.mode==='bike'?Bike:Footprints;
-    const status=here?'You’re here':!route?.path.length ? meters(d)+' away' :
+    const modeIcon=state.mode==='kayak'?Kayak:state.mode==='recumbent'?RecumbentIcon:state.mode==='bike'?Bike:Footprints;
+    const status=here?(route?.landfall?'At the landing':'You’re here'):!route?.path.length ? meters(d)+' away' :
+      kayak ? 'Kayak · '+meters(route.distance)+' to shore' :
       target ? 'On route · '+meters(route.distance)+' left' : mode+' · '+meters(route.distance);
     this.card.querySelector('h3').textContent=place.name;
-    this.card.querySelector('p').textContent=place.note;
+    const inland=route?.water&&distance(route.water,place);
+    const landing=inland>place.radius?' The marked landing is '+meters(inland)+' from this pin.':'';
+    this.card.querySelector('p').textContent=place.note+landing;
     this.card.querySelector('.atlas-distance').innerHTML=`${icon(modeIcon,15)} ${status}`;
     this.action('route').innerHTML=target ? `${icon(X,17)} End route` : `${icon(Route,17)} Set route`;
     if (!here && !target && !route?.path.length) {
-      this.action('route').textContent='No clear path';
+      this.action('route').textContent=kayak?'No water route':'No clear path';
     }
     this.action('route').disabled=!target && (here || !route?.path.length);
-    this.action('travel').innerHTML=d<1 ? `${icon(Navigation,16)} Reset view` : `Travel here ${icon(ArrowRight,17)}`;
+    const travel=kayak?'Launch here':'Travel here';
+    this.action('travel').innerHTML=d<1||route?.landfall ?
+      `${icon(Navigation,16)} Reset view` : `${travel} ${icon(ArrowRight,17)}`;
   }
   list(show) {
     this.el.classList.toggle('atlas-list-open',show);
@@ -841,8 +906,10 @@ export class Atlas {
     const max=clamp(Math.min(w,h)*.0026,.84,1.75);
     if (path?.length) {
       const x=path.map(p=>p[0]),z=path.map(p=>p[1]);
+      if(this.state.mode==='kayak'&&this.selected){x.push(this.selected.x);z.push(this.selected.z)}
       const a=Math.min(...x),b=Math.min(...z),c=Math.max(...x),d=Math.max(...z);
       const k=Math.min(max,(w-2*pad)/(c-a),(h-top-bottom)/(d-b));
+      if(this.state.mode==='kayak'&&k>=.072)this.minimum=Math.min(this.minimum,k);
       if (k>=this.minimum) {
         this.view={x:(a+c)/2,z:(b+d)/2+(bottom-top)/(2*k),k};
         this.request();
@@ -850,7 +917,8 @@ export class Atlas {
       }
     }
     this.view.k=path?.length ? Math.max(.48,this.minimum) : max;
-    this.center(this.selected);
+    const shore=this.state.mode==='kayak'&&path?.length&&path.at(-1);
+    this.center(shore?{x:shore[0],z:shore[1]}:this.selected);
   }
   center(point) {
     this.view.x=point.x;
@@ -887,8 +955,9 @@ export class Atlas {
     const pos={x:w/2-view.x*k,y:h/2-view.z*k};
     const sx=pos.x+state.x*k, sy=pos.y+state.z*k;
     this.base.paint(ctx,view.x,view.z,w,h,k,dpr,this.zooming);
-    routeLine(ctx,(this.previewRoute || this.directions)?.path,pos,k,false);
-    this.markers(ctx,pos,k,sx,sy);
+    const route=this.previewRoute||this.directions;
+    routeLine(ctx,route?.path,pos,k,false);
+    this.markers(ctx,pos,k,sx,sy,route?.path.length&&route.water);
     player(ctx,sx,sy,state.yaw,1.24);
     this.action('in').disabled=k>=4.2;
     this.action('out').disabled=k<=this.minimum;
@@ -896,7 +965,7 @@ export class Atlas {
     this.scale.style.width=rule*k+'px';
     this.scale.textContent=meters(rule);
   }
-  markers(ctx,pos,k,sx,sy) {
+  markers(ctx,pos,k,sx,sy,shore) {
     const {w,h}=this;
     const mobile=w<620;
     const pinR=mobile?14:17;
@@ -911,6 +980,15 @@ export class Atlas {
       ]);
     }
     const occupied=[[sx-18,sy-19,sx+18,sy+19],...widgets];
+    // Place a second, smaller wave marker at the exact end of the paddle.
+    // Ordinary pins retain their original land coordinates and labels.
+    if(shore){
+      const a=pos.x+shore.x*k,b=pos.y+shore.z*k;
+      if(dist(a,b,sx,sy)>24){
+        points.push([a,b]); occupied.push([a-15,b-15,a+15,b+15]);
+        miniMarker(ctx,{icon:'Waves'},a,b,mobile?10:12,true,false);
+      }
+    }
     const available=(a,b,c,d)=>a>4&&b>4&&c<w-4&&d<h-4 &&
       !occupied.some(([x,y,X,Y])=>a<X && c>x && b<Y && d>y);
     const visible=[];

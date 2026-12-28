@@ -28,7 +28,17 @@ export function preparePiers(w){
   w.octoberPier=[[144.3,-40.8,151.6,-40.6,151.38,-32.27,146.8,-32.4,
     145.9,-.8,148.4,-.7,148.3,3.1,140.8,2.9,140.9,-1.1,143.2,-1]];
   w.mooredPier=original[0];
-  w.otherPiers=original.slice(2);
+  // At Porter the mapped board ends stop on the bank, just short of
+  // the ground survey's steep shoreline break. Carry both approaches up
+  // to the .86 m contour. The surface, map and navigation share this rim.
+  w.otherPiers=original.slice(2).map(rings=>{
+    const p=rings[0];
+    if(p[0]===-1010.1&&p[1]===-183.1&&p.length===8)
+      return [[-1010.11,-181.73,...p.slice(2,-2),-1008.11,-181.73]];
+    if(p[0]===-999.7&&p[1]===-189.2&&p[2]===-999.9&&p[3]===-183)
+      return [[p[0],p[1],-999.95,-181.45,-1001.95,-181.55,...p.slice(6)]];
+    return rings
+  });
   for(const [u,v,r] of refuge)w.circle(...point(u,v),r,'swimObject')
 }
 export function pierLayout(w,summer){

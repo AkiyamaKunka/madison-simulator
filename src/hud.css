@@ -6,7 +6,7 @@ body.playing{
   --line:#fff9f042;
   --atlas-diameter:clamp(130px,18.9vh,177px)
 }
-#hud,#photo{pointer-events:none}
+#hud,#photo{pointer-events:none;overflow:clip}
 #hud{background:linear-gradient(180deg,#151a1b6b,transparent 16%,transparent 82%,#28190942)}
 #hud button,#photo button,#photo input,#camera-bar,#stick,.modes,#nav,#speed{pointer-events:auto}
 .location{
@@ -121,7 +121,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   .location strong{font-size:18px}
   .location span{font-size:9px}
   #hud .modes{width:220px}
-  #hud .modes button{height:37px}
+  #hud .modes button{height:40px;padding:0;min-width:0}
   #hud .modes span{display:none}
   #map-thumb .atlas-mini{border-width:2px}
   #visited{font-size:11px;padding:4px 9px;margin-top:-10px}
@@ -165,6 +165,14 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #stick{width:86px;height:86px}
   #hud .modes{width:172px}
   .location strong{font-size:16px}
+}
+@media(max-width:465px){
+  #hud .modes{
+    left:auto;right:var(--edge);transform:none;
+    width:clamp(186px,53vw,222px)
+  }
+  #hud .shortcuts,#hud:not(.bike) .shortcuts{bottom:calc(var(--btm) + 59px)}
+  #speed{bottom:calc(var(--btm) + 59px);right:calc(var(--edge) + 54px);height:44px}
 }
 @media(max-height:540px) and (orientation:landscape){
   body.playing{--atlas-diameter:84px;--btm:max(12px,env(safe-area-inset-bottom))}

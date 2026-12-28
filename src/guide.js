@@ -1,10 +1,11 @@
 import { RAD, clamp, dist, mix, wrap } from './geo.js';
+import {travelSpeed,steeringRate} from './travel-speeds.js';
 import { bridgeBlocked } from './park-bridge.js';
 
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
 const degrees=r=>(360+r/RAD)%360;
-const topSpeed=mode=>mode==='recumbent'?13.4:mode==='bike'?6.52:2.23;
+const topSpeed=mode=>mode==='recumbent'?13.4:travelSpeed(mode);
 const isWheeled=mode=>mode==='bike'||mode==='recumbent';
 
 // A straight line or a circular arc, parameterized by distance traveled.
@@ -21,13 +22,13 @@ function point(leg,d) {
 
 // Inscribe a tangent arc at a bend in the mapped path. Tighten the radius
 // around tables and trees. At sharp switchbacks stop and turn in place.
-function bend(world,p,q,r,bike) {
+function bend(world,p,q,r,bike,water) {
   const yaw=heading(p,q),out=heading(q,r);
   const turn=wrap(out-yaw);
   if (Math.abs(turn)<.04 || Math.abs(turn)>2.7) return null;
   const tangent=Math.tan(Math.abs(turn)*.5);
   const max=.46*Math.min(gap(p,q),gap(q,r))/tangent;
-  for (let R=Math.min(bike?7:2.8,max);R>.22;R*=.6) {
+  for (let R=Math.min(water?11:bike?7:2.8,max);R>.22;R*=.6) {
     const t=R*tangent;
     const a={x:q.x-t*Math.sin(yaw),z:q.z+t*Math.cos(yaw)};
     const b={x:q.x+t*Math.sin(out),z:q.z-t*Math.cos(out)};
@@ -36,7 +37,12 @@ function bend(world,p,q,r,bike) {
     const n=Math.ceil(arc.length/.18);
     for (let j=0;j<=n;j++) {
       const spot=point(arc,arc.length*j/n);
-      if (world.collide(spot.x,spot.z,.34) || bridgeBlocked(spot.x,spot.z,.34)) { clear=false; break; }
+      // Keep the bow outside the bank on rounded corners, including the
+      // inside of a bend around a pierhead. Otherwise turn in place.
+      if (water ? world.collideWater(spot.x,spot.z,2.4) :
+        world.collide(spot.x,spot.z,.34) || bridgeBlocked(spot.x,spot.z,.34)) {
+        clear=false; break;
+      }
     }
     if (clear) return arc;
   }
@@ -44,7 +50,7 @@ function bend(world,p,q,r,bike) {
 }
 
 function makeCourse(world,path,mode) {
-  const bike=isWheeled(mode);
+  const bike=isWheeled(mode),water=mode==='kayak';
   const nodes=[],legs=[];
   for (const [x,z] of path) {
     const p={x,z};
@@ -52,7 +58,7 @@ function makeCourse(world,path,mode) {
   }
   let a=nodes[0];
   for (let i=1;i<nodes.length;i++) {
-    const arc=i+1<nodes.length && bend(world,nodes[i-1],nodes[i],nodes[i+1],bike);
+    const arc=i+1<nodes.length && bend(world,nodes[i-1],nodes[i],nodes[i+1],bike,water);
     const b=arc?arc.a:nodes[i],length=gap(a,b);
     if (length>.0001) legs.push({a,b,length,yaw:heading(a,b),radius:0});
     if (arc) legs.push(arc);
@@ -61,14 +67,14 @@ function makeCourse(world,path,mode) {
 
   // Propagate braking limits backwards from the destination, then cap the
   // speed reachable from the preceding bend. Units are meters and seconds.
-  const top=topSpeed(mode),accel=bike?2.25:2.55,brake=bike?3.35:3;
+  const top=topSpeed(mode),accel=water?1.25:bike?2.25:2.55,brake=water?1.7:bike?3.35:3;
   let next=0;
   for (let i=legs.length-1;i>=0;i--) {
     const leg=legs[i],{a,b,length,radius,yaw}=leg;
     const R=Math.abs(radius),end=yaw+(radius?length/radius:0);
     leg.pivot=!legs[i+1] || Math.abs(wrap(legs[i+1].yaw-end))>.041;
-    leg.pitch=-3+clamp(25*(world.floor(b.x,b.z)-world.floor(a.x,a.z))/length,-6,6);
-    leg.limit=R ? Math.min(top,1.31*R,Math.sqrt(3.5*R)) : top;
+    leg.pitch=water?-3:-3+clamp(25*(world.floor(b.x,b.z)-world.floor(a.x,a.z))/length,-6,6);
+    leg.limit=R ? Math.min(top,(water?1.13:1.31)*R,Math.sqrt((water?1.75:3.5)*R)) : top;
     leg.exit=leg.pivot ? 0 : Math.min(next,leg.limit);
     next=Math.min(leg.limit,Math.sqrt(leg.exit**2+2*brake*length));
   }
@@ -94,6 +100,24 @@ function makeCourse(world,path,mode) {
   return legs;
 }
 
+// The plotted water route should follow the actual rounded course. A wide
+// turn can pass several meters from the original chart vertex. Feeding its
+// progress to the map avoids replanning while the paddler is still on track.
+function paddleTrack(legs) {
+  const points=[];
+  let length=0;
+  for(const leg of legs){
+    leg.station=length;
+    const n=leg.radius?Math.ceil(leg.length/(.19*Math.abs(leg.radius))):1;
+    for(let i=1;i<=n;i++){
+      const d=i*leg.length/n;
+      points.push({...point(leg,d),station:length+d});
+    }
+    length+=leg.length;
+  }
+  return {points,length,distance:0,active:true};
+}
+
 /** Optional assistance for the current map destination. The caller owns the
  * target and clears it after arrival. tick() returns actual meters traveled. */
 export class Guide {
@@ -107,8 +131,9 @@ export class Guide {
   start() {
     const {state:s,world}=this.player;
     if (!s.target) { this.stop('stopped'); return false; }
-    const route=this.atlas.follow?.(s) ?? this.atlas.routeTo(s.target,s);
-    if (!route?.path?.length && gap(s,s.target)>.035) {
+    const route=s.mode==='kayak'?this.atlas.routeTo(s.target,s):
+      this.atlas.follow?.(s) ?? this.atlas.routeTo(s.target,s);
+    if (!route?.path?.length && (s.mode==='kayak'||gap(s,s.target)>.035)) {
       this.stop('blocked');
       return false;
     }
@@ -116,7 +141,13 @@ export class Guide {
     s.speed=0;
     this.goal=s.target;
     this.mode=s.mode;
+    // The selected pin remains the land destination. Only guide as far
+    // as its charted berth and then look at the landmark from the lake.
+    this.arrival=route?.water??this.goal;
+    this.chart=s.mode==='kayak'?world.waterways:null;
     this.legs=makeCourse(world,route?.path||[],this.mode);
+    this.track=this.mode==='kayak'?paddleTrack(this.legs):null;
+    if(this.track)this.atlas.pilot?.(this.track);
     this.index=0;
     this.time=0;
     this.active=true;
@@ -131,22 +162,25 @@ export class Guide {
     }
     this.active=false;
     this.reason=reason;
-    this.legs=null;
+    if(this.track)this.track.active=false;
+    this.track=this.legs=this.chart=null;
     this.rotation=null;
   }
   face() {
     const leg=this.legs[this.index],s=this.player.state;
-    const yaw=s.yaw*RAD,delta=wrap((leg?.yaw??this.goal.yaw*RAD)-yaw);
-    const pitch=s.pitch,endPitch=leg?.pitch??this.goal.pitch;
+    const yaw=s.yaw*RAD,delta=wrap((leg?.yaw??this.arrival.yaw*RAD)-yaw);
+    const pitch=s.pitch,endPitch=leg?.pitch??this.arrival.pitch;
     this.rotation={
       yaw,delta,pitch,endPitch,
-      duration:Math.max(.1,1.5*Math.abs(delta)/(93*RAD),1.5*Math.abs(endPitch-pitch)/58),
+      duration:Math.max(.1,1.5*Math.abs(delta)/((this.mode==='kayak'?74:93)*RAD),1.5*Math.abs(endPitch-pitch)/58),
     };
   }
   tick(dt) {
     if (!this.active || !(dt>0) || !Number.isFinite(dt)) return 0;
     const p=this.player,s=p.state;
-    if ((this.goal!==s.target || this.mode!==s.mode) && !this.start()) return 0;
+    const changed=this.goal!==s.target || this.mode!==s.mode ||
+      (this.mode==='kayak' && this.chart!==p.world.waterways);
+    if (changed && !this.start()) return 0;
     const pad=p.pad;
     p.pad=this.controls;
     let remaining=Math.min(.5,dt),moved=0;
@@ -154,7 +188,9 @@ export class Guide {
       while (remaining>1e-8 && this.active) {
         const rotation=this.rotation,leg=this.legs[this.index];
         const duration=(rotation||leg).duration;
-        const h=Math.min(remaining,1/60,duration-this.time);
+        // Player.tick also caps collision steps at 15 cm. Ask for one
+        // physical step at a time for precise arc tangents at cycling speed.
+        const h=Math.min(remaining,1/60,.149/travelSpeed(this.mode),duration-this.time);
         this.time+=h;
         remaining-=h;
         if (rotation) {
@@ -184,19 +220,21 @@ export class Guide {
     return moved;
   }
   advance(leg,h) {
-    const p=this.player,s=p.state,bike=isWheeled(this.mode);
+    const p=this.player,s=p.state,steered=isWheeled(this.mode)||this.mode==='kayak';
     const d=leg.travel(this.time),to=point(leg,d);
+    if(this.track)this.track.distance=leg.station+d;
     const v=Math.min(gap(s,to)/h,topSpeed(this.mode));
     const previousTurn=p.turn;
-    const turn=bike && leg.radius ? v/(leg.radius*99*RAD) : 0;
+    const rate=steeringRate(this.mode,v);
+    const turn=steered && leg.radius ? v/(leg.radius*rate*RAD) : 0;
     const yaw=s.yaw*RAD;
     // Supply a velocity and steering angle to the same physics substep used
     // for manual input. Player handles every position change and collision,
     // including the walking gait, eye height, footsteps and bicycle lean.
     p.turn=this.controls[0]=turn;
-    this.controls[1]=v/topSpeed(this.mode);
+    this.controls[1]=v/travelSpeed(this.mode);
     p.forward=v;
-    s.yaw=degrees(heading(s,to))-turn*99*h;
+    s.yaw=degrees(heading(s,to))-turn*rate*h;
     const moved=p.tick(h);
     p.turn=mix(previousTurn,turn,1-Math.exp(-15*h));
     const tangent=leg.yaw+(leg.radius?d/leg.radius:0);

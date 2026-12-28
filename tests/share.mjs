@@ -11,7 +11,7 @@ const check=async (name,mode)=>{
   await page.waitForSelector('#where svg');
   const chosen=await page.locator('#origin').textContent();
   assert.equal(chosen,name);
-  for(const type of ['bike','walk']){
+  for(const type of ['walk','bike','recumbent','kayak']){
     const values=await page.locator('[data-do="'+type+'"]').evaluateAll(items=>items.map(e=>e.getAttribute('aria-pressed')));
     assert.deepEqual(values,[String(type===mode),String(type===mode)])
   }
@@ -46,7 +46,7 @@ try{
     await key('m');await page.waitForSelector('.atlas-overlay:visible');
     await page.locator('.atlas-entry[data-place="'+id+'"]').click();
     const copy=page.locator('[data-action="link"]');
-    const url='https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start='+id+'&mode='+mode+'&light=morning';
+    const url='https://odysa.github.io/madison-simulator/?start='+id+'&mode='+mode+'&light=morning';
     await copy.click();
     await page.waitForFunction(expected=>window.copied===expected,url,{timeout:10000});
     await shot('shared-'+id);
@@ -60,7 +60,7 @@ try{
     await key('m');
     await page.waitForSelector('#hud:visible');
     if(id==='lakeshore'){
-      await key('b');
+      await key('1');
       await page.waitForSelector('#speed[hidden]',{state:'attached'});
       await key('b');
       await page.waitForSelector('#speed:visible')

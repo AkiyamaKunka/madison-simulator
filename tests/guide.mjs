@@ -52,8 +52,8 @@ function simulate(a,b,mode,change=false) {
     moved+=delta;
     elapsed+=dt;
     if (change || n%17===0) atlas.follow(state);
-    if (world.collide(state.x,state.z,state.mode==='bike' ? .302 : .219)) throw Error(label+' hit an obstacle');
-    if (!Number.isFinite(delta) || delta>dt*(state.mode==='bike'?6.52:2.23)+.00001) throw Error(label+' too fast');
+    if (world.collide(state.x,state.z,state.mode==='recumbent'?.33:state.mode==='bike' ? .302 : .219)) throw Error(label+' hit an obstacle');
+    if (!Number.isFinite(delta) || delta>dt*(state.mode==='recumbent'?13.4:state.mode==='bike'?6.52:2.23)+.00001) throw Error(label+' too fast');
     if (dist(x,z,state.x,state.z)>delta+.00001) throw Error(label+' jumped');
     if (elapsed>length*1.2+40) throw Error(label+' stalled');
     topYawRate=Math.max(topYawRate,Math.abs(wrap((state.yaw-yaw)*RAD)/RAD)/dt);
@@ -69,7 +69,7 @@ function simulate(a,b,mode,change=false) {
 }
 
 assert.equal(guide.start(),false);
-for (const mode of ['walk','bike']) {
+for (const mode of (process.env.TRAVEL||'walk bike recumbent').split(' ')) {
   for (let i=0;i<PLACES.length;i++) {
     const a=PLACES[i];
     const targets=all ? PLACES : [PLACES[(i+1)%PLACES.length]];
