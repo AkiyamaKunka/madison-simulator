@@ -8,6 +8,7 @@ try{
   const programs=await page.evaluate(async()=>{
     const {facadeMaterial}=await import('/src/landmark-surfaces.js');
     const {trafficFinish}=await import('/src/life-traffic-surface.js');
+    const {distantFacade}=await import('/src/landmark-distance.js');
     const {game:g}=tour;
     const {optics:o,renderer:r}=g;
     const gl=r.getContext();
@@ -18,6 +19,8 @@ try{
       boat:g.kayak.mat,traceBoat:o.reflections.shader(g.kayak.mat,'gear'),
       car,traceCar:o.reflections.shader(car,'traffic'),
       panes:glass,lake,chairs,
+      simpleGlass:distantFacade(g.light,true,glass.uniforms.letterMask.value),
+      masonry:distantFacade(g.light,false,null),
       traceGlass:o.reflections.shader(glass,'glass'),
       traceLake:o.reflections.shader(lake,'water'),
       traceChairs:o.reflections.shader(chairs,'enamel'),
@@ -42,7 +45,8 @@ try{
     return stats
   });
   console.log('Samplers',JSON.stringify(programs));
-  assert.equal(Object.keys(programs).length,14);
+  assert.equal(Object.keys(programs).length,16);
+  assert(programs.simpleGlass<programs.panes);
   for(const [name,n] of Object.entries(programs)){
     assert(n>0&&n<=16,name+' uses '+n+' texture units (WebGL 2 portable maximum 16)')
   }

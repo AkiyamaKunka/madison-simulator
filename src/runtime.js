@@ -8,6 +8,7 @@ import {exposureAt} from './irradiance.js';
 import {Weather} from './weather.js';
 import {breathe,prepareScenery} from './scenery-build.js';
 import {WorldStream} from './stream.js';
+import {prepareFacades} from './landmark-surfaces.js';
 import {DistrictQueue} from './district-client.js';
 import districtURL from './district-worker.js?worker&url';
 import {Terrace} from './terrace.js';
@@ -170,6 +171,7 @@ export class Runtime{
     this.landscape=new Landscape(scene,world,light);
     this.woodland=new Woodland(scene,world,light,florets);
     await breathe();
+    await prepareFacades(light,world,this.camera);
     this.stream=new WorldStream(scene,world,light,this.q,this.districts);
     this.outdoors=true
   }
