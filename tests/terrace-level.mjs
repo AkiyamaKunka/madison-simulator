@@ -8,7 +8,7 @@ import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Player} from '../src/player.js';
 import {Terrace} from '../src/terrace.js';
-import {west,deckLevel,topOfStairs,waterline} from '../src/waterfront.js';
+import {west,deckLevel,topOfStairs,waterline,lowerStart,lowerFlight} from '../src/waterfront.js';
 const data=id=>gunzipSync(readFileSync(new URL('../public/world/'+id+'.gz',import.meta.url)));
 const h=data('height');
 const world=new Campus(JSON.parse(data('campus')),new Int16Array(h.buffer,h.byteOffset,h.length/2));
@@ -45,7 +45,25 @@ near(state.foot,west.top);
 assert.equal(walk('Back to plaza',-12.8,8.2,90,8,7,.167),west.sideCount);
 near(state.foot,topOfStairs);
 walk('West seam',6,4,90,10,9,.001);
-walk('Bandstand',17.3,6.56,90,4,1.5,.161);
+// Stops at the handrail between the lower stairs, which is solid from end
+// to end like the other four.
+walk('Bandstand',17.3,6.56,90,4,1.2,.161);
+assert(state.x<18.84);
+for(const x of [10.2,18.84,34.09,46.54,56.25])
+  for(let z=lowerStart(x)-.24;z<lowerStart(x)+lowerFlight.n*lowerFlight.run+.24;z+=.03)
+    assert.equal(world.collide(x,z,.05),'railing');
+// Four steps and two handrails at each end of the stage.
+const stage=(x,z)=>[26.54+x*Math.cos(.129)-z*Math.sin(.129),10.483+x*Math.sin(.129)+z*Math.cos(.129)];
+for(const [s,yaw] of [[-1,97.4],[1,277.4]]){
+  const [x,z]=stage(s*7,1.32);
+  walk('Stage steps',x,z,yaw,3,1.1,.05);
+  assert(state.foot>topOfStairs+.3,'feet inside the stage steps');
+  for(let j=0;j<4;j++)for(let v=.35;v<2.3;v+=.1){
+    const p=stage(s*(5.15+.301*j),v);
+    if(!world.collide(...p,.219))assert(Math.abs(world.floor(...p)-topOfStairs-(4-j)*.148)<.08)
+  }
+  for(let x=5;x<6.23;x+=.03)for(const v of [.135,2.49])assert(world.collide(...stage(s*x,v),.05))
+}
 walk('East path',66.45,16.1,270,5,4,.012);
 walk('Lower walk',63,7.67,90,27,24,.001);
 walk('Temin approach',-29,-9.64,103,16,14,.01);

@@ -24,7 +24,13 @@ const crowns=[0,1,2,3].map(i=>root.getObjectByName('Garden mums '+i));
 const shadow=root.getObjectByName('Terrace mum shadows');
 const blades=root.getObjectByName('Switchgrass blades');
 assert.equal(planters.length,203);
-assert.equal(posts.length,12);
+// Three pairs of handrails, solid from one returned end to the other and
+// not only at the posts.
+for(const [x,k] of [[18.933,0],[52.71,0],[17.996,1],[56.331,1],[22.057,2],[53.498,2]]){
+  const f=flights[k];
+  assert(posts.some(p=>p[0]===x));
+  for(let z=f.z-.23;z<f.z+f.n*f.run+.23;z+=.03)assert.equal(campus.collide(x,z,.05),'railing')
+}
 assert.equal(shadow.layers.mask,2);
 assert.equal(shadow.geometry,crowns[3].geometry);
 assert.equal(shadow.count,69);

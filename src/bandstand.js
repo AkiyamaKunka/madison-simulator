@@ -214,9 +214,9 @@ export function pavilion(b,w){
       const z=start+side*.071;
       const run=lowerFlight.run*lowerFlight.n;
       const at=(v,h)=>[x+side*.083,y+h+(landing-y)*v,z+v*run];
+      if(!side)for(let i=0;i<=25;i++)w.circle(x,start-.2+(run+.4)*i/25,.054,'railing',{height:1.02});
       for(let i of [0,.5,1]){
-        rail(b,at(i,-.06),at(i,1),.021);
-        if(!side)w.circle(x,start+i*run,.054,'railing',{height:1.02})
+        rail(b,at(i,-.06),at(i,1),.021)
       }
       for(let h of [.58,1])rail(b,at(0,h),at(1,h),.024);
       for(let i of [0,1])rail(b,at(i,1),[x+side*.083,(i?landing:y)+1,z+i*run+(i?.247:-.247)],.026)
