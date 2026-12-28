@@ -213,6 +213,9 @@ export class Footprints{
   get v(){return -this.sun.z/this.sun.y}
   get late(){return 1-T.MathUtils.smoothstep(this.sun.y,.275637,.601815)}
   place(w,{x,y,z,dx,dz,ride,fade,grade,d,lowCycle},actor){
+    // Both crowds arrive nearest first. Public players can outnumber
+    // the pose texture rows and matching ground and tabletop buffers.
+    if(this.count>=rows)return;
     const {u,v,late,values:buffer}=this;
     if(!this.count){
       const layout=late>.28?this.afternoon:this.day;

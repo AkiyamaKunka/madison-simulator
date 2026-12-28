@@ -134,6 +134,14 @@ The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 36
 
 ## Meet friends
 
+On a build with the [public world server](#host-a-public-campus) enabled, press **V** and choose **Play online** to share one campus with everyone connected to that server. The roster shows the total online and up to 100 other players within 185 m, either outdoors or in the same interior. A group of 20 can gather at one landmark. People at the exact same point share an avatar and a count until they move apart. If someone stands on a dock hidden by your pier settings, the map keeps their pin and the roster shows **Different pier layout**. If more than 100 players are nearby, the closest take priority. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your in-game position, activity, travel mode, pause state and waves. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
+
+Press **/** or tap the speech bubble to open **Campus chat**. Press **Enter** to send, then **Esc** to return to the game. A gold dot marks new messages. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
+
+Each message can contain up to 160 characters on one line. Your browser keeps the latest 50 messages in memory and clears them when you disconnect. The server keeps no chat history. Players who join later cannot read earlier messages.
+
+For a private visit on the existing online game, use an invitation.
+
 1. Start exploring in the [online game](https://odysa.github.io/madison-simulator/). Press **V** or tap the people icon. Select **Create a room**, then **Copy invite link**.
 2. Send the link to up to three friends. They can open it, start the game and choose **Join your friends**. They can also paste the invitation or its 16-character code in **Friends**.
 3. Pick **Meet** next to someone or tap their map pin to travel to a clear spot nearby. When possible, two walkers arrive facing each other. Press **Y** or tap **Wave** to say hello. To disconnect, open **Friends** and choose **Leave room**.
@@ -146,7 +154,7 @@ On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** 
 
 Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name identifies you for that visit. Your in-game location, travel mode, activity, pause state and waves are shared with the room. Each device runs its own campus simulation and keeps its own progress. Traffic, pedestrians and sunlight can differ between screens.
 
-Multiplayer is optional. The client contacts the room service only after you choose to create or join. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Rooms have no chat, microphone or webcam access.
+Multiplayer is optional. The client contacts the room service only after you choose to create or join. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Private rooms have no chat, microphone or webcam access.
 
 ## Play offline
 
@@ -201,6 +209,41 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. For a hosted release, run `npm run build` and serve the contents of `dist/` from a static web server. `npm run preview` serves that build locally. Preserve the folder hierarchy. The game can read either raw gzip bytes or already decompressed responses for the three world files.
+
+### Host a public campus
+
+The optional Go server runs as one non-root container with no database or writable volumes. The game assets stay on the existing static host. To try both services locally, run the following from the project root after `npm ci`.
+
+```sh
+docker build -t madverse-world server/go
+docker run --rm --read-only -p 127.0.0.1:3000:3000 \
+  -e ALLOWED_ORIGINS=http://127.0.0.1:5173 madverse-world
+```
+
+In another terminal, start the client.
+
+```sh
+VITE_WORLD_URL=http://127.0.0.1:3000 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open [the local game](http://127.0.0.1:5173/) in two windows, choose the same start, press **V** and select **Play online** in each. Move a few steps apart. With a dedicated empty server, run `node tests/world.mjs` to check a group of 20, waves and 100 nearby avatars in Chromium. Set `CHROME` if Chromium is outside `/usr/bin/chromium`. Use `dev:rooms` with the same settings to enable private rooms alongside the public campus.
+
+For hosting, run **one replica** behind an HTTPS proxy with WebSocket upgrades at `/api/world/v1`. Check `GET /healthz` for HTTP 204. Set `ALLOWED_ORIGINS` to comma-separated game origins, including the scheme but no path, for example `https://odysa.github.io`. If unset, the server requires an HTTP or HTTPS origin matching the request host and port. Set `PORT` (default 3000) and `MAX_PLAYERS` (default 1024) as needed. Allow enough file descriptors for one socket per player plus headroom. Use proxy connection limits for a public deployment. Origin checks limit browser access, and anyone with a compatible client can join.
+
+Build the game with `VITE_WORLD_URL=https://world.example.org npm run build`, replacing the example with the server origin. The client connects over WSS only after a player opts in. Leaving this variable unset keeps the current game and invite service unchanged. File builds stay offline.
+
+The server assigns temporary IDs, validates movement against the limits in `src/room-wire.js`, and keeps the newest pose per socket in memory. Movement is client-reported. The server controls visibility and membership. Every 100 ms it searches nearby grid cells for the closest players, favoring visible avatars over those on another floor in Red Gym or overlapping the camera. Unchanged views get a heartbeat every five seconds. Slow connections can queue only one snapshot. Silent players expire after 30 seconds. A restart clears the campus and connected browsers retry with fresh IDs.
+
+Public chat shares the world socket. The server supplies the sender ID and allows one message per connection every two seconds and ten messages per second across the whole campus. Each connection has space for 16 pending messages. A slow connection may miss messages so movement can keep updating. Chat has no server-side moderation or persistent accounts.
+
+To test capacity, start a dedicated server with the default origin policy and run these commands from `server/go` using Go 1.26. The load client uses loopback only. The `-chat` option checks that a broadcast reaches every connection while players move. The group check expects each player to receive all 19 others. The two larger scenarios send 10 updates per second from 512 players for 15 seconds with up to 100 neighbors per client. The final run puts everyone within range of one another.
+
+```sh
+go test -race ./...
+go run ./cmd/load -players 20 -chat
+go run ./cmd/load -chat
+go run ./cmd/load -dense -chat
+```
 
 ### Room development
 
