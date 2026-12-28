@@ -1,4 +1,6 @@
 import './counters.css';
+import {Servings} from './servings.js';
+import {snackFor} from './snack-menu.js';
 import {icon} from './interface.js';
 import {file} from './geo.js';
 import {VENUES,VENUE_BY_ID,PRODUCTS} from './dining.js';
@@ -11,7 +13,6 @@ const source=place=>place.buildingName+' · '+place.address;
 const totalText=(count,singular='item')=>count+' '+singular+(count===1?'':'s');
 const active=place=>place.category==='shop'?'Shop':'Menu';
 const typeName=item=>item.type==='goods'?'Souvenir':item.type==='beer'?'21+':'';
-const actionFor=item=>item.type==='food'?'Eat':item.type==='drink'?'Drink':item.type==='beer'?'Sip':'Keep';
 function selection(item,n,owned){
   if(owned)return `<span class="market-owned">${icon('Check',14)} In bag</span>`;
   const ctl=(op,symbol,label)=>button(op,'',symbol,16,`aria-label="${label} ${item.name}"`);
@@ -42,6 +43,7 @@ export class Counters{
       this.atlas.close();this.show(place)
     }};
     this.orders=new Map();
+    this.servings=new Servings(this);
   }
   get open(){return this.panel.open&&this.panel.dataset.name==='market'}
   get here(){return nearbyCounter(this.state,this.game.interior)}
@@ -51,6 +53,7 @@ export class Counters{
     return result
   }
   update(){
+    this.servings.update();
     const site=this.game.fishing?.busy||this.game.player?.chair?null:this.here;
     if(this.near===site)return;
     this.near=site;
@@ -83,7 +86,7 @@ export class Counters{
     const featured=hero||(tab==='receipt'?this.receipt?.place:null);
     const title=featured?.name??(tab==='browse'?'Around campus':'Your bag');
     const note=featured?.note??(tab==='browse'?'Choose a counter to see its menu or plan a visit.':
-      'Take a break with something from your bag. Souvenirs stay with you between visits.');
+      'Hold a snack or drink while walking or sitting. Put it away to save the rest for later.');
     const top=tab==='menu'?source(place):tab==='receipt'?'Paid with game money':tab==='browse'?'Food & shops':'Madison, Wisconsin';
     const art=featured?.art||(tab==='browse'?'brat':'coffee');
     const body=tab==='menu'?this.menu():tab==='bag'?this.inventory():tab==='receipt'?this.ticket():this.browse();
@@ -135,9 +138,11 @@ export class Counters{
       <small>Items you buy during this visit will appear here.</small>${button('browse','Find a counter','MapPin')}</div>`;
     return `<ul class="market-list">${[...this.bag.bag].reverse().map(([key,n])=>{
       const {item,site}=PRODUCTS.get(key);
+      const partial=this.bag.opened.get(key);
+      const note=[typeName(item),partial&&partial+' of '+snackFor(item).portions+' left'].filter(Boolean).join(' · ');
       return `<li data-product="${key}">
-        <div><b>${item.name}${n>1?' × '+n:''}</b><small>${site.name}</small><span>${typeName(item)?'<i>'+typeName(item)+'</i>':''}</span></div>
-        ${item.type==='goods'?icon('Check',19):button('use',actionFor(item))}
+        <div><b>${item.name}${n>1?' × '+n:''}</b><small>${site.name}</small><span>${note?'<i>'+note+'</i>':''}</span></div>
+        ${item.type==='goods'?icon('Check',19):button('use',this.servings.key===key&&!this.servings.finished?'Resume':'Hold','Hand')}
       </li>`
     }).join('')}</ul>`
   }
@@ -164,7 +169,7 @@ export class Counters{
       actions=visit
     }else if(tab==='bag'){
       line=this.pending&&!this.adult?confirm:'Discover a landmark for $5 in game money.';
-      actions=this.pending&&!this.adult?button('decline','Cancel')+big('confirm','Sip','Check'):
+      actions=this.pending&&!this.adult?button('decline','Cancel')+big('confirm','Hold','Check'):
         (bag.balance<6500?topUp:'')+visit
     }else if(tab==='receipt'){
       actions=visit+big('bag','Open bag','ShoppingBag')
@@ -203,13 +208,6 @@ export class Counters{
     this.receipt={order:new Map(order),price,place:this.place};
     order.clear();this.persist();this.tab='receipt';this.draw(true)
   }
-  enjoy(key){
-    const {item}=PRODUCTS.get(key);
-    if(!this.bag.use(key,this.adult))return;
-    this.persist();this.pending=null;this.dismiss();
-    this.toast((item.type==='food'?'Ate ':'Enjoyed ')+item.name,2300,item.type==='food'?'Utensils':'Coffee');
-    this.game.refreshment?.serve?.(item)
-  }
   act(b){
     const op=b.dataset.buy;
     this.message='';
@@ -243,11 +241,11 @@ export class Counters{
       case 'use':
         if(!product)return;
         if(product.item.type==='beer'&&!this.adult){this.pending=key;break}
-        this.enjoy(key);return;
+        this.servings.hold(key);return;
       case 'confirm':
         if(!this.pending)return;
         if(!this.panel.querySelector('[data-adult]')?.checked)return this.error('Choose a 21+ character first.');
-        this.adult=true;this.enjoy(this.pending);return;
+        this.adult=true;this.servings.hold(this.pending);return;
       case 'decline':break;
       default:return
     }

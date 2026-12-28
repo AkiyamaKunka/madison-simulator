@@ -90,6 +90,7 @@ export class Fishing{
       &&openLane(world,s,this.fleet);
     if(!lane){this.menu('spots');return}
     this.anchor();
+    this.game.snack?.clear();
     this.mode=s.mode;this.x=s.x;this.z=s.z;
     s.yaw=lane.yaw;s.pitch=clamp(s.pitch,-13,-5);
     this.checkAt=0;

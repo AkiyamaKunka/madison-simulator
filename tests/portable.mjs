@@ -44,6 +44,8 @@ assert.equal(cursor,end,'Corrupt ZIP index');
 for(const file of ['public/world/campus.gz','public/world/height.gz','public/world/backdrop.gz','public/world/light.gz','public/world/groves.gz','public/world/henry.gz','public/world/afternoon.gz','public/art/afternoon.webp','public/art/treeline-late.webp',
   'public/art/treeline.webp','public/art/perennials.webp','public/art/close.webp','public/art/close-maps.webp',
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
+  'src/servings.js','src/snack.js','src/snack-menu.js','public/art/snack/pantry.webp','public/art/snack/contact.gz',
+  'scripts/snack-pantry.py','scripts/snack-occlusion.mjs','docs/snack.md',
   'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
   'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/rathskeller.js','src/indoor-sites.js',
   'src/redgym.js','public/inside/redgym-light.webp','src/college-visit.js','public/inside/hcw-light.webp','public/inside/hcw-volumes.webp','public/art/windows/library.webp',
@@ -140,9 +142,28 @@ try{
     await page.waitForSelector('#hud.inside #door:visible');
     console.log('Visited',await page.textContent('#area'),'offline.');
     if(location==='union'){
+      // The entrance offers both the counter and the door. Order here,
+      // then take the serving back indoors before the next exit.
+      await click('#door');
+      await page.waitForSelector('#hud:not(.inside) .market-visit:visible');
       await page.keyboard.press('o');
       await page.waitForSelector('#market');
-      await page.keyboard.press('Escape')
+      const item=page.locator('[data-product]:has([data-buy=more])').first();
+      const key=await item.getAttribute('data-product');
+      await item.locator('[data-buy=more]').click();
+      await click('[data-buy=pay]');
+      await click('[data-buy=bag]');
+      await click('[data-product="'+key+'"] [data-buy=use]');
+      await page.waitForSelector('#serving:visible');
+      const left=()=>page.locator('#serving i.full').count();
+      const initial=await left();
+      assert(initial>=2);
+      await click('#serving [data-do=taste]');
+      assert.equal(await left(),initial-1);
+      await page.waitForSelector('#serving [aria-disabled=false]');
+      await click('#door');
+      await page.waitForSelector('#hud.inside #serving:visible');
+      console.log('Held and tasted',key,'offline.')
     }else if(location==='college'||location==='redgym'){
       assert.equal(await page.textContent('#area'),location==='college'?'College Library':'Entrance Hall');
       await page.keyboard.down('w');
@@ -151,6 +172,11 @@ try{
     }
     await click('#door');
     await page.waitForSelector('#hud:not(.inside):visible');
+    if(location==='union'){
+      await page.waitForSelector('#serving:visible');
+      await page.keyboard.press('k');
+      await page.waitForSelector('#serving',{state:'hidden'})
+    }
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
     console.log('Indoor module and return outdoors available without a connection.');
