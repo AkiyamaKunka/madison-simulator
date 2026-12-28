@@ -127,7 +127,8 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #visited{font-size:11px;padding:4px 9px;margin-top:-10px}
   #speed{bottom:calc(var(--btm) + 53px)}
   .shortcuts{gap:8px}
-  .shortcuts button{height:44px;width:44px}
+  .shortcuts button{height:44px;width:44px;padding:0}
+  .shortcuts kbd,.shortcuts span{display:none}
   #hint{font-size:12px;padding:8px 12px;max-width:56vw}
   #hint span:last-child{display:none}
   #toast{font-size:14px}

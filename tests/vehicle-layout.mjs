@@ -27,7 +27,12 @@ try{
     await target.setViewportSize({width:w,height:h});
     await target.goto(url);
     await target.waitForSelector('#where svg');
-    await target.evaluate(()=>document.fonts.ready);
+    await target.evaluate(async()=>{
+      await document.fonts.ready;
+      // The game adds the Fish button after loading.
+      const {TackleUI}=await import('/src/fishing-ui.js');
+      new TackleUI({}).entry.hidden=false
+    });
     for(const mode of ['title','hud']){
       const report=await target.evaluate(({mode,w,h,modes})=>{
         const hud=document.querySelector('#hud'),title=document.querySelector('#title');
@@ -58,6 +63,8 @@ try{
         }
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
+          for(const b of document.querySelectorAll('.shortcuts button'))
+            if(b.scrollWidth>b.clientWidth+1)problems.push((b.id||b.dataset.do)+' label spills');
           const strip=bounds('#compass'),ribbon=document.querySelector('#ribbon');
           if(strip.width)for(const yaw of [0,359]){
             ribbon.style.transform='translateX('+(-2.4*yaw)+'px)';
