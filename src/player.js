@@ -41,6 +41,7 @@ export class Player {
   }
   stop(){
     this.sail.stop();
+    this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
   }
@@ -332,10 +333,19 @@ export function enableLook(canvas,player,{active,photo,moveTo,activity}){
 export function enablePad(el,player,activity){
   let id=null;
   const handle=el.firstElementChild;
+  // A touch can stay captured while the rod or Photo hides the stick.
+  // Ignore that finger until release, including the first frame back.
+  player.centerStick=()=>{id=null;handle.style.transform=''};
+  function clear(){
+    player.pad=[0,0];player.stickBoost=false;player.centerStick()
+  }
   function update(e){
     if(e.pointerId!==id)return;
-    let b=el.getBoundingClientRect(),r=b.width*.37,x=(e.clientX-b.x-b.width*.5)/r,y=(e.clientY-b.y-b.height*.5)/r;
-    let d=Math.hypot(x,y);
+    const b=el.getBoundingClientRect(),r=b.width*.37;
+    if(!(r>0&&b.height>0))return clear();
+    let x=(e.clientX-b.x-b.width*.5)/r,y=(e.clientY-b.y-b.height*.5)/r;
+    const d=Math.hypot(x,y);
+    if(!Number.isFinite(d))return clear();
     if(d<.12)x=y=0;
     x/=Math.max(1,d);y/=Math.max(1,d);
     handle.style.transform='translate('+x*r+'px,'+y*r+'px)';
@@ -344,7 +354,6 @@ export function enablePad(el,player,activity){
   el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);id=e.pointerId;update(e)});
   el.addEventListener('pointermove',update);
   for(const type of ['pointercancel','pointerup','lostpointercapture'])el.addEventListener(type,e=>{
-    if(id!==e.pointerId)return;
-    player.pad=[0,0];player.stickBoost=false;id=null;handle.style.transform=''
+    if(e.pointerId===id)clear()
   })
 }
