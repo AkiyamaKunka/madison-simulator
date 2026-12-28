@@ -654,7 +654,7 @@ function areaName(nearest,distance,{x,z,mode}=state){
   if(distance<Math.max(39,nearest.radius*1.51))return nearest.name;
   if(w.deck(x,z))return 'Lake Mendota';
   let best=24,name='';
-  for(const r of w.roadsGrid.get(x,z)){
+  for(const r of w.roadsGrid.near(x,z,best)){
     if(!r[3]||r[0]===7)continue;
     const d=closest(r[4],x,z).dist-r[1]*.5;
     if(d<best){best=d;name=r[3]}
