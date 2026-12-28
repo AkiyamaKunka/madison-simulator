@@ -4,6 +4,9 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {Roadside} from '../src/roadside.js';
+import {buildGround} from '../src/ground.js';
+import {lanes} from '../src/road-controls.js';
+import {oneWay} from '../src/oneway.js';
 import {Campus,closest} from '../src/geo.js';
 import {PLACES} from '../src/places.js';
 
@@ -84,6 +87,7 @@ for(let z=55;z<670;z+=6)inspect(-52,z,1);
 function ink(x0,x1,z0,z1){
   inspect((x0+x1)*.5,(z0+z1)*.5,2);
   let yellow=0,white=0,red=0,green=0;
+  const dashes=[];
   for(const mesh of street.group.children){
     const {position:p,tint:c,normal:n}=mesh.geometry.attributes;
     for(let i=0;i<p.count;i++){
@@ -92,13 +96,13 @@ function ink(x0,x1,z0,z1){
       const h=p.getY(i)-world.altitude(x,z);
       if(h<.009||h>.026)continue;
       const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
-      if(r>1.1&&g>.75&&b<.59)yellow++;
+      if(r>1.1&&g>.75&&b<.59){yellow++;dashes.push([x,z])}
       if(Math.min(r,g,b)>1.01)white++;
       if(r>.68&&g<.38&&b<.31)red++;
       if(g>.535&&r<.5)green++;
     }
   }
-  return {yellow,white,red,green};
+  return {yellow,white,red,green,dashes};
 }
 const university=ink(-86,-65,405,418);
 assert(university.white>90&&university.green>20&&university.red>55&&!university.yellow);
@@ -140,6 +144,85 @@ const park=byControl(-51.2,412.1,19);
 assert.equal(park.length,3,'Park and University have three inbound approaches');
 assert(park.some(b=>b.u<-.99&&b.right-b.left>12),'westbound stop bar spans the carriageway');
 assert(byControl(-68.2,545.2,22).some(b=>b.u>.99&&b.right-b.left>12),'eastbound West Johnson stop bar');
+
+// One-way streets. The list names each street by its points, so any change
+// of the map has to fail here until its script has been run again.
+const tally=kind=>[1,-1,0].map(flow=>world.roads.filter(r=>r[0]===kind&&oneWay(r)===flow).length);
+assert.deepEqual([1,2,3].map(tally),[[247,0,124],[98,0,310],[3,0,1316]],
+  'streets no longer match src/oneway.js, run scripts/oneway.mjs again');
+// All of them happen to be drawn in driving order. Drawn backward they answer -1.
+for(const road of world.roads)if(oneWay(road)){
+  const back=[];
+  for(let i=road[4].length;i;i-=2)back.push(...road[4].slice(i-2,i));
+  assert.equal(oneWay(road.with(4,back)),-1);
+}
+// The piece of a street under a point, and whether it is drawn toward (u,v).
+function beneath({name,x,z,u,v}){
+  let best={dist:9};
+  for(const road of world.street.near(x,z,9)){
+    const [kind,,,title,p]=road;
+    if(kind!==1&&kind!==2||title!==name)continue;
+    for(let i=2;i<p.length;i+=2){
+      const {dist,angle}=closest(p.slice(i-2,i+2),x,z),along=Math.cos(angle)*u+Math.sin(angle)*v;
+      if(Math.abs(along)>.8&&dist<best.dist)best={dist,along,road};
+    }
+  }
+  return best;
+}
+// Direction and lanes come from the photos and the city ordinance listed in
+// roadside-references.md, so the list is not its own witness.
+const facts=[
+  ['West Gorham Street',647,270,-.72,.69,2],['Babcock Drive',-974,356,-.78,-.62,1],
+  ['Highland Avenue',-2366,55,0,1,1],['Highland Avenue',-2355,55,0,-1,1],
+  ['Highland Avenue',-2353,330,0,1,2],['University Bay Drive',-2753,312,0,1,2],
+  ['University Avenue',-300,407,-1,0,4],['University Avenue',-1250,394,-1,0,1],
+  ['West Johnson Street',-232,542,1,0,4],['North Randall Avenue',-738,777,.2,.98,1]
+].map(([name,x,z,u,v,count])=>({name,x,z,count,...beneath({name,x,z,u,v})}));
+for(const {name,road,along} of facts)assert(oneWay(road)*along>0,name+' runs the other way');
+for(const [name,x,z,u,v] of [['Langdon Street',105,129,1,0],['North Park Street',-51,240,0,1],
+  ['Observatory Drive',-1504,57,1,0],['West Dayton Street',-247,667,1,0]]){
+  assert.equal(oneWay(beneath({name,x,z,u,v}).road),0,name+' runs both ways');
+}
+const gorham=ink(640,654,263,277),babcock=ink(-981,-967,349,363),highland=ink(-2371,-2351,48,62);
+assert.equal(gorham.yellow+babcock.yellow+highland.yellow,0,'two-way line on a one-way street');
+assert(gorham.white>15&&!babcock.white&&!highland.white,'dashes belong between two lanes');
+const single=bars.map(bar=>({bar,...beneath(bar)})).filter(({road})=>oneWay(road));
+assert.equal(single.filter(({road,along})=>oneWay(road)*along<0).length,0,'stop lines for traffic that never comes');
+assert(single.every(({bar})=>bar.left< -2),'a one-way stop line spans the street');
+assert.equal(bars.length,228);
+for(const {name,x,z,road,count} of facts)assert.equal(lanes(road,x,z).count,count,'lanes on '+name);
+
+// The ground texture carries the same lines into the distance. Record its
+// strokes on a stand-in canvas over every main street.
+let line,dash;
+const strokes=[],nothing=()=>({addColorStop(){}});
+const pen=new Proxy({
+  beginPath(){line=[]},moveTo(x,z){line.push(x,z)},lineTo(x,z){line.push(x,z)},setLineDash(d){dash=d},
+  stroke(){if(this.strokeStyle==='#ffffff'&&this.lineWidth>.1)strokes.push([line.join(),dash])}
+},{get:(o,k)=>o[k]??nothing});
+globalThis.document={createElement:()=>({getContext:()=>pen})};
+const main=new Map(world.roads.filter(r=>r[0]===1&&r[1]>6).map(r=>[r[4].join(),r])),far=new Map();
+for(const tile of new Set([...main.values()].map(([,,,,p])=>[p[0],p[1]].map(v=>Math.floor(v/128)*128).join()))){
+  buildGround(world,{u:{}},...tile.split(',').map(Number),1);
+  for(const [p,dash] of strokes.splice(0))far.set(main.get(p),dash);
+}
+delete globalThis.document;
+const stray=[...main.values()].filter(r=>far.has(r)===(oneWay(r)!==0));
+assert.deepEqual(stray.map(r=>r.slice(3)),[],'distant and close lines disagree');
+// Langdon has dashes. They fall on the same spots from near and far.
+const langdon=beneath({name:'Langdon Street',x:105,z:129,u:1,v:0}).road[4];
+const pattern=far.get(main.get(langdon.join())),{dashes}=ink(90,120,122,135);
+assert(pattern?.length===2&&dashes.length>40,'Langdon is dashed near and far');
+const [on,off]=pattern;
+for(const [x,z] of dashes){
+  let run=0,best={dist:9};
+  for(let i=2;i<langdon.length;i+=2){
+    const [a,b,c,d]=langdon.slice(i-2),q=closest([a,b,c,d],x,z);
+    if(q.dist<best.dist)best={dist:q.dist,run:run+Math.hypot(q.x-a,q.z-b)};
+    run+=Math.hypot(c-a,d-b);
+  }
+  assert((best.run+.01)%(on+off)<on+.02,'Langdon dash at '+[x,z]);
+}
 console.log({chunks,high,planterVertices,stairVertices,bars:bars.length,peak,peakDepth,peakCalls,frames,worst});
 assert.deepEqual(problems,[]);
 assert(high>5000);
