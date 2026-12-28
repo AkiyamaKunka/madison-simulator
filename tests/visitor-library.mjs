@@ -1,12 +1,21 @@
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
-import {decodeVisitors} from '../src/visitor-library.js';
+import {decodeVisitors,visitorTextures} from '../src/visitor-library.js';
+import {visitorPack} from '../scripts/visitor-packs.mjs';
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url));
 const compressed=read('world/visitors.gz'),b=gunzipSync(compressed);
 const cast=decodeVisitors(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
 assert.equal(cast.size,13);
 const files=[0,0];
+const collections=[false,true].map(compact=>{
+  const packed=visitorPack(compact);
+  const data=packed.buffer.slice(packed.byteOffset,packed.byteOffset+packed.byteLength);
+  assert.throws(()=>visitorTextures(data.slice(0,-1)));
+  const result=visitorTextures(data);
+  assert.equal(result.size,cast.size*2);
+  return result
+});
 let triangles=0,farTriangles=0,dynamic=0;
 for(const {id,geometry,distant,joints,opacity} of cast.values()){
   assert(joints['R Thigh'][0]<0&&joints['L Thigh'][0]>0);
@@ -70,8 +79,11 @@ for(const {id,geometry,distant,joints,opacity} of cast.values()){
   for(let part=0;part<3;part++)assert(far[part]>=full[part]*[.95,.88,.8][part]);
   farTriangles+=index.length/3;
   for(let small=0;small<2;small++)for(const suffix of ['','-surface']){
-    const path='art/'+(small?'compact/':'')+'visitors/'+id+suffix+'.webp';
+    const path='../art-source/'+(small?'compact/':'')+'visitors/'+id+suffix+'.webp';
     const data=read(path);
+    const texture=collections[small].get(id+suffix);
+    assert.equal(texture.type,'image/webp');
+    assert(data.equals(Buffer.from(await texture.arrayBuffer())),path);
     assert.equal(data.toString('ascii',8,12),'WEBP');
     files[small]+=data.byteLength
   }

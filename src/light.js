@@ -5,12 +5,12 @@ import {physicallyBased} from './surface.js';
 import {closeSurface} from './closeup.js';
 import {loadLighting,radiance} from './irradiance.js';
 import {DistantShadow} from './distant-shadow.js';
-import { file,clamp,unpack } from './geo.js';
+import {clamp,unpack} from './geo.js';
+import {webp} from './game-assets.js';
 import {loadSheets} from './texture-loader.js';
 
 export async function getImage(path,compact=false){
-  const img=new Image();img.src=await file((compact?'art/compact/':'art/')+path+'.webp');
-  await img.decode();return img
+  return webp((compact?'art/compact/':'art/')+path+'.webp')
 }
 export async function loadPalette(compact=false,afternoon=false,worker=null){
   const side=compact?256:512;

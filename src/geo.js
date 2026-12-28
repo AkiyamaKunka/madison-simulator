@@ -1,3 +1,4 @@
+import {asset} from './game-assets.js';
 import {francesSidewalks,outdoorDining} from './frances-site.js';
 import {onStateMall} from './state-street.js';
 import {addHenry,buildHenryHeight,henryFixtures,henryHeight,terrain} from './henry.js';
@@ -72,14 +73,9 @@ export class Grid {
   }
 }
 const empty=[];
-export async function file(path){
-  // Portable builds supply the very same assets as inlined data.
-  return globalThis.MENDOTA_FILES?.[path] || './'+path
-}
+export {file} from './game-assets.js';
 export async function unpack(name,folder='world'){
-  const res=await fetch(await file(folder+'/'+name+'.gz'));
-  if(!res.ok)throw new Error('Cannot load '+name+' ('+res.status+')');
-  const buf=await res.arrayBuffer();
+  const buf=await asset(folder+'/'+name+'.gz');
   if(new Uint8Array(buf)[0]!==31)return buf;
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
