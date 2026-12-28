@@ -519,7 +519,7 @@ function rayOptions(){
   }
 }
 function popup(name,error){
-  previous=panelName==='pause'&&name!=='pause'?'pause':'';
+  previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error},!!previous);
@@ -675,6 +675,8 @@ panel.addEventListener('click',e=>{
   }
 });
 panel.addEventListener('cancel',e=>{e.preventDefault();dismiss(false,true)});
+// A browser that closes the panel by itself must not leave the game paused.
+panel.addEventListener('close',()=>{if(panelName&&!panel.open)dismiss()});
 panel.addEventListener('change',e=>{
   if(e.target.id==='sunlight')sunlightUpdate=changeSunlight(e.target);
   if(e.target.id==='rays'){
@@ -693,6 +695,10 @@ window.addEventListener('keydown',e=>{
   const key=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey||view==='loading'||e.defaultPrevented)return;
   if(panelName){
+    // Chrome lets a page refuse Escape on a dialog only a few times, then closes
+    // it while the game still waits behind the pause menu. Going back one step
+    // here keeps both in agreement. Escape that ends text composition stays put.
+    if(key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)dismiss(false,true);return}
     if((key==='KeyO'||key==='KeyI')&&panelName==='market'&&!e.repeat)dismiss(false,true);
     if(key==='KeyV'&&panelName==='friends'&&!e.repeat&&!(e.target instanceof HTMLInputElement))dismiss(false,true);
     if((key==='KeyH'||e.key==='?')&&panelName==='help'&&!e.repeat)dismiss(false,true);
