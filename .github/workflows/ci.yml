@@ -11,6 +11,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  world:
+    name: Public world server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go/go.mod
+          cache-dependency-path: server/go/go.sum
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Check the read-only container
+        run: |
+          docker build -t madverse-world .
+          docker run -d --rm --read-only --name world -p 127.0.0.1:3000:3000 madverse-world
+          trap 'docker stop world' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3000/healthz
+          go run ./cmd/load -players 16 -rounds 30
+
   build:
     name: Build
     runs-on: ubuntu-latest

@@ -22,7 +22,8 @@ export function sourceManifest(){
   collect('art-source',/\.(?:png|webp|svg)$/i);
   collect('src',/\.(?:m?js|css|glsl|json)$/i);
   collect('scripts',/\.(?:m?js|py|json)$/i);
-  collect('server',/\.m?js$/i);
+  collect('server',/\.(?:m?js|go)$|^go\.(?:mod|sum)$|^Dockerfile$/i);
+  files.push('server/go/.dockerignore');
   collect('drizzle',/\.sql$/i);
   collect('tests',/\.(?:mjs|md)$/i);
   return files.sort()

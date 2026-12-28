@@ -49,7 +49,7 @@ for(const file of ['public/world/campus.gz','public/world/height.gz','public/wor
   'public/art/activities/dinghy.webp','public/art/activities/terrace.webp',
   'src/servings.js','src/snack.js','src/snack-menu.js','public/art/snack/pantry.webp','public/art/snack/contact.gz',
   'scripts/snack-pantry.py','scripts/snack-occlusion.mjs','docs/snack.md',
-  'server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
+  'server/go/main.go','server/go/go.mod','server/go/Dockerfile','src/world.js','server/meeting.js','server/local.mjs','server/site.js','drizzle/0000_rooms.sql','scripts/build-rooms.mjs',
   'vite.rooms.config.js','src/room-wire.js','src/friend-room.js','public/world/visitors.gz','src/rathskeller.js','src/indoor-sites.js',
   'src/redgym.js','public/inside/redgym-light.webp','src/college-visit.js','public/inside/hcw-light.webp','public/inside/hcw-volumes.webp','public/art/windows/library.webp',
   'public/inside/rath-light.webp','public/inside/rath-tiles.webp','src/district-worker.js','src/texture-worker.js','src/ray-worker.js','src/ray-shader.js','src/main.js','README.md','package.json','package-lock.json','scripts/package.mjs','tests/portable.mjs']){

@@ -1,0 +1,164 @@
+package main
+
+import (
+	"encoding/json"
+	"strconv"
+	"sync"
+	"time"
+)
+
+const (
+	radius      = 18500 // cm, matches the avatar draw distance
+	nearbyLimit = 8
+	tick        = 100 * time.Millisecond
+)
+
+type cell struct{ x, z, interior int }
+type stamp struct{ id, seq int }
+type view struct {
+	online int
+	nearby [nearbyLimit]stamp
+}
+
+type player struct {
+	stamp
+	x, z, interior int
+	row            []byte // [id, frame], encoded once for all observers
+	out            chan []byte
+	last           view
+	sent           time.Time
+}
+
+type world struct {
+	mu      sync.Mutex
+	nextID  int
+	players map[*player]struct{}
+}
+
+func (w *world) join(limit int) *player {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if len(w.players) >= limit {
+		return nil
+	}
+	w.nextID++
+	p := &player{stamp: stamp{id: w.nextID}, out: make(chan []byte, 1)}
+	w.players[p] = struct{}{}
+	return p
+}
+
+func (w *world) leave(p *player) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.players, p)
+}
+
+func (w *world) move(p *player, frame []int) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if frame[0] <= p.seq {
+		return false
+	}
+	p.seq, p.x, p.z, p.interior = frame[0], frame[1], frame[2], frame[8]
+	p.row, _ = json.Marshal([2]any{p.id, frame})
+	return true
+}
+
+// Translate signed coordinates into positive space before integer division.
+func (p *player) cell() cell {
+	return cell{(p.x + 358400) / radius, (p.z + 179200) / radius, p.interior}
+}
+
+// Only the nine surrounding cells can intersect the draw circle. Keep a bounded
+// sorted list, with deterministic ties even at a crowded starting point.
+func (p *player) nearest(grid map[cell][]*player) [nearbyLimit]*player {
+	var result [nearbyLimit]*player
+	var distances [nearbyLimit]int
+	c := p.cell()
+	for x := c.x - 1; x <= c.x+1; x++ {
+		for z := c.z - 1; z <= c.z+1; z++ {
+			for _, q := range grid[cell{x, z, c.interior}] {
+				if q == p {
+					continue
+				}
+				dx, dz := p.x-q.x, p.z-q.z
+				d := dx*dx + dz*dz
+				if d > radius*radius {
+					continue
+				}
+				// Avatars overlapping the camera are hidden by room-ui.js.
+				// A crowd at spawn must not push visible walkers out of view.
+				if d < 58*58 {
+					d = radius*radius + 1
+				}
+				i := nearbyLimit
+				for i > 0 && (result[i-1] == nil || d < distances[i-1] || d == distances[i-1] && q.id < result[i-1].id) {
+					i--
+				}
+				if i == nearbyLimit {
+					continue
+				}
+				copy(result[i+1:], result[i:])
+				copy(distances[i+1:], distances[i:])
+				result[i], distances[i] = q, d
+			}
+		}
+	}
+	return result
+}
+
+func (p *player) publish(now time.Time, online int, nearby [nearbyLimit]*player) {
+	v := view{online: online}
+	size := 56
+	for i, q := range nearby {
+		if q == nil {
+			break
+		}
+		v.nearby[i] = q.stamp
+		size += len(q.row) + 1
+	}
+	if v == p.last && now.Sub(p.sent) < 5*time.Second {
+		return
+	}
+
+	b := append(make([]byte, 0, size), `{"self":`...)
+	b = strconv.AppendInt(b, int64(p.id), 10)
+	b = append(b, `,"online":`...)
+	b = strconv.AppendInt(b, int64(online), 10)
+	b = append(b, `,"nearby":[`...)
+	for i, q := range nearby {
+		if q == nil {
+			break
+		}
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = append(b, q.row...)
+	}
+	// A slow socket never blocks the simulation or grows an unbounded queue.
+	select {
+	case p.out <- append(b, ']', '}'):
+		p.last, p.sent = v, now
+	default:
+	}
+}
+
+func (w *world) broadcast(now time.Time) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	grid := make(map[cell][]*player)
+	online := 0
+	for p := range w.players {
+		if p.seq == 0 {
+			continue
+		}
+		c := p.cell()
+		grid[c] = append(grid[c], p)
+		online++
+	}
+	for p := range w.players {
+		if p.seq != 0 {
+			p.publish(now, online, p.nearest(grid))
+		}
+	}
+}

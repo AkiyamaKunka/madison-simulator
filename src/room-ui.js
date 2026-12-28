@@ -1,6 +1,7 @@
 import './room-ui.css';
 import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
+import {World,worldEndpoint,worldIdentity,WORLD_NEARBY} from './world.js';
 import {roomCode,humanCode,ROOM_SIZE} from './room-wire.js';
 import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './room-meet.js';
 import {grounded,together} from './indoor-level.js';
@@ -10,15 +11,21 @@ import {icon} from './interface.js';
 
 const action=(what,title,symbol,extra='')=>`<button type="button" data-room="${what}" class="${extra}">${icon(symbol,17)}${title}</button>`;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+function setText(node,text){
+  if(node.textContent!==text)node.textContent=text
+}
 const titles={walk:'On foot',bike:'Bike',recumbent:'Recumbent',kayak:'Kayak',sail:'Sailboat'};
 const units=m=>m>999?(m*.001).toFixed(1)+' km':Math.max(1,Math.round(m))+' m';
-function rosterCard(id,person){
-  // Only local bird names and colours. id is a validated, opaque hex value.
+function rosterCard(id,person,canMeet=false){
+  // Names and colours come from local palettes. Both transports validate IDs.
   const self=!id;
   return `<li data-member="${id}"><span class="friend-disc" style="background:${person.color};color:${person.ink}">${icon('Bird',20)}</span>
     <div><strong>${person.name}${self?' · You':''}</strong><small></small></div>
-    ${self?'':`<button type="button" data-room="meet" aria-label="Meet ${person.name}">Meet${icon('Navigation',14)}</button>`}</li>`
+    ${canMeet?`<button type="button" data-room="meet" aria-label="Meet ${person.name}">Meet${icon('Navigation',14)}</button>`:''}</li>`
 }
+const worldPage=`<strong>Public campus</strong>
+  <p class="note room-privacy">Nearby players can see your in-game location, activity, travel mode and waves. Your progress stays on this device.</p>
+  ${action('world','Play online','UsersRound','primary')}`;
 const sharing=`<p class="note room-privacy">Anyone with the invitation can join. We share your in-game position, travel mode and waves. Your progress stays on your device.</p>
   <label class="rtc-option"><input type="checkbox" name="direct">
     <span><strong>Direct connection</strong><small>Optional. Faster movement when both friends enable it. WebRTC may reveal your network address to peers and Cloudflare’s connection service.</small></span>
@@ -30,19 +37,20 @@ const joinField=`<form id="friend-code">
   </form>`;
 const invitePage=`<p>Join your friends on campus. Each room has space for four people.</p>${sharing}
   ${action('create','Create a room','UsersRound','primary')}
-  ${joinField}<p class="room-status" role="status"></p>`;
+  ${joinField}`;
 const linkedPage=`<p>You’re invited to explore campus together. Join the room or keep exploring on your own.</p>
   ${sharing}${action('join','Join your friends','UsersRound','primary')}
   ${action('cancel','Play solo','Footprints','room-plain')}`;
-const activePage=`<div class="room-share">
+const inviteControls=`<div class="room-share">
     <label>Invitation code</label><button type="button" data-room="copy-code" aria-label="Copy room code"><span></span>${icon('Copy',16)}</button>
   </div>
   ${action('copy-link','Copy invite link','Link2','primary')}
-  <input hidden id="friend-link" aria-label="Invitation link" readonly>
+  <input hidden id="friend-link" aria-label="Invitation link" readonly>`;
+const activePage=isPublic=>`${isPublic?'<strong>Public campus</strong>':inviteControls}
   <p class="room-status" role="status"></p>
   <div class="room-size"><b></b><small></small></div>
-  <ul id="friend-roster"></ul>
-  <div class="room-row">${action('leave','Leave room','LogOut','room-plain')}
+  <ul id="friend-roster"${isPublic?' class="world-roster"':''}></ul>
+  <div class="room-row">${action('leave',isPublic?'Go offline':'Leave room','LogOut','room-plain')}
     ${action('wave','Wave','Hand','room-wave')}</div>
   <button data-do="dismiss" class="room-resume">Continue exploring ${icon('ArrowRight',16)}</button>`;
 const position=new T.Vector3();
@@ -51,6 +59,7 @@ export class Friends{
   constructor({game,read,atlas,travel,toast,dismiss,popup,view}){
     Object.assign(this,{game,read,atlas,travel,toast,dismiss,popup,view});
     this.endpoint=roomEndpoint(location);
+    this.worldEndpoint=worldEndpoint(location);
     this.invite=invitation(location.hash);
     this.records=new Map();
     this.button=document.querySelector('[data-do="friends"]');
@@ -96,28 +105,32 @@ export class Friends{
     const room=this.room;
     this.button.classList.toggle('in-room',!!room&&!room.closed);
     const size=this.button.querySelector('span');
-    const badge=room&&!room.closed?(room.status==='live'?String(room.peers.size+1):'…'):'';
+    const live=room?.status==='live';
+    const badge=live?String(room.peers.size+(room.public?0:1)):room&&!room.closed?'…':'';
     if(size.textContent!==badge)size.textContent=badge;
-    this.button.setAttribute('aria-label',badge?'Friends, '+(room.status==='live'?badge+' in room':room.status):'Friends')
+    this.button.setAttribute('aria-label',badge?'Friends, '+(live?badge+(room.public?' nearby':' in room'):room.status):'Friends')
   }
   mount(){
     const box=this.query('#friends');
     if(!box)return;
     const room=this.room;
     this.waiting=null;this.noticeUntil=0;this.rosterKey='';
-    if(!this.endpoint){
+    if(!this.endpoint&&!this.worldEndpoint){
       box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madison-simulator/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
       return
     }
     if(room&&!room.closed){
-      box.innerHTML=activePage;
-      this.query('.room-share span').textContent=humanCode(room.code);
+      box.innerHTML=activePage(room.public);
+      if(!room.public)this.query('.room-share span').textContent=humanCode(room.code);
       this.refresh();
       this.query('.room-resume').focus({preventScroll:true});
       return
     }
-    box.innerHTML=this.invite?linkedPage:invitePage;
-    if(room?.status==='full')this.note('That room is full. Try again when someone leaves.');
+    const options=(this.worldEndpoint?worldPage:'')+
+      (this.worldEndpoint&&this.endpoint?'<strong class="room-private">Private room</strong>':'')+
+      (this.endpoint?invitePage:'');
+    box.innerHTML=this.invite&&this.endpoint?linkedPage:options+'<p class="room-status" role="status"></p>';
+    if(room?.status==='full')this.note(room.public?'The public campus is full. Try again soon.':'That room is full. Try again when someone leaves.');
     box.querySelector('.primary')?.focus({preventScroll:true})
   }
   note(text,ms=4500){
@@ -129,8 +142,9 @@ export class Friends{
     if(this.room&&!this.room.closed)return;
     const direct=this.query('[name="direct"]')?.checked===true;
     this.clearInvite();
-    this.room=new FriendRoom({code,read:this.read,endpoint:this.endpoint,direct,
-      change:room=>this.changed(room)});
+    const callbacks={read:this.read,change:room=>this.changed(room)};
+    this.room=code?new FriendRoom({...callbacks,code,endpoint:this.endpoint,direct}):
+      new World({...callbacks,endpoint:this.worldEndpoint});
     this.mount();this.updateButton();
     this.room.start()
   }
@@ -150,6 +164,7 @@ export class Friends{
   }
   async action(what,b){
     switch(what){
+      case 'world':this.start();break;
       case 'create':this.start(roomCode());break;
       case 'join':{
         // A fragment-only navigation can change rooms without a reload.
@@ -168,13 +183,16 @@ export class Friends{
       case 'copy-link':case 'copy-code':await this.copy(what==='copy-link');break;
       case 'wave':this.dismiss();this.wave();break;
       case 'meet':await this.meet(b.closest('li').dataset.member);break;
-      case 'leave':this.leave();this.dismiss();this.toast('You left the room',2300,'LogOut');break
+      case 'leave':{
+        const message=this.room.public?'You’re offline':'You left the room';
+        this.leave();this.dismiss();this.toast(message,2300,'LogOut');break
+      }
     }
   }
   wave(){
     const r=this.room;
     if(r?.status!=='live')return;
-    if(!r.peers.size){this.toast('Invite a friend to wave to',1900,'UsersRound');return}
+    if(!r.peers.size){this.toast(r.public?'No players nearby':'Invite a friend to wave to',1900,'UsersRound');return}
     if(this.wavedAt&&performance.now()-this.wavedAt<1280)return;
     this.wavedAt=performance.now();
     r.wave();this.toast('You waved',1450,'Hand')
@@ -182,6 +200,8 @@ export class Friends{
   async meet(id,retry=false){
     this.waiting=null;
     const r=this.room,p=r?.peers.get(id);
+    // A public map pin opens the roster, without moving the visitor.
+    if(r?.public)return;
     if(!p){this.note('Your friend has left the room.');return}
     const time=performance.now(),s=p.motion.read(time,this.game.interior??this.game.outdoorChairs);
     // Map pins are retained briefly across dropped packets. If a person
@@ -217,34 +237,36 @@ export class Friends{
     const r=this.room,list=this.query('#friend-roster');
     if(!list||!r||r.closed)return;
     const live=r.status==='live';
-    const self=identities[r.seat];
-    const count=r.peers.size+1;
+    const self=r.public?worldIdentity(r.seat):identities[r.seat];
+    const count=r.peers.size;
     const size=this.query('.room-size');
-    size.querySelector('b').textContent=self?count+' of '+ROOM_SIZE+' exploring':'Friends';
-    size.querySelector('small').textContent=live?(r.fast?r.fast+' direct':r.peers.size?'Via server':'Connected'):
-      r.status==='reconnecting'?'Reconnecting…':'Connecting…';
+    const total=r.public?(live?r.online+' online':'Online play'):self?(count+1)+' of '+ROOM_SIZE+' exploring':'Friends';
+    const detail=r.public?count+' nearby':r.fast?r.fast+' direct':count?'Via server':'Connected';
+    setText(size.querySelector('b'),total);
+    setText(size.querySelector('small'),live?detail:r.status==='reconnecting'?'Reconnecting…':'Connecting…');
     const peers=[...r.peers.values()].sort((a,b)=>a.seat-b.seat);
     const signature=[r.id,r.seat,...peers.map(p=>p.id+'-'+p.seat)].join('/');
     if(signature!==this.rosterKey){
-      list.innerHTML=(self?rosterCard('',self):'')+peers.map(p=>rosterCard(p.id,p)).join('');
+      list.innerHTML=(self?rosterCard('',self):'')+peers.map(p=>rosterCard(p.id,p,!r.public)).join('');
       this.rosterKey=signature
     }
     const time=performance.now(),{state}=this.read();
     for(const item of list.children){
       const p=r.peers.get(item.dataset.member);
       const small=item.querySelector('small');
-      if(!p){small.textContent=this.game.interior?.name||closestPlace(state).name;continue}
+      if(!p){setText(small,this.game.interior?.name||closestPlace(state).name);continue}
       const s=p.motion.read(time,this.game.interior??this.game.outdoorChairs);
       if(!s)continue;
       const paused=s.paused?' · Paused':'';
-      small.textContent=p.age>10500?'Waiting for location':s.interior?(this.roomName?.(s.interior)||'Indoors')+paused:
-        (s.fishing?'Fishing':occupiedChair(this.game.outdoorChairs,s)?'Seated on the Terrace':titles[s.mode])+' · '+units(distance(s,state))+paused;
-      item.querySelector('button').disabled=!live||p.age>10500;
+      setText(small,p.age>10500?'Waiting for location':s.interior?(this.roomName?.(s.interior)||'Indoors')+paused:
+        (s.fishing?'Fishing':occupiedChair(this.game.outdoorChairs,s)?'Seated on the Terrace':titles[s.mode])+' · '+units(distance(s,state))+paused);
+      if(!r.public)item.querySelector('button').disabled=!live||p.age>10500;
     }
-    this.query('[data-room="wave"]').disabled=!live||!r.peers.size;
-    if(time>=this.noticeUntil)this.query('.room-status').textContent=!live?
-      (r.status==='reconnecting'?'Trying again. Solo play is still available.':'Contacting the room…'):
-      !r.peers.size?'Share the link with someone you trust.':'Pick Meet to travel to a friend.'
+    this.query('[data-room="wave"]').disabled=!live||!count;
+    if(time>=this.noticeUntil)setText(this.query('.room-status'),!live?
+      (r.status==='reconnecting'?'Trying again. Solo play is still available.':'Connecting…'):
+      r.public?`You can see up to ${WORLD_NEARBY} players within 185 m.`:
+      !count?'Share the link with someone you trust.':'Pick Meet to travel to a friend.')
   }
   changed(room){
     if(room!==this.room)return;
@@ -252,13 +274,13 @@ export class Friends{
     if(room.closed){
       this.cleanup();
       if(this.open)this.mount();
-      else if(room.status==='full')this.toast('The room is full',3200,'UsersRound');
+      else if(room.status==='full')this.toast(room.public?'The public campus is full':'The room is full',3200,'UsersRound');
       return
     }
     for(const [id,entry] of this.records)if(!room.peers.has(id)){
       entry.label.remove();this.records.delete(id);
       this.company?.remove(id);
-      if(this.view()==='game')this.toast(entry.name+' left',2100,'UsersRound')
+      if(!room.public&&this.view()==='game')this.toast(entry.name+' left',2100,'UsersRound')
     }
     for(const [id,p] of room.peers)if(!this.records.has(id)){
       const label=document.createElement('span');
@@ -266,7 +288,7 @@ export class Friends{
       label.style.setProperty('--friend',p.color);
       label.textContent=p.name;this.hud.append(label);
       this.records.set(id,{label,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
-      if(this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
+      if(!room.public&&this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
     }
     // The transport can receive the greeting while the GPU is still
     // drawing. Notify the visitor now and keep the pose for the next view.
@@ -309,7 +331,7 @@ export class Friends{
     if(!r||r.closed||!r.peers.size)return;
     const now=performance.now();
     const {state,interior}=this.read(),room=this.game.interior;
-    this.company??=new Company(this.game);
+    this.company??=new Company(this.game,r.public?WORLD_NEARBY:ROOM_SIZE);
     this.company.begin();
     for(const [id,p] of r.peers){
       const entry=this.records.get(id);

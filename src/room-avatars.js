@@ -11,8 +11,10 @@ import {bridgeFloor} from './park-bridge.js';
 import {visitorFor} from './life-visitor.js';
 
 const styles=[3,7,16,21],sideNames=[['l',-1],['r',1]];
+// Public IDs can exceed the four available outfits.
+const outfit=seat=>styles[(seat??0)%styles.length];
 export function crewMember(light,seat){
-  return visitorFor(light,{style:styles[seat]??styles[0]})?.id||'f09'
+  return visitorFor(light,{style:outfit(seat)})?.id||'f09'
 }
 const V=T.Vector3;
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
@@ -87,16 +89,16 @@ function resetGait(walk){
 function bearing(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
 export class Company{
   records=new Map();
-  constructor(game){
+  constructor(game,capacity){
     this.game=game;
     this.people=game.life.people;
     this.frames=new Vehicles(game.light.solid);
-    this.shadows=game.interior?new IndoorShadows(game.interior.scene):new Footprints(game.scene,game.light);
+    this.shadows=game.interior?new IndoorShadows(game.interior.scene,capacity):new Footprints(game.scene,game.light);
     this.shadows.flush()
   }
   begin(){this.shadows.count=0}
   create(peer,mode,detail,chair){
-    const style=styles[peer.seat],y=chair&&ground(this.game.interior??this.game.outdoorChairs,chair);
+    const style=outfit(peer.seat),y=chair&&ground(this.game.interior??this.game.outdoorChairs,chair);
     const agent={style,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
       ride:mode==='bike',recumbent:mode==='recumbent',paddling:mode==='kayak',seated:false,coffee:false,speed:1.352,lane:0};
     if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:chair.depth??.787,x:chair.x,z:chair.z,
