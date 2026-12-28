@@ -1,6 +1,6 @@
 # Autumn in Madison
 
-[Play in your browser](https://autumn-in-madison.sapphirewombat7.chatgpt.site/) · [Start on the Lakeshore Path](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=lakeshore&mode=walk&light=morning) · [Ride in the afternoon](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=lakeshore&mode=bike&light=afternoon)
+[Play in your browser](https://odysa.github.io/madison-simulator/)
 
 Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or watch sailboats from the Memorial Union Terrace. The map has 17 starting points, including Picnic Point and Camp Randall Stadium.
 
