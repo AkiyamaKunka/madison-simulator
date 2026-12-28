@@ -55,6 +55,7 @@ jobs:
           node tests/fishing-sim.mjs
           node tests/fishing-view.mjs
           node tests/fishing-water.mjs
+          node tests/launch-touch.mjs
           node tests/arrival.mjs
           node tests/arrival-worker.mjs
           node tests/multipart.mjs
@@ -86,6 +87,7 @@ jobs:
             sleep 1
           done
           export CHROME="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/launch-pad-dom.mjs
           node tests/release-recovery.mjs
           node tests/madverse.mjs
           URL="$GAME_URL" node tests/ray-shaders.mjs
