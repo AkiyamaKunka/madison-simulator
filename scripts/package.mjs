@@ -18,7 +18,7 @@ export function sourceManifest(){
     }
   }
   collect('public',/\.(?:gz|webp|png|jpe?g|avif|svg|woff2?|mp3|ogg|wav|txt|json|bin)$/i);
-  collect('docs',/\.(?:jpe?g|md)$/i);
+  collect('docs',/\.(?:jpe?g|md|html|js|css|vtt|mp4)$/i);
   collect('art-source',/\.(?:png|webp|svg)$/i);
   collect('src',/\.(?:m?js|css|glsl|json)$/i);
   collect('scripts',/\.(?:m?js|py|json)$/i);
@@ -36,7 +36,7 @@ export function sourceZip(files){
   for(const path of files){
     const name=Buffer.from(title+'/'+path);
     const bytes=readFileSync(join(root,path));
-    const store=/\.(?:gz|webp|png|jpe?g|woff2?|mp3|ogg|avif)$/i.test(path);
+    const store=/\.(?:gz|webp|png|jpe?g|woff2?|mp3|ogg|avif|mp4)$/i.test(path);
     const payload=store?bytes:deflateRawSync(bytes,{level:9});
     const header=Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50,0);

@@ -154,7 +154,7 @@ export function page(key,{origin,settings,audio,touch,area}){
       ${pauseRow('About','about','Info')}
       ${pauseRow('Back to title','home','House')}`];
     case 'about':return ['Madverse',`<div class="about">
-      <p>Madverse takes its name from Madison and metaverse. It’s a shared campus you can visit with friends, wherever you live now.</p>
+      <p>Madverse takes its name from Madison and metaverse. It’s a shared campus you can visit with friends, wherever you live now. <a target="_blank" rel="noopener noreferrer" href="https://odysa.github.io/madison-simulator/watch/">Watch 30 seconds of gameplay</a>.</p>
       <p>Remember a shortcut to class or a favorite seat by the lake? <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml">Share a campus detail</a> or <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madison-simulator">contribute on GitHub</a>.</p>
       <p>The outdoor world uses mapped streets, paths, shorelines and building footprints, together with elevation and tree data. Architecture, vegetation, people and weather are artistic reconstructions. The title image is an illustration.</p>
       <p class="note">An independent game, unaffiliated with the University of Wisconsin–Madison. Routes are for play only.</p>

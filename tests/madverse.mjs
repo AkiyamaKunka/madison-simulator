@@ -40,7 +40,7 @@ try{
     assert.equal(await contribute.getAttribute('href'),repo);
     const card=await page.locator('[property="og:image"]').getAttribute('content');
     const base='https://odysa.github.io/madison-simulator/';
-    assert.equal(card,base+'art/madverse.jpg');
+    assert.equal(card,base+'art/terrace-gameplay.jpg');
     assert.equal(await page.locator('[name="twitter:image"]').getAttribute('content'),card);
     assert.deepEqual(await page.evaluate(async path=>{
       const preview=new Image();
@@ -89,6 +89,7 @@ try{
     await page.locator('#title [data-do="about"]').click();
     const panel=page.locator('#panel .about');
     assert.match(await panel.textContent(),/Madison and metaverse/);
+    assert.equal(await panel.getByText('Watch 30 seconds of gameplay').getAttribute('href'),base+'watch/');
     const details=panel.getByText('Share a campus detail');
     await details.scrollIntoViewIfNeeded();
     if(out&&mobile)await page.screenshot({path:out+'/about.jpg',quality:95});

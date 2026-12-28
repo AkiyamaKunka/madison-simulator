@@ -1,6 +1,6 @@
 # Madverse
 
-[Play in your browser](https://odysa.github.io/madison-simulator/) · [Share a campus detail](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) · [Contribute](CONTRIBUTING.md)
+[Play in your browser](https://odysa.github.io/madison-simulator/) · [Watch 30 seconds](https://odysa.github.io/madison-simulator/watch/) · [Share a campus detail](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) · [Contribute](CONTRIBUTING.md)
 
 **Welcome back, Badgers.** Madverse brings Madison and metaverse together in a campus you can revisit with friends. Remember a spot we missed? Tell us where to look and what you remember. You can help without writing code.
 
@@ -11,6 +11,8 @@ Choose **Activities** on the title screen or pause menu for 12 starting points. 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
 ![Sunburst chairs on the Memorial Union Terrace overlooking Lake Mendota in the morning](docs/screenshots/terrace.jpg)
+
+[Watch a fall afternoon at UW–Madison](https://odysa.github.io/madison-simulator/watch/) or [download the MP4](https://odysa.github.io/madison-simulator/watch/madverse.mp4) (14.8 MB). Pause at a favorite spot and choose **Explore here** to start there. We captured the game frame by frame at 24 fps and synced its sound effects to the action. The video loads only on the watch page.
 
 ## Screenshots
 

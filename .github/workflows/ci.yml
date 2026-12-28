@@ -57,6 +57,7 @@ jobs:
           node tests/fishing-water.mjs
           node tests/launch-touch.mjs
           node tests/arrival.mjs
+          node tests/watch.mjs
           node tests/arrival-worker.mjs
           node tests/multipart.mjs
           node tests/roof-coverage.mjs --all

@@ -44,6 +44,7 @@ assert.equal(cursor,end,'Corrupt ZIP index');
 for(const file of ['public/world/campus.gz','public/world/height.gz','public/world/backdrop.gz','public/world/light.gz','public/world/groves.gz','public/world/henry.gz','public/world/afternoon.gz','public/art/afternoon.webp','public/art/treeline-late.webp',
   'public/art/treeline.webp','public/art/perennials.webp','public/art/close.webp','public/art/close-maps.webp',
   'public/credits.txt','public/art/terrace.webp','public/art/relief.webp','public/art/woodland.gz','public/art/woodland.webp',
+  'docs/watch/index.html','docs/watch/watch.js','docs/watch/watch.css','docs/watch/terrace.jpg','docs/watch/madverse.mp4','docs/watch/sounds.vtt',
   'src/activities.js','src/activities.css','scripts/activities.mjs','public/art/activities/pike.webp',
   'public/art/activities/dinghy.webp','public/art/activities/terrace.webp',
   'src/servings.js','src/snack.js','src/snack-menu.js','public/art/snack/pantry.webp','public/art/snack/contact.gz',
