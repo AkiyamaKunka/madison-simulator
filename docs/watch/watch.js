@@ -52,3 +52,42 @@ if(film.requestVideoFrameCallback){
   film.requestVideoFrameCallback(follow)
 }else film.addEventListener('timeupdate',sync);
 sync();
+
+// The canonical page identifies this cut without the viewer's query or room code.
+const share=document.getElementById('share');
+const canonical=document.querySelector('link[rel="canonical"]')?.href;
+if(share&&canonical){
+  const url=canonical.split(/[?#]/,1)[0];
+  const status=document.getElementById('share-status');
+  const link=document.getElementById('film-link');
+  let pending=false;
+  async function shareLink(){
+    const data={title:document.title,url};
+    try{
+      if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+        await navigator.share(data);
+        return 'Link shared.'
+      }
+    }catch(error){
+      // Closing the share sheet must never overwrite the clipboard.
+      if(error?.name==='AbortError')return 'Canceled.'
+    }
+    await navigator.clipboard.writeText(url);
+    return 'Link copied.'
+  }
+  share.addEventListener('click',async()=>{
+    if(pending)return;
+    pending=true;
+    status.textContent='';
+    link.hidden=true;
+    try{status.textContent=await shareLink()}
+    catch{
+      status.textContent='Copy manually.';
+      link.value=url;
+      link.hidden=false;
+      link.focus();
+      link.select()
+    }finally{pending=false}
+  });
+  share.parentElement.hidden=false
+}
