@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {buildFoot,buildPedal,cleatMount} from './recumbent-shoes.js';
+import {riderContact,riderSurfaces} from './recumbent-surface.js';
 import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Batch,vec,plus,unit,cross,shade,rgb} from './mesh.js';
 import {PI,TAU,mix,clamp,wrap} from './geo.js';
@@ -7,11 +9,11 @@ import {material,common,relief} from './light.js';
 // First-person recumbent bicycle cockpit: reclined aero boom, front crankset,
 // rotating pedals, seamless 2-bone skinned muscular legs (quads, knees, calves),
 // and clearly visible athletic cycling shoes/feet pumping in front of the rider.
-const chrome=1,brass=2,paint=3,anodized=4,rubber=6,satin=7,knurled=8;
-const shorts=10,tread=12,spoke=13,skin=18,sock=19,shoe=20;
+const chrome=1,paint=3,anodized=4,rubber=6,satin=7;
+const shorts=10,tread=12,spoke=13,skin=18,sock=19;
 
 const silver=0xdadcda,nickel=0xbfc4c5,black=0x262629,dark=0x343538,red=0x9b1823;
-const skinTone=0xd4966e,shortColor=0x232a36,sockColor=0xf3efe6,shoeColor=0xf7f4ee;
+const skinTone=0xd4966e,shortColor=0x232a36,sockColor=0xf3efe6;
 
 function rod(m,a,b,r,tint,id=chrome,n=10){
   m.tube(a,b,r,r,tint,n,id,1,true)
@@ -47,8 +49,8 @@ function sweep(m,path,r,tint,id,steps,n){
 }
 function bolt(m,p,axis,r){
   const end=f=>plus(p,axis,f*r);
-  rod(m,end(-.16),end(.13),r*1.31,0x4f504c,anodized,10);
-  rod(m,end(.08),end(.48),r,silver,satin,10);
+  rod(m,end(-.16),end(.13),r*1.31,0x4f504c,anodized,8);
+  rod(m,end(.08),end(.48),r,silver,satin,8);
   rod(m,end(.47),end(.55),r*.52,0x242322,anodized,6)
 }
 
@@ -56,27 +58,31 @@ const gauss=(x,c,w)=>{const d=(x-c)/w;return Math.exp(-d*d)};
 const pos=x=>Math.max(0,x);
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 
-// Continuous, seamless muscular leg mesh (one piece from hip -> quads -> knee
-// -> gastrocnemius calves -> ankle sock). Stored as rest-pose ring profiles in
-// local bone coordinates so updateLegMesh() smoothly skins across the knee with
-// zero seam or end-cap artifacts.
-const L1=.64,L2=.60,LEG_RINGS=48,LEG_SEGS=28;
-function createLegData(s){
-  const rings=[];
-  const cols=[],uvs=[],tiles=[],idx=[];
-  for(let i=0;i<=LEG_RINGS;i++){
-    const u=i/LEG_RINGS; // 0 = hip, 0.5 = knee, 1.0 = ankle
-    const isThigh=u<=.5;
-    const tT=clamp(u/.5);       // 0..1 along thigh
-    const tS=clamp((u-.5)/.5);  // 0..1 along shin
-    // Smooth skinning weight: 0 = 100% thigh bone, 1 = 100% shin bone.
-    const wShin=smooth(.445,.555,u);
-    const zThigh=u<=.5?u*2*L1:L1+(u-.5)*2*L2;
-    const zShin=(u-.5)*2*L2;
+// Leg profiles share a centre line, with split vertices only at the fabric
+// boundaries. Every triangle belongs to one material, including the hems.
+// Distances are measured from the knee along each bone, in metres.
+const L1=.49,L2=.46,LEG_SEGS=28;
+const hem=.365,cuff=.832;
+const courses=[
+  [shorts,[-.29,-.1,0,.065,.116,.164,.206,.247,.3,.321,.329,.334,.347,.359,hem]],
+  [skin,[hem,.368,.375,.389,.4,.411,.426,.44,.454,.465,.474,.482,.491,.5,
+    .509,.517,.525,.534,.546,.56,.574,.592,.612,.632,.652,.672,.694,.716,.737,.756,
+    .777,.798,.817,.828,cuff]],
+  [sock,[cuff,.835,.841,.851,.87,.894,.916,.942,.956,.97,.982,.995,1,1.037]]
+];
 
-    const ringPts=[];
+function createLegData(s){
+  const rings=[],cols=[],uvs=[],tiles=[],idx=[];
+  for(const [id,rows] of courses)for(const u of rows){
+    const isThigh=u<=.5,tT=clamp(u*2),tS=clamp((u-.5)*2);
+    const along=2*(u-.5)*(isThigh?L1:L2);
+    const distance=id===shorts?(hem-u)*2*L1:id===sock?(u-cuff)*2*L2:along;
+    const girth=id===shorts?496:id===skin?344:222;
+    const pts=new Float32Array((LEG_SEGS+1)*2);
     for(let j=0;j<=LEG_SEGS;j++){
-      const a=TAU*(j%LEG_SEGS)/LEG_SEGS;
+      // Discontinuity in the UVs sits on the underside of the leg.
+      const base=TAU*((j%LEG_SEGS)/LEG_SEGS-.5);
+      const a=base-.147*Math.sin(base)*gauss(u,.5,.142);
       const out=s*Math.sin(a),up=Math.cos(a),inSide=-out;
 
       let rx,ry,bulge=0,yOff=0,groove=0,muscleHi=0;
@@ -96,11 +102,11 @@ function createLegData(s){
         const gLat=gauss(tT,.58,.22)*gauss(out,.50,.15)*pos(up+.15);
         const gMed=gauss(tT,.67,.19)*gauss(inSide,.44,.15)*pos(up+.2);
         // 6) Patella (kneecap) and femoral condyles near knee.
-        const pat=gauss(tT,.97,.075)*pos(up)**2.2;
-        const condyle=gauss(tT,.96,.07)*Math.abs(out)**2.4;
+        const pat=gauss(tT,.97,.083)*pos(up)**1.71;
+        const condyle=gauss(tT,.956,.078)*Math.abs(out)**2.1;
 
-        bulge=.025*rf+.029*vl+.023*vmo+.014*ham+.011*pat+.005*condyle-.0085*gLat-.008*gMed;
-        yOff=.007*rf-.004*ham+.004*pat;
+        bulge=.025*rf+.029*vl+.023*vmo+.014*ham+.0078*pat+.00405*condyle-.0085*gLat-.008*gMed;
+        yOff=.007*rf-.004*ham+.0031*pat;
         groove=gLat+gMed;
         muscleHi=.85*rf+.9*vl+1.0*vmo+.5*pat
       }else{
@@ -122,219 +128,221 @@ function createLegData(s){
         const achilles=gauss(tS,.78,.14)*gauss(out,0,.20)*pos(-up);
         const malleolus=gauss(tS,.93,.045)*Math.abs(out)**2.5;
         // Smooth transition from patella at tS=0.
-        const patFade=gauss(tS,0,.075)*pos(up)**2.2;
+        const patFade=gauss(tS,0,.083)*pos(up)**1.71;
 
         bulge=.025*gMed+.023*gLat+.014*tib+.005*shinCrest+.011*soleus+.005*achilles
-          +.004*malleolus+.010*patFade-.008*cleft-.0055*shinGroove;
-        yOff=-.007*(gMed+gLat)*.5+.005*tib+.003*patFade;
+          +.004*malleolus+.0074*patFade-.008*cleft-.0055*shinGroove;
+        yOff=-.007*(gMed+gLat)*.5+.005*tib+.0029*patFade;
         groove=cleft+shinGroove;
         muscleHi=.95*gMed+.9*gLat+.8*tib+.45*shinCrest
       }
 
       const rBase=1/Math.hypot(Math.sin(a)/rx,Math.cos(a)/ry);
-      let r=rBase+bulge;
+      let r=rBase+bulge-.012*(1-smooth(-.101,.014,u));
 
-      // Upper thigh wears dark athletic cycling shorts with UW crimson hem band.
-      const isShort=u<.21;
-      const isBand=u>=.185&&u<.21;
-      // Lower ankle wears crisp white athletic sock with crimson racing stripe.
-      const isSock=u>=.885;
-      const isStripe=u>=.905&&u<.928;
-      if(isShort)r+=.0035;
-      if(isSock)r+=.0022;
+      // Femoral condyles, a gently offset kneecap, and the channels
+      // that narrow to either side of the patellar tendon below it.
+      const crest=gauss(u,.495,.026)*gauss(out,-.067,.519)*pos(up);
+      const channel=gauss(u,.508,.036)*gauss(Math.abs(out+.041),.57,.187)*pos(up);
+      const tendon=gauss(u,.541,.027)*gauss(out,-.062,.198)*pos(up);
+      const notch=gauss(u,.461,.012)*gauss(out,.167,.44)*pos(up);
+      const pad=gauss(u,.5,.049)*gauss(Math.abs(out),.66,.44)*pos(up+.251);
+      r+=.0034*crest-.0037*channel+.0026*tendon-.0038*notch+.0048*pad;
+      groove+=.368*channel+.339*notch;
 
-      const lx=Math.sin(a)*r;
-      const ly=Math.cos(a)*r+yOff;
-      ringPts.push([lx,ly]);
-
-      const id=isShort?shorts:isSock?sock:skin;
-      const tint=isBand||isStripe?red:isShort?shortColor:isSock?sockColor:skinTone;
-      let tone=1;
-      if(id===skin){
-        // Deepen muscular grooves & brighten sunlit muscle bellies for chiseled definition.
-        tone=.93+.12*muscleHi-.22*groove;
-        // Subtle shadow just below shorts hem and just above sock cuff.
-        tone*=.86+.14*clamp((u-.21)/.035);
-        tone*=.90+.10*clamp((.885-u)/.03)
-      }else if(id===sock){
-        tone=.96+.04*Math.cos(a*16)
-      }else if(isBand){
-        tone=.94+.06*up
+      // Lycra and the elastic gripper bridge the bare muscle channels.
+      const tension=1-smooth(hem+.003,hem+.053,u);
+      r+=(.0059*groove-.186*bulge)*tension;
+      // The bound edges sit a few millimetres proud of the skin. Both
+      // copies of the border use the same point, so the mesh stays closed.
+      r+=(1-smooth(hem,hem+.003,u))*(.0024+.0015*gauss(u,hem,.009));
+      r+=smooth(cuff-.004,cuff,u)*(.0022+.0014*gauss(u,cuff,.013));
+      const pressure=gauss(u,hem+.005,.017)+gauss(u,cuff-.005,.011);
+      r-=.0012*pressure;
+      if(u<hem){
+        r+=.00158*gauss(distance,.035,.006)-.00107*gauss(distance,.029,.004);
+        r+=.00076*gauss(distance,.05,.023)*Math.sin(9*a+34.*distance)
       }
-      const c=shade(tint,tone);
-      cols.push(c[0],c[1],c[2]);
-      uvs.push(isShort?(j/LEG_SEGS)*240:j/LEG_SEGS,isShort?u*520:u*2);
-      tiles.push(id);
+      pts[2*j]=Math.sin(a)*r;
+      pts[2*j+1]=up*r+yOff;
 
-      if(i&&j){
-        const p=i*(LEG_SEGS+1)+j;
+      let tone=.984;
+      if(id===skin){
+        tone=(.958+.063*muscleHi-.112*groove)*(1-.205*pressure);
+        tone*=.839+.161*smooth(-1,.26,up)
+      }else if(id===sock){
+        tone=(.956+.037*up)*(.54+.46*smooth(.97,.931,u))
+      }else{
+        tone=(.946+.048*up)*(.69+.31*smooth(-.04,.169,u))
+      }
+      const color=id===shorts?shortColor:id===sock?sockColor:skinTone;
+      cols.push(...shade(color,tone));
+      uvs.push(s*(j/LEG_SEGS-.5)*girth,distance*1000);
+      tiles.push(id);
+      if(j&&u!==rows[0]){
+        const p=tiles.length-1;
         idx.push(p-LEG_SEGS-2,p-LEG_SEGS-1,p,p-LEG_SEGS-2,p,p-1)
       }
     }
-    rings.push({wShin,zThigh,zShin,pts:ringPts})
+    rings.push({along,pts})
   }
-
-  const vCount=(LEG_RINGS+1)*(LEG_SEGS+1);
-  const posArr=new Float32Array(vCount*3);
-  const normArr=new Float32Array(vCount*3);
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.BufferAttribute(posArr,3));
-  g.setAttribute('normal',new T.BufferAttribute(normArr,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
-  g.setAttribute('tint',new T.Float32BufferAttribute(cols,3));
-  g.setAttribute('tile',new T.Float32BufferAttribute(tiles,1));
-  g.setIndex(idx);
-  return {geometry:g,rings,posArr,normArr}
+  const posArr=new Float32Array(tiles.length*3);
+  const normArr=new Float32Array(posArr.length);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.BufferAttribute(posArr,3).setUsage(T.DynamicDrawUsage));
+  geometry.setAttribute('normal',new T.BufferAttribute(normArr,3).setUsage(T.DynamicDrawUsage));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+  geometry.setAttribute('tint',new T.Float32BufferAttribute(cols,3));
+  geometry.setAttribute('tile',new T.Float32BufferAttribute(tiles,1));
+  geometry.setIndex(idx);
+  // Conservative for the whole crank stroke, including the concealed bib.
+  geometry.boundingSphere=new T.Sphere(new T.Vector3(s*.15,-.409,-.72),.962);
+  return {geometry,rings,posArr,normArr}
 }
 
-// Compute orthonormal basis (X=right, Y=up, Z=along bone) for a bone segment.
+// The thigh and shin share a lateral axis. Turn the rings on an arc
+// tangent to both bones instead of collapsing the inner knee at full
+// flexion. Preserve the prominence of the patella on the outer arc.
 const _up=new T.Vector3(0,1,0);
-function boneBasis(a,b,outX,outY,outZ){
-  outZ.subVectors(b,a).normalize();
-  outX.crossVectors(_up,outZ);
-  if(outX.lengthSq()<1e-6)outX.set(1,0,0);
-  else outX.normalize();
-  outY.crossVectors(outZ,outX).normalize()
-}
-
-const _tx=new T.Vector3(),_ty=new T.Vector3(),_tz=new T.Vector3();
-const _sx=new T.Vector3(),_sy=new T.Vector3(),_sz=new T.Vector3();
+const thigh=new T.Vector3(),shin=new T.Vector3(),across=new T.Vector3();
+const thighTop=new T.Vector3(),shinTop=new T.Vector3(),axis=new T.Vector3();
+const bisector=new T.Vector3(),origin=new T.Vector3(),centre=new T.Vector3(),radial=new T.Vector3();
 function updateLegMesh(data,hip,knee,ankle){
-  boneBasis(hip,knee,_tx,_ty,_tz);
-  boneBasis(knee,ankle,_sx,_sy,_sz);
+  thigh.subVectors(knee,hip).normalize();
+  shin.subVectors(ankle,knee).normalize();
+  across.crossVectors(shin,thigh).normalize();
+  thighTop.crossVectors(across,thigh);
+  shinTop.crossVectors(across,shin);
+  axis.addVectors(thigh,shin).normalize();
+  bisector.crossVectors(across,axis);
+  const radius=.062;
+  const angle=Math.acos(clamp(axis.dot(thigh),-1,1));
+  const end=radius*Math.tan(angle),apex=radius/Math.cos(angle);
+  origin.copy(knee).addScaledVector(bisector,-apex);
   const {rings,posArr,normArr,geometry}=data;
   const stride=LEG_SEGS+1;
 
-  for(let i=0;i<=LEG_RINGS;i++){
-    const {wShin,zThigh,zShin,pts}=rings[i];
-    const wThigh=1-wShin;
-    const rowOff=i*stride;
-    for(let j=0;j<=LEG_SEGS;j++){
-      const [lx,ly]=pts[j];
-      // Transform local ring point by thigh bone and shin bone, then blend cleanly.
-      const px0=hip.x+_tx.x*lx+_ty.x*ly+_tz.x*zThigh;
-      const py0=hip.y+_tx.y*lx+_ty.y*ly+_tz.y*zThigh;
-      const pz0=hip.z+_tx.z*lx+_ty.z*ly+_tz.z*zThigh;
-
-      const px1=knee.x+_sx.x*lx+_sy.x*ly+_sz.x*zShin;
-      const py1=knee.y+_sx.y*lx+_sy.y*ly+_sz.y*zShin;
-      const pz1=knee.z+_sx.z*lx+_sy.z*ly+_sz.z*zShin;
-
-      const k=(rowOff+j)*3;
-      posArr[k]=px0*wThigh+px1*wShin;
-      posArr[k+1]=py0*wThigh+py1*wShin;
-      posArr[k+2]=pz0*wThigh+pz1*wShin
+  let k=0;
+  for(let i=0;i<rings.length;i++){
+    const {along,pts}=rings[i];
+    let lift=0;
+    if(Math.abs(along)>=end){
+      centre.copy(knee).addScaledVector(along<0?thigh:shin,along);
+      if(along<-L1)centre.x=hip.x;
+      radial.copy(along<0?thighTop:shinTop)
+    }else{
+      const w=along/end,theta=angle*w;
+      radial.copy(bisector).multiplyScalar(Math.cos(theta)).addScaledVector(axis,Math.sin(theta));
+      centre.copy(origin).addScaledVector(radial,radius);
+      lift=(apex-radius)*4.98*(1-w*w)**2
+    }
+    for(let j=0;j<stride;j++){
+      const lx=pts[j*2],ly=pts[j*2+1]+lift*Math.max(0,pts[j*2+1]);
+      posArr[k++]=centre.x+across.x*lx+radial.x*ly;
+      posArr[k++]=centre.y+across.y*lx+radial.y*ly;
+      posArr[k++]=centre.z+across.z*lx+radial.z*ly
     }
   }
 
   // Smooth vertex normals from neighboring deformed ring vertices.
-  for(let i=0;i<=LEG_RINGS;i++){
-    const i0=Math.max(0,i-1)*stride,i1=Math.min(LEG_RINGS,i+1)*stride,row=i*stride;
+  for(let i=0;i<rings.length;i++){
+    const i0=Math.max(0,i-1)*stride,i1=Math.min(rings.length-1,i+1)*stride,row=i*stride;
     for(let j=0;j<=LEG_SEGS;j++){
       const jL=(j+LEG_SEGS-1)%LEG_SEGS,jR=(j+1)%LEG_SEGS;
       const kL=(row+jL)*3,kR=(row+jR)*3,kB=(i0+j)*3,kF=(i1+j)*3;
       const sx=posArr[kR]-posArr[kL],sy=posArr[kR+1]-posArr[kL+1],sz=posArr[kR+2]-posArr[kL+2];
       const ax=posArr[kF]-posArr[kB],ay=posArr[kF+1]-posArr[kB+1],az=posArr[kF+2]-posArr[kB+2];
       let nx=sy*az-sz*ay,ny=sz*ax-sx*az,nz=sx*ay-sy*ax;
-      const inv=1/(Math.hypot(nx,ny,nz)||1);
+      const inv=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
       const k=(row+j)*3;
       normArr[k]=nx*inv;normArr[k+1]=ny*inv;normArr[k+2]=nz*inv
     }
   }
   geometry.attributes.position.needsUpdate=true;
   geometry.attributes.normal.needsUpdate=true;
-  geometry.computeBoundingSphere()
 }
 
-// Crisp athletic cycling shoe / foot built in local ankle space:
-// +Y points toward the toes (upward on recumbent pedals),
-// -Z presses against the pedal (sole), +Z faces back toward the rider (instep & laces).
-function buildFoot(s){
-  const m=new Batch(),n=24,steps=20;
-  const first=m.tile.length,positions=[],colors=[],uvs=[],tiles=[];
-  for(let i=0;i<=steps;i++){
-    const t=i/steps;
-    const y=-.060+t*.285;
-    // Anatomically shaped forefoot: wider across the ball, contoured at the toes.
-    const w=t<.14?mix(.036,.044,t/.14):t<.66?mix(.044,.054,(t-.14)/.52):mix(.054,.016,((t-.66)/.34)**1.35);
-    const hTop=t<.22?mix(.036,.058,t/.22):t<.72?mix(.058,.034,(t-.22)/.50):mix(.034,.011,((t-.72)/.28)**1.2);
-    const hSole=.018;
-    const skew=-s*.007*Math.sin(t*PI);
-    const endCap=t<.05?Math.sin(t/.05*PI*.5):t>.95?Math.cos((t-.95)/.05*PI*.5):1;
-    for(let j=0;j<n;j++){
-      const a=TAU*j/n;
-      const sx=Math.sin(a),cz=Math.cos(a);
-      const isSole=cz<-.36;
-      const z=cz>=0?cz*hTop*endCap:Math.max(-hSole,cz*.032)*endCap;
-      const x=(sx*w+skew)*endCap;
-      // Crisp white/cream cycling shoe with UW crimson racing stripes & heel accent.
-      const isStripe=!isSole&&t>.20&&t<.76&&Math.abs(sx)>.64&&cz>-.15&&cz<.62;
-      const isHeelAccent=!isSole&&t<.16&&cz>-.2;
-      const isToeAccent=!isSole&&t>.86&&cz>.15;
-      const id=isSole?rubber:shoe;
-      const tint=isSole?black:isStripe||isHeelAccent?red:isToeAccent?0xdad5cc:shoeColor;
-      const tone=isSole?.95:.93+.07*cz;
-      positions.push([x,y,z]);colors.push(shade(tint,tone));uvs.push([j/n,t]);tiles.push(id)
-    }
-  }
-  const count=steps+1;
-  for(let i=0;i<count;i++)for(let j=0;j<=n;j++){
-    const col=j%n,k=i*n+col;
-    const pL=positions[i*n+(col+n-1)%n],pR=positions[i*n+(col+1)%n];
-    const pB=positions[i>0?k-n:k],pF=positions[i+1<count?k+n:k];
-    const side=vec(pL,pR),axis=vec(pB,pF);
-    const normal=unit(cross(side,axis));
-    m.v(positions[k],normal,colors[k],j<n?uvs[k][0]:1,uvs[k][1],tiles[k]);
-    if(i&&j){
-      const p=first+i*(n+1)+j;
-      m.idx.push(p-n-2,p-n-1,p,p-n-2,p,p-1)
-    }
-  }
-  // Dual crimson-accented racing straps + metallic BOA dial across the instep (facing rider).
-  for(const [sy,arch,tint] of [[.048,.050,red],[.110,.040,0x33363e]]){
-    sweep(m,[[-.048,sy,.002],[-.032,sy,arch],[0,sy,arch+.007],[.032,sy,arch],[.048,sy,.002]],
-      .0075,tint,anodized,10,8);
-    // Silver BOA dial on the outer edge of each strap.
-    rod(m,[s*.040,sy,arch-.006],[s*.046,sy,arch+.004],.0085,silver,satin,10)
-  }
-  // White/crimson ankle collar padding around the sock opening.
-  m.ring(0,-.006,.024,.039,.0085,red,18,6,'xz');
-  // Cleat block under the ball of the foot (clips into the pedal).
-  m.box(0,.115,-.024,.054,.058,.014,dark,anodized);
-  return m.geometry()
+// The 56-pitch ring and both exposed chain runs meet on a tangent.
+// After the guides the upper run and return are in protective tubing.
+const BB=[0,-.295,-1.22],drive=.052,pitchRadius=.117;
+const teeth=56,chain=25,boom=26;
+function chainSpan(s){
+  const tail=[drive,s>0?-.487:-.623,-.108];
+  const [,y,z]=vec(BB,tail);
+  const d=y*y+z*z,k=pitchRadius*pitchRadius/d;
+  const shift=s*pitchRadius*Math.sqrt(d-pitchRadius*pitchRadius)/d;
+  const contact=[drive,BB[1]+k*y+shift*z,BB[2]+k*z-shift*y];
+  return {contact,tail}
+}
+function transmission(m,s){
+  const {contact,tail}=chainSpan(s);
+  const length=Math.hypot(...vec(contact,tail));
+  const axis=unit(vec(contact,tail)),distance=s>0?.453:.316;
+  const at=t=>plus(contact,axis,t);
+  const phase=s*distance*teeth/(TAU*pitchRadius);
+  m.tube(contact,at(distance),.004,.004,0x8e8778,7,chain,phase);
+  rod(m,at(distance-.003),at(distance+.013),.0072,nickel,satin,9);
+  rod(m,at(distance+.013),tail,.00565,0x28272a,rubber,8);
+  // Swept below the seat, behind the rider even in portrait.
+  m.tube(tail,at(length+.362),.00565,.0054,0x242428,8,rubber)
 }
 
-// Main recumbent aero boom, bottom bracket shell, derailleur post, chainline,
-// and low-profile under-seat side control grips.
-const BB=[0,-.295,-1.22];
 function buildFrame(){
   const m=new Batch();
-  // Main aerodynamic UW-crimson boom from under the seat forward to the BB.
   sweep(m,[[0,-.66,.12],[0,-.58,-.22],[0,-.49,-.56],[0,-.40,-.88],[0,-.315,-1.14],BB],
-    t=>.030-.004*t,red,paint,22,16);
-  // Chrome boom-extension clamp collar.
-  rod(m,[0,-.432,-.77],[0,-.412,-.84],.0325,nickel,chrome,16);
+    t=>.030-.004*t,red,boom,17,15);
+  // Annular extension collar with a dark gasket and a clamping screw.
+  const sleeve=t=>[0,-.432+.02*t,-.77-.07*t];
+  m.tube(sleeve(-.08),sleeve(.09),.027,.032,black,16,rubber);
+  m.tube(sleeve(.09),sleeve(.94),.032,.032,nickel,16,satin);
+  m.tube(sleeve(.94),sleeve(1.1),.032,.0265,silver,16,chrome);
+  m.tube(sleeve(.51),sleeve(.57),.0322,.0322,0x4c4c50,16,anodized);
   bolt(m,[.031,-.422,-.805],[1,0,0],.006);
-  // Bottom bracket shell (horizontal cylinder at the front tip).
+
+  // Bottom bracket bearings and the short front derailleur mast.
   rod(m,[-.062,BB[1],BB[2]],[.062,BB[1],BB[2]],.025,dark,anodized,18);
-  rod(m,[-.067,BB[1],BB[2]],[-.060,BB[1],BB[2]],.027,silver,chrome,16);
-  rod(m,[.060,BB[1],BB[2]],[.067,BB[1],BB[2]],.027,silver,chrome,16);
-  // Front derailleur mast rising slightly above the BB.
-  rod(m,[0,BB[1]+.01,BB[2]+.02],[0,BB[1]+.135,BB[2]+.045],.012,red,paint,12);
-  m.box(.022,BB[1]+.095,BB[2]+.032,.040,.022,.032,silver,satin);
-  // Head tube & fork crown under the boom.
-  rod(m,[0,-.39,-.86],[0,-.53,-.90],.023,red,paint,14);
-  rod(m,[0,-.395,-.862],[0,-.375,-.856],.026,nickel,chrome,14);
-  // Upper and lower chain tubes running cleanly along the right side of the boom.
-  rod(m,[.048,BB[1]+.105,BB[2]],[.052,-.48,-.12],.0040,black,rubber,8);
-  rod(m,[.048,BB[1]-.105,BB[2]],[.052,-.61,-.12],.0040,black,rubber,8);
-  // Subtle under-seat side grips at the lower-left/right corners of the cockpit.
   for(const s of [-1,1]){
-    sweep(m,[[s*.17,-.59,-.22],[s*.32,-.54,-.26],[s*.41,-.46,-.34],[s*.43,-.39,-.40]],
-      .0115,nickel,chrome,12,10);
-    rod(m,[s*.43,-.39,-.40],[s*.44,-.33,-.46],.017,black,rubber,14);
-    rod(m,[s*.44,-.33,-.46],[s*.443,-.315,-.475],.0145,silver,satin,12);
-    rod(m,[s*.42,-.36,-.44],[s*.40,-.31,-.49],.0052,silver,satin,8)
+    rod(m,[s*.060,BB[1],BB[2]],[s*.067,BB[1],BB[2]],.027,silver,chrome,16);
+    transmission(m,s)
+  }
+  const post=t=>[0,BB[1]+.01+.121*t,BB[2]+.02+.025*t];
+  m.tube(post(.0),post(1),.014,.011,red,12,paint);
+  rod(m,post(.64),post(.77),.0133,0x70747a,satin,12);
+  rod(m,post(.992),post(1.038),.0113,black,anodized,12);
+  m.box(.021,BB[1]+.095,BB[2]+.038,.038,.016,.023,0x777575,satin);
+  bolt(m,[.027,BB[1]+.095,BB[2]+.05],[0,0,1],.0052);
+  // A narrow cage flanks the live chain.
+  for(const x of [.042,.062]){
+    m.tube([x,-.197,-1.182],[x,-.167,-1.157],.0031,.0026,silver,7,satin)
+  }
+  rod(m,[.042,-.167,-1.157],[.062,-.167,-1.157],.003,silver,satin,8);
+  sweep(m,[[.02,-.201,-1.182],[.023,-.273,-1.152],[.02,-.308,-1.079],
+    [.022,-.36,-.935],[.024,-.398,-.802],[.025,-.464,-.562]],.002,0x25262b,rubber,14,5);
+
+  // Join the steerer, fork crown and dropouts. The tyre can turn
+  // between the two blades without intersecting the old head tube.
+  rod(m,[0,-.408,-.931],[0,-.357,-.915],.022,red,paint,14);
+  rod(m,[0,-.364,-.917],[0,-.351,-.913],.023,nickel,satin,14);
+  rod(m,[0,-.351,-.913],[0,-.346,-.911],.0214,dark,anodized,14);
+  bolt(m,[0,-.345,-.911],[0,.96,.28],.0067);
+  rod(m,[-.039,-.409,-.931],[.039,-.409,-.931],.012,black,anodized,10);
+  for(const s of [-1,1]){
+    const q=(x,y,z)=>[s*x,y,z];
+    sweep(m,[q(.036,-.404,-.931),q(.04,-.435,-.942),q(.040,-.588,-.969),q(.045,-.70,-.96)],
+      t=>.011-.005*t,red,paint,6,6);
+    rod(m,q(.04,-.70,-.96),q(.05,-.7,-.96),.013,black,anodized,10);
+
+    // Under-seat controls. The hinged lever wraps back to its perch.
+    sweep(m,[q(0,-.646,.045),q(.142,-.678,-.103),q(.291,-.632,-.244),
+      q(.389,-.503,-.315),q(.43,-.39,-.40)],.0115,nickel,chrome,12,8);
+    rod(m,q(.43,-.39,-.40),q(.44,-.33,-.46),.0178,black,tread,14);
+    rod(m,q(.44,-.33,-.46),q(.443,-.315,-.475),.016,0x393a3f,rubber,12);
+    rod(m,q(.441,-.324,-.466),q(.441,-.32,-.47),.0164,nickel,satin,12);
+    rod(m,q(.428,-.396,-.394),q(.433,-.383,-.407),.018,0x292931,anodized,12);
+    rod(m,q(.43,-.39,-.4),q(.404,-.379,-.422),.009,black,anodized,9);
+    sweep(m,[q(.404,-.379,-.422),q(.397,-.352,-.451),
+      q(.391,-.311,-.477),q(.392,-.305,-.489)],.0049,silver,satin,7,7);
+    bolt(m,q(.404,-.375,-.415),[0,.5,.866],.0048)
   }
   return m.geometry()
 }
@@ -362,14 +370,22 @@ function buildFrontWheel(){
 const CRANK_R=.152;
 function buildCrankset(){
   const m=new Batch();
-  rod(m,[-.095,0,0],[.095,0,0],.012,silver,chrome,12);
-  const cx=.052,index=m.idx.length;
+  rod(m,[-.093,0,0],[.093,0,0],.012,silver,chrome,12);
+  const cx=drive,index=m.idx.length;
   const first=m.tile.length;
-  m.ring(cx,0,0,.114,.008,0x35373c,44,6,'zy');
+  m.ring(cx,0,0,.11,.0073,0x35373c,teeth,5,'zy');
   m.tile.fill(anodized,first);
   const teethStart=m.tile.length;
-  m.ring(cx,0,0,.122,.004,silver,44,4,'zy');
+  m.ring(cx,0,0,pitchRadius,.0036,silver,teeth*2,4,'zy');
   m.tile.fill(chrome,teethStart);
+  for(let i=1;i<2*teeth;i+=2){
+    const a=i*PI/teeth;
+    for(let j=0;j<=4;j++){
+      const k=(teethStart+i*5+j)*3;
+      m.pos[k+1]+=.0033*Math.sin(a);
+      m.pos[k+2]+=.0033*Math.cos(a)
+    }
+  }
   reverseFaces(m,index);
   for(let i=0;i<5;i++){
     const a=TAU*i/5;
@@ -377,21 +393,21 @@ function buildCrankset(){
     bolt(m,[cx+.006,.092*Math.sin(a),.092*Math.cos(a)],[1,0,0],.0055)
   }
   for(const [s,dir] of [[-1,1],[1,-1]]){
-    const x=s*.088;
-    rod(m,[x,0,0],[x,dir*CRANK_R,0],.0125,silver,satin,10);
+    const x=s*.083;
+    // Forged crank arms. A narrow machined shoulder changes from a
+    // brushed face at the spindle to the dark, waisted midsection.
+    const P=t=>[x,t*dir*CRANK_R,0];
+    m.tube(P(0),P(.147),.014,.0133,0xbebfbc,11,satin);
+    m.tube(P(.147),P(.235),.0133,.0122,0x83878a,11,satin);
+    m.tube(P(.235),P(.87),.0122,.0097,0xb6b9bc,11,satin);
+    m.tube(P(.87),P(.976),.0097,.0098,0x8c9194,11,satin);
+    const hub=t=>[x+t,dir*CRANK_R,0];
+    rod(m,hub(-.01),hub(.01),.0124,0x52555b,anodized,11);
+    m.tube(hub(-.009),hub(-.007),.0125,.0125,silver,11,chrome);
+    m.tube(hub(.007),hub(.009),.0125,.0125,silver,11,chrome);
+    rod(m,[x-.01,0,0],[x+.01,0,0],.016,0x7c8187,satin,12);
     bolt(m,[x+s*.011,0,0],[s,0,0],.009);
-    rod(m,[x,dir*CRANK_R,0],[x+s*.085,dir*CRANK_R,0],.0065,nickel,chrome,8)
-  }
-  return m.geometry()
-}
-
-// Platform/clipless racing pedal.
-function buildPedal(){
-  const m=new Batch();
-  m.box(0,0,0,.096,.086,.020,0x2b2d31,anodized);
-  m.box(0,0,0,.100,.022,.022,silver,satin);
-  for(const dx of [-.036,.036])for(const dy of [-.032,.032]){
-    m.box(dx,dy,.012,.006,.006,.006,silver,knurled)
+    rod(m,[x,dir*CRANK_R,0],[x+s*.090,dir*CRANK_R,0],.0065,nickel,chrome,8)
   }
   return m.geometry()
 }
@@ -402,10 +418,12 @@ attribute vec3 tint;
 varying vec3 vPosition,vNormal,vLocal,vTint;
 varying vec2 vUv;
 varying float part;
+${riderContact}
 void main(){
   vPosition=(modelMatrix*vec4(position,1.)).xyz;
   vNormal=normalize(transpose(mat3(viewMatrix))*normalMatrix*normal);
   vLocal=position;vUv=uv;vTint=tint;part=tile;
+  vContact=riderShadow();
   gl_Position=projectionMatrix*viewMatrix*vec4(vPosition,1.);
 }`;
 
@@ -416,9 +434,24 @@ varying float part;
 uniform vec2 direction;
 uniform vec3 rider;
 ${textiles}
+${riderSurfaces}
 vec3 toWorld(vec3 p){
   vec2 a=direction;
   return vec3(a.x*p.x-a.y*p.z,p.y,a.y*p.x+a.x*p.z);
+}
+// The whole cockpit fits inside the near cascade. Use a fixed, soft
+// footprint on it. The world shader changes its filter radius at each
+// blocker texel, which causes rectangular jumps on a foreground knee.
+float closeShade(vec3 pos,vec3 normal){
+  if(shadeOn<.5)return 1.;
+  vec3 q=(sunVP*vec4(pos+.014*normal,1.)).xyz*.5+.5;
+  q.z-=.000119+.000236*(1.-max(0.,dot(normal,sun)));
+  float middle=texture(shadows,q);
+  if(highQuality<.5)return middle;
+  vec2 d=vec2(.917,.446)*max(.000459,.834*texel);
+  float taps=texture(shadows,q+vec3(d,0.))+texture(shadows,q-vec3(d,0.))+
+    texture(shadows,q+vec3(d.y,-d.x,0.))+texture(shadows,q+vec3(-d.y,d.x,0.));
+  return .272*middle+.182*taps;
 }
 vec3 reflected(vec3 r,float sh,float satin){
   vec3 cloud=skybox(r);
@@ -433,32 +466,53 @@ vec3 reflected(vec3 r,float sh,float satin){
   vec3 trees=mix(vec3(.108,.101,.08),vec3(.735,.372,.094),smoothstep(.389,.759,noise.r));
   band=mix(band,trees,smoothstep(-.034,.061,t));
   float softness=.017+satin*.104;
-  return mix(band,sky,smoothstep(top-softness,top+softness,t));
+  vec3 env=mix(band,sky,smoothstep(top-softness,top+softness,t));
+  // Dark, broad shapes of the rider and the red boom in the machined
+  // edges of the crank. The horizon remains fixed while steering.
+  vec2 local=vec2(dot(r.xz,direction),dot(r.xz,vec2(-direction.y,direction.x)));
+  float back=smoothstep(.55,.9,local.y);
+  float jersey=1.-smoothstep(.21,.65,abs(local.x));
+  float frame=1.-smoothstep(.027,.121,abs(local.x));
+  vec3 accent=mix(vec3(.135,.142,.157),vec3(.448,.095,.117),.83*frame);
+  return mix(env,accent*(.84+.29*noise.b),back*jersey*.71);
 }
 void main(){
   float id=floor(part+.5);
   vec3 n=normalize(vNormal),view=normalize(-vPosition),albedo=vTint;
   vec2 uv=vUv;
   vec3 pos=rider+toWorld(vPosition)-vec3(0.,.206,0.);
-  float sh=visibility(pos,toWorld(n));
-  float ao=1.,wear=.0;
+  float sh=closeShade(pos,toWorld(n))*vContact.x;
+  float ao=vContact.y,wear=.0;
   if(id==18.){
-    // Athletic muscular skin: subtle pore texture + warm subsurface wrap +
-    // athletic specular highlight that accentuates the sculpted quad & calf ridges.
-    vec3 pore=tex(31.,uv*vec2(2.6,5.2)).rgb;
-    float micro=(pore.r-.5)*.04+(pore.g-.5)*.025;
-    albedo*=1.+micro;
-    n=surfaceNormal(vPosition,n,pore.r,.00009);
-  }else if(id==10.){
-    clothSurface(10.,n,albedo,ao,wear);
-  }else if(id==19.){
-    float rib=cos(uv.x*113.097)*.05;
-    albedo*=.96+rib;
-    n=surfaceNormal(vPosition,n,rib,.00025);
-  }else if(id==20.){
-    vec3 mesh=tex(31.,uv*vec2(4.2,6.4)).rgb;
-    albedo*=.94+.10*mesh.r;
-    n=surfaceNormal(vPosition,n,mesh.g,.00018);
+    skinSurface(n,albedo,ao,wear);
+  }else if(id==10.||id==19.){
+    knitSurface(id,n,albedo,ao,wear);
+  }else if(id>=20.&&id<=24.){
+    shoeSurface(id,n,albedo,ao,wear);
+  }else if(id==26.){
+    // The paired pinstripes follow the curved boom, in millimetres.
+    vec2 p=vec2((uv.x-.5)*172.,uv.y*1378.);
+    p.x=86.-abs(p.x);
+    float px=max(.23,.55*length(fwidth(p)));
+    float taper=1.-smoothstep(1051.,1256.,p.y);
+    float panel=p.x-11.5-.0049*p.y;
+    float trim=traceLine(panel,.79,px)*taper;
+    float gloss=edgeAA(panel+1.2,px);
+    float band=traceLine(p.y+1.4*p.x-1081.,5.3,px);
+    vec3 flake=tex(31.,uv*vec2(2.,12.)).rgb-.5;
+    albedo*=1.-.18*gloss+.166*flake.r;
+    albedo=mix(albedo,vec3(.857,.845,.786),.784*trim+.682*band);
+    n=surfaceNormal(vPosition,n,flake.g-.36*trim,.000147);
+  }else if(id==25.){
+    // The drive and return runs move in opposite directions, locked to
+    // the same 56 pitches as the spinning chainring.
+    float t=uv.y-links;
+    float cover=1.-smoothstep(.379,.962,fwidth(t));
+    float edge=abs(fract(t)-.5)*2.;
+    float joint=smoothstep(.516,.898,edge);
+    float roller=1.-smoothstep(.058,.343,edge);
+    albedo*=.916+cover*(.637*roller-.492*joint);
+    n=surfaceNormal(vPosition,n,cover*(.25*roller-.53*joint),.00136);
   }else if(id==1.||id==2.||id==7.||id==8.){
     vec3 grain=tex(31.,uv*vec2(.973,3.91)).rgb;
     float ridge=id==8.?sin(113.0973*uv.x):0.;
@@ -484,32 +538,33 @@ void main(){
   vec3 c=lit(albedo,N,sh),tint=mix(vec3(1.,.89,.756),vec3(1.075,.805,.549),lowSun());
 
   if(id==18.){
-    float wrapLight=sat((dot(N,sun)+.45)/1.45);
-    c+=albedo*vec3(.22,.08,.045)*wrapLight*(.45+.55*sh);
-    c+=tint*(.22*pow(a,26.)*sh+.09*fres*(.5+.5*n.y));
-  }else if(id==1.||id==2.||id==7.||id==8.){
+    // Broad warm diffuse scatter with a narrow, low-energy surface lobe.
+    // The highlights should roll across muscle, without a clear coat.
+    float wrapped=sat((dot(N,sun)+.42)/1.42);
+    c+=albedo*vec3(.137,.062,.046)*wrapped*(.436+.564*sh);
+    float gloss=.041*pow(a,18.)+.044*pow(a,118.-93.*wear);
+    c+=tint*(gloss*sh+.044*fres*(.73+.27*n.y));
+  }else if(id==1.||id==2.||id==7.||id==8.||id==25.){
     vec3 env=reflected(r,sh,softness);
     float smoothness=1.-softness;
     float glint=.189*pow(a,17.)+.843*pow(a,101.+348.*smoothness);
-    vec3 metal=albedo*(.049+env*1.116);
+    vec3 metal=albedo*(.049+env*1.116)*(.74+.26*vContact.x);
     c=mix(c,metal,.93-.28*softness);
     c+=tint*(glint*sh+fres*.12);
-  }else if(id==3.){
+  }else if(id==3.||id==26.){
     vec3 env=reflected(r,sh,.26);
-    c=mix(c,env,.12+.46*fres)+tint*sh*.72*pow(a,120.);
-  }else if(id==10.){
+    c=mix(c,env,.092+.47*fres)+tint*sh*(.438*pow(a,169.)+.077*pow(a,27.));
+  }else if(id==10.||id==19.||(id>=20.&&id<=24.)){
     float reflectedSky=.63+.37*n.y;
-    c+=vec3(.67,.76,.84)*(.019+.13*fres)*reflectedSky;
-    c+=tint*wear*sh*(.22*pow(a,23.)+.11*pow(a,6.));
-  }else if(id==20.){
-    c+=tint*sh*.16*pow(a,34.)+vec3(.88,.90,.95)*.07*fres;
+    c+=vec3(.67,.76,.84)*(.014+.096*fres)*reflectedSky;
+    c+=tint*wear*sh*(.149*pow(a,27.)+.096*pow(a,8.));
   }else if(id==4.){
     vec3 env=reflected(r,sh,.72);
     c+=env*(.07+.20*fres)+tint*sh*.15*pow(a,80.);
   }else{
     c+=vec3(.91,.91,.97)*(.04*pow(a,30.)+.065*fres);
   }
-  c*=ao;
+  c*=max(.138,ao);
   c/=1.+max(vec3(0.),c-.87)*.87;
   gl_FragColor=vec4(c,1.);
 }`;
@@ -526,10 +581,21 @@ function solveKnee(hip,ankle,s,out){
   _side.crossVectors(_dir,_up).normalize();
   _bend.crossVectors(_side,_dir).normalize();
   if(_bend.y<0)_bend.negate();
-  _bend.x+=s*.14;
+  // Splay in the plane normal to the leg, retaining both bone lengths.
+  _bend.addScaledVector(_side,s*.124);
   _bend.normalize();
   out.copy(hip).addScaledVector(_dir,alongDist).addScaledVector(_bend,height);
   return out
+}
+
+// Dyes and material indices are static 8-bit data. Keep the moving
+// positions and normals at full precision and upload only those on a turn.
+function cockpitMesh(geometry,material){
+  const {tile,tint}=geometry.attributes;
+  const dye=Uint8Array.from(tint.array,c=>Math.round(clamp(c)*255));
+  geometry.setAttribute('tint',new T.BufferAttribute(dye,3,true));
+  geometry.setAttribute('tile',new T.Uint8BufferAttribute(tile.array,1));
+  return new T.Mesh(geometry,material)
 }
 
 export class Recumbent{
@@ -540,45 +606,59 @@ export class Recumbent{
       ...light.u,
       swatch:{value:clothSwatch()},
       direction:{value:new T.Vector2()},
+      links:{value:0},
+      joints:{value:[]},bikeFrame:{value:null},crankTip:{value:null},
+      bracket:{value:new T.Vector3(...BB)},
+      chainStart:{value:new T.Vector3(...chainSpan(1).contact)},
+      chainTail:{value:new T.Vector3(...chainSpan(1).tail)},
       rider:{value:new T.Vector3()}
     };
     this.mat=material(u,vertex,fragment,{side:T.FrontSide});
     this.root=new T.Group();
     this.scene.add(this.root);
 
-    this.frame=new T.Mesh(buildFrame(),this.mat);
+    this.frame=cockpitMesh(buildFrame(),this.mat);
     this.root.add(this.frame);
 
     this.wheelPivot=new T.Group();
     this.wheelPivot.position.set(...WHEEL);
-    this.wheel=new T.Mesh(buildFrontWheel(),this.mat);
+    this.wheel=cockpitMesh(buildFrontWheel(),this.mat);
     this.wheelPivot.add(this.wheel);
     this.root.add(this.wheelPivot);
 
-    this.crank=new T.Mesh(buildCrankset(),this.mat);
+    this.crank=cockpitMesh(buildCrankset(),this.mat);
     this.crank.position.set(...BB);
     this.root.add(this.crank);
 
     this.pedals=[-1,1].map(()=>{
-      const p=new T.Mesh(buildPedal(),this.mat);
+      const p=cockpitMesh(buildPedal(),this.mat);
       this.root.add(p);return p
     });
 
     this.legs=[-1,1].map(s=>{
       const data=createLegData(s);
-      const mesh=new T.Mesh(data.geometry,this.mat);
-      const foot=new T.Mesh(buildFoot(s),this.mat);
+      const mesh=cockpitMesh(data.geometry,this.mat);
+      const foot=cockpitMesh(buildFoot(s),this.mat);
       this.root.add(mesh,foot);
-      return {s,data,mesh,foot,hip:new T.Vector3(s*.165,-.52,-.02),ankle:new T.Vector3(),knee:new T.Vector3()}
+      return {s,data,mesh,foot,hip:new T.Vector3(s*.145,-.536,-.361),ankle:new T.Vector3(),knee:new T.Vector3()}
     });
 
+    // These remain live references across all crank positions. The
+    // contact shader sees the very same joint and frame transforms.
+    u.joints.value=this.legs.flatMap(({hip,knee,ankle})=>[hip,knee,ankle]);
+    u.bikeFrame.value=this.root.matrix;
+    u.crankTip.value=this.pedals[0].position;
     this.raising=this.turn=this.grade=this.speed=this.phase=0;
-    this.lastYaw=null
+    this.lastYaw=null;
+    this.updatePose(.65,0,0)
   }
   updatePose(crankAngle,steer,rolling){
-    this.crank.rotation.x=crankAngle;
     this.wheelPivot.rotation.y=steer;
     this.wheel.rotation.x=-rolling;
+    if(this.stroke===crankAngle)return;
+    this.stroke=crankAngle;
+    this.crank.rotation.x=crankAngle;
+    this.mat.uniforms.links.value=crankAngle*teeth/TAU;
 
     for(let i=0;i<2;i++){
       const leg=this.legs[i],s=leg.s;
@@ -586,17 +666,18 @@ export class Recumbent{
       const py=BB[1]+CRANK_R*Math.cos(a);
       const pz=BB[2]+CRANK_R*Math.sin(a);
       const px=s*.148;
-      // Natural recumbent foot pitch keeps the upper shoe & toes clearly visible.
-      const footPitch=.18+.15*Math.sin(a-.5);
+      // Follow the shin through recovery and extension. The ankle angle
+      // stays between 84 and 97 degrees over the stroke.
+      const footPitch=-.4-.19*Math.sin(a)+.168*Math.cos(a);
       const pedal=this.pedals[i];
       pedal.position.set(px,py,pz);
       pedal.rotation.set(footPitch,0,0);
 
       // Ball of foot sits on the pedal; ankle lies slightly below/behind the spindle.
       const cp=Math.cos(footPitch),sp=Math.sin(footPitch);
-      const offY=.115*cp+.028*sp;
-      const offZ=.115*sp-.028*cp;
-      leg.ankle.set(px,py-offY,pz-offZ);
+      const offY=cleatMount.ball*cp+cleatMount.stack*sp;
+      const offZ=cleatMount.ball*sp-cleatMount.stack*cp;
+      leg.ankle.set(px+s*cleatMount.inset,py-offY,pz-offZ);
 
       solveKnee(leg.hip,leg.ankle,s,leg.knee);
       updateLegMesh(leg.data,leg.hip,leg.knee,leg.ankle);
@@ -652,13 +733,16 @@ export class Recumbent{
     this.cam.rotation.x=this.raising*clamp(pitch*.0115-.55*this.grade,-.45+.16*narrow,.48);
     this.cam.updateProjectionMatrix();
 
-    const horizontal=clamp(aspect/(1.48-.20*narrow),.32,1);
-    const body=clamp(horizontal+.09,.50,1);
-    const low=-.01-.62*(1-this.raising)-.025*narrow+rumble;
-    this.root.position.set(0,low-.14*(1-body),-.10*narrow-.45*(1-body));
+    // Keep the rear of the bib below the lower edge at full look-down
+    // in portrait, with the toes still inside the horizontal field.
+    const horizontal=clamp(aspect/(1.365-.655*narrow),.39,1);
+    const body=clamp(horizontal+.037,.47,1);
+    const low=-.01-.62*(1-this.raising)-.015*narrow+rumble;
+    this.root.position.set(0,low-.14*(1-body),-.049*narrow-.308*(1-body));
     this.root.rotation.set(.006*bob,steer*.18,bank,'YXZ');
     this.root.scale.set(horizontal,body,body);
 
+    this.root.updateMatrix();
     u.direction.value.set(c,s);
     u.rider.value.copy(cam.position);
     const clear=renderer.autoClear;renderer.autoClear=false;
