@@ -63,7 +63,7 @@ export const PLACES = [
   },
   {
     id: 'boathouse', name: 'Porter Boathouse', icon: 'Waves',
-    x: -965, z: -169, yaw: 260, pitch: 6, radius: 23,
+    x: -1009.57, z: -192.5, yaw: 192.4, pitch: 11.9, radius: 23,
     note: 'Wisconsin’s rowing teams train out of this boathouse on the south shore of Lake Mendota.'
   },
   {

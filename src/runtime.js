@@ -75,6 +75,7 @@ export class Runtime{
     drive(this.scene,world,light);
     this.stream=new WorldStream(this.scene,world,light,this.q);
     this.lake=new Lake(this.scene,world,light);
+    this.world.moorings=this.lake.moored;
     this.wildlife=new Wildlife(this.scene,world,light);
     this.life=new CampusLife(this.scene,world,light);
     this.leaves=new Drift(this.scene,world,light);
@@ -101,7 +102,11 @@ export class Runtime{
     this.lake.dispose?.();
     this.world.setPiers(show);
     this.lake=new Lake(this.scene,this.world,this.light);
-    if(this.ready&&this.world.floor(x,z)<.14){
+    this.world.moorings=this.lake.moored;
+    this.optics.temporal.reset();
+    if(this.ready&&this.state.mode==='kayak'){
+      this.player.launchWater()
+    }else if(this.ready&&this.world.floor(x,z)<.14){
       this.player.relocate({x:49.2,z:6.67,yaw:330,pitch:-12})
     }
     this.force=true

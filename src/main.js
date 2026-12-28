@@ -6,6 +6,7 @@ import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
 import {Runtime} from './runtime.js';
 import {Outdoors} from './audio.js';
+import {travelSpeed} from './travel-speeds.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
 import {enableLook,enablePad,motionKeys} from './player.js';
@@ -82,18 +83,23 @@ function mode(to){
   if(prev!==to){
     state.mode=to;
     if(player&&active()){
+      if(to==='kayak'||prev==='kayak'){
+        game.optics.temporal.reset()
+      }
       if(to==='kayak'){
         cancelGuide();
-        if(state.target)target(null);
         if(player.launchWater())toast('Launched onto Lake Mendota',2600,'Waves');
+        if(state.target)atlas.routeTo(state.target,state);
         game.force=true
       }else{
         if(prev==='kayak'){
+          cancelGuide();
           player.landShore();
           game.force=true
         }
         const front=player.forward;
-        player.forward=wheeled?front:Math.min(2.5,Math.max(-1.5,front));
+        const top=travelSpeed(to,true);
+        player.forward=wheeled?Math.max(-top,Math.min(top,front)):Math.min(2.5,Math.max(-1.5,front));
         player.side=0;player.turn=0;player.gait=0;
         if(wheeled)audio.ring();
         if(state.target)atlas.routeTo(state.target,state)
@@ -234,7 +240,7 @@ function target(p){
 function areaName(nearest,distance){
   if(distance<Math.max(39,nearest.radius*1.51))return nearest.name;
   const {x,z}=state,w=game.world;
-  if(w.deck(x,z))return 'Lake Mendota';
+  if(state.mode==='kayak'||w.deck(x,z))return 'Lake Mendota';
   let best=24,name='';
   for(const r of w.roadsGrid.get(x,z)){
     if(!r[3]||r[0]===7)continue;
@@ -269,11 +275,15 @@ function telemetry(start=false){
   $('#visited').textContent=visited.size+' / '+PLACES.length+' visited';
   $('#ribbon').style.transform='translateX('+(-2.4*state.yaw)+'px)';
   $('#speed b').textContent=(state.speed*2.23694).toFixed(state.speed<4?1:0);
-  const nav=atlas.draw(state);
+  let nav=atlas.draw(state);
+  if(nav?.landfall&&!guide.active){
+    target(null);nav=null;
+    toast('Reached the shore · Switch to Walk or Bike to continue',3700,'Waves')
+  }
   $('#nav').hidden=!nav;
   if(nav){
     $('#turn').style.transform='rotate('+(nav.bearing-state.yaw)+'deg)';
-    $('#nav-info').textContent=state.target.name+' · '+(nav.distance>1000?(nav.distance/1000).toFixed(1)+' km':Math.ceil(nav.distance)+' m')
+    $('#nav-info').textContent=(nav.water?'Shore near ':'')+state.target.name+' · '+(nav.distance>1000?(nav.distance/1000).toFixed(1)+' km':Math.ceil(nav.distance)+' m')
   }
   audio.update(state)
 }
@@ -399,7 +409,8 @@ function dispatch(what){
       panel.querySelector('[data-do="piers"]').setAttribute('aria-checked',String(settings.summerPiers));
       if(game?.ready){
         cancelGuide();
-        game.setPiers(settings.summerPiers);atlas.updateDocks()
+        game.setPiers(settings.summerPiers);atlas.updateDocks();
+        if(state.target)atlas.routeTo(state.target,state)
       }
       persist();break;
     case 'motion':

@@ -2,7 +2,7 @@
 
 [Play in your browser](https://odysa.github.io/madison-simulator/)
 
-Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or watch sailboats from the Memorial Union Terrace. The map has 17 starting points, including Picnic Point and Camp Randall Stadium.
+Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or paddle past the Memorial Union Terrace. The map has 17 starting points, including Picnic Point and Camp Randall Stadium.
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
@@ -12,17 +12,19 @@ This is an independent game, unaffiliated with the university. The opening image
 
 These frames come from the live WebGL game. The links open the corresponding starting points.
 
-| [Bike along the Lakeshore Path](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=lakeshore&mode=bike&light=afternoon) | [Walk by the Red Gym](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=redgym&mode=walk&light=morning) |
+| [Bike along the Lakeshore Path](https://odysa.github.io/madison-simulator/?start=lakeshore&mode=bike&light=afternoon) | [Walk by the Red Gym](https://odysa.github.io/madison-simulator/?start=redgym&mode=walk&light=morning) |
 | --- | --- |
 | ![Bicycle handlebars under fall foliage beside the lake](docs/screenshots/lakeshore-ride.jpg) | ![Red brick towers of the Armory and Gymnasium framed by autumn trees](docs/screenshots/red-gym.jpg) |
-| **[Descend the Lakeside Steps](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=steps&mode=walk&light=morning)** | **[Look back from Goodspeed Family Pier](https://autumn-in-madison.sapphirewombat7.chatgpt.site/?start=mendota&mode=walk&light=afternoon)** |
+| **[Descend the Lakeside Steps](https://odysa.github.io/madison-simulator/?start=steps&mode=walk&light=morning)** | **[Look back from Goodspeed Family Pier](https://odysa.github.io/madison-simulator/?start=mendota&mode=walk&light=afternoon)** |
 | ![Granite steps at water level along the Terrace](docs/screenshots/lakeside-steps.jpg) | ![Sunlight on Lake Mendota and the campus shoreline from the pier](docs/screenshots/goodspeed-pier.jpg) |
 
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
-2. Pick a starting point, select **Walk** or **Bike**, then press **Start exploring**. Allow a few seconds for the first scene to load.
+2. Pick a starting point, select **Walk**, **Bike**, **Recumbent** or **Kayak**, then press **Start exploring**. Allow a few seconds for the first scene to load.
 3. Open **Map** to select a landmark. Choose **Travel** to go directly there or **Set route** for directions. **Follow** moves you along a planned route. Move or drag the view to take control again.
+
+In a kayak, **Set route** draws a course over water to a landing near the selected landmark. **Follow** steers around piers, moored boats and the summer swim area. Switch to a land mode to step ashore. A water route ends at the shore even when the landmark is inland. [Try paddling on Lake Mendota](https://odysa.github.io/madison-simulator/?start=mendota&mode=kayak).
 
 A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. The game waits for **Start exploring** so the visitor can still change either choice. Valid starting point IDs are listed in `src/places.js`.
 
@@ -43,14 +45,14 @@ A WebGL 2 browser with JavaScript and gzip DecompressionStream support is requir
 | Move to a nearby spot | Click the ground |
 | Free look | Double-click, then Esc to release |
 | Move faster | Hold Shift |
-| Walk / bike | 1 / 2 or B to switch |
+| Walk / bike / recumbent / kayak | 1 / 2 / 3 / 4 or B to cycle |
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Photo mode | P, then use the wheel or 1–8× zoom slider. Enter saves a PNG. |
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap the walking or cycling buttons to switch modes.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes.
 
 ## Run the source
 

@@ -1,6 +1,28 @@
 import * as T from 'three';
+import {paddleRadius,berthRadius} from './water-access.js';
+import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
 import {clamp,dist,mix,RAD,TAU,wrap} from './geo.js';
+
+// A safe seat can still face a bow stop, finger pier or the water. Keep
+// the requested bearing whenever there is room for the first few strokes
+// or steps. Otherwise favor the smallest turn with a clear way out.
+function transferHeading(w,spot,yaw,paddling){
+  const step=paddling?.36:.16,reach=paddling?8.1:2.3;
+  let longest=0,heading=yaw;
+  for(let i=0;i<24;i++){
+    const turn=15*(i%2?-(i+1)/2:i/2);
+    const angle=(yaw+turn+360)%360,u=Math.sin(angle*RAD),v=-Math.cos(angle*RAD);
+    let d=step;
+    for(;d<=reach;d+=step){
+      const x=spot.x+d*u,z=spot.z+d*v;
+      if(paddling?w.collideWater(x,z,paddleRadius+.18):w.collide(x,z,.34))break
+    }
+    if(d>reach)return angle;
+    if(d>longest){longest=d;heading=angle}
+  }
+  return heading
+}
 
 export const motionKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','PageUp','PageDown']);
 export class Player {
@@ -20,8 +42,9 @@ export class Player {
     let {x,z,yaw,pitch}=place;
     if(kayak){
       const spot=w.findWater(x,z);
+      if(!spot)return false;
       x=spot.x;z=spot.z;
-      if(spot.yaw!==null)yaw=spot.yaw;
+      yaw=spot.yaw==null?yaw??s.yaw??0:transferHeading(w,spot,spot.yaw,true);
       pitch=Math.min(pitch??-4,-3);
       Object.assign(s,{x,z,yaw,pitch,speed:0,foot:0});
       this.eye=.86;this.lastNotice=0;
@@ -40,22 +63,27 @@ export class Player {
   }
   launchWater(){
     const s=this.state,w=this.world;
-    if(!w.collideWater(s.x,s.z,.62))return false;
+    if(!w.collideWater(s.x,s.z,berthRadius))return false;
     const spot=w.findWater(s.x,s.z);
-    s.x=spot.x;s.z=spot.z;s.foot=0;
-    if(spot.yaw!==null)s.yaw=spot.yaw;
-    this.eye=.86;this.forward=this.side=this.turn=this.speed=s.speed=0;this.goal=null;
+    if(!spot)return false;
+    this.stop();
+    const yaw=transferHeading(w,spot,spot.yaw??s.yaw??0,true);
+    Object.assign(s,{x:spot.x,z:spot.z,yaw,foot:0,speed:0});
+    this.eye=.86;this.lastNotice=0;
     return true
   }
   landShore(){
     const s=this.state,w=this.world;
-    if(!w.collide(s.x,s.z,.34))return false;
     const spot=w.findLand(s.x,s.z);
-    s.x=spot.x;s.z=spot.z;
+    if(!spot)return false;
+    const moved=s.x!==spot.x||s.z!==spot.z;
+    this.stop();
+    Object.assign(s,{x:spot.x,z:spot.z,speed:0});
+    if(moved)s.yaw=transferHeading(w,spot,s.yaw??spot.yaw??0,false);
     s.foot=bridgeFloor(s.x,s.z,w.floor(s.x,s.z));
     this.eye=s.foot+(s.mode==='recumbent'?1.02:s.mode==='bike'?1.62:1.71);
-    this.forward=this.side=this.turn=this.speed=s.speed=0;this.goal=null;
-    return true
+    this.gait=this.lastNotice=0;
+    return moved
   }
   turnView(dx,dy){
     const s=this.state;
@@ -71,7 +99,7 @@ export class Player {
       const u=p.x+d.x*r,v=p.z+d.z*r;
       if(kayak){
         if(p.y+d.y*r<=.05){
-          if(this.world.collideWater(u,v,.62))return;
+          if(this.world.collideWater(u,v,paddleRadius))return;
           this.goal=[u,v];return this.goal
         }
         continue
@@ -102,7 +130,7 @@ export class Player {
     }
     if(steerMode&&keys.has('Space'))front=0;
     const boost=held('ShiftLeft','ShiftRight')||this.stickBoost;
-    let top=kayak?(boost?6.7:4.2):recumbent?(boost?26.8224:17.8816):bike?(boost?9.74:6.52):(boost?4.54:2.23);
+    const top=travelSpeed(s.mode,boost);
     const mag=Math.max(1,Math.hypot(front,side));
     front=front/mag;side=side/mag;
     if(front<0)front*=kayak?.45:recumbent?.18:bike?.39:.72;
@@ -114,12 +142,12 @@ export class Player {
       this.forward=mix(this.forward,front*top,k);
       this.side=mix(this.side,side*top,k);
       this.turn=mix(this.turn,clamp(turn,-1,1),1-Math.exp(-(kayak?8:15)*delta));
-      const yawRate=kayak?78:recumbent?mix(95,42,clamp((Math.abs(this.forward)-6)/20)):bike?99:110;
+      const yawRate=steeringRate(s.mode,this.forward);
       if(Math.abs(this.turn)>.0001)s.yaw=(s.yaw+delta*this.turn*yawRate+360)%360;
       s.pitch=clamp(s.pitch+delta*70*(held('PageUp')-held('PageDown')),-76,78);
       const sin=Math.sin(s.yaw*RAD),cos=Math.cos(s.yaw*RAD);
       const dx=(sin*this.forward+cos*this.side)*delta,dz=(-cos*this.forward+sin*this.side)*delta;
-      const r=kayak?.62:recumbent?.33:bike?.302:.219;
+      const r=kayak?paddleRadius:recumbent?.33:bike?.302:.219;
       if(Math.abs(dx)+Math.abs(dz)>.00006){
         const x=s.x,z=s.z;
         const test=(u,v)=>{
@@ -148,6 +176,8 @@ export class Player {
         lake:'Water’s edge · try a pier or switch to Kayak',
         shore:'Lake Mendota only · switch to Walk or Bike for land',
         pier:'Steer around the pier',
+        swim:'Stay outside the marked swim area',
+        mooring:'Steer around the moored boats',
         boundary:'You’ve reached the edge of the campus tour',
         building:'Exterior tour · follow the path around',
         table:'Steer around the tables'
@@ -155,6 +185,9 @@ export class Player {
       if(words[blocked]){this.notice(words[blocked]);this.lastNotice=performance.now()+5700}
     }
     this.distance+=moved;this.gait+=moved;
+    // Integrate the oscillation phase instead of multiplying wall clock
+    // by the current speed. Accelerating later must not snap the horizon.
+    if(kayak)this.waveTime=(this.waveTime||0)+dt*(1.+1.67*clamp(this.speed/6.7));
     this.speed=dt?moved/dt:0;s.speed=this.speed;
     this.bob=mix(this.bob,clamp(this.speed*.49),1-Math.exp(-delta*steps*7));
     const stride=boost?1.38:.902;
@@ -167,13 +200,13 @@ export class Player {
   camera(cam,noMotion,zoom=1){
     const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak;
     const b=noMotion?0:this.bob;
-    const t=performance.now()*.001;
+    const t=this.waveTime||0;
     const kSpeed=kayak?clamp(this.speed/6.7):0;
     const wobble=kSpeed*kSpeed;
     const sway=steerMode?0:Math.sin(phase)*.021*b;
-    const bob=kayak?(noMotion?0:(.016+.038*wobble)*Math.sin(t*(2.1+3.4*kSpeed))+(.010+.024*wobble)*Math.cos(t*(1.45+4.6*kSpeed))):recumbent?.005*Math.cos(phase*.76)*b:bike?.008*Math.cos(phase*.76)*b:.029*Math.sin(phase*2)*b;
-    const waveRoll=kayak&&!noMotion?(.012+.068*wobble)*Math.cos(t*(1.85+3.9*kSpeed))+(.028*wobble)*Math.sin(t*(5.2+3.1*kSpeed)):0;
-    const wavePitch=kayak&&!noMotion?(.008+.036*wobble)*Math.sin(t*(2.4+4.1*kSpeed)):0;
+    const bob=kayak?(noMotion?0:(.016+.038*wobble)*Math.sin(t*2.1)+(.010+.024*wobble)*Math.cos(t*1.45)):recumbent?.005*Math.cos(phase*.76)*b:bike?.008*Math.cos(phase*.76)*b:.029*Math.sin(phase*2)*b;
+    const waveRoll=kayak&&!noMotion?(.012+.068*wobble)*Math.cos(t*1.85)+(.028*wobble)*Math.sin(t*5.2):0;
+    const wavePitch=kayak&&!noMotion?(.008+.036*wobble)*Math.sin(t*2.4):0;
     cam.position.set(s.x+Math.cos(s.yaw*RAD)*sway,this.eye+bob,s.z+Math.sin(s.yaw*RAD)*sway);
     cam.rotation.set(s.pitch*RAD+wavePitch,-s.yaw*RAD,noMotion?0:this.tilt+waveRoll,'YXZ');
     const speedFov=noMotion?0:recumbent?clamp(this.speed-4,0,22)*.45:clamp(this.speed-4,0,6)*.9;

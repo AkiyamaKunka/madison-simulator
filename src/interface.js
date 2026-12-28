@@ -4,8 +4,9 @@ import {
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
-  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Gauge
+  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak
 } from 'lucide';
+import {RecumbentIcon} from './ride-icons.js';
 import {PLACES} from './places.js';
 
 const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
@@ -13,7 +14,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
-  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Gauge};
+  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -41,7 +42,7 @@ function controls(touch){
     ${line('Look around','Swipe the view')}
     ${line('Move to a point','Tap the ground')}
     ${line('Go faster','Drag past the stick')}
-    ${line('Change mode','Tap the feet or bike')}
+    ${line('Change mode','Tap a travel icon')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Save a photo','Tap the camera')}
     ${line('Focus a photo','Tap the subject')}
@@ -52,8 +53,8 @@ function controls(touch){
     ${line('Walk or ride to a point','Click the ground')}
     ${line('Free look','Double-click · Esc to release')}
     ${line('Move faster','Hold '+key('Shift'))}
-    ${line('Switch walk / bike / recumbent / kayak',key('1','2','3','4')+' or '+key('B'))}
-    ${line('Bike brake / bell',key('Space')+' / '+key('R'))}
+    ${line('Switch travel mode',key('1','2','3','4')+' or '+key('B'))}
+    ${line('Brake / bike bell',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Focus / save a photo',key('L')+' / '+key('Enter'))}
     ${line('Pause / controls',key('Esc')+' / '+key('H'))}`;
