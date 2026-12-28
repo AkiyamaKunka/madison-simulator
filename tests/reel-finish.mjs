@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {strict as assert} from 'node:assert';
 
 const dir=resolve(process.env.OUT||'../scratch/reel');
-const dest=resolve(process.env.FILM||'../Autumn-in-Madison.mp4');
+const dest=resolve(process.env.FILM||'../Madverse.mp4');
 const order=process.argv.length>2?process.argv.slice(2):shots.map(s=>s.id);
 const frames=[],image=join(dir,'sequence');
 mkdirSync(image,{recursive:true});
@@ -104,7 +104,7 @@ execFileSync('ffmpeg',['-loglevel','error','-y','-framerate',String(rate),'-i',j
   '-f','s16le','-ar','48000','-ac','2','-i',snd,'-vf',scale,'-c:v','libx264','-crf','15','-preset','slow',
   '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv',
   '-t',String(seconds),'-c:a','aac','-b:a','192k','-movflags','+faststart',
-  '-metadata','title=Autumn in Madison','-metadata','comment=Captured frame by frame from the game. Playback speed is independent of device frame rate.',movie],{stdio:'inherit'});
+  '-metadata','title=Madverse','-metadata','comment=Captured frame by frame from the game. Playback speed is independent of device frame rate.',movie],{stdio:'inherit'});
 const film=JSON.parse(execFileSync('ffprobe',['-v','error','-of','json','-show_streams',movie]));
 assert.equal(+film.streams[0].nb_frames,frames.length);
 assert.equal(film.streams[1].codec_type,'audio');

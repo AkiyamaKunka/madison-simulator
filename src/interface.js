@@ -4,7 +4,7 @@ import {
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
-  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
+  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
   DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
@@ -16,7 +16,7 @@ const icons={Footprints,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
   Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
-  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,
+  Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
   DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UsersRound,Copy,Link2,Bird,LogOut,Hand,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
@@ -153,8 +153,9 @@ export function page(key,{origin,settings,audio,touch,area}){
       ${pauseRow('Settings','options','Settings')}
       ${pauseRow('About','about','Info')}
       ${pauseRow('Back to title','home','House')}`];
-    case 'about':return ['Autumn in Madison',`<div class="about">
-      <p>Explore UW–Madison on a sunny October day. Follow the Lakeshore Path, look out over Lake Mendota or cycle across campus.</p>
+    case 'about':return ['Madverse',`<div class="about">
+      <p>Madverse takes its name from Madison and metaverse. It’s a shared campus you can visit with friends, wherever you live now.</p>
+      <p>Remember a shortcut to class or a favorite seat by the lake? <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml">Share a campus detail</a> or <a target="_blank" rel="noopener noreferrer" href="https://github.com/odysa/madison-simulator">contribute on GitHub</a>.</p>
       <p>The outdoor world uses mapped streets, paths, shorelines and building footprints, together with elevation and tree data. Architecture, vegetation, people and weather are artistic reconstructions. The title image is an illustration.</p>
       <p class="note">An independent game, unaffiliated with the University of Wisconsin–Madison. Routes are for play only.</p>
       <div class="sources">Map data © <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a target="_blank" rel="noopener noreferrer" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a><br>

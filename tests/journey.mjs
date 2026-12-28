@@ -126,7 +126,7 @@ async function journey(mobile){
       page.waitForEvent('download',{timeout:120000}),
       tap('#photo [data-do=save]')
     ]);
-    assert.match(download.suggestedFilename(),/^Madison-.+\.png$/);
+    assert.match(download.suggestedFilename(),/^Madverse-.+\.png$/);
     const parts=[];
     for await(const buf of await download.createReadStream())parts.push(buf);
     const png=Buffer.concat(parts);

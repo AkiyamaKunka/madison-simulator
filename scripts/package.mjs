@@ -6,9 +6,9 @@ import {crc32,deflateRawSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {root,publish,standalone} from './standalone.mjs';
 
-export const title='Autumn-in-Madison';
+export const title='Madverse';
 export function sourceManifest(){
-  const files=['README.md','index.html','survey.html','package.json','package-lock.json','vite.config.js','vite.rooms.config.js'];
+  const files=['README.md','CONTRIBUTING.md','index.html','survey.html','package.json','package-lock.json','vite.config.js','vite.rooms.config.js'];
   function collect(dir,allow){
     for(const item of readdirSync(join(root,dir),{withFileTypes:true})){
       if(/^(?:\.|__pycache__$|node_modules$|dist$|tmp[-_.])/i.test(item.name))continue;
