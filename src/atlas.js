@@ -114,6 +114,7 @@ class Paths {
     const nearWall=bridge && bridgeBlocked(a.x,a.z,.331);
     const radius=nearWall && bridgeBlocked(a.x,a.z,.302) ? .219 : .302;
     const length=distance(a,b),n=Math.ceil(length/(bridge?.047:.49));
+    const dx=(b.x-a.x)/n,dz=(b.z-a.z)/n;
     // Shortcuts to a nearby road must also respect the embankment and
     // railings. Mapped bridge edges already connect at the correct level.
     const cut=!a.edges&&(nearOverpass(a.x,a.z)||nearOverpass(b.x,b.z));
@@ -121,7 +122,16 @@ class Paths {
     for (let i=1;i<=n;i++) {
       const t=i/n;
       const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
-      if (this.world.collide(x,z,.385)) return false;
+      // The widest cycle has a 33 cm radius. One midpoint test covers
+      // a 49 cm interval in open space. Near obstacles, sample every
+      // 9.8 cm to catch the square ends of walls and stair railings.
+      if (bridge||length<=.1) {
+        if (this.world.collide(x,z,.385)) return false;
+      } else if (this.world.collide(x-dx*.5,z-dz*.5,.58)) {
+        for (let j=0;j<5;j++) {
+          if (this.world.collide(x-dx*j*.2,z-dz*j*.2,.385)) return false;
+        }
+      } else if (i===n&&this.world.collide(x,z,.385)) return false;
       if(cut){
         const g=this.world.floor(x,z);
         if(Math.abs(g-last)>.233||bridgeBlocked(x,z,.331,last))return false;

@@ -22,6 +22,10 @@ These frames come from the live WebGL game. The links open the corresponding sta
 
 ![Shoes on the pedals of a recumbent bike as the afternoon sun shines through the trees by Lake Mendota](docs/screenshots/recumbent.jpg)
 
+[Walk east from Memorial Library](https://odysa.github.io/madison-simulator/?start=library&mode=walk) to explore the pedestrian mall on State Street.
+
+![Looking west on State Street past Raising Cane’s and Colectivo toward Library Mall](docs/screenshots/state-street.jpg)
+
 ## Play offline
 
 1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
@@ -142,6 +146,8 @@ The game combines surveyed building outlines and heights with original models. T
 - **Porter Boathouse** follows the lake-facing elevation, boat bays, windows and roof forms documented by [K E E Architecture](https://keearch.com/civiccultural/uw-madison-porter-boathouse), [VJAA](https://www.vjaa.com/porter-boathouse/) and [Wisconsin Athletics](https://uwbadgers.com/sports/2015/8/21/GEN_2014010131).
 - **Union South** uses [Wisconsin Union’s visitor photographs](https://union.wisc.edu/visit/union-south) for its entrance, sign, stepped upper storeys and curved roof.
 - **State Street, University Avenue and the downtown apartments** follow open [Panoramax](https://panoramax.xyz) street photographs by hobbesvsboyle (CC BY-SA 4.0). They guided the brick and panel colors, window rhythm, storefronts, balconies and signs of 66 individual buildings. The photographs are not included. The [list of buildings and photographs](tests/street-references.md) also names the buildings that had no clear view and use a general Madison type instead.
+
+The State Street pedestrian mall connects the shops with broad concrete sidewalks. Curb strips, paving, tree wells and painted dots are modeled from [April 2026 near The Hub](https://api.panoramax.xyz/#focus=pic&pic=c8b97102-11dd-4a49-b140-090bc5644afc) and [November 2025 near Brats](https://api.panoramax.xyz/#focus=pic&pic=676d1b8b-6d19-485c-a92f-83e6728d38d9), also by hobbesvsboyle. The placement of lights, flowers and paint is approximate. Use `node tests/state-street.mjs` to check the paths into this district.
 
 ## Graphics and testing
 
