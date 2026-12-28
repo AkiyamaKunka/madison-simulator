@@ -29,7 +29,7 @@
 .about p+p{margin-top:13px}
 .about .note{margin:17px 0}
 .sources{border-top:1px solid var(--edge-line);padding-top:15px;color:#675944;font-size:13px;line-height:1.65}
-.sources a{color:#935127;text-underline-offset:3px}
+.about a{color:#8c271e;text-underline-offset:3px}
 #panel[data-name=locations]{width:min(703px,calc(100% - 32px))}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .choices button{

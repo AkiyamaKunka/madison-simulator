@@ -86,6 +86,7 @@ jobs:
           done
           export CHROME="$(node -p "require('playwright').chromium.executablePath()")"
           node tests/release-recovery.mjs
+          node tests/madverse.mjs
           URL="$GAME_URL" node tests/ray-shaders.mjs
           URL="$GAME_URL" OUT="$RUNNER_TEMP" node tests/facade-fallback.mjs
           URL="$GAME_URL" STYLES=dist/assets node tests/indoor-layout.mjs

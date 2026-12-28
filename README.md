@@ -1,6 +1,8 @@
-# Autumn in Madison
+# Madverse
 
-[Play in your browser](https://odysa.github.io/madison-simulator/)
+[Play in your browser](https://odysa.github.io/madison-simulator/) · [Share a campus detail](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) · [Contribute](CONTRIBUTING.md)
+
+**Welcome back, Badgers.** Madverse brings Madison and metaverse together in a campus you can revisit with friends. Remember a spot we missed? Tell us where to look and what you remember. You can help without writing code.
 
 Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, cast a lure from the Terrace, or sail past the Memorial Union. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
@@ -140,7 +142,7 @@ Multiplayer is optional. The client contacts the room service only after you cho
 
 ## Play offline
 
-1. Open **Autumn-in-Madison.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
+1. Open **Madverse.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
 2. Pick a starting point, select **Walk**, **Bike**, **Recumbent**, **Kayak** or **Sail**, then press **Start exploring**. Allow a few seconds for the first scene to load.
 3. Open **Map** to select a landmark. Choose **Travel** to go directly there or **Set route** for directions. **Follow** moves you along a planned route. Move or drag the view to take control again.
 
@@ -183,7 +185,7 @@ On a touch screen, drag the left stick to move or steer. Drag past the stick to 
 
 ## Run the source
 
-Open a terminal at the root of the cloned repository or the extracted **Autumn-in-Madison-source.zip** folder. Use Node.js 22.12 or later and npm. Installing the locked dependencies requires network access the first time. All game assets and the processed database are included.
+Open a terminal at the root of the cloned repository or the extracted **Madverse-source.zip** folder. Use Node.js 22.12 or later and npm. Installing the locked dependencies requires network access the first time. All game assets and the processed database are included.
 
 ```sh
 npm ci
@@ -216,7 +218,7 @@ npm run build
 npm run package
 ```
 
-The second command uses the existing production build. It writes **Autumn-in-Madison.html** and **Autumn-in-Madison-source.zip** one folder above the project. Rebuild after changes. A destination can be given explicitly with `npm run package -- ../release`. To create only the playable page, use `node scripts/standalone.mjs ../release/Autumn-in-Madison.html`.
+The second command uses the existing production build. It writes **Madverse.html** and **Madverse-source.zip** one folder above the project. Rebuild after changes. A destination can be given explicitly with `npm run package -- ../release`. To create only the playable page, use `node scripts/standalone.mjs ../release/Madverse.html`.
 
 ```sh
 node tests/landmarks.mjs

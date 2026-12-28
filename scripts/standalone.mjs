@@ -104,5 +104,5 @@ globalThis.MENDOTA_FILES["credits.txt"]="data:text/plain;charset=utf-8,"+encodeU
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  publish(resolve(process.argv[2]||join(root,'../Autumn-in-Madison.html')),await standalone())
+  publish(resolve(process.argv[2]||join(root,'../Madverse.html')),await standalone())
 }

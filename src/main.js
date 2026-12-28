@@ -568,7 +568,7 @@ async function save(){
     if(!blob)throw new Error('Capture unavailable');
     const a=document.createElement('a');
     const url=URL.createObjectURL(blob);
-    a.href=url;a.download='Madison-'+subject.replace(/[^a-z0-9]+/gi,'-')+'-'+new Date().toISOString().slice(11,19).replaceAll(':','')+'.png';
+    a.href=url;a.download='Madverse-'+subject.replace(/[^a-z0-9]+/gi,'-')+'-'+new Date().toISOString().slice(11,19).replaceAll(':','')+'.png';
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Photo captured',2100,'Camera')
   }catch{toast('This browser could not save the photo.')}
@@ -688,7 +688,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.target instanceof HTMLInputElement&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
   if(game?.fishing?.key(e))return;
-  if((key==='Enter'||key==='Space')&&e.target.closest('button'))return;
+  if((key==='Enter'||key==='Space')&&e.target.closest('button,a[href]'))return;
   if(view==='game'&&counters.servings.key&&(key==='Space'||key==='KeyK')){
     e.preventDefault();
     if(!e.repeat)dispatch(key==='Space'?'taste':'pack');
