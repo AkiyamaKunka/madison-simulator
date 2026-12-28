@@ -152,6 +152,19 @@ try{
   await click('#panel .primary[data-do=close]');
   await click('#play');
   await page.waitForSelector('#hud:visible');
+  // Chrome lets a page refuse Escape on a dialog only a few times. Every
+  // panel must still lead back to the pause menu, and never to a frozen game.
+  await page.waitForSelector('#loading',{state:'hidden'});
+  await page.keyboard.press('Escape');
+  for(const name of ['help','options','about','friends','help']){
+    await click('#panel .pause-item[data-do='+name+']');
+    await page.waitForSelector('#panel[data-name='+name+']');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    assert(await page.locator('#panel [data-do=resume]').isVisible(),'Escape from '+name+' lost the pause menu')
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#panel',{state:'hidden'});
   if(location){
     await page.waitForSelector('#hud.inside #door:visible');
     console.log('Visited',await page.textContent('#area'),'offline.');
