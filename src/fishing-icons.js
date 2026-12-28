@@ -1,11 +1,11 @@
 import {createElement,FishingRod,FishingHook,BookOpen,MapPin,ChevronDown,
   ChevronRight,ChevronUp,Check,X,Waves,WavesLadder,Footprints,Kayak,
-  CircleHelp,RotateCcw,Trophy,Anchor} from 'lucide';
+  CircleHelp,RotateCcw,Trophy,Camera,Anchor} from 'lucide';
 import {forms} from './fishing-anatomy.js';
 
 const marks={FishingRod,FishingHook,BookOpen,MapPin,ChevronDown,ChevronRight,ChevronUp,
   Check,X,Waves,WavesLadder,Footprints,Kayak,CircleHelp,RotateCcw,
-  Trophy,Anchor};
+  Trophy,Camera,Anchor};
 export const symbol=(name,size=18)=>
   createElement(marks[name],{width:size,height:size,'stroke-width':1.85,'aria-hidden':'true'}).outerHTML;
 

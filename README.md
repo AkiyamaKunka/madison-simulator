@@ -57,7 +57,7 @@ Start with a rod on [the Lakeside Steps](https://odysa.github.io/madison-simulat
 | ![Rod bending as a fish surfaces off Goodspeed Family Pier](docs/screenshots/cast.jpg) | ![Northern pike in a wooden landing net in the afternoon sun](docs/screenshots/pike.jpg) |
 
 - Aim at a ripple. Hold **Space** or **Cast** and release to throw. Hold again to reel.
-- When **Strike!** appears, release and press again. Ease off in the red and reel in the green. Release your catch from the net.
+- When **Strike!** appears, release and press again. Ease off in the red and reel in the green. Tap the camera beside a landed fish or press **P** to take a photo before release. Toggle **Catch** with **N** to frame just the lake.
 - Press **L** or tap the lure to change tackle or check personal bests. Press **J** again to put the rod away.
 
 The [fishing guide](docs/fishing.md) covers the six lures, seven species and local catch log. Friends can see the rod and line. Your records stay on your device.

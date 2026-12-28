@@ -182,6 +182,7 @@ async function preview(mobile){
   }
   await press('p');
   assert.equal(await page.evaluate(()=>tour.view()),'photo');
+  assert(!await page.locator('#net-button').isVisible());
   await press('l');
   assert.equal(await page.locator('#focus-button').getAttribute('aria-pressed'),'true');
   await press('Escape');
@@ -237,6 +238,29 @@ async function preview(mobile){
   assert(best);
   assert.equal(await phase(),'landed');
   await shot('landed');
+  for(const [width,height] of [...sizes,[320,470],[421,315],[710,485]]){
+    await page.setViewportSize({width,height});
+    await fit(['#catch-photo','#fishing-tackle','#fishing-action','#fishing-stop','#map-thumb','#tools'])
+  }
+  const pos=()=>page.evaluate(()=>[tour.state.x,tour.state.z,tour.game.fishing.line.clock]);
+  const landedAt=await pos();
+  if(mobile)await hit('#catch-photo');else await press('p');
+  assert.equal(await page.evaluate(()=>tour.view()),'photo');
+  await page.waitForSelector('#net-button[aria-pressed=true]');
+  await page.keyboard.down('w');await page.waitForTimeout(114);await page.keyboard.up('w');
+  assert.deepEqual(await pos(),landedAt);
+  for(const [width,height] of [...sizes,[320,470],[421,315],[710,485]]){
+    await page.setViewportSize({width,height});
+    await fit(['#net-button','#focus-button','#camera-bar','#photo .round']);
+    await fit(['#camera-bar [data-do=save]','#zoom','#camera-bar output'])
+  }
+  await page.setViewportSize(mobile?{width:390,height:844}:{width:1280,height:720});
+  await shot('in-net');
+  await hit('#net-button');assert.equal(await page.locator('#net-button').getAttribute('aria-pressed'),'false');
+  await press('n');assert.equal(await page.locator('#net-button').getAttribute('aria-pressed'),'true');
+  await hit('#photo .round');
+  assert.equal(await phase(),'landed');
+  assert.deepEqual(await pos(),landedAt);
   await hit('#fishing-tackle');
   assert.equal(await page.locator('#fishing-box').getAttribute('data-page'),'log');
   await hit('.catch-list li:first-child summary');

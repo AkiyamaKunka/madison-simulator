@@ -440,6 +440,9 @@ function telemetry(start=false){
 }
 function physics(now){
   if(!active())return;
+  // Keep the angler at the original bank or kayak while framing a catch.
+  // Turning the camera still works. Walking away would discard the catch.
+  if(view==='photo'&&game.fishing.line.phase==='landed'){lastTick=now;return}
   if(view==='photo'&&state.mode==='sail'&&!player.keys.size&&!player.goal){lastTick=now;return}
   const dt=Math.min(.38,(now-lastTick)/1000);
   if(dt>.0003){
@@ -520,6 +523,10 @@ function photo(){
   if(!active())return;
   game.fishing.suspend();game.snack?.quiet();
   cancelGuide();player.stop();unlock();hintOff();flash.classList.remove('visible');
+  const show=view==='game'&&game.fishing.line.phase==='landed';
+  $('#net-button').hidden=!show;
+  $('#net-button').setAttribute('aria-pressed',String(show));
+  game.fishing.photoCatch=show;
   setZoom(1);setFocus();screen(view==='photo'?'game':'photo')
 }
 function setFocus(x,y){
@@ -553,12 +560,15 @@ async function save(){
   try{
     if(game.rays.enabled)await game.rays.ready();
     if(view!=='photo')return;
+    const line=game.fishing.line;
+    const subject=game.fishing.photoCatch&&line.phase==='landed'?
+      line.fish.species.name+'-'+line.fish.mm+'mm':area;
     game.render(0,{photo:true,save:true,zoom});
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('Capture unavailable');
     const a=document.createElement('a');
     const url=URL.createObjectURL(blob);
-    a.href=url;a.download='Madison-'+area.replace(/[^a-z0-9]+/gi,'-')+'-'+new Date().toISOString().slice(11,19).replaceAll(':','')+'.png';
+    a.href=url;a.download='Madison-'+subject.replace(/[^a-z0-9]+/gi,'-')+'-'+new Date().toISOString().slice(11,19).replaceAll(':','')+'.png';
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Photo captured',2100,'Camera')
   }catch{toast('This browser could not save the photo.')}
@@ -615,6 +625,13 @@ function dispatch(what){
     case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':mode(what);break;
     case 'map':openMap();break;
     case 'photo':photo();break;
+    case 'net':
+      if(view==='photo'&&!$('#net-button').hidden){
+        game.fishing.photoCatch=!game.fishing.photoCatch;
+        $('#net-button').setAttribute('aria-pressed',String(game.fishing.photoCatch));
+        game.force=true
+      }
+      break;
     case 'focus':changeFocus();break;
     case 'save':save();break;
     case 'bell':audio.ring();break;
@@ -692,7 +709,7 @@ window.addEventListener('keydown',e=>{
     if(view==='photo')photo();else if(view==='game')popup('pause');return
   }
   if(key==='KeyP'&&active())return photo();
-  if(view==='photo'){if(key==='Enter')save();if(key==='KeyL')changeFocus();return}
+  if(view==='photo'){if(key==='Enter')save();if(key==='KeyL')changeFocus();if(key==='KeyN')dispatch('net');return}
   if(key==='KeyH'||e.key==='?')return popup('help');
   if(key==='Digit1'||key==='Digit2'||key==='Digit3'||key==='Digit4'||key==='Digit5'||key==='KeyB'){
     hintOff();

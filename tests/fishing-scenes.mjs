@@ -129,6 +129,42 @@ try{
     });
     assert.equal(await run(()=>tour.game.fishing.line.phase),'landed');
     await frame('trophy',true);
+    if(env.FISH_PHOTO==='1'){
+      await hit('#catch-photo');
+      await page.waitForSelector('#net-button:visible');
+      const render=async show=>{
+        const result=await page.evaluate(()=>{
+          const {game:g}=tour,owner=g.fishing,line=owner.line;
+          const gl=g.renderer.getContext();
+          g.render(0,{force:true,photo:true});
+          const data=new Uint8Array(g.canvas.width*g.canvas.height*4);
+          gl.readPixels(0,0,g.canvas.width,g.canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+          return {bytes:data.reduce((sum,x)=>sum+x,0),clock:line.clock,
+            at:[tour.state.x,tour.state.z],error:gl.getError(),phase:line.phase,shown:owner.photoCatch}
+        });
+        assert.equal(result.shown,show);assert.equal(result.phase,'landed');assert.equal(result.error,0);
+        await shot(prefix+(show?'portrait':'background'));
+        return result
+      };
+      const net=await render(true);
+      const save=async title=>{
+        const downloading=page.waitForEvent('download');
+        await hit('#camera-bar [data-do=save]');
+        const file=await downloading;
+        console.log(title,file.suggestedFilename());
+        await file.saveAs(env.OUT+'/'+prefix+title+'.png');
+        return file.suggestedFilename()
+      };
+      assert.match(await save('saved'),new RegExp('-'+details.mm+'mm-'));
+      await hit('#net-button');
+      const plain=await render(false);
+      assert.notEqual(net.bytes,plain.bytes);
+      assert.equal(net.clock,plain.clock);assert.deepEqual(net.at,plain.at);
+      assert(!/mm-/.test(await save('clear')));
+      await hit('#photo .round');
+      await hit('#fishing-action');
+      assert.equal(await run(()=>tour.game.fishing.line.phase),'release')
+    }
     await key('j');
   }else if(gallery){
     const ids=await run(async()=>(await import('/src/fishing-catch.js')).fish.map(type=>type.id));

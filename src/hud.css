@@ -198,11 +198,18 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #nav-info{max-width:147px}
 }
 
-#focus-button{
+:is(#focus-button,#net-button){
   position:absolute;top:var(--top);left:var(--edge);
   height:44px;display:flex;align-items:center;justify-content:center;gap:8px;
   font-size:15px;font-weight:640;min-width:102px;padding:0 16px;border-radius:32px;
   font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#net-button{left:calc(var(--edge) + 122px)}
+#net-button[aria-pressed=true]{color:#342816;background:var(--cream)}
+#net-button:not([aria-pressed=true]) svg{opacity:.66}
+#net-button:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(max-width:665px),(max-height:435px){
+  #net-button{left:calc(var(--edge) + 104px)}
 }
 #focus-button:hover{background:#382210c9}
 #focus-button[aria-pressed=true]{background:var(--cream);color:#392112}
@@ -214,7 +221,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   box-shadow:0 0 2px #2918067a inset
 }
 @media(max-width:665px),(max-height:435px){
-  #focus-button{height:40px;min-width:88px;font-size:14px;padding:0 13px;gap:6px}
+  :is(#focus-button,#net-button){height:40px;min-width:88px;font-size:14px;padding:0 13px;gap:6px}
   #focus-marker{width:32px;height:32px}
 }
 
