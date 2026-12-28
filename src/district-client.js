@@ -1,5 +1,5 @@
 import {openModule} from './module-worker.js';
-import {districtSeed} from './district-packets.js';
+import {districtSeed,lakeSeed,unpackLake} from './district-packets.js';
 
 // One producer leaves CPU time for physics, audio and optional ray tracing.
 // Bound unconsumed buffers, including when the tab goes into the background.
@@ -17,6 +17,17 @@ export class DistrictQueue {
       worker.postMessage({seed:districtSeed(world)})
     }catch{this.fallback()}
   }
+  // Run once before the first streaming plan. Errors take the normal
+  // synchronous path and the live scene still gets all three textures.
+  prepareLake(world,compact){
+    if(!this.worker||this.busy||this.lake)return;
+    return new Promise(resolve=>{
+      this.lake=resolve;
+      this.timeout=setTimeout(()=>this.fallback(),15000);
+      try{this.worker.postMessage({lake:lakeSeed(world,compact)})}
+      catch{this.fallback()}
+    })
+  }
   plan(jobs,quality){
     this.quality=quality;
     this.todo.clear();
@@ -26,7 +37,7 @@ export class DistrictQueue {
     this.pump()
   }
   pump(){
-    if(!this.worker||this.busy||this.ready.size>=3)return;
+    if(!this.worker||this.busy||this.lake||this.ready.size>=3)return;
     for(const j of this.todo){
       if(this.ready.has(j))continue;
       this.busy=j;
@@ -38,7 +49,14 @@ export class DistrictQueue {
       return
     }
   }
-  receive({packet}){
+  receive({packet,lake}){
+    if(this.lake){
+      if(!lake)return this.fallback();
+      clearTimeout(this.timeout);
+      try{this.lake(unpackLake(lake))}
+      catch{return this.fallback()}
+      this.lake=null;this.pump();return
+    }
     if(!this.worker||!this.busy)return;
     clearTimeout(this.timeout);
     if(this.todo.has(this.busy)){
@@ -64,6 +82,7 @@ export class DistrictQueue {
     this.worker?.terminate();this.worker=null;
     if(this.url){URL.revokeObjectURL(this.url);this.url=null}
     this.todo.clear();this.ready.clear();this.busy=null;
+    this.lake?.();this.lake=null;
     this.resolve?.()
   }
 }

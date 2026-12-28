@@ -1,3 +1,4 @@
+import {finish as buildNow} from './scenery-build.js';
 import * as T from 'three';
 import {Batch,shade,unit,rgb,vec,cross,plus} from './mesh.js';
 import {dist,bbox,inPolygon,random,TAU,PI} from './geo.js';
@@ -1076,7 +1077,7 @@ function distantKeelboat(m,L,color,day){
   m.tube([.09*L,y*L,0],[-.388*L,(y+.008)*L,0],.149,.079,color,5,canvas);
   for(const s of sides)line(m,[.09*L,h*.832,0],[.461*L*s,.1*L,0],.009,rope,0,3)
 }
-function marina(w,finish,group){
+function* marina(w,finish,group){
   const r=random(9636),taken=[],moored=[];
   const colors=[0x9c322b,0x264579,0xe1dccd,0x255965,0xbe792b,0x194777];
   for(const poly of w.piers){
@@ -1128,13 +1129,15 @@ function marina(w,finish,group){
           m.cyl(c[0],.914,c[2],.029,.051,gray,6,.038,metal,false);
           line(m,[c[0],.936,c[2]-.118],[c[0],.936,c[2]+.118],.016,steel,metal,6)
         }
-        moored.push({x:cx,z:cz,L:len,a:-angle,phase:cx,open:false})
+        moored.push({x:cx,z:cz,L:len,a:-angle,phase:cx,open:false});
+        if(moored.length%4===0)yield
       }
     }
     if(m.idx.length){
       const near=show(group,m,finish,'Moored keelboats',59);
       const far=show(group,shell,finish,'Distant moorings',268,false);
-      far.nearRef=near
+      far.nearRef=near;
+      yield
     }
   }
   return moored
@@ -1261,22 +1264,25 @@ function skyline(scene,world,light){
   scene.add(b.mesh(mat,false))
 }
 export class Lake {
-  constructor(scene,w,light){
+  constructor(scene,w,light){buildNow(this.assemble(scene,w,light))}
+  *assemble(scene,w,light){
     this.fleet=[];
     const group=this.group=new T.Group();scene.add(group);
     this.shared=light.solid;
     const finish=marineFinish(light);
-    w.piers.forEach((p,i)=>{
+    for(const [i,p] of w.piers.entries()){
       if(p===w.goodspeed)goodspeed(group,w,finish);
       else if(p===w.swimPier){swimPier(group,finish);swimFloats(group,finish)}
       else pier(group,p,finish,w,i-(w.summerPiers?1:0))
-    });
-    this.moored=marina(w,finish,group);
+      if(i%4===0)yield
+    }
+    this.moored=yield* marina(w,finish,group);
     this.pierModels=group.children.slice();
     const n=group.children.length;
     breakwater(group,w,light);
     this.stones=group.children.slice(n);
     if(!w.backdrop)skyline(group,w,light);
+    yield;
     const r=random(17461);
     const boats=[
       [-12,-89,7.8,.15,0xc2452c,true],[96,-146,8.45,2.98,0x2c7bbc,true],
@@ -1295,7 +1301,8 @@ export class Lake {
       const radius=i===0?27:i===2?26:i===4?21:i<11?32:38;
       const boat=sloop(finish,L,c,open);boat.position.set(x,0,z);boat.rotation.y=a;
       const phase=r()*TAU,rate=(1.56+.139*(L-6)+.198*Math.cos(phase))/radius;
-      this.fleet.push({boat,x,z,phase,a,open,L,radius,rate,speed:0});group.add(boat)
+      this.fleet.push({boat,x,z,phase,a,open,L,radius,rate,speed:0});group.add(boat);
+      if(this.fleet.length%4===0)yield
     }
     this.wake=new Wake(group,light,[...this.fleet,...this.moored]);
   }

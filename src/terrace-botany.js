@@ -211,7 +211,7 @@ export class Planting{
   grass(x,y,z,width,height,angle){
     placement(this.grasses,x,y,z,width,height,width,angle)
   }
-  grow(group,light){
+  *grow(group,light){
     const {mums,grasses,boughs}=this;
     const uniforms={...light.u,florets:{value:rayFlorets()}};
     const paint=cutoutMaterial(uniforms,plantVertex,gardenFragment);
@@ -228,7 +228,11 @@ export class Planting{
       group.add(mesh);
       return mesh
     };
-    const crowns=[0,1,2,3].map(lod=>instances('Garden mums '+lod,packGardenGeometry(chrysanthemum(lod)),mums.length));
+    const crowns=[];
+    for(let lod=0;lod<4;lod++){
+      yield;
+      crowns.push(instances('Garden mums '+lod,packGardenGeometry(chrysanthemum(lod)),mums.length))
+    }
     const blades=instances('Switchgrass blades',packGardenGeometry(switchgrass()),grasses.length);
     // A solar texel is wider than a petal. Reuse the compact crown for
     // this entire pass so a change in visible detail needs no shadow update.

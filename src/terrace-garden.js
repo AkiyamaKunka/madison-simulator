@@ -1,3 +1,4 @@
+import {finish} from './scenery-build.js';
 import {Batch,shade,unit} from './mesh.js';
 import {random,PI,TAU} from './geo.js';
 import {flights,topOfStairs} from './waterfront.js';
@@ -163,13 +164,18 @@ function seatWalls(m,w){
   m.at()
 }
 
-export function garden(root,w,light,m){
+export function garden(root,w,light,m){return finish(gardenSteps(root,w,light,m))}
+export function* gardenSteps(root,w,light,m){
   const plants=new Planting(),stone=new Batch();
   m.at();
-  for(const data of beds)planter(stone,plants,w,...data);
+  for(const data of beds){
+    planter(stone,plants,w,...data);
+    yield
+  }
   for(const [u,k] of [[18.933,0],[52.71,0],[17.996,1],[56.331,1],[22.057,2],[53.498,2]])flightRail(stone,w,u,k);
   seatWalls(m,w);
   dressStone(root,stone,light);
-  return plants.grow(root,light)
+  yield;
+  return yield* plants.grow(root,light)
 }
 

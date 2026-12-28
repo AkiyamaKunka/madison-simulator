@@ -221,6 +221,8 @@ The second command uses the existing production build. It writes **Autumn-in-Mad
 ```sh
 node tests/landmarks.mjs
 node tests/district-geometry.mjs
+node tests/district-lake.mjs
+node tests/scenery-build.mjs
 node scripts/campus-buildings.mjs --check
 node tests/library.mjs
 node tests/henry.mjs
@@ -332,6 +334,8 @@ The main view uses rasterization. Secondary rays intersect actual triangles in a
 While the title screen is open, a short-lived worker prepares the color, surface and close-up textures as their sheets arrive. The main thread builds the campus in parallel and yields between construction steps. Browsers without worker canvas support unpack the same images locally. To compare both paths on a development server, run `URL=http://127.0.0.1:5174/ node tests/texture-upload.mjs`. Use `?textures=sync` to force the fallback. The original cover is in `art-source/terrace.png`. Its WebP copy is used only for the title screen.
 
 Direct links into a building defer six outdoor assets and the vehicle models until you step outside. The floor plan, paths, people, sky and trees outside the windows are available immediately. If the download fails, you keep your place in the room and can retry. On a Vite server, run `node tests/startup.mjs` to compare requests and scene contents. Run `INSIDE=college node tests/startup-live.mjs` to simulate a dropped connection and try the door again. You can substitute `union` or `redgym`.
+
+Terrain, beds of flowers, dock hardware and moored boats are built in short batches so the title can still receive input. On supported devices the district worker prepares the distant shore, wave slopes, lake bed and underwater light pattern before the first outdoor frame. It then switches to the nearby buildings and trees. Interior links wait until the first exit before starting that worker.
 
 Building and tree geometry can also be generated on a worker while you move. The main thread retains small jobs, mesh uploads and rendering. The game falls back to local generation on low-memory devices and when a worker fails. Use `?stream=sync` for debugging. Run `node tests/district-worker.mjs` to compare the meshes or `node tests/district-live.mjs` for timing on a running dev server. The latter measures streaming CPU time separately from drawing and waiting for worker results.
 
