@@ -58,6 +58,12 @@ try{
         }
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
+          const strip=bounds('#compass'),ribbon=document.querySelector('#ribbon');
+          if(strip.width)for(const yaw of [0,359]){
+            ribbon.style.transform='translateX('+(-2.4*yaw)+'px)';
+            const [first,last]=[ribbon.firstElementChild,ribbon.lastElementChild].map(b=>b.getBoundingClientRect());
+            if(first.left>strip.left+18||last.right<strip.right-18)problems.push('blank compass at '+yaw)
+          }
         }else{
           for(const k of ['#play','#play-online','#where','#title h1']){
             const r=bounds(k);check(r,k);if(overlap(controls,r))problems.push('overlap '+k)
