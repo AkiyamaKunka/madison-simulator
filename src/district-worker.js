@@ -9,5 +9,6 @@ self.onmessage=({data})=>{
     return
   }
   const packet=districtPacket(data,world,transfer);
-  self.postMessage({packet},transfer)
+  const bytes=transfer.reduce((n,b)=>n+b.byteLength,0);
+  self.postMessage({packet,bytes},transfer)
 };

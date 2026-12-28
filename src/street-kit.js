@@ -3,19 +3,51 @@
  * zone repeats a rhythm of bays along every wall of the surveyed outline.
  * The same zones, colors and window positions are used at all three levels
  * of detail. Only the relief (reveals, blinds, railings) is dropped. */
-import {inPolygon,closest,random} from './geo.js';
+import {bbox,inPolygon,closest,random} from './geo.js';
 import {shade} from './mesh.js';
 import {capitals,ENAMEL,CUT_STONE,PAINTED_SASH,IRON_SASH,DENTIL,PICKETS,PANELS,STREET_BRICK,FAR_BRICK,FAR_WALL,FAR_STRIP} from './landmark-surfaces.js';
 import {face,shelf,doors} from './landmark-corridor-kit.js';
 
-const plans=new WeakMap();
+const plans=new WeakMap(),neighborhoods=new WeakMap(),envelopes=new WeakMap();
+
+function envelope(road){
+  let box=envelopes.get(road);
+  if(!box){
+    const p=road[4],[x,z,X,Z]=bbox(p);
+    // A millimetre of slack keeps rounding at the edges conservative.
+    box={p,x:x-.001,z:z-.001,X:X+.001,Z:Z+.001,r:road[1]/2,
+      street:road[0]!==5||!!road[3],bonus:road[3]==='State Street'?12:0};
+    envelopes.set(road,box)
+  }
+  return box
+}
+// A 60 m square spans two or three cells of the 40 m street grid in each
+// direction. Share the candidates, never the measured distances. Keep this
+// local to a few blocks even after the player has crossed the whole map.
+function streets(grid,x,z){
+  const r=30,step=grid.step;
+  if(step!==40)return Array.from(grid.near(x,z,r),envelope);
+  const a=Math.floor((x-r)/step),b=Math.floor((z-r)/step);
+  const c=Math.floor((x+r)/step),d=Math.floor((z+r)/step);
+  // Grid key for the first cell plus two bits for the two possible spans.
+  const key=(a+b*65536)*4+(c-a-1)+2*(d-b-1);
+  let cells=neighborhoods.get(grid);
+  if(!cells)neighborhoods.set(grid,cells=new Map());
+  let roads=cells.get(key);
+  if(!roads){
+    if(cells.size>=512)cells.clear();
+    cells.set(key,roads=Array.from(grid.near(x,z,r),envelope))
+  }
+  return roads
+}
 /** Walls with their outward direction, abutting neighbours and street. */
 export function survey(b,w){
   let plan=plans.get(b);
   if(plan)return plan;
   const walls=[];
   let front=null,best=-Infinity;
-  b[6].forEach((p,ring)=>{
+  for(let ring=0;ring<b[6].length;ring++){
+    const p=b[6][ring];
     for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
       const x=p[i],z=p[i+1],len=Math.hypot(p[j]-x,p[j+1]-z);
       if(len<.012)continue;
@@ -32,19 +64,26 @@ export function survey(b,w){
         if(inPolygon(o.rings,u,v))party=Math.max(party,o.b[3]+o.b[4]-b[3])
       }
       let street=Infinity,path=Infinity;
-      if(ring===0)for(const road of w.street.near(mx,mz,30)){
-        const s=closest(road[4],mx,mz),d=s.dist-road[1]/2;
+      if(ring===0)for(const road of streets(w.street,mx,mz)){
+        // Bound both tests below before projecting onto a polyline. The
+        // larger axis gap is a lower bound on distance. The furthest
+        // corner along the normal bounds how far in front the road can be.
+        const x0=road.x-mx,x1=road.X-mx,z0=road.z-mz,z1=road.Z-mz;
+        const lower=Math.max(0,x0,-x1,z0,-z1);
+        const reach=(road.street?Math.max(path,street+road.bonus):path)+road.r;
+        if(lower>reach||(nx<0?x0:x1)*nx+(nz<0?z0:z1)*nz<.55*lower)continue;
+        const s=closest(road.p,mx,mz),d=s.dist-road.r;
         if((s.x-mx)*nx+(s.z-mz)*nz<.55*s.dist)continue;
         path=Math.min(path,d);
         // State Street is the address, even for a lot that runs through.
-        if(road[0]!==5||road[3])street=Math.min(street,road[3]==='State Street'?d-12:d)
+        if(road.street)street=Math.min(street,d-road.bonus)
       }
       const wall={x,z,dx,dz,nx,nz,mx,mz,len,ring,index:i/2,party,street,path,angle:Math.atan2(dz,dx)};
       walls.push(wall);
       const score=Math.min(len,24)*.5-street*.7;
       if(ring===0&&party<2&&len>3&&score>best){best=score;front=wall}
     }
-  });
+  }
   if(front)front.main=true;
   plan={walls,front};
   plans.set(b,plan);
@@ -121,11 +160,15 @@ function rhythm(len,bays,margin){
   while(i<240){
     const next=bays[i%bays.length].p;
     if(sum&&sum+next*.5>free)break;
-    list.push(bays[i%bays.length]);sum+=next;i++
+    sum+=next;i++
   }
   const s=free/sum;
   let x=margin;
-  return list.map(bay=>{const l=x;x+=bay.p*s;return {bay,l,r:x}})
+  for(let j=0;j<i;j++){
+    const bay=bays[j%bays.length],l=x;
+    x+=bay.p*s;list.push({bay,l,r:x})
+  }
+  return list
 }
 
 /** Round head over an opening, with a stone surround. */
@@ -149,7 +192,7 @@ function farWindows(m,wall,zone,y0,y1,blind,rand,from,to){
     m.quad([from,ya,0],[to,ya,0],[to,y1,0],[from,y1,0],tint,tile===STREET_BRICK?FAR_BRICK:FAR_WALL,bays.length,floors-open)
   }else face(m,from,to,y0,y1,tint,tile);
   for(const {bay,l,r} of bays){
-    if(!bay.w)continue;
+    if(!bay.w||(far&&!strips&&!bay.balcony))continue;
     const cx=(l+r)/2+from,ww=Math.min(bay.w,r-l-(bay.tight?0:.24))/2;
     if(ww<.2)continue;
     const strip=bay.strip||zone.strip;
@@ -158,6 +201,7 @@ function farWindows(m,wall,zone,y0,y1,blind,rand,from,to){
         const [,co]=strip||zone.wall;
         m.quad([cx-ww,ya,.05],[cx+ww,ya,.05],[cx+ww,y1,.05],[cx-ww,y1,.05],co,FAR_STRIP,1,floors-open)
       }
+      if(!bay.balcony)continue;
     }else if(strip)face(m,cx-ww,cx+ww,y0,y1,strip[1],strip[0],.03);
     for(let k=0;k<floors;k++){
       const a=y0+k*H+Math.min(bay.y,H*.4),b=Math.min(a+bay.h,y0+(k+1)*H-.13);
@@ -414,6 +458,25 @@ function blocks(b,w,spec){
   volumes.set(b,list);
   return list
 }
+// Walls using the same elevation, including the continuous belts, share
+// their floor heights. Flexible storeys divide the remaining space.
+function zoneTops(zones,height){
+  let fixed=0,flexible=0;
+  for(const zone of zones){
+    if(zone.h)fixed+=zone.h;
+    else flexible++
+  }
+  const scale=Math.min(1,height*(flexible ? .72 : 1)/Math.max(.1,fixed));
+  const rest=(height-fixed*scale)/Math.max(1,flexible);
+  const tops=[];
+  let y=0;
+  for(let i=0;i<zones.length;i++){
+    const h=zones[i].h;
+    y=i===zones.length-1?height:y+(h?h*scale:rest);
+    tops.push(y)
+  }
+  return tops
+}
 /** Build one ordinary street building from its description. */
 export function streetBuilding(m,b,w,lod,spec){
   if(spec.masses){
@@ -422,23 +485,22 @@ export function streetBuilding(m,b,w,lod,spec){
   }
   const plan=survey(b,w),base=b[3],h=spec.eave||b[4],top=base+h,rand=random(b[0]^0x5bd1);
   m.buildingLod=lod;
-  const roof=spec.mansard?Math.min(3.6,h*.3):0;
+  const roof=spec.mansard?Math.min(3.6,h*.3):0,avail=h-roof;
+  const elevations=Array.isArray(spec.zones[0])?spec.zones:[spec.zones];
+  const tops=elevations.map(zones=>zoneTops(zones,avail));
   if(spec.covered);
   else if(spec.mansard)m.at().flat(b[6].map(p=>offset(p,-1.5)),top,0x7f7a74,10,4);
   else m.at().flat(b[6],top,spec.roof??0xa9a49b,10,4.25);
   for(const e of spec.split?plan.walls.flatMap(e=>spec.split(e)||[e]):plan.walls){
     const {len}=e,blind=e.party>1.5?e.party+.4:-9;
-    const mode=spec.pick?spec.pick(e,b):0;
-    let zones=Array.isArray(spec.zones[0])?spec.zones[mode]:spec.zones;
+    const mode=elevations.length>1&&spec.pick?spec.pick(e,b):0;
+    const zones=elevations[mode],ends=tops[mode];
     m.at(e.x,base,e.z,e.angle);
     const level=(u,d=.3)=>{const [X,,Z]=m.point(u,0,d);return w.floor(X,Z)-base};
     const foot=Math.min(0,level(0),level(len/2),level(len))-.9;
-    const fixed=zones.reduce((s,z)=>s+(z.h||0),0),avail=h-roof;
-    const squeeze=Math.min(1,avail*(zones.some(z=>!z.h)?.72:1)/Math.max(.1,fixed));
-    const rest=(avail-fixed*squeeze)/Math.max(1,zones.filter(z=>!z.h).length);
     let y=0;
     for(let i=0;i<zones.length;i++){
-      const zone=zones[i],y1=i===zones.length-1?avail:y+(zone.h?zone.h*squeeze:rest);
+      const zone=zones[i],y1=ends[i];
       const [tile,tint]=zone.wall,y0=i?y:foot;
       // An upper block starts at the roof of the block that carries it.
       if(spec.from&&y1<spec.from+.3){y=y1;continue}
@@ -466,15 +528,10 @@ export function streetBuilding(m,b,w,lod,spec){
     }
   }
   // Continuous belts at the zone boundaries follow the default elevation.
-  const zones=Array.isArray(spec.zones[0])?spec.zones[0]:spec.zones;
-  const fixed=zones.reduce((s,z)=>s+(z.h||0),0),avail=h-roof;
-  const squeeze=Math.min(1,avail*(zones.some(z=>!z.h)?.72:1)/Math.max(.1,fixed));
-  const rest=(avail-fixed*squeeze)/Math.max(1,zones.filter(z=>!z.h).length);
-  let y=0;
-  zones.forEach((z,i)=>{
-    y=i===zones.length-1?avail:y+(z.h?z.h*squeeze:rest);
-    if(z.belt&&lod<2)course(m,b[6][0],base+y-(z.beltHeight||.32),base+y+.04,z.beltDepth||.13,z.belt,z.beltTile??CUT_STONE)
-  });
+  if(lod<2)for(let i=0;i<elevations[0].length;i++){
+    const z=elevations[0][i],y=tops[0][i];
+    if(z.belt)course(m,b[6][0],base+y-(z.beltHeight||.32),base+y+.04,z.beltDepth||.13,z.belt,z.beltTile??CUT_STONE)
+  }
   const c=spec.crown||{type:'coping',tint:0x8a857c};
   if(c.type==='none');
   else if(c.type==='cornice'){

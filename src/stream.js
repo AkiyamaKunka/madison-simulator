@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {Grid,dist,clamp} from './geo.js';
+import {Grid,dist} from './geo.js';
+import {blockRanges,blocksFor,visitCells,detailLevel} from './arrival-blocks.js';
 import {release} from './mesh.js';
 import {buildGround} from './ground.js';
 import {WalkField} from './walk-surface.js';
@@ -20,22 +21,21 @@ export class WorldStream{
     this.active=new Map();this.jobs=[];
     this.walk=new WalkField();
     this.forests=new Map();this.dirtyForests=new Set();
-    this.blocks=new Grid(128);this.stands=new Grid(48);
-    for(const b of w.buildings){
-      if(b[0]===26720999){
-        // Across the water even the distant white dome remains visible.
-        const dome=cityBlock([b],w,light,2);
-        dome.traverse(m=>{
-          if(!m.isMesh||!m.material.uniforms?.haze)return;
-          const original=m.material;
-          const replacement=new T.ShaderMaterial({
-            vertexShader:original.vertexShader,fragmentShader:original.fragmentShader,
-            uniforms:{...original.uniforms,haze:{value:.000145}},side:original.side
-          });
-          m.material=replacement
+    const {blocks,permanent}=blocksFor(w);
+    this.blocks=blocks;this.stands=new Grid(48);
+    for(const b of permanent){
+      // Across the water even the distant white dome remains visible.
+      const dome=cityBlock([b],w,light,2);
+      dome.traverse(m=>{
+        if(!m.isMesh||!m.material.uniforms?.haze)return;
+        const original=m.material;
+        const replacement=new T.ShaderMaterial({
+          vertexShader:original.vertexShader,fragmentShader:original.fragmentShader,
+          uniforms:{...original.uniforms,haze:{value:.000145}},side:original.side
         });
-        scene.add(dome)
-      }else this.blocks.insert(b,b.x,b.z)
+        m.material=replacement
+      });
+      scene.add(dome)
     }
     for(const t of w.trees)this.stands.insert(t,t[0],t[1]);
     this.lastX=Infinity;this.lastZ=Infinity;
@@ -63,16 +63,11 @@ export class WorldStream{
       const max=!level?normalMax:Math.max(normalMax,kind==='b'?730+level*269:kind==='t'?507+level*133:581+level*128);
       const extra=kind==='b'?[156+level*26,425+level*134]:kind==='t'?
         [q===0?26:33+level*7,104+level*(q===0?60:87)]:[97,313+level*42,571+level*68];
-      for(let i=Math.floor((px-max)/size);i<=Math.floor((px+max)/size);i++)for(let j=Math.floor((pz-max)/size);j<=Math.floor((pz+max)/size);j++){
-        const x=i*size,z=j*size;
+      visitCells(px,pz,size,max,grid,(i,j,x,z,d,items)=>{
         if(kind==='g'){
-          if(x<minX||z<minZ||z>=maxZ)continue;
-          if(x>=maxX&&(!w.east||x>=terrain.east||z<terrain.north||z>=terrain.south))continue;
+          if(x<minX||z<minZ||z>=maxZ)return;
+          if(x>=maxX&&(!w.east||x>=terrain.east||z<terrain.north||z>=terrain.south))return;
         }
-        const items=grid?.get(x,z);
-        if(grid&&!items.length)continue;
-        const d=dist(px,pz,clamp(px,x,x+size),clamp(pz,z,z+size));
-        if(d>max)continue;
         let close=false;
         if(cone){
           center.set(x+.5*size,kind==='b'?28:12,z+.5*size);
@@ -82,20 +77,20 @@ export class WorldStream{
           // crowns. Individual campus trees still get their full branches.
           if(kind==='t'&&items.length>14&&d>157)close=false
         }
-        if(!close&&d>normalMax)continue;
+        if(!close&&d>normalMax)return;
         const id=kind+i+'_'+j,old=this.active.get(id);
-        const lod=(close?extra:ranges).filter(r=>d>=r).length;
+        const lod=detailLevel(d,close?extra:ranges);
         needed.add(id);
         if(!old||lod!==old.lod){
           const prior=waiting.get(id);
           if(prior&&prior.lod===lod){prior.d=d;this.jobs.push(prior)}
           else this.jobs.push({id,kind,items,x,z,d,lod})
         }
-      }
+      })
     };
     scan('g',128,q===0?520:q===1?815:1090,[q===0?36:72,238,505]);
-    scan('b',128,q===0?580:q===1?875:1190,[115,328],this.blocks);
-    scan('t',48,q===0?413:q===1?690:925,[q===0?23:36,q===0?70:118],this.stands);
+    scan('b',this.blocks.step,q===0?580:q===1?875:1190,blockRanges,this.blocks);
+    scan('t',this.stands.step,q===0?413:q===1?690:925,[q===0?23:36,q===0?70:118],this.stands);
     this.jobs.sort((a,b)=>a.d-b.d);
     for(const [id,entry] of this.active){
       if(!needed.has(id))this.drop(id,entry)
@@ -239,6 +234,14 @@ export class WorldStream{
       this.cx=x;this.cz=z
     }
     return near
+  }
+  setQuality(q){
+    if(this.quality===q)return;
+    // A title-screen quality change adjusts the rings, but the worker's
+    // building packets are identical at a given LOD. Keep them until the
+    // first schedule. Once streaming, clear the live ground and tree meshes.
+    if(this.lastX!==Infinity)this.clear();
+    this.quality=q
   }
   clear(){
     for(const {node} of this.active.values())if(node)release(node);
