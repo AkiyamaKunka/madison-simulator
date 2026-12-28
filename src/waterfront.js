@@ -63,12 +63,34 @@ export const flights=[
   {z:36.17,n:5,run:.366,top:4.26}
 ];
 export const lowerFlight={n:9,run:.349};
+
+// The measured grid averages the steep north side of the west wing into
+// the Howard Temin path. These two flights and the side stairs connect
+// three surveyed landings. Dimensions are an estimate, in metres.
+export const west={
+  edge:-24,corner:-12,join:-6,north:-4.65,upper:.70,
+  n:13,run:.319,landing:3.046,top:5.18,
+  sideFirst:6,sideLast:16,sideCount:17
+};
+export function westStairs(z){
+  const {north,upper,n,run,landing,top}=west;
+  return z<upper?walkSteps(z,north,n,run,level,landing):walkSteps(z,upper,n,run,landing,top)
+}
+export function sideStairs(x){
+  const {corner,join,sideCount:n,top}=west;
+  return walkSteps(-x,-join,n,(join-corner)/n,topOfStairs,top)
+}
+export function westSide(x,z){
+  return x>=west.corner&&x<west.join&&z>=west.sideFirst&&z<=west.sideLast
+}
 const unit=t=>Math.max(0,Math.min(1,t));
 function walkSteps(z,start,n,run,y,top){
   const k=Math.ceil((z-start)/run+1e-6);
   return y+(top-y)*unit(k/n)
 }
 export function plaza(x,z){
+  if(x<west.corner)return westStairs(z);
+  if(westSide(x,z))return sideStairs(x);
   let current=topOfStairs;
   if(inArc(x)){
     if(z<arc(x))return level
@@ -82,29 +104,53 @@ export function plaza(x,z){
   }
   return current
 }
+// East of the paving, the park path climbs between the same landings.
+// Keep a constant grade at each stair end. Farther across the path it
+// spreads over a longer distance before meeting the surveyed park lawn.
+function park(x,z,raw){
+  if(z<=10.22)return level;
+  const t=unit((z-10.22)/5.4);
+  const natural=level+(raw-level)*t;
+  if(x>=93)return natural;
+  let y=level;
+  const ramp=(start,run,n,top)=>{y+=(top-y)*unit((z-start+.5*run)/(n*run))};
+  ramp(lowerStart(64),lowerFlight.run,lowerFlight.n,topOfStairs);
+  for(const f of flights)ramp(f.z,f.run,f.n,f.top);
+  const grade=level+(4.26-level)*unit((z-10.22)/27.28);
+  y+=(grade-y)*unit((x-64.55)/7.45);
+  return y+(natural-y)*unit((x-76)/17)
+}
 export function waterfrontHeight(x,z,raw){
-  if(x< -24||x>144||z>60||z< -20)return raw;
-  if(z>40){
-    const fade=unit((60-z)/4)*unit((x-5)/3)*unit((67-x)/3);
-    return raw+(4.26-raw)*fade
-  }
+  if(x< -42||x>144||z>60||z< -20)return raw;
   const d=z-waterline(x);
+  if(x<west.edge){
+    // Feather the lakeshore path into the landing. Preserve the natural
+    // water mask beyond the end of the stone steps.
+    if(d<.15||z>12||raw<.08)return raw;
+    const a=unit((x+42)/18);
+    const target=level+(west.top-level)*unit((z-west.north)/9.5);
+    return raw+(target-raw)*a*unit(d/2.46)*unit((12-z)/3)
+  }
+  if(z>40){
+    const fade=unit((60-z)/4)*unit((x+34)/10)*unit((93-x)/17);
+    const target=x<west.corner?west.top:4.26;
+    return raw+(target-raw)*fade
+  }
   if(d<0)return -.52;
   if(d<stepRun*3)return seats[Math.floor(d/stepRun)];
-  if(x>=8&&x<=64)return plaza(x,z);
-  const end=x<8?waterline(x)+6.4:10.22;
-  if(z<=end)return level;
-  const k=unit((z-end)/Math.min(5.4,16-end));
-  return level+(raw-level)*k
+  if(x<=64)return plaza(x,z);
+  return park(x,z,raw)
 }
 export function isShore(x,z){
-  return x>=-24&&x<=144&&z>=-20&&z<=(x<8?waterline(x)+6.4:x>64?10.22:40)
+  return x>=-24&&x<=144&&z>=-20&&z<=(x>64?10.22:40)
 }
 export function onTread(x,z){
   if(x< -24||x>144||z>39||z< -20)return false;
   const d=z-waterline(x);
   if(d<3*stepRun)return d>=0;
-  if(x<8||x>64)return false;
+  if(x>64)return false;
+  if(x<west.corner)return z>=west.north&&z<=west.upper+west.n*west.run;
+  if(westSide(x,z))return true;
   return (!inArc(x)&&z>=lowerStart(x)&&z<=lowerStart(x)+lowerFlight.n*lowerFlight.run)||
     flights.some(f=>z>=f.z&&z<=f.z+f.n*f.run)
 }

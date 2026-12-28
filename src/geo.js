@@ -178,7 +178,7 @@ export class Campus {
   altitude(x,z){
     const y=this.survey(x,z);
     if(x> -309&&x< -295&&z>177&&z<197)return summitGrade(x,z,y);
-    return x>=-24&&x<=144&&z>=-20&&z<=60?waterfrontHeight(x,z,y):y;
+    return x>=-42&&x<=144&&z>=-20&&z<=60?waterfrontHeight(x,z,y):y;
   }
   survey(x,z){
     const [a,b,c,d]=this.bounds;

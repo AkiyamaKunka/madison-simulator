@@ -30,7 +30,7 @@ void main(){
   if(vP.y<.001)discard;
   // A separate continuous mesh owns the Terrace and the hard water's edge.
   if(vP.x>=-24. && vP.x<=144. && vP.z>=-20.){
-    float end=vP.x<8.?9.6+(vP.x-55.7)*.19687875:(vP.x>64.?10.22:40.);
+    float end=vP.x>64.?10.22:40.;
     if(vP.z<end)discard;
   }
   vec4 m=texture2D(groundMap,vUv);
