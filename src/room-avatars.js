@@ -105,7 +105,7 @@ class Cast{
     this.rod.position.copy(grip).applyMatrix4(actor.mesh.matrix);
     this.rod.quaternion.setFromUnitVectors(new V(0,0,1),dir.applyQuaternion(actor.mesh.quaternion));
     const tip=this.rod.position.clone().addScaledVector(dir,1.894);
-    const end=new V(s.x+f.dx,s.y+f.dy,s.z+f.dz);
+    const end=new V(s.x+f.dx,f.dy,s.z+f.dz);
     const droop=Math.min(.94,tip.distanceTo(end)*.038)*(1-f.tension);
     const v=new V();
     for(let i=0;i<this.points.count;i++){

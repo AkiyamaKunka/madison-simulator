@@ -1102,7 +1102,11 @@ export class Atlas {
     }
     const available=(a,b,c,d)=>a>4&&b>4&&c<w-4&&d<h-4 &&
       !occupied.some(([x,y,X,Y])=>a<X && c>x && b<Y && d>y);
+    const reserved=occupied.length;
     this.layer.begin(ctx,pos,k,points,available,occupied,mobile);
+    // The priority layer positions its text before the 17 landmark icons.
+    // Keep that text clear even when friends share the same map coordinate.
+    const priority=occupied.slice(reserved);
     const visible=[];
     for (const item of this.pins) {
       const {place,pin}=item;
@@ -1116,7 +1120,8 @@ export class Atlas {
       let x=clamp(px,inset,w-inset),y=clamp(py,inset,h-inset);
       // Slightly displace colliding markers at low zoom, keeping a leader
       // anchored to the true coordinates. Never cover the player.
-      const crowded=()=>points.some(([a,b])=>dist(a,b,x,y)<2*pinR+4);
+      const crowded=()=>points.some(([a,b])=>dist(a,b,x,y)<2*pinR+4)||
+        priority.some(([a,b,c,d])=>x+pinR>a&&x-pinR<c&&y+pinR>b&&y-pinR<d);
       for (let i=0;i<48 && crowded();i++) {
         const a=i*2.4-2,r=2*pinR+5+Math.floor(i/9)*13;
         x=clamp(px+r*Math.cos(a),inset,w-inset);

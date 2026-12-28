@@ -82,6 +82,21 @@ for(const p of PLACES){
   assert.equal(meetingPoint(world,state,{...friend,x:NaN}),null)
 }
 assert(met>=15,'Missing meeting points at landmarks: '+met);
+const host={...PLACES[0],y:world.floor(state.x,state.z),mode:'walk'};
+const guest=meetingPoint(world,{...state,mode:'walk'},host);
+assert(guest);
+const bearing=Math.atan2(guest.x-host.x,host.z-guest.z);
+assert(Math.cos(host.yaw*Math.PI/180-bearing)>.88,'stationary walkers should see each other');
+assert(Math.cos(guest.yaw*Math.PI/180-bearing)<-.999);
+// Different clients round their exact standing position onto the wire.
+// Reciprocal meetings at the Terrace must still land on a valid step.
+let peer=guest;
+for(let i=0;i<14;i++){
+  const remote=pose(sample(i+1,peer,player,0,0,true,false));
+  peer=meetingPoint(world,{...state,mode:'walk'},remote);
+  assert(peer&&!world.collide(peer.x,peer.z,.52));
+  assert(Math.abs(peer.foot-remote.y)<1.46)
+}
 const wet={x:50,z:-235,y:0,mode:'sail',yaw:81};
 const lake=meetingPoint(world,state,wet);
 assert(lake);assert.equal(lake.mode,'kayak');assert(!world.collideWater(lake.x,lake.z,3));
@@ -100,7 +115,7 @@ for(const mode of ['walk','bike','recumbent','kayak']){
       const s={mode,x,z,y:mode==='kayak'?0:world.floor(x,z),yaw:Math.sin(frame/45)*13,
         forward:speed,side:0,paused:!speed};
       if((mode==='walk'||mode==='kayak')&&frame>=81&&frame<=121)
-        s.fishing={dx:1.6,dz:-33,dy:-s.y,pitch:29,tension:.6};
+        s.fishing={dx:1.6,dz:-33,dy:0,pitch:29,tension:.6};
       company.draw(peer,s,frame/60,frame/60,1/60,[3,19,42][frame%3],1);
       const r=company.records.get(peer.id);
       const {actor,parts}=r;
