@@ -7,6 +7,7 @@ import {WalkField} from './walk-surface.js';
 import {terrain} from './henry.js';
 import {visitWindows} from './shop-windows.js';
 import {cityBlock} from './architecture.js';
+import {bindArmoryDepth} from './armory-shadow.js';
 import {updateCanopy} from './near-canopy.js';
 import {stand} from './foliage.js';
 import {subdivide} from './partitions.js';
@@ -148,6 +149,7 @@ export class WorldStream{
       node=chunks?groupStands(Array.from(chunks,list=>stand(list,w,l,lod))):stand(items,w,l,lod)
     }
     if(kind==='b'){
+      if(lod===0&&node)bindArmoryDepth(node,items,l);
       // Select a matching initial software facade before the first
       // submission. Later camera movement uses the same distance band.
       if(lod===0&&this.light.software&&this.eye)node?.traverse(m=>{

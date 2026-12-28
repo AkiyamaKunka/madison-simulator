@@ -197,8 +197,11 @@ function pack(out,k,set,i){
     return
   }
   const botanical=kind==='garden'&&id>=40||kind==='chairs'&&id>=48;
+  // The Armory's leaf cards share a facade batch with the masonry.
+  // Forward their UVs to the same alpha test used by other leaves.
+  const ivy=kind==='facade'&&uv&&(id===33||id===34||id===41);
   const cutMetal=kind==='chairs'&&id>=30&&id<=32;
-  if((kind==='leaves'&&id>=24&&id<76)||botanical||cutMetal){
+  if((kind==='leaves'&&id>=24&&id<76)||botanical||ivy||cutMetal){
     layer=cutMetal?-id:id;
     if(uv){
       out[k+11]=coord(uv[2*a],uv[2*a+1]);
