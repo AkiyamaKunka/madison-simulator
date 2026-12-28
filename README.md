@@ -4,6 +4,8 @@
 
 Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, cast a lure from the Terrace, or sail past the Memorial Union. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
+Choose **Activities** on the title screen or pause menu for 12 starting points. **Set sail** puts you at the Union docks. **Go fishing** equips your rod at Goodspeed Family Pier. **Take a seat** starts you at a table facing the lake. Food stops open their menus automatically.
+
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
 ![Sunburst chairs on the Memorial Union Terrace overlooking Lake Mendota in the morning](docs/screenshots/terrace.jpg)
@@ -249,6 +251,8 @@ npm run test:portable
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
 
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
+
+Run `URL=http://127.0.0.1:5174/ node tests/activities.mjs` with Vite to check the Activities grid across phone and desktop sizes. Use `node tests/activities-live.mjs` or `MOBILE=1 node tests/activities-live.mjs` to play through all 12 choices in a single session. Set `CHROME` to your Chromium binary if needed. Activity previews use screenshots from the game and menu illustrations. Run `node scripts/activities.mjs` with FFmpeg to rebuild them.
 
 ## Recording the example tour
 

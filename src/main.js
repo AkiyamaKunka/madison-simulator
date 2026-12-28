@@ -1,6 +1,8 @@
 import './style.css';
 import './hud.css';
 import './panels.css';
+import './activities.css';
+import {activityList} from './activities.js';
 import './fishing.css';
 import {Fishing} from './fishing.js';
 import {decorate,icon,$,all,showPage} from './interface.js';
@@ -55,7 +57,6 @@ const isWheeled=m=>m==='bike'||m==='recumbent';
 let initialVisit=findSite(link.get('inside'));
 let initialCast=!initialVisit&&link.get('fish')==='1';
 let initialSeat=!initialVisit&&!initialCast&&origin.id==='terrace'&&link.get('sit')==='1';
-const startsInside=!!initialVisit;
 const initialMode=initialVisit||initialSeat?'walk':MODES.includes(link.get('mode'))?link.get('mode'):initialCast?'walk':stored.mode;
 const state={
   ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:MODES.includes(initialMode)?initialMode:'walk',
@@ -173,7 +174,7 @@ function screen(to){
   if(to==='game')telemetry(true);
   if(!queued)queued=requestAnimationFrame(update)
 }
-async function prepare(){
+async function prepare(startsInside=!!initialVisit){
   if(booting)return booting;
   booting=(async()=>{
     try{
@@ -275,17 +276,28 @@ function doorway(){
   if(d?.leave)return travel(indoors.outside(),'walk');
   if(d)return enter(d.site,d.i)
 }
-async function travel(destination=origin,to){
+async function startActivity(id){
+  if(panelName!=='activities'||(view!=='title'&&view!=='pause'))return;
+  const action=activityList.find(p=>p.id===id);
+  if(!action)return;
+  // In play the old room and chair must survive a failed interior load.
+  if(view==='pause'&&action.inside)return enter(findSite(action.inside));
+  const place=resolveDestination(action.start,VENUES);
+  await travel(place,action.mode||'walk',action)
+}
+async function travel(destination=origin,to,activity){
   if(view==='loading')return;
-  const visit=view==='title'&&state.mode==='walk'&&initialVisit;
-  const seating=view==='title'&&state.mode==='walk'&&initialSeat;
-  initialSeat=false;
+  const launch=!activity&&view==='title';
+  const visit=activity?.inside?findSite(activity.inside):launch&&state.mode==='walk'&&initialVisit;
+  const seating=activity?.seat||launch&&state.mode==='walk'&&initialSeat;
+  const cast=activity?.cast||launch&&initialCast;
+  initialSeat=initialCast=false;
   initialVisit=null;
   dismiss(true);stop();audio.init();view='loading';
   loading.querySelector('strong').textContent=destination.name;
   loading.hidden=false;await frame();await frame();
   try{
-    await prepare();
+    await prepare(!!visit);
     if(sunlightUpdate)await sunlightUpdate;
     if(problem)throw problem;
     // If the outdoor textures failed to load, keep the previous room,
@@ -320,9 +332,9 @@ async function travel(destination=origin,to){
     if(seating&&indoors.seat)indoors.sit();
     firstWalk();friends.welcome();
     if(visit)toast('The room is unavailable. Try the door again.',3200,'DoorOpen');
-    if(initialCast){
-      initialCast=false;
-      if(view==='game'&&(state.mode==='walk'||state.mode==='kayak'))game.fishing.toggle()
+    if(view==='game'){
+      if(cast&&(state.mode==='walk'||state.mode==='kayak'))game.fishing.toggle();
+      else if(activity?.counter&&counters.here===destination)counters.show()
     }
   }catch(err){
     if(err!==problem)console.error(err);
@@ -580,7 +592,7 @@ function dispatch(what){
     case 'wave':friends?.wave();break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
     case 'home':dismiss(true);stop();screen('title');break;
-    case 'help':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
+    case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
     case 'touch':case 'keyboard':
       touch=what==='touch';showPage('help',{touch},!!previous);break;
     case 'piers':
@@ -615,6 +627,7 @@ function dispatch(what){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b?.dataset.do)dispatch(b.dataset.do);
+  if(b?.dataset.outing)startActivity(b.dataset.outing);
   if(b?.dataset.start){
     initialVisit=null;
     initialCast=false;initialSeat=false;
@@ -723,5 +736,5 @@ canvas.addEventListener('webglcontextlost',e=>{
 decorate();
 $('#origin').textContent=origin.name;mode(state.mode);sound();fullIcon();
 document.body.classList.toggle('still',settings.reduce);
-if('requestIdleCallback' in window)requestIdleCallback(prepare,{timeout:1800});
+if('requestIdleCallback' in window)requestIdleCallback(()=>prepare(),{timeout:1800});
 else setTimeout(prepare,480);
