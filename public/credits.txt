@@ -24,6 +24,20 @@ public/world/. A hosted build supplies these under world/ relative to the
 game page. Keep this offer, the attribution and the license URL with any
 redistributed database copies. The README explains how to read the data.
 
+CAMPUS DIRECTORY
+
+UW–Madison Office of the Registrar, Fall 2026 General Assignment Classroom
+List. The five rooms marked Offline remain searchable. Additional campus
+names and approach locations are based on the UW map and FP&M directories.
+https://registrar.wisc.edu/fall-classroom-list/
+https://map.wisc.edu/
+https://facilities.fpm.wisc.edu/facility-list/
+https://github.com/odysa/madison-simulator/blob/main/docs/teaching.md
+
+The source includes src/teaching-data.js and src/directory-doors.js.
+The OpenStreetMap-derived positions and door data are available under ODbL 1.0.
+https://github.com/odysa/madison-simulator/tree/main/src
+
 ELEVATION
 
 U.S. Geological Survey, 3D Elevation Program (3DEP), public domain.

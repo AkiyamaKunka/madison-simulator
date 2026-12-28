@@ -10,6 +10,7 @@ import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
+import {resolveDestination} from './destinations.js';
 import {enableLook,enablePad,motionKeys} from './player.js';
 
 import {PhotoSession} from './photo-session.js';
@@ -37,7 +38,7 @@ const settings={
   rays:rayChoice(link.get('rt'))??savedRays,
   quality:requestQuality.get(link.get('quality'))??savedQuality
 };
-let origin=place(link.get('start'))||place(stored.origin)||PLACES[0];
+let origin=resolveDestination(link.get('start'))||resolveDestination(stored.origin)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak'];
 const isWheeled=m=>m==='bike'||m==='recumbent';
 const initialMode=MODES.includes(link.get('mode'))?link.get('mode'):stored.mode;
@@ -291,6 +292,10 @@ function telemetry(start=false){
   if(nav?.landfall&&!guide.active){
     target(null);nav=null;
     toast('Reached the shore · Switch to Walk or Bike to continue',3700,'Waves')
+  }else if(nav?.arrived&&!guide.active){
+    const p=state.target;
+    target(null);nav=null;
+    toast('Arrived · '+p.name,3500,'Check')
   }
   $('#nav').hidden=!nav;
   if(nav){
@@ -334,7 +339,8 @@ function update(){
     }
   }else if(game.force||zoomDirty||ms>=((game.software&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02)?136:9)){
     lastDraw=now;zoomDirty=false;
-    game.render(Math.min(ms*.001,.48))
+    game.render(Math.min(ms*.001,.48));
+    atlas.projectLabels(game.camera,state,true)
   }
   queued=requestAnimationFrame(update)
 }

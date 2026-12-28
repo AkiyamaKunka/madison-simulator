@@ -2,7 +2,7 @@
 
 [Play in your browser](https://odysa.github.io/madison-simulator/)
 
-Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or paddle past the Memorial Union Terrace. The map has 17 starting points, including Picnic Point and Camp Randall Stadium.
+Explore the University of Wisconsin–Madison on a sunny October day. Walk up Bascom Hill, ride along the lakeshore, or paddle past the Memorial Union Terrace. Pick any of 17 landmarks, including Picnic Point and Camp Randall Stadium, or search for a building or classroom.
 
 This is an independent game, unaffiliated with the university. The opening image is an illustration. The world you enter is rendered live in 3D.
 
@@ -30,6 +30,12 @@ These frames come from the live WebGL game. The links open the corresponding sta
 | --- | --- |
 | ![Backlit red and gold leaves against the blue sky](docs/screenshots/canopy.jpg) | ![View from a red touring kayak with a yellow paddle](docs/screenshots/kayak.jpg) |
 
+## Find a class
+
+Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
+
+The [campus directory](docs/teaching.md) includes 123 buildings. It lists all 361 general assignment classrooms across 38 buildings in UW’s Fall 2026 snapshot and preserves the five Offline entries. Directions lead to an outdoor entrance or approach. Department-controlled rooms may be absent. Visiting these stops leaves the 17-landmark tour intact.
+
 ## Meet friends
 
 1. Start exploring in the [online game](https://odysa.github.io/madison-simulator/). Press **V** or tap the people icon. Select **Create a room**, then **Copy invite link**.
@@ -50,7 +56,7 @@ Multiplayer is optional. The client contacts the room service only after you cho
 
 In a kayak, **Set route** draws a course over water to a landing near the selected landmark. **Follow** steers around piers, moored boats and the summer swim area. Switch to a land mode to step ashore. A water route ends at the shore even when the landmark is inland. [Try paddling on Lake Mendota](https://odysa.github.io/madison-simulator/?start=mendota&mode=kayak).
 
-A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. The game waits for **Start exploring** so the visitor can still change either choice. Valid starting point IDs are listed in `src/places.js`.
+A landmark card on the map has a link button. It copies a public starting location, or selects the link for manual copying if the clipboard is unavailable. Shared links contain the chosen landmark, travel mode and sunlight setting. A shared game URL can preselect a starting point and travel mode. Use `?start=lakeshore&mode=bike` for the lakeside ride or `?start=capitol` for the eastward view along State Street. Try `?start=avenue&mode=walk` for the sidewalk beside the University Avenue bus lane. The game waits for **Start exploring** so the visitor can still change either choice. Find landmark IDs in `src/places.js`. For classroom stops, use the link button on the map card.
 
 Choose **Settings → Sunlight** to switch between morning and late afternoon without leaving the current view. Use `?start=lakeshore&mode=bike&light=afternoon` to share the ride under the lower western sun. The two sets of light, tree and sky data load on demand. The sun directions represent two clear October looks and do not track a live clock.
 
@@ -124,6 +130,8 @@ npm run test:portable
 ```
 
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
+
+Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
 ## Recording the example tour
 
