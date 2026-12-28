@@ -15,12 +15,14 @@ import {subdivide} from './partitions.js';
 // Party walls need the roof heights and footprints on the adjacent lot.
 // Rebuild the small facade index in the worker. No trees, street furniture,
 // gardens, routing graph or solid collision grid cross the thread boundary.
-export function districtSeed({bounds,cols,elevation,street,piersGrid,swimPier,buildings}){
-  return {bounds,cols,elevation,street,piersGrid,swimPier,buildings}
+export function districtSeed({bounds,cols,elevation,street,piersGrid,swimPier,buildings,solid}){
+  return {bounds,cols,elevation,street,piersGrid,swimPier,buildings,solidStep:solid.step}
 }
 export function openDistrict(seed){
   for(const key of ['street','piersGrid'])Object.setPrototypeOf(seed[key],Grid.prototype);
-  const solid=seed.solid=new Grid(34);
+  // Neighborhood scans choose between shops and houses from the contents
+  // of each bin. Match the main thread's bin edges even without the props.
+  const solid=seed.solid=new Grid(seed.solidStep);
   for(const b of seed.buildings)solid.extent({type:'building',rings:b.groundRings??porticoRings(b),b},b[6][0],.6);
   return Object.setPrototypeOf(seed,Campus.prototype)
 }

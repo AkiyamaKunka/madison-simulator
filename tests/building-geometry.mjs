@@ -7,6 +7,7 @@ import * as T from 'three';
 import {Campus,closest} from '../src/geo.js';
 import {Batch} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
+import {streetSpec} from '../src/street-specs.js';
 import {subdivide} from '../src/partitions.js';
 import {registerGlazing} from '../src/building-glazing.js';
 import {ARMORY,GAUGED_BRICK,TOWER_BOND,BASCOM_STONE,UNION_STONE,SEAM_ROOF,TILE_ROOF,SPLIT_STONE,CIVIC_STONE} from '../src/building-masonry.js';
@@ -148,16 +149,26 @@ for(const [id,budget,expected] of budgets){
 // another part of the block. Bound submissions as well as triangle counts.
 for(const z0 of [0,128]){
   const batch=new Batch();
-  let street=0;
+  let street=0,houses=0;
   for(const b of w.buildings){
     if(b.x<128||b.x>=256||b.z<z0||b.z>=z0+128)continue;
     const previous=batch.idx.length,shopCount=batch.street?.length||0;
     building(batch,b,w,0);
-    if((batch.street?.length||0)>shopCount)street+=(batch.idx.length-previous)/3
+    if((batch.street?.length||0)>shopCount){
+      const cost=(batch.idx.length-previous)/3;
+      if(streetSpec(b,w)?.eave)houses+=cost;
+      else street+=cost
+    }
   }
   const triangles=batch.idx.length/3;
   assert(street>3000&&street<(z0?12500:3700),'State and Langdon street geometry '+street);
-  assert(triangles-street>4500&&triangles-street<(z0?12450:8500),'Langdon block '+z0+', '+triangles+' tris');
+  // The three wood-frame houses at the north end were formerly part
+  // of the generic buildings. Keep the original shop and civic limits
+  // and an explicit bound on the combined cost of residential details.
+  assert(houses<=(z0?0:2800),'Residential details '+houses);
+  const civic=triangles-street-houses;
+  assert(civic>4500&&civic<(z0?12450:8500),'Langdon block '+z0+', '+triangles+' tris');
+  assert(civic+houses<(z0?12450:9300),'Combined Langdon facade budget '+(civic+houses));
   const split=subdivide(batch.mesh(mat),26);
   assert(split.isGroup&&split.children.length<=(z0?9:5),'Excess partitions '+split.children.length);
   assert.equal(split.children.reduce((s,c)=>s+c.geometry.index.count,0),batch.idx.length);
