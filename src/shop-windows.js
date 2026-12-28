@@ -12,6 +12,10 @@ const counters=[
   [425416196,'galley',797.56,209.91,7.33,3.79,1.72,1.54],
   [245018515,'galley',363.27,245.2,4.41,4.02,4.12,1.4]
 ];
+// Library glazing keeps its plain GLASS id for collision and the
+// ray pass. Select the eight panes by position in the near shader.
+const library=[37749300,'library',-104.405,39.47];
+const nearby=[...counters,library];
 const byId=new Map();
 for(const [i,item] of counters.entries()){
   const [id]=item;
@@ -49,7 +53,7 @@ export function markWindows(m,id,start){
 export function counterMaps(light){
   if(light.counterMaps)return light.counterMaps;
   const maps={};
-  for(const name of ['kitchen','tavern','galley']){
+  for(const name of ['kitchen','tavern','galley','library']){
     const t=new T.Texture();
     t.name='Street window · '+name;
     t.wrapS=T.MirroredRepeatWrapping;
@@ -81,7 +85,7 @@ function loadWindow(maps,name){
 export function visitWindows(light,x,z){
   if(typeof Image==='undefined')return;
   const maps=counterMaps(light);
-  for(const [,name,cx,cz] of counters){
+  for(const [,name,cx,cz] of nearby){
     if(maps[name+'Ready'].value===0&&(cx-x)**2+(cz-z)**2<=86**2)
       loadWindow(maps,name)
   }
@@ -91,8 +95,27 @@ const lookup=counters.map(([,name,x,z,y,d],i)=>
 ).join('\n');
 
 export const counterShader=`
-uniform sampler2D tavernMap,kitchenMap,galleyMap;
-uniform float tavernReady,kitchenReady,galleyReady;
+uniform sampler2D tavernMap,kitchenMap,galleyMap,libraryMap;
+uniform float tavernReady,kitchenReady,galleyReady,libraryReady;
+// View through the two door banks using an unoccupied render of the
+// actual vestibule. Intersect a finite box before projecting back onto
+// the reference camera. That keeps the floor beneath the panes and
+// the side walls fixed when the viewer walks past the door.
+vec3 vestibuleGlass(vec3 room,vec3 n,vec3 V){
+  vec3 offset=vP-vec3(-104.405,9.47,39.47);
+  if(libraryReady<.5||abs(offset.z)>.14||abs(offset.x)>4.778||
+    offset.y<.055||offset.y>3.279||n.z<.986)return room;
+  vec2 axis=vec2(n.z,-n.x);
+  vec2 pos=vec2(dot(offset.xz,axis),offset.y-1.65);
+  vec2 slope=-vec2(dot(V.xz,axis),V.y)/max(.128,abs(dot(V,n)));
+  vec2 limits=(vec2(4.75,1.611)-sign(slope)*(pos+vec2(0.,.039)))/max(vec2(.0001),abs(slope));
+  float depth=clamp(min(limits.x,limits.y),.243,3.58);
+  vec2 hit=pos+slope*depth;
+  vec2 uv=.5+hit/(max(2.13,depth)*vec2(4.013,1.605));
+  vec3 wall=texture2D(libraryMap,clamp(uv,.002,.998)).rgb;
+  float blend=1.-smoothstep(29.,49.,distance(cameraPosition,vP));
+  return mix(room,wall*.78,blend);
+}
 // Project the view through the window onto a back wall and a closer
 // ledge. Cut the view off on the floor and ceiling before hitting that
 // wall. The reflection and refraction pass uses the regular bent pane.

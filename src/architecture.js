@@ -59,7 +59,7 @@ const streetLandmarks=new Map([
 const mason=new Set([-17672451,37751913,39201168,37751914,37751417,158973590,37804099,-19355831,38855394,-18793475]);
 const redBrick=new Set([37804098,37723611,39201163,37723613,412585896,37965202]);
 const historicIds=id=>mason.has(id)||redBrick.has(id);
-const custom=new Set([libraryId,565832280,565832283,38019748,153660065,-21128419,158973590,-19355831,37804098,26720999,37727228]);
+const custom=new Set([libraryId,565832280,565832283,38019748,153660065,-21128419,158973590,-19355831,37804098,26720999,37727228,37749300]);
 const palette=[0xdec8b8,0xf3e9d3,0xf6f4ed,0xf1e4d8,0xd8cab5,0xede4db];
 const houses=new Set(['house','detached','garage','garages','semidetached_house','shed','residential']);
 const modest=new Set(['garage','garages','shed','service','utility']);
@@ -78,7 +78,6 @@ const profile={
   37751417:[5.64,1,.15,3.16],
   37965202:[7.31,2,.4,3.52],
   38019748:[6.16,2,-1.23,4.2],
-  37749300:[16.56,4,-.3,4.42],
   153660065:[13.69,3,.35,4.35],
   37804099:[19.74,4,.46,4.27]
 };
@@ -103,7 +102,6 @@ function design(b){
     window=h>22||r()<.39?2:r()<.45?0:1;
     tint=tile===7?0xf9efea:palette[Math.floor(r()*palette.length)]
   }
-  if(id===37749300){tile=9;window=2;tint=0xfce8c9}
   if(id===38019748||id===153660065){tile=8;window=2;tint=0xf8efe3}
   if(id===37965202){tile=7;window=0;tint=0xfdddc8}
   if(id===38855393){tile=7;window=1;tint=0xf4d4bc}
@@ -180,7 +178,7 @@ export function building(m,b,w,lod){
   if(id===-18858953&&defaultH>5){
     waterfrontHall(m,b,w,lod);return
   }
-  if(id===37749300||id===37727228)sideLobby(m,w,id,lod);
+  if(id===37727228)sideLobby(m,w,lod);
   if(custom.has(id)){
     specialBuilding(m,b,w,lod);
     m.at();return

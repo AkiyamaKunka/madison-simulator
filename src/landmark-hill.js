@@ -90,32 +90,6 @@ export function music(m,b,w,lod){
   m.at()
 }
 
-export function whiteHall(m,b,w,lod){
-  // The main stacks rise above both the breezeway and lakeside wing.
-  const x=-133.255,z=37.524,a=.018,buff=0xd9c2a1;
-  m.at(x,b[3],z,a);
-  m.box(0,22.128,0,36.877,11.639,56.291,tan,9,3.371);
-  m.box(0,28.091,0,37.781,.684,57.406,buff);
-  m.box(1.102,30.327,-.037,13.001,4.683,45.568,0xaaa293,10,3.274);
-  m.box(1.102,32.796,-.037,13.458,.441,46.138,0x766e62);
-  for(let j=0;j<4;j++){
-    m.at(x,b[3],z,a+j*PI/2);
-    const side=j%2,d=side?18.519:28.227,len=side?56.212:36.869;
-    m.panel(0,22.074,d,len,10.799,0xc6bdb3,18,side?13:9,3);
-    if(lod<2){
-      for(let k=0;k<4;k++)m.box(0,16.799+3.592*k,d+.103,len+.173,.618,.317,buff);
-      for(let k=0;k<(side?7:5);k++)m.box(-len*.458+len*.916*k/(side?6:4),22.06,d+.113,.587,11.235,.564,buff)
-    }
-  }
-  if(lod===0){
-    m.at(-133.465,b[3],68.811,.019);
-    m.box(0,4.432,-.27,14.562,.977,4.871,buff);
-    leafDoor(m,0,.192,.397,7.881,3.701,6,metal);
-    inscription(m,'HELEN C WHITE HALL',0,4.421,2.239,9.872,.539,0x514335,.107)
-  }
-  m.at()
-}
-
 export function vanHise(m,b,w,lod){
   // Low teaching wing, sunken plaza and the narrow nineteen-story tower.
   const a=.01,gold=0xdebb86;

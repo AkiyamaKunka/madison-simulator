@@ -92,7 +92,7 @@ export const VENUES=[
       archive('nachos','BBQ nachos',-925,'Crisp tortilla chips from the BBQ stand.'),
     ]),
   site('open-book','Open Book Café','College Library','600 N. Park St.','Coffee','coffee',
-    [-104.69,46.44,2.2],[-82.6,32.3],
+    [-104.4344,41.03968,1.071431,2],[-82.6,32.3],
     'Stop at the first floor of Helen C. White Hall for a warm drink before studying.',
     ['College Library','Helen C White','cider','coffee shop','tea'],[
       cup('cider','Hot apple cider',325,'Small, served hot. Alcohol-free.'),

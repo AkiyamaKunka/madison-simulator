@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {courtFurniture} from './white-site.js';
 import {Batch,shade} from './mesh.js';
 import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random} from './geo.js';
 import {lamp as mallLamp,planter as mallPlanter,furnishMall,shelter} from './mall-furniture.js';
@@ -446,6 +447,7 @@ function gather(w){
   completeSignals(tiles,add);
   parkBicycle(tiles,w);
   furnishMall(w,tiles,add);
+  courtFurniture(w,add);
   return tiles
 }
 

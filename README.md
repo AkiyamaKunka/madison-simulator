@@ -82,6 +82,16 @@ The [menu guide](docs/dining.md) includes sources for the 84 items. **Game price
 
 Friends can use **Meet** to join you indoors. The small floor plan shows their positions and the exits. Use **Step outside** to return through the entrance or walk up to another exit to leave there. The [floor plan, light and materials](docs/rathskeller.md) are interpretations of historical and recent references. Hosted builds load the room on first use.
 
+## Visit College Library
+
+[Enter the library](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madison-simulator/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
+
+| The reading room | Open Book Café |
+| --- | --- |
+| ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
+
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A. The outside stairs lead to an elevated walkway. Inside, the tour stays on the first floor.
+
 ## Find a class
 
 Press **M** and choose **Buildings**. Search by name, department, address or room number. Try [Van Hise 104](https://odysa.github.io/madison-simulator/?start=uw-481-r104&mode=walk) or [Chemistry 1311](https://odysa.github.io/madison-simulator/?start=uw-363-r1311&mode=walk). Turn on **In scene** to see nearby names as you walk. Tapping a friend on the map lets you meet them.
@@ -193,6 +203,10 @@ node tests/dining.mjs --all
 node tests/dining-doors.mjs
 node tests/rathskeller.mjs
 node tests/rathskeller-visit.mjs
+node tests/white-geometry.mjs
+node tests/college-access.mjs
+node tests/college-contacts.mjs
+node tests/college-visit.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
 node tests/pocket.mjs
@@ -260,6 +274,7 @@ The three detail levels cover all 6,540 building records. Look for the raised ga
 
 The game combines surveyed building outlines and heights with original models. These plans and photographs informed the models. The reference photographs remain with their publishers. Some show earlier renovations, summer planting or temporary banners. The fall scene combines observations from different dates.
 
+- **Helen C. White Hall** follows the [UW courtyard and library plans](docs/college-visit.md) and 2017 Dane County LiDAR. The stairs, open gallery, concrete ribs and inset court use the same reference axes as the map and collision surfaces.
 - **Memorial Library** uses [UW plans and street-level photographs](tests/library-references.md) for the State Street entrance, the covered walk toward Lake Street and the windows facing Library Mall.
 - **Memorial Union** uses the [National Register nomination](https://npgallery.nps.gov/AssetDetail/NRIS/15000255), especially the floor plans and exterior photographs. The [Langdon Street entrance](https://commons.wikimedia.org/wiki/File:Memorial_Union%2C_University_of_Wisconsin%2C_Langdon_Street_and_Park_Street%2C_Madison%2C_WI_-_54303356848.jpg), [Commons wing](https://commons.wikimedia.org/wiki/File:Front_of_UW_Memorial_Union.jpg) and [lake-facing rotunda](https://commons.wikimedia.org/wiki/File:Memorial_Union_Terrace_2024.jpg) guided the placement of arches, galleries, staircases and windows.
 - **Terrace** seating and concessions follow the [Wisconsin Union terrace plan](https://union.wisc.edu/sites/default/files/image/2025-05/terrace-map-digital-22-0389-01.jpg), [fall seating](https://union.wisc.edu/sites/default/files/image/2025-05/Fall2020Terrace.jpg), [Brat Stand](https://union.wisc.edu/sites/default/files/image/2025-04/BratStandNEW.jpg) and [BBQ Stand](https://union.wisc.edu/sites/default/files/image/2025-04/BBQStandNEW.jpg). The chairs, stage equipment, menus and planting arrangements are original interpretations. Menu text is illustrative.
