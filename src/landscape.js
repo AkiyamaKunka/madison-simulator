@@ -27,9 +27,22 @@ function plant(b,x,y,z,height,width,tile,c,r,n=3){
   }
 }
 function bed(b,w,x,z,r,scale){
-  const a=r(),y=w.altitude(x,z);
+  const a=r();
   const kind=a<.163?74:a<.284?43:a<.447?42:a<.641?75:a<.87?41:40;
-  const h=(kind===42?.41:kind===41?.59:kind===74?.715:.528)*(.51+r()*.926)*scale;
+  let h=(kind===42?.41:kind===41?.59:kind===74?.715:.528)*(.51+r()*.926)*scale;
+  // The mapped bed above Alumni Park extends over the Red Gym's west
+  // stair. Train its two borders back from the outer tread and the
+  // central approach. Keep the same plants and the same random stream.
+  if(x>96.78&&x<101.86&&z>65.91&&z<74.89){
+    const middle=70.49+(x-108.962)*.016;
+    const u=z-middle;
+    if(Math.abs(u)<3.78)z=middle+(u<0?-1:1)*(1.7+.55*Math.abs(u));
+    if(x>99.42){
+      x=99.42+(x-99.42)*.174;
+      h*=.676
+    }
+  }
+  const y=w.altitude(x,z);
   const c=kind===41?randColor([0xb8c3b0,0xd3d39f,0xebab74,0xabbbb3],r):0xe1e6d0;
   plant(b,x,y,z,h,h*(kind===41?1.39:1.025),kind,c,r,kind===41?4:3)
 }
