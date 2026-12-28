@@ -83,6 +83,33 @@ export class Player {
     s.foot=bridgeFloor(x,z,w.floor(x,z),place.foot);
     this.eye=s.foot+(s.mode==='recumbent'?1.02:s.mode==='bike'?1.62:1.71);this.lastNotice=0
   }
+  // A walker can squeeze closer to a wall or a table than either cycle.
+  // Use the same approach used to sit, then take a short step into the
+  // aisle. Never pull a bike through a railing or to another floor.
+  makeRoomForCycle(mode){
+    const s=this.state,w=this.world,r=mode==='recumbent'?.33:.302;
+    const {x,z,foot}=this.chair?.returnTo??s;
+    const blocked=(u,v,radius)=>w.collide(u,v,radius)||bridgeBlocked(u,v,radius,foot);
+    if(!blocked(x,z,r))return true;
+    const floor=(a,b)=>bridgeFloor(a,b,w.floor(a,b),foot);
+    for(const d of [.128,.225,.37,.545,.72]){
+      for(let i=0;i<16;i++){
+        const a=(s.yaw+180+(i%2?-1:1)*Math.ceil(i/2)*22.5)*RAD;
+        const dx=Math.sin(a),dz=-Math.cos(a),u=x+dx*d,v=z+dz*d;
+        if(blocked(u,v,r+.018)||Math.abs(floor(u,v)-foot)>.145)continue;
+        let clear=true;
+        for(let h=.055;h<d;h+=.055){
+          const X=x+dx*h,Z=z+dz*h;
+          if(blocked(X,Z,.219)||Math.abs(floor(X,Z)-foot)>.145){clear=false;break}
+        }
+        if(!clear)continue;
+        if(this.chair)standUp(this);
+        s.x=u;s.z=v;s.foot=floor(u,v);
+        return true
+      }
+    }
+    return false
+  }
   launchWater(refresh=false){
     const s=this.state,w=this.world;
     if(s.mode==='sail'){

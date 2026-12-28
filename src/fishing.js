@@ -1,5 +1,6 @@
 import {clamp,RAD,wrap,dist} from './geo.js';
 import {PLACES} from './places.js';
+import {standUp} from './indoor-chair.js';
 import {atRod,castLane,openLane,bankStop,bankDistance} from './fishing-water.js';
 import {FishingLine} from './fishing-sim.js';
 import {TackleSound} from './fishing-audio.js';
@@ -86,6 +87,7 @@ export class Fishing{
     if(this.active){this.stow(true);return}
     if(interior?.id){toast('Step outside to fish Lake Mendota');return}
     if(s.mode==='sail'){toast('Fish from shore, a pier or a kayak at rest');return}
+    if(this.game.player?.chair)standUp(this.game.player);
     const lane=(s.mode==='kayak'||s.mode==='walk'&&bankDistance(world,s.x,s.z)<8.5)
       &&openLane(world,s,this.fleet);
     if(!lane){this.menu('spots');return}

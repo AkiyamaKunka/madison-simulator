@@ -6,6 +6,7 @@ const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const freeLists=new WeakMap();
 export function freeChairs(room){
   if(!room?.seats)return [];
+  if(room.grid)return room.seats;
   let list=freeLists.get(room);
   if(!list){
     const used=new Set();
@@ -19,15 +20,19 @@ export function freeChairs(room){
   }
   return list
 }
+function nearby(room,s){
+  return room.grid?.get(s.x,s.z)??freeChairs(room)
+}
 export function occupiedChair(room,s){
   if(!room||s?.interior!==room.id||s.mode!=='walk'||s.fishing||
      Math.abs(s.forward||0)+Math.abs(s.side||0)>.012)return;
-  return freeChairs(room).find(p=>Math.abs(p.x-s.x)<=.008&&Math.abs(p.z-s.z)<=.008&&together(room,s,p))
+  return nearby(room,s).find(p=>(room.id||Math.abs(s.y-p.foot)<.012)&&Math.abs(p.x-s.x)<=.008&&Math.abs(p.z-s.z)<=.008&&together(room,s,p))
 }
 export function besideChair(room,p,chair,r=.097){
   // Approach only from behind or alongside. Do not reach across a table
   // or pass through a wall to get to a chair in the next room.
   const dx=p.x-chair.x,dz=p.z-chair.z,d=Math.hypot(dx,dz),a=chair.yaw*Math.PI/180;
+  if(room.beside)return room.beside(p,chair,dx,dz,d);
   if(d<.405||d>1.41||!together(room,p,chair)||dx*Math.sin(a)-dz*Math.cos(a)>.239*d)return false;
   for(let h=.346+r;h<=d+.074;h+=.075){
     const t=Math.min(1,h/d);
@@ -38,7 +43,7 @@ export function besideChair(room,p,chair,r=.097){
 export function selectChair(room,s,others=[]){
   let score=1.468,pick;
   const a=s.yaw*Math.PI/180;
-  for(const p of freeChairs(room)){
+  for(const p of nearby(room,s)){
     const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz);
     if(d>score)continue;
     const dot=(dx*Math.sin(a)-dz*Math.cos(a))/d;
@@ -49,12 +54,12 @@ export function selectChair(room,s,others=[]){
   }
   return pick
 }
-export function sitDown(player,chair){
-  const s=player.state,r=player.inside;
+export function sitDown(player,chair,r=player.inside){
+  const s=player.state;
   if(!r||player.chair||s.mode!=='walk'||!freeChairs(r).includes(chair)||!besideChair(r,s,chair))return false;
   player.stop();
   player.chair={at:chair,returnTo:{x:s.x,z:s.z,foot:ground(r,s)}};
-  Object.assign(s,{x:chair.x,z:chair.z,foot:ground(r,chair),yaw:chair.yaw,pitch:-11,speed:0});
+  Object.assign(s,{x:chair.x,z:chair.z,foot:ground(r,chair),yaw:chair.yaw,pitch:r.id?-11:-7,speed:0});
   player.eye=chair.y+.766;
   return true
 }
@@ -63,7 +68,7 @@ export function standUp(player){
   const {returnTo}=player.chair;
   player.chair=null;
   Object.assign(player.state,returnTo);
-  player.eye=player.state.foot+1.65;
+  player.eye=player.state.foot+(player.inside?1.65:1.71);
   player.goal=null;
   return true
 }

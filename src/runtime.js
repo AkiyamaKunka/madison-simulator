@@ -304,7 +304,7 @@ export class Runtime{
     this.recumbent.render(renderer,camera,player,dt,photo,this.settings.reduce);
     if(showBoat)this.kayak.draw(renderer);
     if(fishing)this.fishing.draw(renderer);
-    this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:false,
+    this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:!!player.chair,
       visible:this.state.mode==='walk'&&!this.fishing?.busy})
   }
 }
