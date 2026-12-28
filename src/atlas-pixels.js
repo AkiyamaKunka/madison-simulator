@@ -3,10 +3,19 @@
 // Each full sheet is read once. Process each in turn to keep memory bounded.
 export const sheets=['materials','objects','plants','natural','canopy','perennials','relief','close-maps','close'];
 const layout=[[0,16],[16,8],[24,8],[32,20],[52,20],[72,4],[0,16],[16,8],[0,8]];
-export function packSheets(side,canvas){
-  const pixels=new Uint8Array(76*side*side*4);
-  const relief=new Uint8Array(24*side*side*4);
-  const close=new Uint8Array(8*side*side*16);
+// Distant views through indoor windows only use the colour layers.
+// Keep the original indices in both stages, including on fallback.
+export function sheetIds(part){
+  const ids=sheets.map((_,i)=>i);
+  return part==='colors'?ids.slice(0,6):part==='details'?ids.slice(6):ids
+}
+export function packSheets(side,canvas,part){
+  const data={};
+  if(part!=='details')data.pixels=new Uint8Array(76*side*side*4);
+  if(part!=='colors'){
+    data.relief=new Uint8Array(24*side*side*4);
+    data.close=new Uint8Array(8*side*side*16)
+  }
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)throw Error('Texture conversion unavailable');
   function copy(image,index){
@@ -20,7 +29,7 @@ export function packSheets(side,canvas){
     ctx.setTransform(1,0,0,-1,0,height);
     ctx.drawImage(image,0,0);
     const src=ctx.getImageData(0,0,width,height).data;
-    const target=index===8?close:index<6?pixels:relief;
+    const target=index===8?data.close:index<6?data.pixels:data.relief;
     const line=size*4;
     for(let j=0;j<count;j++){
       const layer=base+j;
@@ -41,5 +50,5 @@ export function packSheets(side,canvas){
       }
     }
   }
-  return {copy,data:{pixels,relief,close}}
+  return {copy,data}
 }

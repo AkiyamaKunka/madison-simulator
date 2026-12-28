@@ -1,8 +1,8 @@
-import {packSheets,sheets} from './atlas-pixels.js';
+import {packSheets,sheetIds} from './atlas-pixels.js';
 
 // Start decoding the first WebP while slower ones are still in flight.
 // Limit the number of simultaneously decoded 2K/4K images on small GPUs.
-let atlas,limit,decoding=0,completed=0;
+let atlas,limit,count,decoding=0,completed=0;
 const queue=[];
 async function work(){
   if(!queue.length||decoding>=limit)return;
@@ -11,7 +11,7 @@ async function work(){
   try{
     const image=await createImageBitmap(blob);
     try{atlas.copy(image,index)}finally{image.close()}
-    if(++completed===sheets.length){
+    if(++completed===count){
       self.postMessage(atlas.data,Object.values(atlas.data).map(v=>v.buffer))
     }
   }catch(error){self.postMessage({error:error.message})}
@@ -19,7 +19,8 @@ async function work(){
 }
 self.onmessage=({data})=>{
   if(data.side){
-    atlas=packSheets(data.side,new OffscreenCanvas(1,1));
+    count=sheetIds(data.part).length;
+    atlas=packSheets(data.side,new OffscreenCanvas(1,1),data.part);
     limit=data.limit;return
   }
   queue.push(data);work()

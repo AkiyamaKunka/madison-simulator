@@ -12,23 +12,29 @@ import {loadSheets} from './texture-loader.js';
 export async function getImage(path,compact=false){
   return webp((compact?'art/compact/':'art/')+path+'.webp')
 }
-export async function loadPalette(compact=false,afternoon=false,worker=null){
+function layers(bytes,width,depth){
+  const t=new T.DataArrayTexture(bytes,width,width,depth);
+  t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
+  t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true;
+  return t
+}
+function surfaceLayers(side,{relief,close}){
+  return {reliefMap:layers(relief,side,24),closeTex:layers(close,side*2,8)}
+}
+export async function loadPalette(compact=false,afternoon=false,worker=null,colorsOnly=false){
   const side=compact?256:512;
-  const [{pixels,relief,close,threaded},sky]=await Promise.all([
-    loadSheets(compact,worker),getImage(afternoon?'afternoon':'daylight',compact)
+  const [sheets,sky]=await Promise.all([
+    loadSheets(compact,worker,colorsOnly?'colors':'all'),getImage(afternoon?'afternoon':'daylight',compact)
   ]);
-  function layers(bytes,width,depth){
-    const t=new T.DataArrayTexture(bytes,width,width,depth);
-    t.wrapS=t.wrapT=T.RepeatWrapping;
-    t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
-    t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true;
-    return t
-  }
-  const palette=layers(pixels,side,76);
+  const palette=layers(sheets.pixels,side,76);
   const skies=new T.Texture(sky);skies.wrapS=T.RepeatWrapping;skies.needsUpdate=true;
-  palette.userData={compact,afternoon,skies,threaded,
-    reliefMap:layers(relief,side,24),closeTex:layers(close,side*2,8)};
+  palette.userData={compact,afternoon,skies,threaded:sheets.threaded};
+  if(!colorsOnly)Object.assign(palette.userData,surfaceLayers(side,sheets));
   return palette
+}
+export async function loadDetails(compact,worker){
+  return surfaceLayers(compact?256:512,await loadSheets(compact,worker,'details'))
 }
 
 // Color is authored in display space. Ambient sky fill, direct sun, distance
@@ -294,10 +300,10 @@ export function cutoutMaterial(u,v,f){
   return m
 }
 export class Light {
-  constructor(renderer,palette,quality,world=null,bounce=null){
-    this.renderer=renderer;this.compact=!!palette.userData.compact;
+  constructor(renderer,palette,quality,world=null,bounce=null,options=palette.userData){
+    this.renderer=renderer;this.compact=!!options.compact;
     this.world=world;this.states=[];
-    this.afternoon=!!palette.userData.afternoon;
+    this.afternoon=!!options.afternoon;
     this.sun=new T.Vector3();this.orient(this.afternoon);
     this.shadowCamera=new T.OrthographicCamera(-36,36,36,-36,1,270);
     this.shadowCamera.layers.set(1);
@@ -306,7 +312,7 @@ export class Light {
       rayReflection:{value:null},rayViewport:{value:new T.Vector4(0,0,0,0)},
       rayAtlas:{value:null},rayMoving:{value:new T.Vector2()},rayHeader:{value:new T.Vector4(0,0,0,0)},
       skyField:field,probeRect:rect,microContrast:{value:1},
-      palette:{value:palette},closeTex:{value:palette.userData.closeTex},reliefMap:{value:palette.userData.reliefMap},skyDome:{value:palette.userData.skies},sun:{value:this.sun},time:{value:0},sunVP:{value:new T.Matrix4()},
+      palette:{value:palette},closeTex:{value:options.closeTex},reliefMap:{value:options.reliefMap},skyDome:{value:options.skies},sun:{value:this.sun},time:{value:0},sunVP:{value:new T.Matrix4()},
       shadows:{value:null},blockers:{value:null},texel:{value:0},shadeOn:{value:1},haze:{value:.00114},highQuality:{value:1}
     };
     this.distant=new DistantShadow(world,this.u);
@@ -320,6 +326,20 @@ export class Light {
         gl_Position=projectionMatrix*modelViewMatrix*p;
       }`,writeBlocker+`void main(){gl_FragColor=blockerDepth(0.);}`);
     this.setQuality(quality);
+  }
+  // Materials share these wrappers, so geometry can be built while the
+  // texture worker is still packing the image arrays.
+  install(palette){
+    this.u.palette.value=palette;
+    this.u.skyDome.value=palette.userData.skies;
+    this.surfaces(palette.userData)
+  }
+  surfaces({reliefMap,closeTex}){
+    if(!reliefMap||!closeTex)return;
+    if(this.software){reliefMap.anisotropy=1;closeTex.anisotropy=2}
+    this.u.reliefMap.value=reliefMap;
+    this.u.closeTex.value=closeTex;
+    Object.assign(this.u.palette.value.userData,{reliefMap,closeTex})
   }
   orient(afternoon){
     if(afternoon)this.sun.set(-.86397629,.27563736,.42138939);
