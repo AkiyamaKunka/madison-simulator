@@ -9,6 +9,7 @@ import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {worldAvailable,worldEndpoint} from './world.js';
 import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
 import {Indoors} from './indoors.js';
@@ -174,14 +175,55 @@ function stop(){
   hintOff();flash.classList.remove('visible');
   audio.mode('pause')
 }
-function screen(to){
+// Keep direct-link hints for a solo retry if joining from the title fails.
+// A deliberate return home or a new destination consumes them together.
+function clearLaunchHints(){
+  initialVisit=null;
+  initialSeat=initialCast=false
+}
+let titleCheck=0;
+async function launchChoices(unavailable=false){
+  const check=++titleCheck;
+  const invite=invitation(location.hash);
+  // Idle preparation can finish before a fragment-only invitation arrives.
+  if(friends)friends.invite=invite;
+  const choices=location.protocol!=='file:'&&!invite;
+  const play=$('#play'),join=$('#play-online');
+  if(!choices&&panelName==='online')dismiss();
+  join.hidden=!choices;
+  join.disabled=true;
+  play.classList.toggle('solo',choices);
+  play.innerHTML=choices?icon('UserRound')+'Play solo':'Start exploring'+icon('ArrowRight');
+  if(!choices)return;
+  const endpoint=worldEndpoint(location),status=$('#online-status');
+  if(!endpoint||unavailable){status.textContent='Not available';return}
+  status.textContent='Checking…';
+  const available=await worldAvailable(endpoint);
+  if(check!==titleCheck)return;
+  status.textContent=available?'':'Not available';
+  join.disabled=!available
+}
+async function joinWorld(){
+  if(view!=='title'||panelName!=='online'||$('#play-online').disabled)return;
+  await travel();
+  // Let the first scene draw before the server starts waiting for a pose.
+  await frame();
+  if(view==='game'&&!panelName)friends.start(null,()=>{
+    stop();screen('title',{unavailable:true})
+  })
+}
+function screen(to,{unavailable=false}={}){
   photoSession.reset();
   view=to;title.hidden=to!=='title';hud.hidden=to!=='game';
   $('#photo').hidden=to!=='photo';$('#tools').hidden=to==='photo';
   action('friends').hidden=to!=='game';
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
-  if(to==='title'){counters?.servings.pack();game?.fishing?.stow();indoors?.leave();friends?.leave();audio.mode('title');return}
+  if(to==='title'){
+    if(!unavailable)clearLaunchHints();
+    counters?.servings.pack();game?.fishing?.stow();indoors?.leave();friends?.leave();
+    launchChoices(unavailable);audio.mode('title');return
+  }
   lastTick=lastDraw=performance.now();lastInfo=0;
   audio.mode('game');
   canvas.focus({preventScroll:true});
@@ -305,8 +347,7 @@ async function travel(destination=origin,to,activity){
   const visit=activity?.inside?findSite(activity.inside):launch&&state.mode==='walk'&&initialVisit;
   const seating=activity?.seat||launch&&state.mode==='walk'&&initialSeat;
   const cast=activity?.cast||launch&&initialCast;
-  initialSeat=initialCast=false;
-  initialVisit=null;
+  if(!launch)clearLaunchHints();
   dismiss(true);stop();audio.init();view='loading';
   loading.querySelector('strong').textContent=destination.name;
   loading.hidden=false;await frame();await frame();
@@ -609,6 +650,8 @@ function dispatch(what){
   if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
   switch(what){
     case 'play':travel();break;
+    case 'online':if(view==='title'&&!$('#play-online').disabled)popup('online');break;
+    case 'join-world':joinWorld();break;
     case 'door':doorway();break;
     case 'taste':if(view==='game')counters.servings.taste();break;
     case 'pack':if(view==='game')counters.servings.pack();break;
@@ -662,8 +705,7 @@ document.addEventListener('click',e=>{
   if(b?.dataset.do)dispatch(b.dataset.do);
   if(b?.dataset.outing)startActivity(b.dataset.outing);
   if(b?.dataset.start){
-    initialVisit=null;
-    initialCast=false;initialSeat=false;
+    clearLaunchHints();
     origin=place(b.dataset.start);$('#origin').textContent=origin.name;
     persist('origin');dismiss()
   }
@@ -776,6 +818,9 @@ canvas.addEventListener('webglcontextlost',e=>{
 });
 
 decorate();
+launchChoices();
+window.addEventListener('hashchange',()=>{if(view==='title')launchChoices()});
+window.addEventListener('online',()=>{if(view==='title'&&!panelName)launchChoices()});
 $('#origin').textContent=origin.name;mode(state.mode);sound();fullIcon();
 document.body.classList.toggle('still',settings.reduce);
 if('requestIdleCallback' in window)requestIdleCallback(()=>prepare(),{timeout:1800});
