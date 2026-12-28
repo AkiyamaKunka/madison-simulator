@@ -248,8 +248,12 @@ try{
     await page.keyboard.press('2');
     await page.waitForSelector('#speed:visible');
     await page.keyboard.press('r');
+    // Keys repeat while they are held. The map must open once and stay.
     const overlay=page.locator('.atlas-overlay');
-    await page.keyboard.press('m');
+    await page.keyboard.down('m');
+    await page.keyboard.down('m');
+    await page.keyboard.up('m');
+    assert(await overlay.isVisible(),'Holding M closed the map');
     await page.fill('.atlas-input input','Van Vleck');
     await click('.atlas-results [data-destination="uw-482"]');
     await page.selectOption('.atlas-rooms select','B115');

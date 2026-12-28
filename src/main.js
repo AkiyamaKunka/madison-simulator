@@ -1064,7 +1064,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(view==='map'){
-    if(key==='Escape'||key==='KeyM'){e.preventDefault();atlas.close()}
+    if(key==='Escape'||key==='KeyM'){e.preventDefault();if(!e.repeat)atlas.close()}
     return
   }
   if(e.target instanceof HTMLInputElement&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
