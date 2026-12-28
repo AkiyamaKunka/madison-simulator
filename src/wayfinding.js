@@ -70,7 +70,7 @@ const buildings=[
   [-629,647.5,1,'Union South','1308 West Dayton Street'],
   [-156.3,427.5,1,'Grainger Hall','975 University Avenue'],
   [96.3,394,2,'Chazen Museum of Art','750 University Avenue'],
-  [-238.5,172.8,9,'North Hall','1050 Bascom Mall'],
+  [-238.5,173.32,9,'North Hall','1050 Bascom Mall'],
   [-243.8,219.5,9,'South Hall','1055 Bascom Mall'],
 ];
 

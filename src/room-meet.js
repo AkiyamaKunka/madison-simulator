@@ -31,13 +31,20 @@ export function inviteURL(code,state,base=location.href){
   return url.href
 }
 export const onWater=mode=>mode==='kayak'||mode==='sail';
+// Keep the lake bounds rectangular. A surveyed land extension can have
+// an eastern boundary only within its own north–south range.
+function insideMap(world,x,z,wet){
+  const spur=wet?null:world.east;
+  const max=spur&&z>=spur.north&&z<=spur.south?spur.east:world.maxX;
+  return x>=world.minX&&x<=max&&z>=world.minZ&&z<=world.maxZ
+}
 // Choose a spot over the same surface, facing the person who was
 // selected. Never trust a network position as a valid place to stand.
 export function meetingPoint(world,state,friend,others=[]){
   if(!friend||friend.interior)return null;
   const {x,z,y,yaw,mode}=friend;
-  if(!Number.isFinite(x+z+y+yaw)||x<world.minX||x>world.maxX||z<world.minZ||z>world.maxZ)return null;
   const wet=onWater(mode);
+  if(!Number.isFinite(x+z+y+yaw)||!insideMap(world,x,z,wet))return null;
   const next=wet===onWater(state.mode)?state.mode:wet?mode:'walk';
   const sail=next==='sail'||mode==='sail';
   const water=sail?sailingWater(world):world;
@@ -52,9 +59,9 @@ export function meetingPoint(world,state,friend,others=[]){
   for(const range of distances)for(const step of bearings){
     const a=(yaw+step)*Math.PI/180;
     const X=x+range*Math.sin(a),Z=z-range*Math.cos(a);
-    if(X<world.minX||X>world.maxX||Z<world.minZ||Z>world.maxZ)continue;
+    if(!insideMap(world,X,Z,wet))continue;
     if(wet?water.collideWater(X,Z,r):world.collide(X,Z,r)||bridgeBlocked(X,Z,r,y))continue;
-    if(others.some(p=>p&&Math.hypot(p.x-X,p.z-Z)<(wet?4:1.3)))continue;
+    if(others.some(p=>p&&!p.interior&&Math.hypot(p.x-X,p.z-Z)<(wet?4:1.3)))continue;
     const ground=wet?0:bridgeFloor(X,Z,world.floor(X,Z),y);
     if(!Number.isFinite(ground)||Math.abs(ground-y)>1.46)continue;
     let blocked=false;
