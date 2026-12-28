@@ -3,7 +3,19 @@
 const film=document.querySelector('video');
 const visit=document.getElementById('visit');
 const place=document.getElementById('location');
-const scenes=[
+// Chromium does not expose aria-describedby when the synopsis is in closed details.
+film.setAttribute('aria-description',document.getElementById('description').textContent.trim());
+const portrait=film.hasAttribute('data-portrait');
+const scenes=portrait?[
+  [0,  'Bascom Hill','bascom'],
+  [38, 'Red Gym','redgym'],
+  [67, 'Der Rathskeller','rathskeller','walk',{inside:'union'}],
+  [96, 'Memorial Union Terrace','terrace'],
+  [132,'Lakeside Steps','steps'],
+  [160,'Lakeshore Path','lakeshore','bike'],
+  [222,'Goodspeed Family Pier','mendota','walk',{fish:'1'}],
+  [395,'Lake Mendota','terrace','sail']
+]:[
   [0,  'Memorial Union Terrace','terrace'],
   [50, 'Bascom Hill','bascom'],
   [126,'Red Gym','redgym'],
@@ -24,7 +36,7 @@ function showScene(seconds){
   if(scene===current)return;
   current=scene;
   const [start,name,origin,mode='walk',extra]=scene;
-  const light=start>=318?'afternoon':'morning';
+  const light=start>=(portrait?160:318)?'afternoon':'morning';
   const params=new URLSearchParams({start:origin,mode,light,...extra});
   place.textContent=name;
   visit.href='../?'+params;
