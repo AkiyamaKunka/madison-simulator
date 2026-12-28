@@ -56,6 +56,7 @@ jobs:
           node tests/fishing-view.mjs
           node tests/fishing-water.mjs
           node tests/arrival.mjs
+          node tests/arrival-worker.mjs
           node tests/multipart.mjs
           node tests/roof-coverage.mjs --all
           node tests/dining-doors.mjs

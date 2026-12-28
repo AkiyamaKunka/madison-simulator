@@ -117,7 +117,7 @@ export class Runtime{
     await breathe();
     this.threaded=threaded;
     if(!inside){
-      if(threaded)this.prepareLake();
+      if(threaded)this.prepareLake(true);
       else this.weather=new Weather(this.scene,world,light);
       await breathe()
     }
@@ -148,12 +148,13 @@ export class Runtime{
     this.kayak=new Kayak(light);
     this.optics.reflections.boat=this.kayak
   }
-  prepareLake(){
+  prepareLake(predict=false){
     if(this.cancelled||!this.threaded||this.districts)return;
     // Reuse the streaming worker while the main thread builds the piers,
     // Terrace and vehicles. Indoor links wait until the first exit.
     const queue=this.districts=new DistrictQueue(this.world,districtURL);
-    this.lakeData=queue.prepareLake(this.world,this.compact)
+    const arrival=predict&&!isAfloat(this.state.mode)?this.state:null;
+    this.lakeData=queue.prepareLake(this.world,this.compact,arrival)
   }
   outdoorAssets(){
     return Promise.all([getImage('woods',this.compact),woodlandAssets(this.compact)])
@@ -223,7 +224,7 @@ export class Runtime{
     this.scale=1;this.average=0;this.frame=0;
     const q=this.quality();
     if(q!==this.q){
-      if(this.stream){this.stream.clear();this.stream.quality=q}
+      this.stream?.setQuality(q);
       this.rays.invalidate();
       this.light.setQuality(q);this.q=q;this.force=true
     }

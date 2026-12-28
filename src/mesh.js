@@ -5,7 +5,8 @@ import {PI,TAU} from './geo.js';
 const colors=new Map();
 export function rgb(co){
   if(Array.isArray(co))return co;
-  if(colors.has(co))return colors.get(co);
+  const cached=colors.get(co);
+  if(cached)return cached;
   const n=typeof co==='number'?co:parseInt(co.replace('#',''),16);
   const result=[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];colors.set(co,result);return result
 }
@@ -14,6 +15,15 @@ export function vec(a,b){return [b[0]-a[0],b[1]-a[1],b[2]-a[2]]}
 export function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
 export function unit(a){const d=Math.hypot(...a)||1;return [a[0]/d,a[1]/d,a[2]/d]}
 export function plus(a,b,f=1){return [a[0]+b[0]*f,a[1]+b[1]*f,a[2]+b[2]*f]}
+// Compute the face normal directly. City blocks contain thousands of
+// wall panels and do not need separate temporary edge and cross vectors.
+function faceNormal(a,b,d){
+  const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+  const X=d[0]-a[0],Y=d[1]-a[1],Z=d[2]-a[2];
+  const u=y*Z-z*Y,v=z*X-x*Z,w=x*Y-y*X;
+  const len=Math.hypot(u,v,w)||1;
+  return [u/len,v/len,w/len]
+}
 export class Batch{
   constructor(){
     this.pos=[];this.ns=[];this.col=[];this.uv=[];this.tile=[];this.idx=[];this.at()
@@ -27,15 +37,32 @@ export class Batch{
     const {x,y,z,cos,sin}=this;
     this.pos.push(x+p[0]*cos-p[2]*sin,y+p[1],z+p[0]*sin+p[2]*cos);
     this.ns.push(n[0]*cos-n[2]*sin,n[1],n[0]*sin+n[2]*cos);
-    this.uv.push(u,v);this.col.push(...k);this.tile.push(material)
+    this.uv.push(u,v);this.col.push(k[0],k[1],k[2]);this.tile.push(material)
   }
   quad(a,b,c,d,color=0xffffff,mat=0,w=1,h=1,u=0,v=0,normal=null){
-    let n=normal||unit(cross(vec(a,b),vec(a,d))),k=rgb(color),i=this.tile.length;
-    this.v(a,n,k,u,v,mat);this.v(b,n,k,u+w,v,mat);this.v(c,n,k,u+w,v+h,mat);this.v(d,n,k,u,v+h,mat);
+    const n=normal||faceNormal(a,b,d),k=rgb(color),i=this.tile.length;
+    // A flat wall has one normal, one tint and one material. Append one
+    // face at a time while retaining the dynamic arrays used by landmarks.
+    // Subclasses can still supply a different vertex layout for foliage etc.
+    if(this.v===Batch.prototype.v){
+      const {x,y,z,cos,sin}=this;
+      const nx=n[0]*cos-n[2]*sin,ny=n[1],nz=n[0]*sin+n[2]*cos;
+      const r=k[0],g=k[1],blue=k[2];
+      this.pos.push(x+a[0]*cos-a[2]*sin,y+a[1],z+a[0]*sin+a[2]*cos,
+        x+b[0]*cos-b[2]*sin,y+b[1],z+b[0]*sin+b[2]*cos,
+        x+c[0]*cos-c[2]*sin,y+c[1],z+c[0]*sin+c[2]*cos,
+        x+d[0]*cos-d[2]*sin,y+d[1],z+d[0]*sin+d[2]*cos);
+      this.ns.push(nx,ny,nz,nx,ny,nz,nx,ny,nz,nx,ny,nz);
+      this.uv.push(u,v,u+w,v,u+w,v+h,u,v+h);
+      this.col.push(r,g,blue,r,g,blue,r,g,blue,r,g,blue);
+      this.tile.push(mat,mat,mat,mat)
+    }else{
+      this.v(a,n,k,u,v,mat);this.v(b,n,k,u+w,v,mat);this.v(c,n,k,u+w,v+h,mat);this.v(d,n,k,u,v+h,mat)
+    }
     this.idx.push(i,i+1,i+2,i,i+2,i+3);return this
   }
   tri(a,b,c,color,mat=0,w=1,h=1){
-    let n=unit(cross(vec(a,b),vec(a,c))),k=rgb(color),i=this.tile.length;
+    let n=faceNormal(a,b,c),k=rgb(color),i=this.tile.length;
     this.v(a,n,k,0,0,mat);this.v(b,n,k,w,0,mat);this.v(c,n,k,w*.5,h,mat);
     this.idx.push(i,i+1,i+2);return this
   }
