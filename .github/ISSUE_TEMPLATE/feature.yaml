@@ -1,0 +1,42 @@
+name: Suggest a feature
+description: Add something real to campus. Open this before you start building.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping build campus. Please look through the [open issues](https://github.com/odysa/madison-simulator/issues) and the work in progress in [#6](https://github.com/odysa/madison-simulator/issues/6) first. Someone may have started already.
+        If you only want to share a memory or point out a mistake, the [campus detail form](https://github.com/odysa/madison-simulator/issues/new?template=campus-detail.yaml) is shorter.
+        This issue will be public. Please leave out personal details, identifiable faces, room codes and invite links.
+  - type: textarea
+    id: change
+    attributes:
+      label: What should the game add or change?
+      description: Describe what a visitor would see or do.
+    validations:
+      required: true
+  - type: input
+    id: spot
+    attributes:
+      label: Where on campus? (optional)
+      placeholder: University Avenue between Park Street and Charter Street
+  - type: textarea
+    id: source
+    attributes:
+      label: How do we know it is real? (optional)
+      description: Link a public photo, map, UW page or news story and say how old it is. If you are going from memory, say so.
+  - type: dropdown
+    id: builder
+    attributes:
+      label: Do you want to build it?
+      options:
+        - "Yes, I am working on it"
+        - "Not me, but I can help with details"
+        - "No, someone else can take it"
+    validations:
+      required: true
+  - type: textarea
+    id: overlap
+    attributes:
+      label: Files and possible overlap (optional)
+      description: If you plan to build it, list the files you expect to change and any open issue about the same place.
