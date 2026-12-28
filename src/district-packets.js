@@ -2,6 +2,7 @@
 // Generate their immutable buffers away from the animation loop. Only this
 // module knows the serialized representation. No Three objects cross threads.
 import * as T from 'three';
+import {trimTree} from './tree-view.js';
 import {Campus,Grid} from './geo.js';
 import {porticoRings} from './portico-floor.js';
 import {stand} from './foliage.js';
@@ -169,7 +170,7 @@ function unpackStand(packet,l,lod){
       if(lod===0)node.userData.folds=geo.attributes.position;
       mesh.userData.depth=l.plantDepth
     }
-    node.add(mesh)
+    node.add(trimTree(mesh))
   }
   for(const {pos,species,data} of packet.trees){
     const tips=[];

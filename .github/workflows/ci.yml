@@ -66,6 +66,7 @@ jobs:
           node tests/quay.mjs
           node tests/terrace-level.mjs
           node tests/terrace-sculpture.mjs
+          node tests/tree-view.mjs
           node tests/armory-shadow.mjs
           node tests/armory-ray.mjs
           node tests/landmark-shadow.mjs

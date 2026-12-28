@@ -1,5 +1,6 @@
 import {writeBlocker} from './penumbra.js';
 import * as T from 'three';
+import {trimTree} from './tree-view.js';
 import {distantStand,loadCrowns} from './treeline.js';
 import {registerTree,enrollLaterals} from './near-canopy.js';
 import {twigDistance} from './leaf-range.js';
@@ -369,9 +370,9 @@ export function stand(trees,world,light,lod,collect=null){
     const obj=crown.mesh(light.plants,true);
     if(lod===0)g.userData.folds=obj.geometry.getAttribute('position');
     obj.userData.depth=light.plantDepth;
-    g.add(obj)
+    g.add(trimTree(obj))
   }
-  if(trunk.idx.length)g.add(trunk.mesh(light.solid));
+  if(trunk.idx.length)g.add(trimTree(trunk.mesh(light.solid)));
   return g
 }
 
