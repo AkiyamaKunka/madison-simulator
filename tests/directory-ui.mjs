@@ -154,6 +154,16 @@ async function run(mobile) {
   await act('classrooms');
   if (!mobile) {
     await find('.atlas-map').focus();
+    // Plain keys zoom the map. With Ctrl or Cmd they zoom the page.
+    await page.evaluate(()=>window.addEventListener('keydown',e=>{window.lastKey=e},true));
+    const zoom=()=>page.evaluate(()=>atlas.view.k),start=await zoom();
+    for (const k of ['Control+=','Control+-','Control+0','Meta+=','Meta+-','Meta+0']) {
+      await key(k);
+      assert(!await page.evaluate(()=>lastKey.defaultPrevented),k+' must reach the browser');
+      assert.equal(await zoom(),start,k+' must not zoom the map');
+    }
+    await key('=');
+    assert(await zoom()>start);
     await key('/');
     assert(await input.evaluate(el=>el===document.activeElement));
   }
