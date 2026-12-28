@@ -30,7 +30,7 @@ const from=(a,b)=>({ahead:(b.x-a.x)*a.u+(b.z-a.z)*a.v,right:(b.z-a.z)*a.u-(b.x-a
 
 // The list and the map belong together.
 const again='The map has changed. Run scripts/stops.mjs again.';
-assert.equal(list.length,262,again);
+assert.equal(list.length,260,again);
 const stops=w.props.filter(p=>p[0]==='stop').map(([,x,z])=>({x,z}));
 const covers=(a,stop)=>{
   const {ahead,right}=from(a,stop);
@@ -90,6 +90,8 @@ for(const [x,z,v] of [[213.9,219.2,1],[212.2,244.7,-1]]){
   assert(stop.v*v>.99);
 }
 assert.equal(ways(near(-2952,334,9)),'N','North Franklin Avenue');
+// Only Linden Drive stops at Easterday Lane.
+assert.equal(ways(near(-1761,171.9,16)),'E');
 // All-way stops have a sign for each street.
 for(const [name,x,z,signs='ENSW'] of [
   ['Observatory and Babcock',-1034.4,63.2],['Observatory and Elm',-1297,59.9],

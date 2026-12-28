@@ -53,6 +53,9 @@ function* follow({way,i,step},limit){
 }
 const signAt=new Map(signs.map(node=>[node.id,node]));
 const allWay=id=>{const t=signAt.get(id)?.tags;return t?.stop==='all'||t?.direction==='both'};
+// At Linden and Easterday the map marks the junction but not who stops there. Photos show a sign
+// for Linden Drive only: https://api.panoramax.xyz/api/pictures/3f9ac8d6-0084-4165-86bb-e8e6e73a2829/sd.jpg
+const oneStreet=new Map([[53486878,'Linden Drive']]);
 // Another street meets this way here. Driveways do not count.
 const meeting=(id,way)=>legs(id,street).length>(street(way)?2:0)||allWay(id);
 
@@ -88,8 +91,10 @@ function single(node,x,z){
 }
 // At an all-way stop everyone who drives in has to stop: before the crosswalk, or 5 m from the middle.
 function every(node){
+  const only=oneStreet.get(node.id);
+  if(!only&&!allWay(node.id))return 'lies on a junction, and the map does not say who stops';
   for(const leg of legs(node.id,drive)){
-    if({yes:1,'-1':-1}[leg.way.tags.oneway]===leg.step)continue;
+    if(only&&leg.way.tags.name!==only||{yes:1,'-1':-1}[leg.way.tags.oneway]===leg.step)continue;
     const path=[...follow(leg,30)];
     // Some of these streets have a stop of their own on the map.
     if(path.some(({id,run,way,step})=>{
