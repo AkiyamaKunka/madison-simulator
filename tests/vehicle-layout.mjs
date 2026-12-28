@@ -76,6 +76,18 @@ try{
             const [first,last]=[ribbon.firstElementChild,ribbon.lastElementChild].map(b=>b.getBoundingClientRect());
             if(first.left>strip.left+18||last.right<strip.right-18)problems.push('blank compass at '+yaw)
           }
+          // Long names stay clear of the compass and of the route bar.
+          const nav=document.querySelector('#nav'),area=document.querySelector('#area'),text=document.createRange();
+          document.querySelector('#nav-info').textContent='Materials Science and Engineering Building · 1.3 km';
+          nav.hidden=false;
+          for(const name of ['Howard Temin Lakeshore Path','Campus Drive Pedestrian & Bicycle Path']){
+            area.textContent=name;text.selectNodeContents(area);
+            for(const {left,right,top,bottom,width} of text.getClientRects()){
+              if(strip.width&&right>strip.left+12)problems.push('compass under '+name);
+              if(overlap({left,right,top,bottom:bottom-2,width},bounds('#nav')))problems.push('route bar over '+name)
+            }
+          }
+          nav.hidden=true;area.textContent='Memorial Union Terrace';
         }else{
           for(const k of ['#play','#play-online','#where','#title h1']){
             const r=bounds(k);check(r,k);if(overlap(controls,r))problems.push('overlap '+k)
