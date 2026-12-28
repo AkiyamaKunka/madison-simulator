@@ -17,8 +17,10 @@
   background:var(--glass);border:1px solid var(--line);backdrop-filter:var(--frost);
   -webkit-backdrop-filter:var(--frost);box-shadow:0 3px 14px #1608001c
 }
+/* Set the shift at its source. A translate reset next to transform:none
+   can disappear when the production stylesheet is minified. */
 #door-actions.joint button{
-  position:static;translate:none;transform:none;min-height:41px;
+  position:static;--action-shift:0px;transform:none;min-height:41px;
   padding:8px 15px;border-radius:23px;background:none;border:none;
   backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none
 }
@@ -51,6 +53,6 @@
   #door-actions.joint,#door-actions #door:not(.joint),#door-actions :is(.market-visit,.sit-nearby){bottom:calc(var(--btm) + 110px)}
   #hud.inside #door{bottom:var(--btm);max-width:50vw}
   #hud:not(.inside) #door-actions:not(.joint) #door,#hud.inside #door-actions :is(.market-visit,.sit-nearby){
-    left:auto;right:var(--edge);translate:none;transform:none;max-width:57vw
+    left:auto;right:var(--edge);--action-shift:0px;transform:none;max-width:57vw
   }
 }

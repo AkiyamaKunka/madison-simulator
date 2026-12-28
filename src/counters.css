@@ -1,5 +1,5 @@
 :is(.market-visit,.sit-nearby){
-  position:absolute;bottom:calc(var(--btm) + 80px);left:50%;translate:-50% 0;
+  position:absolute;bottom:calc(var(--btm) + 80px);left:50%;translate:var(--action-shift,-50%) 0;
   max-width:min(425px,72vw);min-height:44px;gap:10px;padding:8px 12px 8px 16px;border-radius:14px;
   font-size:15px;line-height:1.2
 }

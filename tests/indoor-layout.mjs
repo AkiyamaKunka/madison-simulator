@@ -2,7 +2,8 @@
 // so this can run concurrently with a render job.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readdirSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
 
 const url=new URL(process.env.URL||'http://127.0.0.1:5174/');
 url.searchParams.set('mode','walk');
@@ -10,7 +11,7 @@ const bin=process.env.CHROME||'/usr/bin/chromium';
 const browser=await chromium.launch({executablePath:bin,args:['--no-sandbox','--disable-dev-shm-usage']});
 const out=process.env.OUT;
 if(out)mkdirSync(out,{recursive:true});
-const sizes=[[1366,768],[1440,900],[1101,760],[991,661],[872,621],[751,571],[812,1120],
+const sizes=[[804,475],[1366,768],[1440,900],[1101,760],[991,661],[872,621],[751,571],[812,1120],
   [390,844],[375,667],[320,568],[360,740],[430,932],[844,390],[740,360],[667,375],[568,320],
   [786,768],[466,548],[412,915],[540,720],[915,412],[1024,600],[356,316],[492,338],[466,322],[468,360],[520,498],[512,546],[699,545],[710,579],[667,541],[1024,560],[600,653],[850,535]];
 const meal=process.env.HOLD==='1';
@@ -65,6 +66,14 @@ try{
       };
       await document.fonts.ready
     },meal);
+    // The Vite dev server injects raw CSS. Repeat the same interactions
+    // with the actual shipped sheet, including its minifier and rule order.
+    if(process.env.STYLES){
+      const dir=process.env.STYLES,styles=readdirSync(dir).filter(p=>p.endsWith('.css'));
+      assert.equal(styles.length,1,'Expected a single production CSS bundle');
+      await page.evaluate(()=>document.querySelectorAll('style,link[rel=stylesheet]').forEach(s=>s.remove()));
+      await page.addStyleTag({content:readFileSync(join(dir,styles[0]),'utf8')})
+    }
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       for(const type of ['pair','door','counter','chair','patio']){
