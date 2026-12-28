@@ -221,6 +221,7 @@ The second command uses the existing production build. It writes **Autumn-in-Mad
 ```sh
 node tests/landmarks.mjs
 node tests/district-geometry.mjs
+node tests/roof-coverage.mjs --all
 node tests/district-lake.mjs
 node tests/scenery-build.mjs
 node scripts/campus-buildings.mjs --check
