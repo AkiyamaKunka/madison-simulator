@@ -1,8 +1,8 @@
-import {sheets,packSheets} from './atlas-pixels.js';
+import {sheets,sheetIds,packSheets} from './atlas-pixels.js';
 import {openModule} from './module-worker.js';
 import {asset,imageFromBlob} from './game-assets.js';
 
-async function threaded(source,side,downloads){
+async function threaded(source,side,downloads,part){
   const {worker,url}=openModule(source,'Campus textures');
   let timer,running=true;
   try{
@@ -13,15 +13,15 @@ async function threaded(source,side,downloads){
         if(data.error)reject(Error(data.error));
         else resolve(data)
       };
-      worker.postMessage({side,limit:navigator.hardwareConcurrency>=4?3:2});
+      worker.postMessage({side,part,limit:navigator.hardwareConcurrency>=4?3:2});
       let sent=0;
       // Dispatch each sheet as it becomes available. Start the timeout
       // only when the last network request has actually completed.
-      for(const [index,request] of downloads.entries()){
+      for(const [index,request] of downloads){
         request.then(blob=>{
           if(!running)return;
           worker.postMessage({index,blob});
-          if(++sent===sheets.length)
+          if(++sent===downloads.length)
             timer=setTimeout(()=>reject(Error('Texture worker timed out')),30000)
         }).catch(reject)
       }
@@ -34,19 +34,20 @@ async function threaded(source,side,downloads){
   }
 }
 
-export async function loadSheets(compact,source=null){
+export async function loadSheets(compact,source=null,part='all'){
   const side=compact?256:512;
-  const downloads=sheets.map(key=>asset((compact?'art/compact/':'art/')+key+'.webp',r=>r.blob()));
+  const folder=compact?'art/compact/':'art/';
+  const downloads=sheetIds(part).map(i=>[i,asset(folder+sheets[i]+'.webp',r=>r.blob())]);
   if(source&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function'){
     try{
-      const data=await threaded(source,side,downloads);
+      const data=await threaded(source,side,downloads,part);
       return {...data,threaded:true}
     }catch{/* Older WebKit and blocked workers use the same downloaded bytes. */}
   }
-  const {copy,data}=packSheets(side,document.createElement('canvas'));
-  const blobs=await Promise.all(downloads);
+  const {copy,data}=packSheets(side,document.createElement('canvas'),part);
+  const blobs=await Promise.all(downloads.map(([,p])=>p));
   for(const [i,blob] of blobs.entries()){
-    copy(await imageFromBlob(blob),i)
+    copy(await imageFromBlob(blob),downloads[i][0])
   }
   return {...data,threaded:false}
 }

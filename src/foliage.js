@@ -263,14 +263,23 @@ export function plantImages(compact,afternoon,withTrees=true){
 }
 export async function initPlants(light,withTrees=true,images=null){
   const [image,crowns]=images||await plantImages(light.compact,light.afternoon,withTrees);
-  const far=withTrees?loadCrowns(light,crowns):null;
-  const trees=new T.Texture(image);
-  light.crowns=far;
-  trees.needsUpdate=true;
-  const palette=light.u.palette.value;
-  const u={...light.u,trees:{value:trees},shoots:{value:shootField(palette)},tissue:{value:leafOptics(palette)}};
+  light.crowns=withTrees?loadCrowns(light,crowns):null;
+  plantDetails(light,image)
+}
+// The horizon, buildings and cars keep references to the same canopy
+// sampler. Bind it before the actual atlas arrives.
+export function plantMaterials(light){
+  const u={...light.u,trees:{value:null},shoots:{value:null},tissue:{value:null}};
   light.plants=cutoutMaterial(u,vert,frag);
   light.plantDepth=material(u,vert,depthFrag)
+}
+export function plantDetails(light,image){
+  if(!light.plants)plantMaterials(light);
+  const u=light.plants.uniforms,palette=light.u.palette.value;
+  const trees=u.trees.value=new T.Texture(image);
+  trees.needsUpdate=true;
+  u.shoots.value=shootField(palette);
+  u.tissue.value=leafOptics(palette)
 }
 // Each spray is placed on an independently oriented plane attached to
 // a branch. Canopy normals vary continuously across the tree volume.

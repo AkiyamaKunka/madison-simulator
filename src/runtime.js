@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {readCampus,unpack,clamp} from './geo.js';
-import {loadPalette,Light} from './light.js';
-import {initPlants,plantImages,Drift} from './foliage.js';
+import {loadPalette,loadDetails,Light,getImage} from './light.js';
+import {plantMaterials,plantDetails,Drift} from './foliage.js';
+import {loadCrowns} from './treeline.js';
 import textureURL from './texture-worker.js?worker&url';
 import {exposureAt} from './irradiance.js';
 import {Weather} from './weather.js';
@@ -46,6 +47,9 @@ function softwareRasterizer(){
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return soft
 }
+// Let an input or paint task run between CPU-bound batches. A frame
+// callback can stall indefinitely on a hidden tab, even during startup.
+const breathe=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
 export class Runtime{
   constructor(canvas,state,settings,audio,toast){
     Object.assign(this,{canvas,state,settings,audio,toast});
@@ -60,52 +64,101 @@ export class Runtime{
     this.scale=1;this.time=12;this.frame=0;this.average=0;this.handling=0;
     this.q=this.quality();
   }
-  async prepare(){
+  async prepare(inside=false){
     // Keep WebKit and low-memory phones below their texture budget even
     // when deviceMemory is unavailable. Larger hardware uses full atlases.
     const ram=navigator.deviceMemory||4;
     const compact=this.compact=phone&&(ram<=4||this.software)||(ram<=2&&this.q===0);
     const afternoon=!!this.settings.afternoon;
-    const useWorker=new URLSearchParams(location.search).get('textures')!=='sync';
-    const [world,palette,florets,bounce,visitors,plants]=await Promise.all([
-      readCampus(),loadPalette(compact,afternoon,useWorker?textureURL:null),woodlandAssets(compact),
-      unpack(afternoon?'afternoon':'light'),loadVisitors(compact),plantImages(compact,afternoon)
+    const params=new URLSearchParams(location.search);
+    this.textureWorker=params.get('textures')==='sync'?null:textureURL;
+    const threaded=typeof Worker!=='undefined'&&ram>=3&&params.get('stream')!=='sync';
+    // While the texture worker is decoding, the main thread can already
+    // build the campus. No material is drawn until both are complete.
+    const geometry=Promise.all([readCampus(),unpack(afternoon?'afternoon':'light')])
+      .then(([world,bounce])=>this.build(world,bounce,afternoon,threaded,inside));
+    const [,palette,visitors,crowns,outside]=await Promise.all([
+      geometry,loadPalette(compact,afternoon,this.textureWorker,inside),
+      loadVisitors(compact),getImage(afternoon?'treeline-late':'treeline',compact),
+      inside?null:this.outdoorAssets()
     ]);
+    const {light}=this;
+    if(this.software)palette.anisotropy=2;
+    light.install(palette);
+    light.visitors=visitors;
+    light.crowns=loadCrowns(light,crowns);
+    if(outside)await this.finishOutside(outside);
+    if(this.world.summerPiers!==!!this.settings.summerPiers)this.setPiers(this.settings.summerPiers);
+    this.ready=true;
+    return this
+  }
+  async build(world,bounce,afternoon,threaded,inside){
     this.world=world;this.audio.world=world;world.texturedShore=true;
     if(this.settings.summerPiers)world.setPiers(true);
-    const light=this.light=new Light(this.renderer,palette,this.q,world,bounce);
-    light.visitors=visitors;
+    await breathe();
+    const light=this.light=new Light(this.renderer,null,this.q,world,bounce,{compact:this.compact,afternoon});
     light.software=this.software;
-    if(this.software){
-      palette.anisotropy=2;palette.userData.reliefMap.anisotropy=1;
-      palette.userData.closeTex.anisotropy=2;florets.texture.anisotropy=1
-    }
-    await initPlants(light,true,plants);
+    plantMaterials(light);
     this.rays=new RayWorld(this);
-    this.optics=new Optics(this.renderer,light.sun,this.software,compact,light);
-    this.weather=new Weather(this.scene,world,light);
+    this.optics=new Optics(this.renderer,light.sun,this.software,this.compact,light);
+    await breathe();
+    if(!inside)this.weather=new Weather(this.scene,world,light);
+    await breathe();
     this.terrace=new Terrace(this.scene,world,light);
     drive(this.scene,world,light);
-    const threaded=typeof Worker!=='undefined'&&ram>=3&&new URLSearchParams(location.search).get('stream')!=='sync';
-    this.stream=new WorldStream(this.scene,world,light,this.q,threaded?new DistrictQueue(world,districtURL):null);
+    await breathe();
+    // Piers, seated guests and street furniture are also used in the
+    // indoor lake views, map routes and multiplayer meeting points.
     this.lake=new Lake(this.scene,world,light);
-    this.world.moorings=this.lake.moored;
-    this.world.sailFleet=this.lake.fleet;
-    this.wildlife=new Wildlife(this.scene,world,light);
+    world.moorings=this.lake.moored;
+    world.sailFleet=this.lake.fleet;
+    await breathe();
+    if(!inside)this.wildlife=new Wildlife(this.scene,world,light);
     this.life=new CampusLife(this.scene,world,light);
-    this.leaves=new Drift(this.scene,world,light);
     this.player=new Player(world,this.state,this.audio,this.toast);
-    this.landscape=new Landscape(this.scene,world,light);
-    this.woodland=new Woodland(this.scene,world,light,florets);
+    await breathe();
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
     this.bridge=new ParkBridge(this.scene,world,light);
+    this.threaded=threaded;
+    if(!inside)await this.vehicles()
+  }
+  async vehicles(){
+    const {light}=this;
+    await breathe();
     this.bike=new Bicycle(light);
+    await breathe();
     this.recumbent=new Recumbent(light);
     this.kayak=new Kayak(light);
-    this.optics.reflections.boat=this.kayak;
-    this.ready=true;
-    return this
+    this.optics.reflections.boat=this.kayak
+  }
+  outdoorAssets(){
+    return Promise.all([getImage('woods',this.compact),woodlandAssets(this.compact)])
+  }
+  async finishOutside([woods,florets]){
+    const {world,light,scene}=this;
+    if(this.software)florets.texture.anisotropy=1;
+    plantDetails(light,woods);
+    await breathe();
+    this.weather??=new Weather(scene,world,light);
+    this.wildlife??=new Wildlife(scene,world,light);
+    if(!this.kayak)await this.vehicles();
+    this.leaves=new Drift(scene,world,light);
+    this.landscape=new Landscape(scene,world,light);
+    this.woodland=new Woodland(scene,world,light,florets);
+    await breathe();
+    this.stream=new WorldStream(scene,world,light,this.q,this.threaded?new DistrictQueue(world,districtURL):null);
+    this.outdoors=true
+  }
+  async prepareOutside(){
+    if(this.outdoors)return;
+    if(this.opening)return this.opening;
+    this.opening=Promise.all([this.outdoorAssets(),loadDetails(this.compact,this.textureWorker)])
+      .then(([plants,details])=>{
+        this.light.surfaces(details);
+        return this.finishOutside(plants)
+      });
+    try{await this.opening}finally{this.opening=null}
   }
   createFriendBoat(visitor){
     return new SailingBoat(this.scene,this.light,{remote:true,visitor})
@@ -140,7 +193,8 @@ export class Runtime{
     this.scale=1;this.average=0;this.frame=0;
     const q=this.quality();
     if(q!==this.q){
-      this.stream.clear();this.stream.quality=q;this.rays.invalidate();
+      if(this.stream){this.stream.clear();this.stream.quality=q}
+      this.rays.invalidate();
       this.light.setQuality(q);this.q=q;this.force=true
     }
   }
@@ -157,6 +211,7 @@ export class Runtime{
     this.render(0,{force:true})
   }
   async arrive(p,progress){
+    if(!this.outdoors)await this.prepareOutside();
     this.relocate(p);
     this.size(0,false,false,true);
     this.player.camera(this.camera,this.settings.reduce);

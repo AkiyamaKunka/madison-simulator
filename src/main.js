@@ -53,6 +53,7 @@ const MODES=['walk','bike','recumbent','kayak','sail'];
 const isWheeled=m=>m==='bike'||m==='recumbent';
 let initialVisit=findSite(link.get('inside'));
 let initialCast=!initialVisit&&link.get('fish')==='1';
+const startsInside=!!initialVisit;
 const initialMode=initialVisit?'walk':MODES.includes(link.get('mode'))?link.get('mode'):initialCast?'walk':stored.mode;
 const state={
   ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:MODES.includes(initialMode)?initialMode:'walk',
@@ -168,7 +169,7 @@ async function prepare(){
   if(booting)return booting;
   booting=(async()=>{
     try{
-      game=await new Runtime(canvas,state,settings,audio,toast).prepare();
+      game=await new Runtime(canvas,state,settings,audio,toast).prepare(startsInside);
       player=game.player;
       atlas=new Atlas(game.world,{
         destinations:VENUES,onTravel:travel,
@@ -277,6 +278,16 @@ async function travel(destination=origin,to){
     await prepare();
     if(sunlightUpdate)await sunlightUpdate;
     if(problem)throw problem;
+    // If the outdoor textures failed to load, keep the previous room,
+    // chair and route intact. The next exit attempt can retry.
+    if(!visit&&game.interior&&game.prepareOutside){
+      try{await game.prepareOutside()}
+      catch(err){
+        console.warn('Could not finish loading the outdoor scene.',err);
+        screen('game');toast('Could not load the campus. Try stepping outside again.',3500,'DoorOpen');
+        return
+      }
+    }
     indoors.leave();
     if(to)mode(to);
     state.target=null;atlas.routeTo(null,state);zoom=1;
