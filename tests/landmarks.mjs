@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import {Campus} from '../src/geo.js';
 import {Batch} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
+import {STAIR,ENAMEL} from '../src/landmark-surfaces.js';
+import {halls} from '../src/hall-steps.js';
 
 function load(name){
   return gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz', import.meta.url)))
@@ -25,7 +27,44 @@ const peaks=new Map([
   [26720999,[107,110]], // State Capitol finial
 ]);
 for(const id of peaks.keys())assert(world.buildings.some(b=>b[0]===id),'Missing building '+id);
-const triangles=[0,0,0];
+const triangles=[0,0,0],entries=halls.filter(h=>h.z>50);
+let points=0,rails=0;
+// The highest drawn step at each point of a 10 cm grid.
+function treads({pos,idx,ns,tile}){
+  const top=new Map();
+  for(let k=0;k<idx.length;k+=3){
+    const [a,b,c]=idx.slice(k,k+3).map(i=>i*3);
+    if(tile[a/3]!==STAIR||ns[a+1]<.9)continue;
+    const X=[pos[a],pos[b],pos[c]],Z=[pos[a+2],pos[b+2],pos[c+2]];
+    const area=(Z[1]-Z[2])*(X[0]-X[2])+(X[2]-X[1])*(Z[0]-Z[2]);
+    for(let i=Math.ceil(Math.min(...X)*10);i<=Math.max(...X)*10;i++)
+      for(let j=Math.ceil(Math.min(...Z)*10);j<=Math.max(...Z)*10;j++){
+        const x=i/10-X[2],z=j/10-Z[2];
+        const s=((Z[1]-Z[2])*x+(X[2]-X[1])*z)/area,t=((Z[2]-Z[0])*x+(X[0]-X[2])*z)/area;
+        if(s<0||t<0||s+t>1)continue;
+        const y=s*pos[a+1]+t*pos[b+1]+(1-s-t)*pos[c+1],key=i+','+j;
+        if(!(top.get(key)?.[1]>y))top.set(key,[i/10,y,j/10])
+      }
+  }
+  return top.values()
+}
+// Points every 10 cm along the plain iron and enamel drawn from knee to
+// chest height at both sides of one stair.
+function* handrails({pos,idx,tile},h){
+  for(let k=0;k<idx.length;k++){
+    const a=idx[k]*3,b=idx[k%3===2?k-2:k+1]*3;
+    if(tile[a/3]&&tile[a/3]!==ENAMEL)continue;
+    const n=Math.ceil(Math.hypot(pos[b]-pos[a],pos[b+2]-pos[a+2])*10)||1;
+    for(let i=0;i<=n;i++){
+      const [x,y,z]=[0,1,2].map(j=>pos[a+j]+(pos[b+j]-pos[a+j])*i/n);
+      const u=(x-h.x)*h.c+(z-h.z)*h.s-h.u,v=(z-h.z)*h.c-(x-h.x)*h.s;
+      const [,half]=h.widths.findLast(([from])=>v>from)??h.widths[0];
+      if(Math.abs(Math.abs(u)-half+.25)>.25||v<h.line[1][0]-.6||v>h.foot+.1)continue;
+      const up=y-world.floor(x,z);
+      if(up>.5&&up<1.15)yield [x,z,u,v]
+    }
+  }
+}
 for(const b of world.buildings)for(let lod=0;lod<3;lod++){
   const batch=new Batch();
   building(batch,b,world,lod);
@@ -44,8 +83,27 @@ for(const b of world.buildings)for(let lod=0;lod<3;lod++){
     assert(y>min&&y<max,tag+' peak '+y)
   }
   triangles[lod]+=batch.idx.length/3;
+  if(lod)continue;
+  // Wherever someone can stand, a drawn step is under the feet and not
+  // around the ankles. The lawn may cover the lowest ones, and a step may
+  // end a hair outside its walking surface.
+  for(const [x,y,z] of treads(batch)){
+    if(world.collide(x,z,.219))continue;
+    const feet=[[0,0],[.02,0],[-.02,0],[0,.02],[0,-.02]].map(([a,b])=>world.floor(x+a,z+b));
+    const raised=feet[0]>world.altitude(x,z)+.02;
+    points++;
+    if(y-feet[0]>2)continue; // a stair on the storey above
+    assert(feet.some(f=>y-f<.22&&(y-f>-.22||!raised)),tag+' step '+(y-feet[0]).toFixed(2)+' m above the feet at '+[x,z])
+  }
+  for(const h of entries)if(Math.hypot(h.X-b.x,h.Z-b.z)<b.r+9)for(const [x,z,u,v] of handrails(batch,h)){
+    // A mapped walk crosses below the upper flight of Science Hall.
+    if(h===halls[0]&&v>6.6&&v<8.1)continue;
+    assert(world.collide(x,z,.05),tag+' handrail open at '+[x,z]+' in the stair '+[u,v]);
+    rails++
+  }
 }
 assert(triangles[0]>triangles[1]&&triangles[1]>triangles[2]);
+assert(points>75000&&rails>30000,'missing stairs or handrails');
 // Check the player surface against the modeled landings and railings.
 // The stone seat at Lincoln is on the edge of two survey elevations.
 const frame=(x,z,a)=>(u,v)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
@@ -68,4 +126,29 @@ function descent(frame,x,a,b){
 for(const s of [-1,1])descent(abe,s*9.01,-4.241,2.031);
 descent(frame(-317.33,184.48,-1.423),0,.788,4.004);
 descent(frame(27.926,177.593,-Math.PI/2+.01547),0,8.872,14.342);
+// Every stair is clear from its door to the path, whichever way someone
+// travels. Nobody drops off an open side or behind the top step.
+const on=(h,u,v)=>[h.x+(u+h.u)*h.c-v*h.s,h.z+(u+h.u)*h.s+v*h.c];
+for(const h of entries){
+  for(let v=h.line[1][0];v<h.foot-.45;v+=.1){
+    const p=on(h,0,v);
+    assert(!world.collide(...p,.33),'blocked stair at '+p)
+  }
+  const n=Math.ceil(h.r*10);
+  for(let i=-n;i<n;i++)for(let j=-n;j<n;j++){
+    const p=[h.X+i*.1,h.Z+j*.1],y=world.floor(...p);
+    if(world.collide(...p,.219))continue;
+    for(const q of [[p[0]+.1,p[1]],[p[0],p[1]+.1]])
+      assert(Math.abs(world.floor(...q)-y)<.11||world.collide(...q,.219),'ledge at '+p)
+  }
+}
+// The Law School steps have no handrails. Their open side is solid.
+for(let v=.1;v<4.95;v+=.05)assert.equal(world.collide(...on(halls[8],-5.86,v),.05),'wall');
+// The mapped walks still cross at Science Hall, the Observatory and the
+// Union, with room for a bike.
+for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
+  for(let u=from;u<=to;u+=.1){
+    const p=on(halls[i],u,v);
+    assert(!world.collide(...p,.385),'crossing blocked at '+p)
+  }
 console.log({buildings:world.buildings.length,triangles});
