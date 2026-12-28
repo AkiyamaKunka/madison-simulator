@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trimTips} from './tree-view.js';
 import {insertion} from './petiole.js';
 import {twigRadius} from './leaf-range.js';
 import {makeShoot} from './shoot.js';
@@ -176,6 +177,7 @@ export function registerTree(group,tree,species,tips,light){
           m=active[v]=new T.InstancedMesh(branchGeometry(species,v),light.plants,sources.length);
           m.userData.shared=true;m.userData.dispose=()=>m.dispose();
           m.userData.ids=[];m.name=v<3?'Leaves':short(v)?'Low leaves':'Outer leaves';
+          trimTips(m,v<3?0:short(v)?2:1);
           m.instanceMatrix.setUsage(T.DynamicDrawUsage);
           group.add(m)
         }
