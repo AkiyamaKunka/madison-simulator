@@ -190,6 +190,15 @@ const single=bars.map(bar=>({bar,...beneath(bar)})).filter(({road})=>oneWay(road
 assert.equal(single.filter(({road,along})=>oneWay(road)*along<0).length,0,'stop lines for traffic that never comes');
 assert(single.every(({bar})=>bar.left< -2),'a one-way stop line spans the street');
 assert.equal(bars.length,228);
+// The crosswalk at State Street is slanted. The line stops short of it at both ends.
+const [state]=byControl(688,231,4);
+assert.equal(state.name,'West Gorham Street');
+for(const o of [state.left,state.right]){
+  const x=state.x-state.v*o,z=state.z+state.u*o;
+  for(const [kind,width,,,p] of world.street.near(x,z,6)){
+    if(kind===5)assert(closest(p,x,z).dist>width*.5+.4,'stop line on the crosswalk');
+  }
+}
 for(const {name,x,z,road,count} of facts)assert.equal(lanes(road,x,z).count,count,'lanes on '+name);
 
 // The ground texture carries the same lines into the distance. Record its

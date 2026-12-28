@@ -45,7 +45,10 @@ export function approaches(w){
     if(kind==='stop'||kind==='traffic_signals')controls.add(key(x,z));
   }
   for(const [k,width,,,p] of w.roads)if(k===5&&p.length>=4){
-    for(let i=0;i<p.length;i+=2)crossings.set(key(p[i],p[i+1]),width*.5);
+    for(let i=0;i<p.length;i+=2){
+      const a=Math.max(0,i-2),b=Math.min(p.length-2,i+2);
+      crossings.set(key(p[i],p[i+1]),[width*.5,Math.atan2(p[b+1]-p[a+1],p[b]-p[a])]);
+    }
   }
   for(const road of w.roads){
     const [k,width,,name,p]=road;
@@ -79,7 +82,7 @@ export function approaches(w){
           const a=p[j],b=p[j+1],c=p[j-step],d=p[j-step+1];
           run+=dist(a,b,c,d);
           if(run>20.7)break;
-          const radius=crossings.get(key(a,b));
+          const [radius,angle]=crossings.get(key(a,b))??[];
           if(!radius||run<4.5)continue;
           // Use the incoming tangent for an oblique or curved approach.
           let u=c-a,v=d-b;
@@ -87,10 +90,13 @@ export function approaches(w){
           const length=Math.hypot(u,v);
           if(length<.02)break;
           u/=length;v/=length;
-          const gap=radius+1.31;
+          const {split,bus}=lanes(road,a,b);
+          const right=r-.44,left=flow?-right:split&&v>0?-2.52:.13;
+          // Across a whole street, both ends keep clear of a slanted crosswalk.
+          // The buses on University are timed to the lines they have.
+          const slant=flow&&!bus?Math.min(.75,Math.abs(u*Math.cos(angle)+v*Math.sin(angle))):0;
+          const gap=Math.max(radius+1.31,(radius+.8+right*slant)/Math.sqrt(1-slant*slant));
           const x=a-u*gap,z=b-v*gap;
-          const left=flow?-r+.44:lanes(road,a,b).split&&v>0?-2.52:.13;
-          const right=r-.44;
           if(!bars.get(x,z).some(s=>dist(s.x,s.z,x,z)<2.75))bars.insert({name,x,z,u,v,left,right},x,z);
           break;
         }
