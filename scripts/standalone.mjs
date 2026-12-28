@@ -1,0 +1,85 @@
+/** Assemble the Vite production output into a single, offline file:// page. */
+import {readFileSync,readdirSync,writeFileSync,mkdirSync,renameSync,rmSync} from 'node:fs';
+import {extname,dirname,join,posix,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+export const root=fileURLToPath(new URL('../',import.meta.url));
+const mime={
+  '.gz':'application/gzip','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav',
+  '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg',
+  '.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif',
+  '.json':'application/json','.txt':'text/plain;charset=utf-8','.bin':'application/octet-stream'
+};
+
+export function publish(output,bytes){
+  mkdirSync(dirname(output),{recursive:true});
+  const tmp=output+'.'+process.pid+'.tmp';
+  try{
+    writeFileSync(tmp,bytes);
+    renameSync(tmp,output)
+  }finally{rmSync(tmp,{force:true})}
+  console.log(output+'  '+(Buffer.byteLength(bytes)/1048576).toFixed(2)+' MiB')
+}
+
+function assetPath(parent,ref){
+  const name=decodeURIComponent(ref.split(/[?#]/,1)[0]);
+  if(/^([a-z]+:|\/)/i.test(name)||name.includes('\\'))throw Error('Expected a relative Vite URL, got '+ref);
+  const path=posix.join(posix.dirname(parent),name);
+  if(path==='..'||path.startsWith('../'))throw Error('Outside build directory: '+ref);
+  return path
+}
+
+export function standalone(dist=join(root,'dist')){
+  const read=name=>readFileSync(join(dist,name));
+  const consumed=new Set(['index.html','credits.txt']);
+  const inline=name=>{
+    const type=mime[extname(name).toLowerCase()];
+    if(!type)throw Error('Add the MIME type for '+name+' to scripts/standalone.mjs');
+    consumed.add(name);
+    return 'data:'+type+';base64,'+read(name).toString('base64')
+  };
+  let html=read('index.html').toString();
+  const script=html.match(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/);
+  const css=html.match(/<link rel="stylesheet" [^>]*href="([^"]+)"[^>]*>/);
+  if(!script||!css)throw Error('Build with npm run build before packaging.');
+  const entry=assetPath('index.html',script[1]),style=assetPath('index.html',css[1]);
+  consumed.add(entry);consumed.add(style);
+  const js=read(entry).toString().replace(/<\/script/gi,'<\\/script');
+  const sheet=read(style).toString().replace(/url\((["']?)([^"')]+)\1\)/g,(m,quote,url)=>{
+    if(url.startsWith('data:')||url.startsWith('#'))return m;
+    return 'url("'+inline(assetPath(style,url))+'")'
+  });
+  html=html.replace(script[0],'')
+    .replace(css[0],()=>'<style>'+sheet+'</style>')
+    .replace(/<link rel="preload" as="image"[^>]*>/g,'')
+    .replace(/\b(src|href)="(\.\/[^"]+)"/g,(_,attr,url)=>attr+'="'+inline(assetPath('index.html',url))+'"');
+  if(/<(?:script|img|link)\b[^>]*\b(?:src|href)="(?!data:)/i.test(html))
+    throw Error('Discovered a non-inline resource in index.html.');
+
+  // Every non-entry file must be accounted for. Detect split JS/CSS builds
+  // instead of silently shipping an offline game with missing dependencies.
+  const files={};
+  function visit(folder){
+    for(const item of readdirSync(join(dist,folder),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+      const path=posix.join(folder,item.name);
+      if(item.isDirectory())visit(path);
+      else if(item.isFile()&&!consumed.has(path))files[path]=inline(path)
+    }
+  }
+  visit('');
+  const notices=readFileSync(join(root,'public/credits.txt'),'utf8');
+  if(/<\/script/i.test(notices))throw Error('Unsafe inline notice text');
+  return html.replace('</body>',()=>`<script id="credits" type="text/plain">`+notices+`</script>
+<script>
+globalThis.MENDOTA_FILES=`+JSON.stringify(files).replaceAll('<','\\u003c')+`;
+globalThis.MENDOTA_FILES["credits.txt"]="data:text/plain;charset=utf-8,"+encodeURIComponent(document.getElementById("credits").textContent);
+</script>
+<script type="module">
+`+js+`
+</script>
+</body>`)
+}
+
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  publish(resolve(process.argv[2]||join(root,'../Autumn-in-Madison.html')),standalone())
+}

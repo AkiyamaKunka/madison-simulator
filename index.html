@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#341e15">
+  <meta name="description" content="Walk or cycle through an autumn day at UW–Madison, from the shore of Lake Mendota to the top of Bascom Hill.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Autumn in Madison">
+  <meta property="og:description" content="Explore UW–Madison on foot or by bike. Walk down the Terrace steps or follow the wooded shore of Lake Mendota.">
+  <meta property="og:url" content="https://autumn-in-madison.sapphirewombat7.chatgpt.site/">
+  <meta property="og:image" content="https://autumn-in-madison.sapphirewombat7.chatgpt.site/art/lakeshore-ride.jpg">
+  <meta property="og:image:alt" content="An in-game view along the Howard Temin Lakeshore Path, with October trees and sailboats on Lake Mendota.">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Autumn in Madison · UW–Madison Campus Explorer</title>
+  <link rel="icon" href="/crest.svg">
+  <link rel="preload" as="image" href="/art/terrace.png">
+</head>
+<body>
+  <canvas id="game" tabindex="-1" aria-label="UW–Madison 3D campus. Move with W A S D or the arrow keys. Drag to look around. Press H for controls."></canvas>
+  <main id="title">
+    <img class="cover" src="/art/terrace.png" alt="" fetchpriority="high">
+    <div class="title-shade"></div>
+    <header class="brand">
+      <img src="/crest.svg" width="50" height="58" alt="">
+      <div>UW–Madison<span>Campus Explorer</span></div>
+    </header>
+    <section id="welcome">
+      <h1>Autumn<span class="maple" aria-hidden="true"></span><br><em>in</em> Madison</h1>
+      <div class="menu">
+        <button id="where" data-do="locations" title="Choose a starting point" aria-haspopup="dialog">
+          <i data-icon="MapPin"></i><span id="origin">Memorial Union Terrace</span><i data-icon="ChevronDown"></i>
+        </button>
+        <div class="modes" role="group" aria-label="Travel mode">
+          <button data-do="walk" aria-pressed="true"><i data-icon="Footprints"></i>Walk</button>
+          <button data-do="bike" aria-pressed="false"><i data-icon="Bike"></i>Bike</button>
+        </div>
+        <button class="primary" id="play" data-do="play">Start exploring<i data-icon="ArrowRight"></i></button>
+      </div>
+    </section>
+    <footer>
+      <div class="links">
+        <button data-do="help"><i data-icon="Gamepad2"></i>Controls</button>
+        <button data-do="about"><i data-icon="Info"></i>About</button>
+      </div>
+      <div class="weather"><i data-icon="Sun"></i>64°F<span></span>Sunny</div>
+    </footer>
+  </main>
+  <section id="hud" hidden aria-label="Game controls">
+    <div class="location"><img src="/crest.svg" alt=""><div><span>UW–Madison</span><strong id="area">Memorial Union Terrace</strong></div></div>
+    <div id="compass" aria-hidden="true"><div id="ribbon"></div></div>
+    <div id="nav" class="glass" hidden>
+      <span id="turn"><i data-icon="ArrowUp"></i></span>
+      <button data-do="map" id="nav-info"></button>
+      <button class="assist" data-do="follow" aria-pressed="false" title="Follow route automatically (G)"><i data-icon="Play"></i><span>Follow</span></button>
+      <button class="bare" data-do="clear" title="End route" aria-label="End route"><i data-icon="X"></i></button>
+    </div>
+    <button id="map-thumb" data-do="map" title="Campus map (M)" aria-label="Open campus map">
+      <span class="glass" id="visited"></span>
+    </button>
+    <div id="hint" class="glass"></div>
+    <div class="modes glass" role="group" aria-label="Travel mode">
+      <button data-do="walk" aria-pressed="true" title="Walk (1)"><i data-icon="Footprints"></i><span>Walk</span></button>
+      <button data-do="bike" aria-pressed="false" title="Bike (2)"><i data-icon="Bike"></i><span>Bike</span></button>
+    </div>
+    <div id="speed" class="glass" hidden><span><b>0</b> mph</span><button data-do="bell" title="Ring bell (R)" aria-label="Ring bike bell"><i data-icon="BellRing"></i></button></div>
+    <div class="shortcuts">
+      <button class="glass" data-do="map" aria-label="Campus map" title="Open campus map (M)"><i data-icon="Map"></i><span>Map</span><kbd>M</kbd></button>
+      <button class="glass" data-do="photo" aria-label="Photo mode" title="Photo mode (P)"><i data-icon="Camera"></i><span>Photo</span><kbd>P</kbd></button>
+    </div>
+    <div id="stick" aria-hidden="true"><div></div></div>
+  </section>
+  <div id="tools">
+    <button class="round glass" data-do="sound" aria-pressed="true" aria-label="Sound" title="Mute sound"><i data-icon="Volume2"></i></button>
+    <button class="round glass" data-do="full" aria-label="Fullscreen" title="Fullscreen (F)"><i data-icon="Maximize"></i></button>
+    <button class="round glass" data-do="options" aria-label="Settings" title="Settings"><i data-icon="Settings"></i></button>
+    <button class="round glass" data-do="pause" aria-label="Pause" title="Pause (Esc)" hidden><i data-icon="Pause"></i></button>
+  </div>
+  <div id="photo" hidden>
+    <button class="glass round" data-do="photo" title="Close photo mode (P)" aria-label="Close photo mode"><i data-icon="X"></i></button>
+    <div class="viewfinder"></div>
+    <button class="glass" id="focus-button" data-do="focus" aria-pressed="false" aria-label="Selective focus" title="Focus on a subject (L)"><i data-icon="Aperture"></i><span>Focus</span></button>
+    <span id="focus-marker" aria-hidden="true" hidden></span>
+    <div id="camera-bar" class="glass">
+      <label><i data-icon="ZoomIn"></i><input id="zoom" aria-label="Zoom" type="range" min="1" max="8" value="1" step="0.05"><output>1.0×</output></label>
+      <button class="primary" data-do="save"><i data-icon="Camera"></i>Save photo</button>
+    </div>
+  </div>
+  <div id="toast" class="glass" role="status" aria-live="polite"></div>
+  <div id="loading" hidden>
+    <img src="/crest.svg" alt=""><span>Arriving at</span>
+    <strong>Memorial Union Terrace</strong><div></div>
+  </div>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <noscript>Please turn on JavaScript to explore the campus.</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

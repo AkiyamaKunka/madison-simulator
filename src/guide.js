@@ -1,0 +1,206 @@
+import { RAD, clamp, dist, mix, wrap } from './geo.js';
+import { bridgeBlocked } from './park-bridge.js';
+
+const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
+const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
+const degrees=r=>(360+r/RAD)%360;
+const topSpeed=bike=>bike?6.52:2.23;
+
+// A straight line or a circular arc, parameterized by distance traveled.
+function point(leg,d) {
+  const {a,b,yaw,radius,length}=leg;
+  if (d>=length) return b;
+  if (!radius) return {x:mix(a.x,b.x,d/length),z:mix(a.z,b.z,d/length)};
+  const t=yaw+d/radius;
+  return {
+    x:a.x+radius*(Math.cos(yaw)-Math.cos(t)),
+    z:a.z+radius*(Math.sin(yaw)-Math.sin(t)),
+  };
+}
+
+// Inscribe a tangent arc at a bend in the mapped path. Tighten the radius
+// around tables and trees. At sharp switchbacks stop and turn in place.
+function bend(world,p,q,r,bike) {
+  const yaw=heading(p,q),out=heading(q,r);
+  const turn=wrap(out-yaw);
+  if (Math.abs(turn)<.04 || Math.abs(turn)>2.7) return null;
+  const tangent=Math.tan(Math.abs(turn)*.5);
+  const max=.46*Math.min(gap(p,q),gap(q,r))/tangent;
+  for (let R=Math.min(bike?7:2.8,max);R>.22;R*=.6) {
+    const t=R*tangent;
+    const a={x:q.x-t*Math.sin(yaw),z:q.z+t*Math.cos(yaw)};
+    const b={x:q.x+t*Math.sin(out),z:q.z-t*Math.cos(out)};
+    const arc={a,b,yaw,radius:Math.sign(turn)*R,length:R*Math.abs(turn)};
+    let clear=true;
+    const n=Math.ceil(arc.length/.18);
+    for (let j=0;j<=n;j++) {
+      const spot=point(arc,arc.length*j/n);
+      if (world.collide(spot.x,spot.z,.34) || bridgeBlocked(spot.x,spot.z,.34)) { clear=false; break; }
+    }
+    if (clear) return arc;
+  }
+  return null;
+}
+
+function makeCourse(world,path,bike) {
+  const nodes=[],legs=[];
+  for (const [x,z] of path) {
+    const p={x,z};
+    if (!nodes.length || gap(nodes.at(-1),p)>.001) nodes.push(p);
+  }
+  let a=nodes[0];
+  for (let i=1;i<nodes.length;i++) {
+    const arc=i+1<nodes.length && bend(world,nodes[i-1],nodes[i],nodes[i+1],bike);
+    const b=arc?arc.a:nodes[i],length=gap(a,b);
+    if (length>.0001) legs.push({a,b,length,yaw:heading(a,b),radius:0});
+    if (arc) legs.push(arc);
+    a=arc?arc.b:b;
+  }
+
+  // Propagate braking limits backwards from the destination, then cap the
+  // speed reachable from the preceding bend. Units are meters and seconds.
+  const top=topSpeed(bike),accel=bike?2.25:2.55,brake=bike?3.35:3;
+  let next=0;
+  for (let i=legs.length-1;i>=0;i--) {
+    const leg=legs[i],{a,b,length,radius,yaw}=leg;
+    const R=Math.abs(radius),end=yaw+(radius?length/radius:0);
+    leg.pivot=!legs[i+1] || Math.abs(wrap(legs[i+1].yaw-end))>.041;
+    leg.pitch=-3+clamp(25*(world.floor(b.x,b.z)-world.floor(a.x,a.z))/length,-6,6);
+    leg.limit=R ? Math.min(top,1.31*R,Math.sqrt(3.5*R)) : top;
+    leg.exit=leg.pivot ? 0 : Math.min(next,leg.limit);
+    next=Math.min(leg.limit,Math.sqrt(leg.exit**2+2*brake*length));
+  }
+  let entry=0;
+  for (const leg of legs) {
+    const {length,limit}=leg;
+    const exit=Math.min(leg.exit,Math.sqrt(entry**2+2*accel*length));
+    const peak=Math.min(limit,Math.sqrt((2*accel*brake*length+brake*entry**2+accel*exit**2)/(accel+brake)));
+    const up=(peak-entry)/accel,down=(peak-exit)/brake;
+    const rise=(entry+peak)*up*.5,fall=(exit+peak)*down*.5;
+    const cruise=Math.max(0,(length-rise-fall)/peak);
+    const duration=leg.duration=up+cruise+down;
+    const start=entry;
+    leg.travel=t=>{
+      if (t>=duration) return length;
+      if (t<up) return (start+.5*accel*t)*t;
+      if (t<up+cruise) return rise+peak*(t-up);
+      const left=duration-t;
+      return length-(exit+.5*brake*left)*left;
+    };
+    entry=exit;
+  }
+  return legs;
+}
+
+/** Optional assistance for the current map destination. The caller owns the
+ * target and clears it after arrival. tick() returns actual meters traveled. */
+export class Guide {
+  constructor(player,atlas) {
+    this.player=player;
+    this.atlas=atlas;
+    this.active=false;
+    this.reason=null;
+    this.controls=[0,0];
+  }
+  start() {
+    const {state:s,world}=this.player;
+    if (!s.target) { this.stop('stopped'); return false; }
+    const route=this.atlas.follow?.(s) ?? this.atlas.routeTo(s.target,s);
+    if (!route?.path?.length && gap(s,s.target)>.035) {
+      this.stop('blocked');
+      return false;
+    }
+    this.player.stop();
+    s.speed=0;
+    this.goal=s.target;
+    this.mode=s.mode;
+    this.legs=makeCourse(world,route?.path||[],this.mode==='bike');
+    this.index=0;
+    this.time=0;
+    this.active=true;
+    this.reason=null;
+    this.face();
+    return true;
+  }
+  stop(reason='stopped') {
+    if (this.active) {
+      const p=this.player;
+      p.forward=p.side=p.turn=p.speed=p.state.speed=0;
+    }
+    this.active=false;
+    this.reason=reason;
+    this.legs=null;
+    this.rotation=null;
+  }
+  face() {
+    const leg=this.legs[this.index],s=this.player.state;
+    const yaw=s.yaw*RAD,delta=wrap((leg?.yaw??this.goal.yaw*RAD)-yaw);
+    const pitch=s.pitch,endPitch=leg?.pitch??this.goal.pitch;
+    this.rotation={
+      yaw,delta,pitch,endPitch,
+      duration:Math.max(.1,1.5*Math.abs(delta)/(93*RAD),1.5*Math.abs(endPitch-pitch)/58),
+    };
+  }
+  tick(dt) {
+    if (!this.active || !(dt>0) || !Number.isFinite(dt)) return 0;
+    const p=this.player,s=p.state;
+    if ((this.goal!==s.target || this.mode!==s.mode) && !this.start()) return 0;
+    const pad=p.pad;
+    p.pad=this.controls;
+    let remaining=Math.min(.5,dt),moved=0;
+    try {
+      while (remaining>1e-8 && this.active) {
+        const rotation=this.rotation,leg=this.legs[this.index];
+        const duration=(rotation||leg).duration;
+        const h=Math.min(remaining,1/60,duration-this.time);
+        this.time+=h;
+        remaining-=h;
+        if (rotation) {
+          const t=this.time/duration,u=t*t*(3-2*t);
+          this.controls[0]=this.controls[1]=p.forward=p.turn=0;
+          p.tick(h);
+          s.yaw=degrees(rotation.yaw+rotation.delta*u);
+          s.pitch=mix(rotation.pitch,rotation.endPitch,u);
+        } else {
+          moved+=this.advance(leg,h);
+          if (!this.active) break;
+        }
+        if (this.time>=duration-1e-8) {
+          this.time=0;
+          if (rotation) {
+            this.rotation=null;
+            if (!leg) this.stop('arrived');
+          } else {
+            this.index++;
+            if (leg.pivot) this.face();
+          }
+        }
+      }
+    } finally {
+      p.pad=pad;
+    }
+    return moved;
+  }
+  advance(leg,h) {
+    const p=this.player,s=p.state,bike=this.mode==='bike';
+    const d=leg.travel(this.time),to=point(leg,d);
+    const v=Math.min(gap(s,to)/h,topSpeed(bike));
+    const previousTurn=p.turn;
+    const turn=bike && leg.radius ? v/(leg.radius*99*RAD) : 0;
+    const yaw=s.yaw*RAD;
+    // Supply a velocity and steering angle to the same physics substep used
+    // for manual input. Player handles every position change and collision,
+    // including the walking gait, eye height, footsteps and bicycle lean.
+    p.turn=this.controls[0]=turn;
+    this.controls[1]=v/topSpeed(bike);
+    p.forward=v;
+    s.yaw=degrees(heading(s,to))-turn*99*h;
+    const moved=p.tick(h);
+    p.turn=mix(previousTurn,turn,1-Math.exp(-15*h));
+    const tangent=leg.yaw+(leg.radius?d/leg.radius:0);
+    s.yaw=degrees(yaw+wrap(tangent-yaw)*(1-Math.exp(-18*h)));
+    s.pitch=mix(s.pitch,leg.pitch,1-Math.exp(-3*h));
+    if (gap(s,to)>.005) this.stop('blocked');
+    return moved;
+  }
+}

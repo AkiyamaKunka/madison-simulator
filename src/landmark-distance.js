@@ -1,0 +1,187 @@
+import {common,material,objVert} from './light.js';
+import {sashShadow} from './landmark-reflections.js';
+
+// Most distant city blocks have no cutouts at all. In that case remove
+// every discard at compile time so buildings hidden by the hill, foliage
+// and nearer wings can use early depth rejection. Keep the same wall and
+// sash atlas coordinates at all three geometry levels.
+const fragment=sashShadow+`
+varying vec3 vP,vN,vColor;
+varying vec2 vUv;
+varying float vTile;
+#ifdef LANDMARK
+uniform sampler2D letterMask;
+#endif
+
+vec3 stoneColor(float tile,vec2 st){
+  vec3 c=tex(tile,st).rgb;
+  if(tile==7.)c=mix(c,tex(39.,st).rgb,.218)*vec3(.906,.862,.841)+.023;
+  if(tile==8.||tile==9.)c=mix(c,tex(46.,st*1.36).rgb,tile==8.?.59:.78);
+  return c;
+}
+// A low sun can reflect from several floors while the street below is
+// already shaded. Use the actual view vector, even through the telephoto
+// lens. Only a ray close to the solar disc needs a shadow lookup.
+vec3 lateReflection(vec3 pane,vec3 ray,vec3 n){
+  if(lowSun()<.01)return pane;
+  float forward=sat(dot(ray,sun));
+  float sky=smoothstep(-.02,.127,ray.y);
+  float horizon=sky*(1.-smoothstep(.11,.477,ray.y));
+  pane+=vec3(.046,.005,-.028)*horizon*(.53+.47*forward);
+  // Approximate the broad, warm part of the sky field without another
+  // texture fetch. At the glass LOD boundary it is still many pixels wide.
+  pane+=vec3(.112,.051,.012)*sky*forward*forward*forward;
+  float bright=smoothstep(.83,.997,forward);
+  if(bright>0.&&dot(n,sun)>.013){
+    float mask=1.;
+    if(forward>.979&&shadeOn>.5)mask=sat((outsideShadow(vP,n)-.13)/.87);
+    float core=smoothstep(.99938,.99996,forward);
+    float flare=smoothstep(.99,.99972,forward);
+    float shine=.133*bright+.105*flare+.546*core;
+    pane+=vec3(1.,.81,.544)*shine*mix(1.,mask,smoothstep(.979,.995,forward));
+  }
+  return pane;
+}
+void main(){
+  float id=floor(vTile+.5);
+  vec3 n=normalize(vN);
+  vec3 base=vColor;
+  float glass=0.;
+  // At this scale the mortar relief and parallax project to a fraction
+  // of a pixel. Keep the varying tint of each bay and the original panes.
+  if(id>=100.){
+    float wall=floor((id-100.)*.25);
+    vec2 p=vec2(dot(vP.xz,vec2(n.z,-n.x)),vP.y);
+    base*=stoneColor(wall,p/(wall==7.?1.04:3.3));
+    vec4 windowTile=tex(16.+mod(id-100.,4.),vUv);
+    float value=hash12(floor(vUv)+floor(n.xz*6.));
+    float pane=1.-smoothstep(.38,.64,windowTile.g);
+    vec3 sash=windowTile.rgb*(.82+.31*value);
+    sash=mix(sash,vec3(.31,.365,.393),pane*.174);
+    glass=pane*windowTile.a;
+    // A bay visible through the long lens can cover many pixels, even
+    // a kilometre away. Resolve its reveal, metal mullion, lowered blind
+    // and the sky reflected on that individual pane before it gets hazy.
+    vec2 cell=fract(vUv),pixelWidth=clamp(fwidth(vUv),vec2(.0001),vec2(2.));
+    float resolved=1.-smoothstep(.063,.242,max(pixelWidth.x,pixelWidth.y));
+    if(resolved>.003){
+      vec3 eye=normalize(cameraPosition-vP);
+      vec3 r=reflect(-eye,n);
+      float row=hash12(vec2(floor(vUv.y)+19.,floor(n.z*124.)));
+      float unit=hash12(floor(vUv)+floor(n.xz*149.));
+      float grazing=pow(clamp(1.-abs(dot(eye,n)),0.,1.),3.);
+      float horizon=smoothstep(-.06,.18,r.y+row*.026);
+      vec3 reflected=mix(vec3(.133,.168,.154),vec3(.482,.575,.64),horizon);
+      float shade=smoothstep(.54,.97,cell.y);
+      float blindHeight=clamp(.67+.18*row+(unit-.45)*.48,.31,.963);
+      float blind=smoothstep(blindHeight-pixelWidth.y,blindHeight+pixelWidth.y,cell.y);
+      vec3 room=mix(vec3(.137,.18,.196),vec3(.283,.308,.294),value);
+      room=mix(room,vec3(.473,.446,.381),blind*step(.42,unit)*.87);
+      vec3 paneColor=mix(room,reflected,.19+.32*grazing+.15*row);
+      paneColor=lateReflection(paneColor,r,n);
+      paneColor*=1.-.218*shade;
+      float mullion=1.-smoothstep(.003,.019+pixelWidth.x*.38,abs(cell.x-.5));
+      float bar=1.-smoothstep(.002,.015+pixelWidth.y*.5,abs(cell.y-.673));
+      float bars=max(mullion,bar);
+      paneColor=mix(paneColor,vec3(.502,.519,.497),bars*.848);
+      sash=mix(sash,paneColor,resolved*pane*.782);
+      float ledge=1.-smoothstep(.0,.029+pixelWidth.y,abs(cell.y-.119));
+      base*=1.+resolved*(.101*ledge-.133*smoothstep(.823,.997,cell.y));
+    }
+    base=mix(base,sash,windowTile.a);
+  }else if(id>0.){
+    if(id==7.||id==8.||id==9.)base*=stoneColor(id,id==7.?vUv*1.31:vUv);
+    else{
+      vec4 tile=tex(id,vUv);
+      #ifdef LANDMARK
+      if(tile.a<.4)discard;
+      if(id>=48.)tile.rgb/=max(.4,tile.a);
+      #endif
+      base*=tile.rgb;
+      if(id==10.)base*=.68+tex(37.,vUv*1.12).rgb*.463;
+    }
+  }
+  #ifdef LANDMARK
+  else if(id==-12.){
+    float k=texture2D(letterMask,vUv).a;
+    if(k<.29)discard;
+    vec3 eye=normalize(cameraPosition-vP);
+    float glint=sat(.31+dot(normalize(sun+eye),n));
+    gl_FragColor=vec4(fogged(base*(.761+.189*glint)*(.911+.089*k),vP),1.);
+    return;
+  }else if(id==-1.||id==-13.||id==-14.||id==-15.||id==-26.){
+    // Filter the narrow muntins to retain the architectural rhythm from
+    // across Bascom Hill. The room geometry is only used at close range.
+    vec3 ray=reflect(normalize(vP-cameraPosition),n);
+    vec3 pane=mix(vec3(.181,.174,.145),vec3(.216,.303,.349),smoothstep(.018,.242,ray.y));
+    pane=lateReflection(pane,ray,n);
+    pane*=base*(.901+.162*hash12(floor(vUv)));
+    if(id==-15.)pane=vec3(.486,.562,.521);
+    if(id!=-1.){
+      vec2 d=abs(fract(vUv+.5)-.5);
+      vec2 pixel=clamp(.44*fwidth(vUv),vec2(.0001),vec2(.123));
+      float width=id==-15.?.048:id==-13.?.032:.025;
+      vec2 coverage=1.-smoothstep(max(vec2(.0),width-pixel),width+pixel,d);
+      vec3 frame=id==-13.?vec3(.788,.769,.676):vec3(.165,.198,.177);
+      if(id==-15.)frame=vec3(.719,.722,.661);
+      float bar=max(coverage.x,coverage.y);
+      pane=mix(pane,litAt(frame,n,frameExposure(vP,n,bar,.88),vP),bar*.973);
+    }
+    gl_FragColor=vec4(fogged(pane,vP),1.);
+    return;
+  }else if(id<=-16.&&id>=-29.){
+    vec2 cell=id<=-27.?vec2(-id-23.,0.):id<=-22.?vec2(-id-22.,0.):vec2(-id-14.,1.);
+    vec2 unit=vec2(.125,.2);
+    vec4 mask=textureGrad(letterMask,(cell+.017+fract(vUv)*.966)*unit,dFdx(vUv)*unit,dFdy(vUv)*unit);
+    if(mask.a<.285)discard;
+    base*=.188+.941*mask.r;
+  }else if(id==-4.)base*=.63+.614*tex(12.,vUv*vec2(1.54,.17)).rgb;
+  else if(id==-31.){
+    vec2 p=vec2(dot(vP.xz,vec2(n.z,-n.x)),vP.y);
+    vec3 clay=tex(7.,p*.92).rgb;
+    base*=.264+1.21*clay.r+.182*(clay.g-clay.r);
+  }
+  else if(id==-6.)base*=.994;
+  else if(id==-11.&&base.r<.36)base=mix(base,vec3(.118,.311,.281),.41);
+  else if(id==-9.||id==-10.)base*=.93;
+  else if(id<0.&&id!=-7.)base*=1.022;
+  #endif
+
+  // Matte reflected daylight, with the same ambient and sun colours as
+  // nearby limestone. Consult only the cached outer shadow cascade.
+  float sh=shadeOn>.5?outsideShadow(vP,n):1.;
+  if(id==0.||(id<=-16.&&id>=-29.)){
+    gl_FragColor=vec4(fogged(litAt(base,n,sh,vP),vP),1.);
+    return;
+  }
+  float nl=max(dot(n,sun),0.);
+  float up=n.y*.5+.5;
+  float late=lowSun();
+  vec3 sky=mix(vec3(.207,.211,.224),vec3(.347,.416,.539),up);
+  sky*=mix(vec3(1.),vec3(.809,.818,.879),late);
+  vec3 ambient=sky*indirectLight(vP,n);
+  ambient+=mix(vec3(.069,.046,.026),vec3(.084,.048,.023),late)*(1.-up)*(.48+.52*sh);
+  vec3 direct=mix(vec3(1.47,1.274,.989),vec3(1.887,1.143,.54),late)*nl;
+  // Fold the near shader's diffuse interreflection into the sun term.
+  vec3 bounce=mix(vec3(.039),vec3(.0289,.0337,.0418),late);
+  vec3 irradiance=ambient*.94+direct*(bounce+.987*sh);
+  vec3 color=base*mix(sqrt(irradiance),vec3(1.),glass*.52);
+  gl_FragColor=vec4(fogged(color,vP),1.);
+}`;
+
+const distant=new WeakMap();
+export function distantFacade(light,landmark,mask){
+  const base=light.solid;
+  let shaders=distant.get(base);
+  if(!shaders)distant.set(base,shaders=[]);
+  const index=landmark?1:0;
+  if(!shaders[index]){
+    const flags=landmark?'#define LANDMARK\n':'';
+    const uniforms=landmark?{...light.u,letterMask:{value:mask}}:light.u;
+    const shader=material(uniforms,objVert,flags+common+fragment);
+    shader.name=landmark?'Distant landmarks':'Distant masonry';
+    shaders[index]=shader
+  }
+  return shaders[index]
+}
+
