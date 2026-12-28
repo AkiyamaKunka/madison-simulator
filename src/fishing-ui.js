@@ -278,6 +278,7 @@ export class TackleUI{
       ${f.canRecall?`<button class="fish-reset" data-fishing="recall">${symbol('RotateCcw',16)} Bring line in</button>`:''}`
   }
   logPage(f){
+    f.log.catchUp();
     const {entries,total}=f.log;
     const ordered=[...fish].sort((a,b)=>Number(!!entries[b.id])-Number(!!entries[a.id]));
     return `<div class="log-totals">

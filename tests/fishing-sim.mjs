@@ -169,4 +169,33 @@ const quota=new AnglerLog({getItem:()=>null,setItem(){throw Error('quota exceede
 quota.landed({species:fish[1],mm:163});
 assert.equal(quota.total,1);
 assert.equal(quota.storage,null);
+// Open tabs share one record. Whatever the order of catches and lure
+// changes, no fish, count or best length may go missing.
+stored=null;
+const tabs=[0,1,2].map(()=>new AnglerLog(storage)),turn=rng(212),caught={};
+const check=(log,total)=>{
+  assert.equal(log.total,total);
+  assert.deepEqual(Object.fromEntries(Object.entries(log.entries).map(([id,{count,mm}])=>[id,{count,mm}])),caught)
+};
+let total=0;
+for(let i=0;i<400;i++){
+  const tab=tabs[Math.floor(turn()*3)],kind=fish[Math.floor(turn()*fish.length)];
+  if(turn()<.3){
+    const next=lures[i%lures.length];
+    tab.select(next);assert.equal(new AnglerLog(storage).lure,next)
+  }else{
+    const known=caught[kind.id]??={count:0,mm:0},mm=Math.round(kind.min+turn()*(kind.max-kind.min));
+    const found={species:kind,mm};
+    tab.landed(found);total++;
+    assert.equal(found.best,mm>known.mm,'a best counts against every tab');
+    known.count++;known.mm=Math.max(known.mm,mm)
+  }
+  check(new AnglerLog(storage),total)
+}
+// A tab on an older release can still put an old record back. The next
+// tab to save returns everything it has seen.
+tabs[1].catchUp();
+stored='{"lure":"blade","entries":{"perch":{"mm":180,"count":1}}}';
+tabs[1].select(tackleById('spoon'));
+check(new AnglerLog(storage),total);
 console.log('Verified 432 strike and fight sequences across six lures,',species.size,'species and four frame rates.');
