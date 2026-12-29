@@ -9,9 +9,11 @@
 //     node["highway"="stop"](43.0650,-89.4445,43.0936,-89.3870););out body geom;'
 //   node scripts/stops.mjs stops.json > src/stops.js
 //
-// Check the shipped file with `node scripts/stops.mjs stops.json | cmp - src/stops.js`.
-// Run it again whenever the streets or stops in public/world or src/henry.json change. For
-// the map of today, leave out the date here and correct it in the lines printed below.
+// If the server turns curl away, run the query on https://overpass-turbo.eu and save
+// "raw data" from its Export menu. Check the shipped file with
+// `node scripts/stops.mjs stops.json | cmp - src/stops.js`. Run it again whenever the
+// streets or stops in public/world or src/henry.json change. For the map of today, leave
+// out the date here and correct it in the lines printed below.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {Campus,closest,dist} from '../src/geo.js';
