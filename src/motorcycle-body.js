@@ -33,9 +33,11 @@ function wheel(m,hub,level){
   }
   if(level)spun(m,0,y,z,1,[[-.062,.012],[-.062,.031],[-.045,.036],[.045,.036],[.062,.031],[.062,.012]],level>1?16:8,0x1f2023,metal);
   const rotor=(x,outer,inner,s)=>{
-    const k=[8,16,40][level];
+    const k=[8,16,44][level],from=m.tile.length;
     spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
     if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
+    // Every other corner of the rim lies further in, which makes it wavy.
+    if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
     if(level)for(let i=0;i<(level>1?5:3);i++){
       const a=i*TAU/(level>1?5:3),[,b,c]=at(inner+.004,a),[,d,e]=at(.040,a+.35);
       rod(m,[x-s*.012,d,e],[x,b,c],.012,0x1c1d20,metal,4,.009,false);
@@ -221,6 +223,12 @@ function engine(m,level){
   // Footrest hangers, pegs and the folded pegs for a passenger.
   both(s=>{
     solid(m,[[-.118,.372],[-.176,.452],[-.290,.476],[-.318,.452],[-.262,.334],[-.232,.288],[-.196,.292],[-.130,.330]],s*.134,s*.148,0x232427,metal,{bevel:cut(.004)});
+    // White heel guards.
+    const edge=[[-.231,.414],[-.202,.431],[-.210,.452],[-.303,.474],[-.349,.467],[-.315,.417],[-.303,.373],[-.243,.366],[-.221,.380]].filter((_,i)=>level||[1,3,4,6].includes(i)),k=edge.length;
+    // The first point lies in a notch. Both sides fan out from it.
+    if(s>0){edge.push(edge.shift());edge.reverse()}
+    shell(m,[.153,.145].slice(0,level>1?2:1).flatMap(x=>edge.map(([z,y])=>[s*x,y,z])),[edge.map((_,i)=>i),...(level>1?edge.map((_,i)=>[i,(i+1)%k,(i+1)%k+k,i+k]):[])],0xe6e7ea,shellPaint,{crease:.4,about:[s*.12,.42,-.268]});
+    if(level>1)shell(m,[[-.274,.433],[-.276,.439],[-.306,.450],[-.303,.442]].map(([z,y])=>[s*.1535,y,z]),[[0,1,2,3]],0x1a1a1c,shellPaint,{about:[0,.44,-.29]});
     const [a,b]=pegs.map(([x,y,z])=>[s*x,y,z]);
     if(level>1)rod(m,[s*.146,.301,-.232],a,.011,bright,steel,8);
     rod(m,a,b,pegRadius,0x2b2c2f,rubber,[4,6,10][level]);
@@ -286,10 +294,10 @@ function forks(m,level){
   block(m,[0,.795,stem(.795)+.014],[.262,.040,.080],-.42,0x1f2023,metal,cut(.01));
   both(s=>{
     const x=s*.1035,at=y=>[x,y,fork(y)];
-    rod(m,at(.962),at(.500),.0262,0x1a1b1d,shellPaint,n,.0262,false);
-    if(level>1)rod(m,at(.505),at(.456),.0290,0x1a1b1d,metal,n);
-    rod(m,at(.470),at(.372),.0186,0xd2d5d6,steel,n,.0186,false);
-    rod(m,at(.392),at(.300),.0255,0x232427,metal,n,.029);
+    // Bright tubes slide in thick dark legs.
+    rod(m,at(.962),at(.590),.0205,0xd2d5d6,steel,n,.0205,false);
+    rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
+    if(level)shell(m,Array.from({length:level>1?10:6},(_,i,a=i*TAU/(level>1?10:6))=>[s*.119,.438+.029*Math.sin(a),.688+.029*Math.cos(a)]),[level>1?[0,1,2,3,4,5,6,7,8,9]:[0,1,2,3,4,5]],0xc8702a,shellPaint,{about:[0,.438,.688]});
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);
     block(m,[s*.090,.304,.562],[.050,.118,.052],-.20,0x202124,metal,cut(.012));
