@@ -6,8 +6,8 @@
 import * as T from 'three';
 import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,
   wheels,fork,stem,pegs,pegRadius,paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
-  shellPaint,clear,tread,crown,rim,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
-import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks} from './motorcycle-front.js';
+  shellPaint,clear,tread,crown,rim,lime,slate,black,bright,pipe} from './motorcycle-shape.js';
+import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks,dial} from './motorcycle-front.js';
 import {TAU} from './geo.js';
 
 // Moving groups. The vertex shader has one transform for each of them.
@@ -107,7 +107,7 @@ const keel=bend([[.386,.157,.066],[.382,.205,.076],[.345,.222,.112],[.285,.252,.
 const hip=bend([[.172,.789,.192],[.118,.807,.177],[.060,.7866,.178],[0,.7656,.176],[-.050,.748,.166],[-.090,.734,.150],[-.165,.747,.112],[-.172,.730,.118],[-.200,.718,.132],[-.250,.708,.146],[-.310,.699,.152],[-.275,.667,.158],[-.200,.654,.160],[-.150,.642,.163],[-.060,.574,.170],[.013,.577,.174],[-.050,.642,.180],[0,.678,.188],[.100,.745,.200],[-.100,.690,.174],[-.180,.690,.158]]);
 const strip=[[.172,.789],[.118,.807],[.060,.7866],[0,.7656],[-.050,.748],[-.090,.734],[-.165,.747],[-.172,.730],[-.200,.718],[-.250,.708],[-.310,.699],[-.275,.667],[-.200,.654],[-.150,.642],[-.130,.630],[-.090,.600],[-.060,.574],[-.040,.567],[.013,.577],[-.015,.603],[-.050,.642],[0,.678],[.100,.745]];
 const tail=bend([[-.275,.667,.160],[-.310,.699,.154],[-.400,.750,.164],[-.450,.783,.160],[-.500,.838,.144],[-.527,.862,.134],[-.600,.886,.120],[-.700,.918,.092],[-.785,.945,.062],[-.778,.925,.064],[-.700,.885,.098],[-.635,.850,.122],[-.560,.748,.142],[-.505,.697,.150],[-.455,.664,.156],[-.400,.680,.172],[-.560,.810,.146],[-.738,.858,.072],[-.690,.812,.088]]);
-const quarter=[[-.275,.667],[-.310,.699],[-.360,.727],[-.400,.750],[-.450,.783],[-.475,.808],[-.500,.838],[-.527,.862,1],[-.580,.868,1],[-.634,.868,1],[-.637,.846],[-.600,.797],[-.560,.748],[-.530,.712],[-.505,.697],[-.480,.680],[-.455,.664],[-.435,.676],[-.420,.678],[-.405,.673],[-.395,.665]];
+const quarter=[[-.275,.667],[-.310,.699],[-.360,.727],[-.400,.750],[-.450,.783],[-.475,.808],[-.500,.838],[-.527,.862,1],[-.580,.868,1],[-.634,.868,1],[-.642,.846],[-.600,.797],[-.560,.748],[-.530,.712],[-.505,.697],[-.480,.680],[-.455,.664],[-.435,.676],[-.420,.678],[-.405,.673],[-.395,.665]];
 const ridge=[[-.527,.862,1],[-.560,.874],[-.600,.886],[-.650,.902],[-.700,.918],[-.745,.934],[-.776,.942],[-.768,.923],[-.740,.905],[-.700,.885],[-.660,.862],[-.637,.846],[-.634,.868,1],[-.580,.868,1]];
 const undertail=[[-.490,.690],[-.520,.722],[-.550,.755],[-.590,.805],[-.630,.852],[-.660,.868],[-.700,.891],[-.740,.911],[-.774,.931],[-.784,.928],[-.756,.890],[-.727,.848],[-.720,.836],[-.690,.812],[-.650,.786],[-.600,.765],[-.550,.728]];
 
@@ -151,8 +151,8 @@ function bodywork(m,level){
   sheet(m,pan,keel,level,0x1b1b1d,paint,{step:.12,fold:0});
   middle([[[0,.156,.386],[.066,.157,.386]],[[0,.150,.300],[.107,.165,.300]],[[0,.160,.120],[.128,.184,.120]],[[0,.190,-.030],[.136,.204,-.030]],[[0,.214,-.049],[.145,.214,-.049]],[[0,.250,.004],[.163,.247,.002]]],0x161618,plastic,[0,.6,.2],{along:1,across:1});
   sheet(m,strip,hip,level,lime,paint,{fold:.022});
-  // The gap between the tank and that strip.
-  if(level>1)sheet(m,[[.118,.8082],[.060,.7878],[0,.7668],[-.050,.7492],[-.090,.7353],[-.165,.7483],[-.165,.7461],[-.090,.7329],[-.050,.7468],[0,.7644],[.060,.7854],[.118,.8058]],(z,y)=>hip(z,y)+.0012,level,0x0b0f0a,plastic,{fold:0,round:0,flat:true});
+  // The gap between the tank and that strip, in short pieces: one long one would cut through the curve.
+  if(level>1)[[.118,.8082],[.060,.7878],[0,.7668],[-.050,.7492],[-.090,.7353],[-.165,.7483]].reduce(([z,y],[w,v])=>(sheet(m,[[z,y],[w,v],[w,v-.0024],[z,y-.0024]],(a,b)=>hip(a,b)+.0014,level,0x0b0f0a,plastic,{fold:0,round:0,flat:true}),[w,v]));
   shell(m,...net(thin(saddle),fine),0x222225,vinyl,{crease:1.2,about:[0,.72,-.33]});
   shell(m,...net(thin(pillion),fine),0x222225,vinyl,{crease:1,about:[0,.80,-.62]});
   sheet(m,quarter,tail,level,lime,paint);
@@ -181,7 +181,6 @@ function bodywork(m,level){
   // Bolts that hold the panels.
   if(level>1)both(s=>{for(const [x,y,z] of [[.197,.646,-.008],[.171,.850,.184],[.171,.226,0],[.153,.690,-.268]])bolt(m,s,x,y,z,.0062)})
 }
-const stud=(m,s,x,y,z,r,color=0x8d9093)=>rod(m,[s*(x-.004),y,z],[s*(x+.003),y,z],r,color,steel,6);
 // Only the head of a bolt, facing outward.
 const bolt=(m,s,x,y,z,r,color=0xa9acae,id=steel,n=6,out=1)=>shell(m,Array.from({length:n},(_,i)=>[s*x,y+r*Math.sin(i*TAU/n),z+r*Math.cos(i*TAU/n)]),[Array.from({length:n},(_,i)=>i)],color,id,{about:[s*(x-out),y,z]});
 // ---- Engine, frame and exhaust
@@ -326,8 +325,11 @@ function forks(m,level){
     // Bright tubes slide in thick dark legs.
     rod(m,at(.962),at(.590),.0205,0xd2d5d6,steel,n,.0205,false);
     rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
-    const ring=[0,6,16][level];
-    if(level)shell(m,Array.from({length:ring},(_,i,a=i*TAU/ring)=>[s*.119,.438+.029*Math.sin(a),.688+.029*Math.cos(a)]),[Array.from({length:ring},(_,i)=>i)],0xc8702a,shellPaint,{about:[0,.438,.688]});
+    // A round reflector in a black cup, over the end of the mudguard's leg.
+    if(level){
+      if(level>1)dial(m,[s*.133,.438,.688],[s,.01,0],[[.029,-.024],[.029,0],[.0265,.001]],16,0x17181a,plastic);
+      dial(m,[s*.133,.438,.688],[s,.01,0],[[level>1?.0265:.029,.0008],[0,.0014]],level>1?16:6,0xc8702a,shellPaint)
+    }
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);
     block(m,[s*.090,.304,.562],[.050,.118,.052],-.20,0x202124,metal,cut(.012));
@@ -341,8 +343,8 @@ function forks(m,level){
   const {panel,middle}=panels(m,level),fine=level>1?2:1;
   middle(level?guard:guard.map(r=>r.filter((_,i)=>i!==1)),lime,paint,[0,front.y,front.z],{along:fine,across:fine,crease:.8});
   middle([1.79,2.12,2.36,2.6,2.82,2.98].map((a,i)=>[[0,.315],[.045,.313],[.066-.002*i,.300],[.070-.002*i,.268+.004*i]].map(([x,r])=>[x,front.y+r*Math.sin(a),front.z+r*Math.cos(a)])),lime,paint,[0,front.y,front.z],{along:1,across:1,crease:.8});
-  sheet(m,[[.800,.578,1],[.746,.563,1],[.690,.554,1],[.646,.548,1],[.628,.558,1],[.646,.527],[.657,.490],[.672,.450],[.697,.385],[.714,.355],[.729,.400],[.726,.460],[.718,.512],[.757,.541]],leg,level,lime,paint,{step:.08,fold:.036,dark:.92});
-  if(level>1)both(s=>{for(const [z,y] of [[.6775,.4915],[.7035,.433]])bolt(m,s,leg(z,y)+.0016,y,z,.0075)});
+  sheet(m,[[.800,.578,1],[.746,.563,1],[.690,.554,1],[.646,.548,1],[.628,.558,1],[.646,.527],[.657,.490],[.668,.460],[.676,.426],[.694,.409],[.716,.409],[.725,.430],[.726,.460],[.718,.512],[.757,.541]],leg,level,lime,paint,{step:.08,fold:.036,dark:.92});
+  if(level>1)both(s=>{bolt(m,s,leg(.6775,.4915)+.0016,.4915,.6775,.0075)});
   if(level>1)sheet(m,[[.738,.5705],[.668,.5655],[.665,.572],[.722,.5785]],(z,y)=>brow(z,y)+.0022,level,0x0c0d0c,plastic,{fold:0,round:0})
 }
 const guard=[

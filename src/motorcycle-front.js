@@ -4,7 +4,7 @@
 // close by and 3 for the parts right under the rider's eyes.
 import * as T from 'three';
 import {shell,net,whole,loft,solid,block,both,rod,sweep,size,fork,stem,grips,gripRadius,
-  paint,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,red,charcoal,black,bright} from './motorcycle-shape.js';
+  plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,black,bright} from './motorcycle-shape.js';
 import {vec,unit,cross,plus} from './mesh.js';
 import {TAU,clamp} from './geo.js';
 
@@ -195,7 +195,7 @@ export function mirrors(m,level=2){
       0x2a2929,metal,{caps:false,crease:1.3});
     if(!level)return;
     // Its foot is a short round boss in two parts, leaning forward with the fairing it stands in.
-    dial(m,[s*.165,.957,.630],[0,.81,.58],level>2?[[.0090,-.050],[.0090,-.0318],[.0118,-.0318],[.0130,-.0306],[.0130,-.0168],[.0118,-.0156],[.0118,-.0142],[.0130,-.0130],[.0130,-.0016],[.0114,0],[0,0]]:fine?[[.0130,-.048],[.0130,-.0168],[.0118,-.0149],[.0130,-.0130],[.0130,0],[0,0]]:[[.0130,-.048],[.0130,0],[0,0]],level>2?16:fine?8:4,0x1f1e1e,plastic);
+    dial(m,[s*.165,.957,.630],[0,.81,.58],level>2?[[.0090,-.050],[.0090,-.0318],[.0118,-.0318],[.0130,-.0306],[.0130,-.0168],[.0118,-.0156],[.0118,-.0142],[.0130,-.0130],[.0130,-.0016],[.0114,0],[0,0]]:fine?[[.0105,-.050],[.0130,-.0168],[.0118,-.0149],[.0130,-.0130],[.0130,0],[0,0]]:[[.0130,-.050],[.0130,0],[0,0]],level>2?16:fine?8:4,0x1f1e1e,plastic);
     if(!fine)return;
     // A lug ahead of it, bolted down through the edge of the screen.
     rod(m,[s*.163,.922,.608],[s*.147,.914,.655],.0085,0x1f1e1e,plastic,6,.0075,false);

@@ -12,7 +12,7 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {boxes} from '../src/motorcycle-shadow.js';
-import {lamp,paint,shellPaint} from '../src/motorcycle-shape.js';
+import {lamp,paint,shellPaint,plastic} from '../src/motorcycle-shape.js';
 import {WRIST} from '../src/drone-controller.js';
 import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
 import {handlebars,mirrors,nose,screen} from '../src/motorcycle-front.js';
@@ -187,7 +187,19 @@ function breadth(y,z){
     for(const [z,y] of [[.200,.610],[.190,.600],[.180,.590]])assert(side(z,y).id!==shellPaint,'nothing gray in the vent');
     assert(side(.70,.570).id!==paint,'a dark slot in the mudguard');
     for(const [z,y,what] of [[-.20,.650,'above the side cover'],[-.25,.660,'above the side cover'],[.18,.38,'past the engine'],[.20,.34,'past the engine'],[.02,.56,'past the engine']])assert(side(z,y)?.x*s>0,'no hole '+what);
-    assert(side(.165,.840,far),'no sky under the tank from afar')
+    assert(side(.165,.840,far),'no sky under the tank from afar');
+    // Where the parts meet: one closed line under the tank, a whole reflector beside the fork.
+    for(const z of [.10,.075,.045,.015,-.020,-.040,-.070])assert.equal(side(z,(z>.06?.7878+(z-.06)*.3517:z>-.05?.7668+z*.352:.7492+(z+.05)*.3475)-.0012).id,plastic,'an open line under the tank at '+z);
+    for(let k=0;k<16;k++)assert.equal(side(.688+.0245*Math.cos(k*Math.PI/8),.438+.0245*Math.sin(k*Math.PI/8)).id,shellPaint,'the fork covers the reflector');
+    // The lower end of the mirror's foot stays inside the panel.
+    const m=new Shape();mirrors(m,2);
+    const foot=new V(s*.165,.957,.630),up=new V(0,.81,.58).normalize(),deep=p=>p.clone().sub(foot).dot(up);
+    const rim=m.tile.map((_,i)=>new V(...m.pos.slice(3*i,3*i+3))).filter(p=>{const r=p.clone().sub(foot).addScaledVector(up,-deep(p)).length();return deep(p)<-.03&&r>.0102&&r<.0135});
+    assert(rim.length>7,'the mirror stands on a round foot');
+    for(const [x,y,z] of [[2,.9,.6],[1.6,1,1.8],[.6,1,2.4],[1.8,.6,1.2],[1.2,1.5,1.2]])for(const p of rim){
+      const from=new V(s*x,y,z),met=seen(from.toArray(),p.clone().sub(from).normalize().toArray());
+      assert(new V(met.x,met.y,met.z).distanceTo(from)<p.distanceTo(from)-.0005,'the end of a mirror foot shows from '+[x,y,z])
+    }
   }
 }
 const report={};
