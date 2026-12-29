@@ -210,6 +210,24 @@ for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
     const p=on(halls[i],u,v);
     assert(!world.collide(...p,.385),'crossing blocked at '+p)
   }
+// The walls of Van Hise's south wing go into the ground all the way around.
+for(let lod=0;lod<3;lod++){
+  const batch=new Batch(),{pos,col}=batch;
+  building(batch,world.buildings.find(b=>b[0]===37727228),world,lod);
+  const corners=new Map();
+  for(let i=0;i<pos.length;i+=3)if(rgb(0xd0beb0).every((c,k)=>c===col[i+k])){
+    const key=pos[i].toFixed(1)+','+pos[i+2].toFixed(1);
+    if(!(corners.get(key)?.[1]<=pos[i+1]))corners.set(key,pos.slice(i,i+3))
+  }
+  assert.equal(corners.size,4);
+  for(const [a,y,b] of corners.values())for(const [c,,d] of corners.values()){
+    if(Math.hypot(c-a,d-b)>45)continue; // across the building
+    for(let t=0;t<=1;t+=.005){
+      const x=a+(c-a)*t,z=b+(d-b)*t;
+      assert(y<world.altitude(x,z)-.1,'daylight under Van Hise at '+[x,z])
+    }
+  }
+}
 // The Union's landing is a paved slab, not a step. The feet stay on it to
 // both ends.
 for(let u=-5.75;u<5.76;u+=.1){
