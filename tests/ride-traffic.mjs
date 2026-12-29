@@ -229,6 +229,43 @@ function step({x,z,vx,vz},time,speed,far,aside=0){
     assert.deepEqual([mesh.position.x,mesh.position.z],wait)
   }
 }
+// Someone steps aside for a motorcycle, and then a photo is taken. Time stands still in photo mode,
+// so nobody moves while the motorcycle rides past them, to either side of them or off. Nobody jumps
+// when time goes on, and nobody does when the rider gets off beside them or is suddenly far away.
+for(const speed of [0,7,20])for(const then of ['photo','walk','away']){
+  const {people}=campus(false),x=-160,z=409,y=w.floor(x,z)+1.4,dt=1/60;
+  const agent={ride:false,style:3,scale:1,seed:3,speed:1.2,lane:0,start:12};
+  Object.assign(people,{lastX:x,lastZ:z,routes:[{length:90,agents:[agent],line:[-12,78].map(d=>({x:x+d,z,s:d+12}))}]});
+  people.clearance.blocked=()=>false;
+  let time=0,last=null,step=0;
+  const show=(ahead,side,dt,v=speed,moto=true)=>{
+    const X=x+ahead,Z=z+side;time+=dt;
+    people.lastX=X;people.lastZ=Z;
+    camera.position.set(X,y,Z);camera.lookAt(x+1.2*time,y-.5,z);camera.updateMatrixWorld(true);
+    people.update(camera,time,dt,1,moto?{x:X,y,z:Z,u:-1,v:0,speed:v,gap:Math.hypot}:undefined);
+    const actor=people.active.get(agent),now=actor?.mesh.visible?[actor.mesh.position.z-z,actor.mesh.matrix.toArray(),
+      Object.values(actor.matrices).map(m=>m.toArray())]:null;
+    if(now&&last)step=Math.max(step,Math.abs(now[0]-last[0]));
+    return last=now
+  };
+  let far=9.5+speed;
+  for(let n=0;n<400&&!(Math.abs(agent.slide)>.5);n++)show(far=Math.max(2.2,far-speed*dt),.3,dt);
+  assert.ok(Math.abs(agent.slide)>.5,'nobody steps aside at '+speed+' m/s');
+  const held=last;step=0;
+  if(then==='photo')for(const [ahead,side,v] of [[far,.3,0],[far-1,.8,5],[2.5,1.6,12],[2.5,-1.6,0],[-9,-2,20],[30,1,0],[far,-1.2,0]]){
+    const now=show(ahead,side,0,v);
+    if(now)assert.deepEqual(now,held,'moved while time stood still')
+  }
+  let most=0;
+  for(let n=0;n<150;n++){
+    if(then==='away')show(1.2*time-1,-40,dt);else show(far,then==='photo'?-1.2:.3,dt,0,then==='photo');
+    most=Math.max(most,Math.abs(agent.slide))
+  }
+  assert.ok(step<.04,`jumped by ${step} m, ${speed} m/s, ${then}`);
+  // The motorcycle is on their other side after the photo. They do not walk across in front of it.
+  if(then!=='walk')assert.ok(most<=Math.abs(held[0])+.001,`steps out to ${most} m, ${speed} m/s, ${then}`);
+  if(then==='away')assert.equal(agent.slide,0,'stays beside the path')
+}
 // Meet people who are on a street, at the limit and at 45 mph.
 let met=0,closest=Infinity,vanished=0;const scout=campus(false),aside=[[],[]];let there=0,gone=0;
 for(let n=0;met<meetings&&n<meetings*60;n++){
