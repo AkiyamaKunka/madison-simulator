@@ -132,6 +132,7 @@ const invitations=gameIds.map(id=>{
   return {id,button:$('#'+id+'-near'),path:[x,z,...(approaches[id]||[x,z])]}
 });
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
+let discovery=0,landing=null;
 const active=()=>view==='game'||view==='photo';
 const flying=()=>!!game?.drone?.flying;
 const flash=$('#toast'),hint=$('#hint');
@@ -685,12 +686,15 @@ function telemetry(start=false){
   if(!game.interior)for(const p of PLACES){
     const d=dist(x,z,p.x,p.z);
     if(d<best){nearest=p;best=d}
+    // A boat keeps its route as far as the landing, which has its own message.
+    if(state.target===p&&isAfloat(state.mode)&&visited.has(p.id))continue;
     if(d<=p.radius&&(!visited.has(p.id)||state.target===p)&&!(guide.active&&state.target===p)){
       const first=!visited.has(p.id);
       visited.add(p.id);bag.discover(p.id);persist();
       if(!start){
         if(first&&visited.size===PLACES.length)toast('All '+visited.size+' landmarks explored!',5400,'Trophy');
-        else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check')
+        else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check');
+        if(first)discovery=performance.now()+(visited.size===PLACES.length?5400:3500)
       }
       if(state.target===p&&!isAfloat(state.mode))target(null)
     }
@@ -709,13 +713,19 @@ function telemetry(start=false){
   if(state.mode==='sail')helm.update();
   let nav=room?null:atlas.draw(state);
   if(nav?.landfall&&!guide.active){
-    target(null);nav=null;
-    toast(state.mode==='sail'?'Reached the landing · Dock to step ashore':'Reached the shore · Switch to Walk or Bike to continue',3700,'Waves')
+    target(null);nav=null;landing={x,z}
   }else if(nav&&!guide.active&&(nav.arrived||
     (state.target?.bird&&flock.nearby?.id===state.target.bird))){
     const p=state.target;
     target(null);nav=null;
     if(!p.bird)toast('Arrived · '+p.name,3500,'Check')
+  }
+  // A new landmark is announced first. Then say how to go ashore, unless the
+  // boat has left the landing in the meantime.
+  if(landing&&performance.now()>=discovery){
+    if(isAfloat(state.mode)&&!state.target&&dist(x,z,landing.x,landing.z)<5)
+      toast(state.mode==='sail'?'Reached the landing · Dock to step ashore':'Reached the shore · Switch to Walk or Bike to continue',3700,'Waves');
+    landing=null
   }
   if(race.run)race.update();
   else if(flock.hunt&&!nav)flock.update();
