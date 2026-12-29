@@ -51,7 +51,7 @@ vec3 livery(vec3 b,vec3 p){
     white=ownName(vec2(dot(q,way),dot(q,up))/size,e/size);
     // The corner piece of the lower panel ends at a fine gap.
     float d=min(ownStroke(p.zy,vec2(.319,.300),vec2(.320,.450)),ownStroke(p.zy,vec2(.320,.450),vec2(.250,.560)));
-    seam=max(ownLine(d,.0009,e),1.-smoothstep(.0042,.0042+e,length(p.zy-vec2(.262,.535))));
+    seam=max(.6*ownLine(d,.0009,e),1.-smoothstep(.0042,.0042+e,length(p.zy-vec2(.262,.535))));
   }
   return mix(mix(b,ownWhite,white),b*.10,seam);
 }

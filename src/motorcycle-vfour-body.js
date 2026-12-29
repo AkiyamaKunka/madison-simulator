@@ -64,9 +64,9 @@ function wheel(m,hub,level){
       const a=i*TAU/teeth/2,q=i%2?.1045:.1115,j=2*i,k=(j+2)%(teeth*4);
       points.push(at(q,a,.126),at(.060,a,.126));faces.push([j,k,k+1,j+1])
     }
-    shell(m,points,faces,0x54575b,metal,{about:[-1,y,z]});
+    shell(m,points,faces,0x3b3d40,metal,{about:[-1,y,z]});
     for(let i=0;i<6;i++){const a=i*TAU/6;bolt(m,1,.1275,...at(.070,a).slice(1),.0065);shell(m,[[.078,.30],[.094,.24],[.094,.66],[.078,.72]].map(([q,e])=>at(q,a+e,.1266)),[[0,1,2,3]],0x0d0e0f,plastic,{about:[-1,y,z]})}
-  }else spun(m,.123,y,z,1,[[.003,.108],[.003,.060]],level?18:10,0x54575b,metal);
+  }else spun(m,.123,y,z,1,[[.003,.108],[.003,.060]],level?18:10,0x3b3d40,metal);
   spun(m,.118,y,z,1,[[.0075,.061],[.012,.054],[.028,.040],[.028,.001]],[6,8,16][level],0x1a1b1d,metal)
 }
 
@@ -344,7 +344,7 @@ function frontEnd(m,level){
     if(level)slab(m,[[.712,.382],[.596,.416],[.592,.396],[.708,.350]],s*.092,s*.114,foot,metal,{bevel:cut(.004)});
     if(level)slab(m,[[.735,.288],[.560,.276],[.556,.294],[.655,.306],[.715,.322]],s*.092,s*.116,foot,metal,{bevel:cut(.004)});
     // Caliper: a slim body along the disc, open toward the arms.
-    slab(m,few(level,[[.612,.408],[.590,.424],[.566,.418],[.552,.380],[.540,.330],[.531,.294],[.546,.277],[.578,.281],[.588,.318],[.597,.360]],0,1,3,5,6,8),s*.088,s*.131,0xa0a3a6,metal,{bevel:cut(.009)});
+    slab(m,few(level,[[.612,.408],[.590,.424],[.566,.418],[.552,.380],[.540,.330],[.531,.294],[.546,.277],[.578,.281],[.588,.318],[.597,.360]],0,1,3,5,6,8),s*.088,s*.131,0x929598,metal,{bevel:cut(.009)});
     if(level>1){
       slab(m,[[.618,.395],[.594,.392],[.584,.310],[.604,.305]],s*.088,s*.110,0x111214,plastic);
       for(const [z,y] of [[.561,.316],[.578,.378]])dial(m,[s*.1305,y,z],[s,0,0],[[.0150,0],[.0145,.003],[0,.004]],9,0x7e8184,metal);
@@ -353,7 +353,7 @@ function frontEnd(m,level){
       cover(m,s,.139,.440,.655,[[0,.020],[.004,.019],[.004,0]],12,0xa34a18,amber)
     }
   });
-  const guard=0x30302f;
+  const guard=0x2d2e30;
   middle(crownRows.map(r=>level>1?r:r.filter((_,j)=>[0,level?3:1,6].includes(j)||(level&&j===1))),guard,plastic,[0,front.y,front.z],{keep:1,across:1,along:fine,crease:.9});
   panel(legRows.filter((_,i)=>level>1||i%2===0).map(([y,f,b,x])=>{const d=(f-b)*.22;return [[x-.004,y,b],[x,y,(f+b)/2],[x-.003,y,f-d],[(x+.086)/2+.004,y,f],[.089,y,f-.8*d],[.086,y,(f+b)/2]]}),guard,plastic,[.108,.44,.70],{keep:1,across:fine,along:1,crease:.9});
   if(level>1)both(s=>{for(const [z,y] of [[.752,.492],[.768,.412]])bolt(m,s,.1345,y,z,.0075,0x35363a,metal)})
