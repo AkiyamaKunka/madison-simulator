@@ -22,7 +22,7 @@ export function tank(m,level=2){
   sheet(m,pocket,knee,level,0x18191b,plastic,{step:.12,round:.005,fold:.012});
   sheet(m,cover,side,level,ash,plastic,{step:.14,round:.005,fold:.018});
   // Closes the gap between the hollow and the rear edge of the fairing.
-  if(fine)skin(m,[[.308,.892,.147],[.330,.868,.132],[.322,.838,.185],[.316,.806,.236]].map(([x,y,z])=>[[x,y,z],[knee(z,y)-.006,y,z]]),0x151618,plastic,{about:[.28,.86,.40]})
+  if(fine)skin(m,[[.314,.900,.146],[.330,.868,.132],[.322,.838,.185],[.316,.806,.236]].map(([x,y,z])=>[[x,y,z],[knee(z,y)-.006,y,z]]),0x151618,plastic,{about:[.28,.86,.40]})
 }
 // The console with its silver rails between the bars.
 export function pulpit(m,level=2){
