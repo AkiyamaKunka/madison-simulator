@@ -232,11 +232,13 @@ async function share(){
   await miss(a,{balance:9000});
   await a.keyboard.press('i');assert.match(await a.innerText('.market-head'),/\$90\.00/);
   await a.keyboard.press('Escape');
-  // The 21+ question goes away when the other tab finishes the beer.
+  // The 21+ question keeps its tick when the other tab saves, and goes away with the beer.
   const beer='brats/flight';
   await miss(b,{bag:{[beer]:1}});
   await a.keyboard.press('i');await a.click('[data-product="'+beer+'"] [data-buy=use]');
-  await a.waitForSelector('.market-confirm');
+  await a.check('[data-adult]');await miss(b,{balance:9500});
+  await a.waitForFunction(()=>document.querySelector('.market-head').textContent.includes('$95.00'));
+  assert.equal(await a.isChecked('[data-adult]'),true);
   await miss(b,{bag:{}});await a.waitForSelector('.market-empty');
   assert.equal(await a.locator('.market-confirm').count(),0);
   await a.keyboard.press('Escape');

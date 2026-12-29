@@ -164,7 +164,9 @@ export class Counters{
     const visit=button('dismiss','Keep exploring','ArrowRight');
     const topUp=button('allowance','Refill to $65 for free','Wallet',16);
     const notice=`<div class="market-status" role="status">${this.message||''}</div>`;
-    const confirm=`<label class="market-confirm"><input type="checkbox" data-adult> My character is 21 or older</label>`;
+    // Another tab can redraw this page. A ticked box stays ticked.
+    const ticked=this.panel.querySelector('[data-adult]:checked')?'checked':'';
+    const confirm=`<label class="market-confirm"><input type="checkbox" data-adult ${ticked}> My character is 21 or older</label>`;
     let line='',actions='';
     const big=(op,title,i='')=>button(op,title,i,17,'class="market-primary"');
     if(tab==='browse'){
@@ -224,12 +226,9 @@ export class Counters{
         const order=this.order,was=order.get(key)||0,n=was+(op==='more'?1:-1);
         if(n<0||n>9||n>1&&product.item.type==='goods')return;
         if(!n)order.delete(key);else order.set(key,n);
-        const had=this.panel.querySelector('[data-adult]')?.checked;
         this.draw();
         const node=this.panel.querySelector(`[data-product="${key}"]`);
         (node?.querySelector(`[data-buy="${op}"]`)||node?.querySelector('button'))?.focus({preventScroll:true});
-        const box=this.panel.querySelector('[data-adult]');
-        if(box&&had)box.checked=true;
         return
       }
       case 'pay':this.purchase();return;
