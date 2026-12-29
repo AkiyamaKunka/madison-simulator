@@ -24,7 +24,7 @@ const cover=(m,s,x,y,z,rows,n,color,id=metal)=>spun(m,s*x,y,z,s,rows,n,color,id)
 // ---- Wheels
 function wheel(m,hub,level){
   const {y,z,r,w}=hub,own=hub===front,n=[12,19,38][level],k=[10,16,28][level],R=.2205,W=own?.0525:.088;
-  const side=[[[.80,.735],[1,.855]],[[.80,.735],[1,.85],[.64,.970]],[[.80,.735],[1,.815],[.975,.870],[.80,.936],[.45,.982]]][level];
+  const side=[[[.80,.735],[1,.855]],[[.80,.735],[1,.85],[.64,.970]],[[.80,.735],[1,.830],[.87,.920],[.48,.980]]][level];
   const first=m.tile.length;
   spun(m,0,y,z,1,[...side.map(([d,q])=>[-d,q]),[0,1],...[...side].reverse()].map(([d,q])=>[d*w,q<.75?R:q*r]),n,0x1c1c1e,tread);
   // The shader draws the tread of a tire of .3 m.
@@ -40,33 +40,34 @@ function wheel(m,hub,level){
     loft(m,rows.map(([q,t,h,k])=>{const s=ring(q,a+t*sweepBack,h,deep*k);return level>1?s:s.filter((_,j)=>j%2===0)}),black,shellPaint,{caps:false,crease:.45})
   }
   if(level)spun(m,0,y,z,1,own?[[-.066,.012],[-.066,.034],[-.045,.040],[.045,.040],[.066,.034],[.066,.012]]:[[-.085,.012],[-.085,.036],[-.05,.046],[.05,.046],[.085,.040],[.085,.012]],level>1?12:5,0x1f2023,metal);
-  const rotor=(x,outer,inner,s,arms)=>{
-    const k=[10,16,28][level];
-    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc3c0bb,disc);
-    if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc3c0bb,disc);
+  const rotor=(x,outer,inner,s)=>{
+    const k=[10,16,28][level],ring=0x747b82;
+    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,ring,disc);
+    if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,ring,disc);
     if(!level)return;
-    // A black carrier with open arms, silver buttons at their ends.
-    const count=level>1?arms:5;
-    for(let i=0;i<count;i++){
-      const a=i*TAU/count,o=TAU/count,far=(q,t)=>at(q,t,x+s*.004);
-      shell(m,[far(.038,a-.42*o),far(inner+.005,a-.11*o),far(inner+.005,a+.11*o),far(.038,a+.42*o)],[[0,1,2,3]],0x33353a,metal,{about:[x-s,y,z]});
-      if(level>1)bolt(m,s,s*x+.0055,...at(inner+.002,a).slice(1),.0085,0xb9bcbd,steel,7)
+    // Six buttons on short tabs, each held by two thin black legs.
+    for(let i=0;i<6;i++){
+      const a=i*TAU/6+.07,far=(q,t,d)=>at(q,a+t,x+s*d),on={about:[x-s,y,z]},q=inner-.008;
+      for(const h of level>1?[-1,1]:[0])shell(m,[far(q,h*.05-.045,.0028),far(q,h*.05+.045,.0028),far(.042,h*.30+.12,.0028),far(.042,h*.30-.12,.0028)],[[0,1,2,3]],0x222428,metal,on);
+      if(level<2)continue;
+      shell(m,[far(inner+.002,-.15,.0032),far(inner+.002,.15,.0032),far(inner-.016,.08,.0032),far(inner-.016,-.08,.0032)],[[0,1,2,3]],ring,steel,on);
+      bolt(m,s,s*x+.0050,...at(q,a).slice(1),.0090,0xb9bcbd,steel,7)
     }
   };
-  if(own){both(s=>rotor(s*.074,.165,.112,s,8));return}
-  rotor(-.100,.1225,.082,-1,6);
-  // Sprocket on the left: bright teeth on a dark carrier.
+  if(own){both(s=>rotor(s*.074,.165,.123,s));return}
+  rotor(-.100,.1225,.086,-1);
+  // Sprocket on the left: dark steel with openings, under a bright chain.
   const teeth=43;
   if(level>1){
     const points=[],faces=[];
     for(let i=0;i<teeth*2;i++){
       const a=i*TAU/teeth/2,q=i%2?.1045:.1115,j=2*i,k=(j+2)%(teeth*4);
-      points.push(at(q,a,.126),at(.084,a,.126));faces.push([j,k,k+1,j+1])
+      points.push(at(q,a,.126),at(.060,a,.126));faces.push([j,k,k+1,j+1])
     }
-    shell(m,points,faces,0x9a9c9b,steel,{about:[-1,y,z]});
-    for(let i=0;i<6;i++){const a=i*TAU/6;bolt(m,1,.1275,...at(.071,a).slice(1),.0075)}
-  }else spun(m,.123,y,z,1,[[.003,.108],[.003,.084]],level?18:10,0x9a9c9b,steel);
-  spun(m,.118,y,z,1,[[.007,.085],[.007,.060],[.012,.054],[.028,.040],[.028,.001]],[6,8,18][level],0x1a1b1d,metal)
+    shell(m,points,faces,0x54575b,metal,{about:[-1,y,z]});
+    for(let i=0;i<6;i++){const a=i*TAU/6;bolt(m,1,.1275,...at(.070,a).slice(1),.0065);shell(m,[[.078,.30],[.094,.24],[.094,.66],[.078,.72]].map(([q,e])=>at(q,a+e,.1266)),[[0,1,2,3]],0x0d0e0f,plastic,{about:[-1,y,z]})}
+  }else spun(m,.123,y,z,1,[[.003,.108],[.003,.060]],level?18:10,0x54575b,metal);
+  spun(m,.118,y,z,1,[[.0075,.061],[.012,.054],[.028,.040],[.028,.001]],[6,8,16][level],0x1a1b1d,metal)
 }
 
 // ---- Tail: a painted roof open in front and behind, over the seat's base.
@@ -273,10 +274,11 @@ function rearEnd(m,level){
       sheet(m,ring,(z,y)=>out(z,y)-.046,1,0x141517,shellPaint,{only:s,holes:[hole],fold:0,flat:true});
     }
     // Bright plates at the axle, with its nut.
-    block(m,[s*(x-.018),.334,-.750],[.012,.044,.100],-.12,0xb0b2b4,steel,cut(.005));
+    block(m,[s*(x-.018),.334,-.752],[.012,.050,.130],-.12,0xaeb2b6,steel,cut(.006));
+    if(level>1)shell(m,[[-.786,.332],[-.786,.344],[-.812,.347],[-.812,.335]].map(([z,y])=>[s*(x-.0115),y,z]),[[0,1,2,3]],0x0d0e0f,plastic,{about:[0,.33,-.8]});
     rod(m,[s*.12,rear.y,rear.z],[s*(x-.002),rear.y,rear.z],.017,0x35363a,steel,[5,8,14][level])
   }
-  block(m,[0,.440,-.300],[.330,.150,.110],.1,arm,shellPaint);
+  block(m,[.012,.440,-.300],[.306,.150,.110],.1,arm,shellPaint);
   if(level)slab(m,[[-.497,.518],[-.560,.506],[-.666,.490],[-.776,.475],[-.766,.470],[-.624,.483],[-.598,.464],[-.540,.483]],.112,.134,0x151618,plastic);
   middle([[[0,.689,-.632],[.030,.686,-.627],[.046,.677,-.619]],[[0,.673,-.576],[.055,.663,-.567],[.086,.637,-.557]],[[0,.651,-.520],[.065,.637,-.510],[.101,.601,-.500]],[[0,.611,-.455],[.070,.593,-.445],[.110,.551,-.438]],[[0,.561,-.405],[.072,.546,-.395],[.112,.516,-.395]]],0x1c1d1f,plastic,[0,rear.y,rear.z],{keep:1,crease:.9});
   middle([[[0,.700,-.345],[.105,.690,-.335]],[[0,.600,-.374],[.105,.590,-.362]],[[0,.470,-.385],[.105,.470,-.375]]],0x151618,plastic,[0,.58,0],{across:1,along:1,keep:1});
