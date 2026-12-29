@@ -65,8 +65,7 @@ test('the flock, map and HUD run the relevant hunt checks',()=>{
 });
 
 test('every file behind the shared save runs the two-tab checks',()=>{
-  for(const path of ['src/main.js','src/pocket.js','src/counters.js','src/servings.js','src/fishing-catch.js',
-    'src/fishing-trip.js','src/fishing-ui.js','tests/counters-ui.mjs'])
+  for(const path of ['src/main.js','src/pocket.js','src/counters.js','src/servings.js','tests/counters-ui.mjs'])
     includes(select([path]).browser,'madverse two-tabs')
 });
 

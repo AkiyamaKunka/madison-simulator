@@ -42,14 +42,11 @@ export class FishingTrip{
       if(!this.marks.has(stop.id))return stop
     }
   }
-  // Another tab may have earned a stamp since this one last looked.
-  catchUp(){for(const id of new FishingTrip(this.storage).marks)this.marks.add(id)}
   record(event,line){
     const stop=this.stop;
     if(!stop||this.won||event!==stop.event||!line.fish)return;
     if(stop.id==='point'&&!line.bottomTaps)return;
     this.won=true;
-    this.catchUp();
     if(this.marks.has(stop.id))return;
     this.marks.add(stop.id);
     try{this.storage?.setItem(key,JSON.stringify([...this.marks]))}

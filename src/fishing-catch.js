@@ -183,20 +183,8 @@ export class AnglerLog{
       this.storage?.setItem(logKey,JSON.stringify({lure:this.lure.id,entries:this.entries}))
     }catch{this.storage=null}
   }
-  // Another tab may have landed fish since this one last looked. Counts only
-  // grow, so the higher one is newer. The lure in the water here stays.
-  catchUp(){
-    const {entries}=new AnglerLog(this.storage),mine=this.entries;
-    for(const id in entries){
-      const saved=entries[id],old=mine[id]||{count:0,mm:0};
-      const count=Math.max(saved.count,old.count);
-      this.total+=count-old.count;
-      mine[id]={...(saved.mm>old.mm?saved:old),count}
-    }
-  }
-  select(lure){this.catchUp();this.lure=lure;this.write()}
+  select(lure){this.lure=lure;this.write()}
   landed(catchInfo,lure=this.lure){
-    this.catchUp();
     const id=catchInfo.species.id;
     const entry=this.entries[id]||{count:0,mm:0};
     catchInfo.best=catchInfo.mm>entry.mm;

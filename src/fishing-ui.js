@@ -278,7 +278,6 @@ export class TackleUI{
       ${f.canRecall?`<button class="fish-reset" data-fishing="recall">${symbol('RotateCcw',16)} Bring line in</button>`:''}`
   }
   logPage(f){
-    f.log.catchUp();
     const {entries,total}=f.log;
     const ordered=[...fish].sort((a,b)=>Number(!!entries[b.id])-Number(!!entries[a.id]));
     return `<div class="log-totals">
@@ -324,7 +323,6 @@ export class TackleUI{
       <p class="log-note">Depths are approximate. Fish activity and catches are simulated.</p>`
   }
   tripPage(f){
-    f.trip.catchUp();
     const {stop,marks,next,storage}=f.trip;
     const head=next?marks.size+' of 3 goals met':'Trip complete · 3 of 3';
     const note=next?'Pick a stop to travel there with the right lure.':'A bite at the pier, a hook in the shallows and a catch off the Point.';

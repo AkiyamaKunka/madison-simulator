@@ -246,15 +246,6 @@ async function share(){
   await miss(b,{bag:{}});await a.waitForSelector('.market-empty');
   assert.equal(await a.locator('.market-confirm').count(),0);
   await a.keyboard.press('Escape');
-  // The catch log and the trip open with what the other tab landed and earned.
-  await b.evaluate(()=>{
-    localStorage.setItem('mendota.fishing.v1','{"entries":{"perch":{"mm":200,"count":3}}}');
-    localStorage.setItem('mendota.fishing.trip.v1','["willow"]')
-  });
-  await a.keyboard.press('j');await a.click('[data-section=log]');
-  assert.match(await a.innerText('.log-totals'),/3 landed/);
-  await a.click('[data-section=trip]');assert.match(await a.innerText('.trip-score'),/1 of 3/);
-  await a.keyboard.press('Escape');
   await miss(a,{balance:4000});
   // Both tabs find the same landmark. It pays once.
   for(const page of [a,b]){
