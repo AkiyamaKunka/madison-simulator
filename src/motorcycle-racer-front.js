@@ -10,21 +10,24 @@ const {rake,wheel}={rake:racer.size.rake,wheel:racer.wheels.front},tall=Math.cos
 export const stem=y=>wheel.z+racer.trail-Math.tan(rake)*y,fork=y=>stem(y)+.032;
 const up=[0,tall,-slant];
 
-// Rows from the point between the cowls up to the round top. The last two
-// columns spread into the ears that rest on the cowl.
+// Rows from the point between the cowls up to the round top. The last three
+// columns fold out into the ears that hang over the cowl.
 const pane=[
-  [[0,.868,.786],[.014,.873,.781],[.028,.882,.772],[.041,.892,.762],[.050,.899,.753],[.053,.898,.747],[.055,.897,.742]],
-  [[0,.908,.768],[.028,.911,.762],[.054,.920,.744],[.075,.931,.720],[.090,.940,.699],[.094,.943,.692],[.097,.945,.687]],
-  [[0,.955,.738],[.032,.956,.731],[.061,.960,.712],[.082,.966,.688],[.095,.973,.664],[.098,.976,.656],[.100,.979,.648]],
-  [[0,1.010,.699],[.036,1.010,.690],[.067,1.010,.668],[.089,1.011,.638],[.102,1.014,.606],[.105,1.017,.594],[.107,1.020,.582]],
-  [[0,1.058,.661],[.040,1.057,.650],[.074,1.053,.624],[.097,1.050,.588],[.112,1.051,.546],[.135,1.049,.525],[.157,1.044,.505]],
-  [[0,1.104,.622],[.043,1.101,.609],[.079,1.093,.579],[.104,1.082,.536],[.122,1.074,.486],[.155,1.066,.450],[.196,1.048,.424]],
-  [[0,1.150,.582],[.043,1.146,.567],[.079,1.134,.534],[.105,1.118,.490],[.126,1.100,.438],[.164,1.076,.398],[.211,1.030,.366]],
-  [[0,1.186,.545],[.040,1.181,.530],[.073,1.167,.500],[.098,1.147,.468],[.119,1.123,.432],[.140,1.099,.405],[.168,1.070,.384]],
-  [[0,1.205,.512],[.034,1.200,.503],[.062,1.185,.485],[.088,1.163,.464],[.110,1.138,.444],[.124,1.118,.430],[.135,1.099,.414]]];
+  [[0,.868,.786],[.014,.873,.781],[.028,.882,.772],[.041,.892,.762],[.050,.899,.753],[.053,.898,.747],[.055,.897,.742],[.056,.895,.741]],
+  [[0,.908,.768],[.028,.911,.762],[.054,.920,.744],[.075,.931,.720],[.090,.940,.699],[.094,.943,.692],[.097,.945,.687],[.098,.943,.686]],
+  [[0,.955,.738],[.032,.956,.731],[.061,.960,.712],[.082,.966,.688],[.095,.973,.664],[.098,.976,.656],[.100,.979,.648],[.101,.977,.647]],
+  [[0,1.010,.699],[.036,1.010,.690],[.067,1.010,.668],[.089,1.011,.638],[.102,1.014,.606],[.105,1.017,.594],[.107,1.020,.582],[.108,1.018,.581]],
+  [[0,1.058,.661],[.041,1.057,.650],[.076,1.054,.624],[.099,1.052,.588],[.112,1.053,.546],[.135,1.052,.525],[.157,1.047,.505],[.160,1.041,.503]],
+  [[0,1.104,.622],[.044,1.101,.609],[.081,1.094,.579],[.105,1.084,.536],[.120,1.078,.486],[.152,1.073,.454],[.184,1.063,.434],[.187,1.040,.430]],
+  [[0,1.150,.582],[.044,1.147,.567],[.081,1.136,.534],[.105,1.119,.492],[.122,1.099,.442],[.160,1.090,.414],[.196,1.078,.394],[.197,1.029,.393]],
+  [[0,1.186,.545],[.042,1.182,.531],[.076,1.169,.503],[.100,1.148,.471],[.116,1.120,.437],[.150,1.095,.410],[.194,1.073,.375],[.206,1.036,.366]],
+  [[0,1.205,.512],[.041,1.200,.504],[.073,1.185,.488],[.096,1.161,.468],[.111,1.134,.449],[.142,1.098,.414],[.176,1.076,.378],[.208,1.046,.342]]];
 export function screen(m,level=2){
-  const rows=whole(level?pane:pane.filter((_,i)=>i%2===0)),a=level>1?2:1,n=(rows[0].length-1)*a+1,long=(rows.length-1)*a;
-  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across:a,along:a,crease:1,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
+  // The bend beside the bubble keeps its edge, the bubble itself is round.
+  const fine=level>1,rows=whole(fine?pane:(level?[0,2,4,6,8]:[0,4,8]).map(i=>(level?[0,2,3,4,6,7]:[0,2,4,7]).map(j=>pane[i][j]))),half=rows[0].length-1;
+  const across=Array.from({length:half},(_,i)=>{const k=i<half/2?half/2-1-i:i-half/2;return fine&&k<(level>2?5:4)?2:1}),along=level>2?2:fine?[1,1,1,1,1,1,2,1]:1;
+  const n=across.reduce((a,b)=>a+b)+1,long=(along.length?along.reduce((a,b)=>a+b):(rows.length-1)*along);
+  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across,along,crease:.8,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
 }
 
 // The upper yoke, a flat plate square to the steering line: [x,z] all round.
@@ -42,13 +45,16 @@ export function handlebars(m,level=2,levers){
   }
   both(s=>{
     const x=s*.1,cap=plate(x,.440,.010);
-    if(level>1)dial(m,cap,up,[[.026,0],[.026,.010],[.022,.014],[.017,.014]],n,0xb9bcbf,steel);
-    if(level>1)dial(m,cap,up,[[.017,.013],[.016,.0145],[0,.0145]],level>1?12:6,s>0?0xb8a92c:0xa52a1c,shellPaint);
+    if(level>1){
+      dial(m,cap,up,[[.028,0],[.028,.009],[.024,.013],[.0165,.013]],level>2?n:10,0xa9acaf,steel);
+      dial(m,cap,up,[[.0165,.012],[.0155,.0135],[.0065,.0135]],10,s>0?0x9c9130:0x93281c,shellPaint);
+      dial(m,cap,up,[[.0068,.0135],[.0060,.017],[0,.017]],6,0x1a1b1d,metal)
+    }
     // Clip-ons below the yoke.
     if(level>1)rod(m,[x,.905,fork(.905)],[x,.935,fork(.935)],.034,0x1a1b1d,metal,n);
     const [a,b]=racer.grips.map(([p,q,r])=>[s*p,q,r]);
     rod(m,[s*.108,.932,.452],a,.0135,0x1a1b1d,metal,level>1?10:n);
-    rod(m,a,b,racer.gripRadius??.017,0x17181a,rubber,level>1?14:n);
+    rod(m,a,b,racer.gripRadius??.017,0x17181a,rubber,level>1?12:n);
     if(level>1){
       const axis=[s*.841,-.287,-.460];
       dial(m,b,axis,[[.0165,0],[.0185,.003],[.0185,.012],[.0165,.014],[.0185,.016],[.0185,.028],[.014,.031],[0,.031]].filter((_,i)=>level>2||[1,5,6,7].includes(i)),level>2?n:10,0x202124,metal);
@@ -76,28 +82,30 @@ export function handlebars(m,level=2,levers){
   }
 }
 
-// A flat six-sided shield, its long axis across the machine.
-const rim=[[.2735,1.101],[.297,1.142],[.352,1.156],[.408,1.140],[.4235,1.103],[.399,1.062],[.352,1.052],[.297,1.066]];
+// A slim shield with six corners, pointed at both ends, seen from behind. Its
+// back rises to a ridge that runs from the arm to the outer point.
+const rim=[[.2735,1.099],[.300,1.147],[.388,1.151],[.4240,1.113],[.403,1.064],[.340,1.046],[.283,1.072]],ridge=[[.287,1.094],[.392,1.108]];
 export function mirrors(m,level=2){
+  const cut=level>1?.13:0,corners=level?rim:rim.filter((_,i)=>i!==6),n=corners.length;
+  const line=cut?corners.flatMap((p,i)=>[(i+n-1)%n,(i+1)%n].map(j=>p.map((v,k)=>k||i!==3?v+(corners[j][k]-v)*cut:v))):corners;
   both(s=>{
-    const corners=level?rim:rim.filter((_,i)=>i%2===0||i===5),n=corners.length,fine=[1,1,2,4][level];
-    const line=corners.flatMap((p,i)=>Array.from({length:fine},(_,k)=>{const q=curve(corners[(i+n-1)%n],p,corners[(i+1)%n],corners[(i+2)%n],k/fine);return k?q.map((v,j)=>v*.65+.35*(p[j]+(corners[(i+1)%n][j]-p[j])*k/fine)):p}));
-    // The head leans back a little and its outer end is nearer the rider.
-    const at=(k,z,dy=0)=>line.map(([x,y])=>{const X=.350+(x-.350)*k,Y=1.104+dy+(y-1.104)*k;return [s*X,Y,z-(X-.350)*.26-(Y-1.104)*.20]});
-    loft(m,[at(1,.480),...(level>1?[at(1.015,.494)]:[]),at(.93,.520),...(level>1?[at(.74,.536)]:[]),at(.42,.546)],0x1f2023,plastic,{crease:.55});
-    shell(m,at(.89,.4794),[line.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*.35,1.1,.70],uv:([x,y])=>[(x*s-.283)/.133,(y-1.0575)/.093]});
-    // Clear turn signal in the back of the head, laid on its curve.
-    const back=[[.93,.520],[.74,.536],[.42,.546],[0,.549]],on=(x,y)=>{
-      let k=0;
-      line.forEach(([a,b],i)=>{const [c,d]=line[(i+1)%line.length],u=a-.35,v=b-1.104,p=d-b,q=a-c,l=u*p+v*q;k=Math.max(k,((x-.35)*p+(y-1.104)*q)/l)});
-      const i=back.findIndex(r=>r[0]<=k),[p,z]=back[Math.max(0,i-1)],[q,w]=back[Math.max(1,i)];
-      return [s*x,y,z+(w-z)*Math.min(1,(p-k)/(p-q))+.0045-(x-.35)*.26-(y-1.104)*.20]
+    // The glass looks up a little and its outer end is nearer the rider.
+    const at=([x,y],k,d,out=0)=>{
+      const t=Math.min(1,Math.max(0,(x-.287)/.105)),X=x+(ridge[0][0]+t*.105-x)*k,Y=y+(ridge[0][1]+t*.014-y)*k;
+      return [s*X,Y-out,.502+d*(1.12-.34*t)+out-(X-.35)*.26+(Y-1.104)*.12]
     };
-    if(level)skin(m,[[.302,1.104,1.084],[.328,1.112,1.071],[.354,1.118,1.066],[.380,1.122,1.069],[.404,1.122,1.090]].map(([x,a,b])=>[0,.5,1].map(t=>on(x,a+(b-a)*t))),0x8f9499,amber,[s*.35,1.1,.4]);
-    // Slim arm from a foot on the cowl.
-    const arm=[[.132,.996,.622],[.180,1.030,.597],[.235,1.066,.572],[.292,1.098,.528]].map(([x,y,z])=>[s*x,y,z]);
-    sweep(m,arm,t=>.0185-.0085*Math.min(1,t*1.4),0x1a1b1d,plastic,level>1?5:2,level>1?7:4);
-    if(level>1)dial(m,[s*.131,.992,.620],[s*.42,.52,.74],[[.030,-.012],[.028,.004],[.018,.012],[0,.012]],10,0x1a1b1d,plastic)
+    const steps=level>1?[[0,0],[-.012,.012],[.12,.024],[.60,.043],[.97,.050]]:level?[[0,0],[.10,.022],[.92,.050]]:[[0,0],[.75,.045]];
+    loft(m,steps.map(([k,d])=>line.map(p=>at(p,k,d))),0x1f2023,plastic,{crease:.5});
+    const glass=line.map(([x,y])=>[.350+(x-.350)*.89,1.100+(y-1.100)*.88]),[l,r,o,u]=[0,0,1,1].map((k,i)=>Math[i%2?'max':'min'](...glass.map(p=>p[k])));
+    shell(m,glass.map(p=>at(p,0,-.0006)),[glass.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*.35,1.1,.72],uv:(_,i)=>[s>0?(r-glass[i][0])/(r-l):(glass[i][0]-l)/(r-l),(glass[i][1]-o)/(u-o)]});
+    // Slim turn signal along the lower edge of the back.
+    if(level){
+      const low=level>1?[line[13],line[12],line[11],line[10],line[9]]:[rim[6],rim[5],rim[4]],[[a,c],[b,d]]=level>1?[[.12,.024],[.60,.043]]:[[.10,.022],[.92,.050]];
+      skin(m,low.map((p,i)=>[.06,.94].map(t=>{const q=i===low.length-1?.70:1,e=i?t:.25+.5*t,A=at(p,a,c,.0012),B=at(p,b,d,.0012);return A.map((v,j)=>v+(B[j]-v)*(e*q+(1-q)*.35))})),0xc3c8cb,amber,[s*.34,1.12,.44])
+    }
+    // A flat blade on a long foot, twisted out of the cowl.
+    const e=[-.41,.22,-.885],q=[.55,-.71,-.43],six=[[1,0],[.5,1],[-.5,1],[-1,0],[-.5,-1],[.5,-1]].filter((_,i)=>level>1||i%3!==1);
+    loft(m,[[.124,.976,.622,.040,.009],[.150,1.004,.618,.030,.0095],[.200,1.041,.605,.017,.0085],[.248,1.070,.585,.0115,.008],[.292,1.096,.553,.010,.0075]].filter((_,i)=>level>1||i%2===0).map(([x,y,z,h,w])=>six.map(([a,b])=>[s*(x+e[0]*h*a+q[0]*w*b),y+e[1]*h*a+q[1]*w*b,z+e[2]*h*a+q[2]*w*b])),0x1a1b1d,plastic,{crease:.6})
   })
 }
 
