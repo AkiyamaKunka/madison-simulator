@@ -1,17 +1,67 @@
 // N Henry, State and W Johnson. Keep the original raster extents intact
 // for the lake, sky probes and baked shoreline. Only land travel gets a spur.
 import patch from './henry.json' with {type:'json'};
+import {closest,dist} from './geo.js';
 
 export const district={north:128,south:384,east:874};
 export const terrain={west:768,east:1024,north:0,south:512};
+
+// OpenStreetMap has nine trunks, a lamp and a bus stop of W Johnson on or
+// inside its curbs. The city's tree survey has the trunks right behind them.
+function clearCurbs({roads,trees,props}){
+  const streets=roads.filter(r=>r[0]===1);
+  const setBack=(o,i,r)=>{
+    for(const [,width,,,p] of streets){
+      const {x,z,dist}=closest(p,o[i],o[i+1]),d=width*.5+.3+r;
+      if(dist>=d)continue;
+      o[i]=x+(o[i]-x)*d/dist;o[i+1]=z+(o[i+1]-z)*d/dist
+    }
+  };
+  for(const t of trees)setBack(t,0,.08+t[2]*.012);
+  // Signals and stops are points on the center line. Street finds their curb.
+  for(const p of props)if(p[0]!=='traffic_signals'&&p[0]!=='stop')setBack(p,1,.1)
+}
+
+// Two crosswalks at N Carroll end inside the wider street. Move both ends of
+// each alike, because crossings.js finds its paint by the midpoint.
+function reachCurbs({roads}){
+  const streets=roads.filter(r=>r[0]===1&&r[1]>7);
+  for(const [kind,,,,p] of roads)if(kind===5){
+    const n=p.length-2,length=dist(p[0],p[1],p[n],p[n+1]);
+    let short=0;
+    for(const [,width,,,q] of streets)for(const i of [0,n])
+      short=Math.max(short,width*.5+.3-closest(q,p[i],p[i+1]).dist);
+    const x=(p[n]-p[0])*short/length,z=(p[n+1]-p[1])*short/length;
+    p[0]-=x;p[1]-=z;p[n]+=x;p[n+1]+=z
+  }
+}
+
+// The walks and shop paths of W Johnson end a stride behind its curb. None
+// of them reaches the street, so none of them opens the curb.
+function behindCurb({roads}){
+  const streets=roads.filter(r=>r[3]==='West Johnson Street'&&r[1]>7);
+  return new Set(roads.filter(([kind,,,,p])=>{
+    if(kind!==0)return false;
+    let gap=Infinity;
+    for(let i=2;i<p.length;i+=2)for(let f=0;f<=1;f+=.05){
+      const x=p[i-2]+(p[i]-p[i-2])*f,z=p[i-1]+(p[i+1]-p[i-1])*f;
+      for(const r of streets)gap=Math.min(gap,closest(r[4],x,z).dist-r[1]*.5)
+    }
+    return gap>.6&&gap<1.4
+  }).map(r=>r[4]))
+}
 
 export function addHenry(w){
   if(w.bounds[2]!==terrain.west||!w.buildings.some(b=>b[0]===880849781))return;
   w.east=district;
   // A canopy return falls inside the roof of the State Street bus shelter.
   w.trees=w.trees.filter(([x,z,h])=>x!==719||z!==238||h!==6.4);
+  const block=structuredClone(patch);
+  clearCurbs(block);
+  reachCurbs(block);
+  w.behindCurb=behindCurb(block);
   for(const key of ['roads','areas','trees','props'])
-    w[key]=w[key].concat(structuredClone(patch[key]));
+    w[key]=w[key].concat(block[key]);
   // Fill both sidewalk strips between the centerline pavement and
   // the building fronts, including the triangular corner on Henry.
   for(const p of [

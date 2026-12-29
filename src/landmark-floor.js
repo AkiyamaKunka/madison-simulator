@@ -1,3 +1,5 @@
+import {loftsFloor} from './art-lofts-site.js';
+import {emergencyFloor} from './veterinary-site.js';
 // Local datums shared by campus landmarks and their approach stairs.
 // Keep movement smooth across treads, especially in bicycle mode.
 import {unionBase,unionAxis,frontFloor,frontWall,pyleFloor,pyleWall} from './portico-floor.js';
@@ -5,11 +7,16 @@ import {stockFloor,stockWall} from './stock-steps.js';
 import {dairyFloor,dairyWall} from './babcock-steps.js';
 import {farmApproach,farmRail,lathropApproach,lathropRail,plazaFloor} from './district-climbs.js';
 import {labSlab,labRailing} from './district-arcade.js';
+import {eastLabFloor} from './deluca-east.js';
+import {delucaFloor} from './deluca-site.js';
+import {plazaSteps} from './union-court.js';
+import {galleryFloor} from './union-plaza.js';
+import {wendtFloor} from './wendt-site.js';
 import {watersFloor} from './district-waters-site.js';
 import {lutherFloor,lutherWall} from './luther-site.js';
 import {libraryFloor,libraryWall} from './library-steps.js';
 import {alumniFloor} from './alumni-steps.js';
-import {hallFloor,hallWall} from './hall-steps.js';
+import {hallFloor,hallWall,summitSteps,societySteps} from './hall-steps.js';
 export {unionBase};
 const bc=Math.cos(-1.423),bs=Math.sin(-1.423);
 // Survey cells are larger than the curved retaining wall and average
@@ -24,15 +31,6 @@ export function summitGrade(x,z,ground){
   const edge=Math.max(Math.min(curve,cheeks),v-1.869);
   const t=Math.max(0,Math.min(1,edge*.932));
   return ground+(Math.min(31.239,ground)-ground)*(1-t*t*(3-2*t))
-}
-function summitFloor(x,z,ground){
-  const u=Math.abs((x+317.33)*bc+(z-184.48)*bs);
-  const d=(z-184.48)*bc-(x+317.33)*bs;
-  if(d>0&&d<4.045&&u<6.973)return Math.max(ground,33.48-Math.max(d-.835,0)*.266);
-  const U=Math.abs((x+300.52)*bc+(z-186.88)*bs);
-  const v=(z-186.88)*bc-(x+300.52)*bs;
-  if(U>=6.295&&U<11.757&&v>=-4.271&&v<2.147)return Math.max(ground,32.514-(v+4.271)*.1876);
-  return ground
 }
 function summitWall(x,z,r){
   const u=Math.abs((x+317.33)*bc+(z-184.48)*bs);
@@ -50,11 +48,8 @@ const whsA=-Math.PI*.5+.01547,cs=Math.cos(whsA),sn=Math.sin(whsA);
 function societyFloor(x,z,ground){
   const u=Math.abs((x-27.926)*cs+(z-177.593)*sn);
   const v=(z-177.593)*cs-(x-27.926)*sn;
-  if(v<-.05)return ground;
-  if(u<34.37&&v<6.077)return Math.max(ground,5.763-Math.max(0,u-32.429)*.285);
-  if(v<9.391&&u<9.183)return Math.max(ground,5.763);
-  if(v<14.623&&u<6.151)return Math.max(ground,5.763-(v-9.36)*.344);
-  return ground
+  if(v>=-.05&&(u<32.42&&v<6.077||u<9.183&&v<9.353))return Math.max(ground,5.763);
+  return hallFloor(x,z,ground,societySteps)
 }
 function societyWall(x,z,r){
   const u=Math.abs((x-27.926)*cs+(z-177.593)*sn);
@@ -69,6 +64,11 @@ function societyWall(x,z,r){
   return v>9.167-r&&v<14.203+r&&Math.min(Math.abs(u-2.083),Math.abs(u-5.923))<.066+r
 }
 export function unionFloor(x,z,ground){
+  if(x>332&&x<352&&z>864&&z<885)return loftsFloor(x,z,ground);
+  if(x> -1726&&x< -1723&&z>65&&z<87)return emergencyFloor(x,z,ground);
+  if(x> -721&&x< -694&&z>582&&z<592)return wendtFloor(x,z,ground);
+  if(x> -678&&x< -655&&z>600&&z<623)return plazaSteps(x,z,ground);
+  if(x> -704&&x< -669&&z>574&&z<586)return galleryFloor(x,z,ground);
   if(x> -289&&x< -274&&z>422&&z<427)return lutherFloor(x,z,ground);
   if(x>116&&x<124&&z>17&&z<24)return alumniFloor(x,z,ground);
   if(x>110&&x<125&&z>169&&z<192)return libraryFloor(x,z,ground);
@@ -77,9 +77,11 @@ export function unionFloor(x,z,ground){
   if(x> -1238&&x< -1228&&z>212&&z<220)return stockFloor(x,z,ground);
   if(x> -1122&&x< -1113&&z>212&&z<227)return dairyFloor(x,z,ground);
   if(x> -258&&x< -234&&z>377&&z<398)return lathropApproach(x,z,ground);
+  if(x> -966&&x< -936&&z>345&&z<361)return eastLabFloor(x,z,ground);
+  if(x> -1023&&x< -1004&&z>290&&z<335)return delucaFloor(x,z,ground);
   if(x> -562&&x< -553&&z>31&&z<46)return watersFloor(x,z,ground);
   if(x> -262&&x< -220&&z> -40&&z< -31)return labSlab(x,z,ground);
-  if(x> -320&&x< -292&&z>171&&z<203)return summitFloor(x,z,ground);
+  if(x> -320&&x< -292&&z>171&&z<203)return hallFloor(x,z,ground,summitSteps);
   if(z>141&&z<214&&x>26&&x<44)return societyFloor(x,z,ground);
   if(x>146&&x<170&&z>108&&z<122)return pyleFloor(x,z,ground);
   if(x< -3||x>57||z<94||z>114)return hallFloor(x,z,ground);

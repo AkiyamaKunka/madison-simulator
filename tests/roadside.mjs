@@ -7,10 +7,12 @@ import {Roadside} from '../src/roadside.js';
 import {buildGround} from '../src/ground.js';
 import {lanes} from '../src/road-controls.js';
 import {oneWay} from '../src/oneway.js';
+import {overpasses,upperLevel} from '../src/overpasses.js';
 import {Campus,closest,dist,RAD,inPolygon} from '../src/geo.js';
 import {Street} from '../src/street.js';
 import {Player} from '../src/player.js';
 import {PLACES} from '../src/places.js';
+import {atStop,back,eastFrame,front,span,westFrame} from '../src/street-station.js';
 
 const data=n=>gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
 const raw=data('height');
@@ -162,6 +164,26 @@ for(const [kind,,,,p] of world.roads){
     }
   }
 }
+// Curbs run out before a bridge deck instead of lying on it. Look along every edge.
+for(const {x,z,l,style} of overpasses){
+  if(style!=='divided'&&style!=='street')continue;
+  do street.update(x,z,2);while(street.jobs.length);
+  const lying=[];
+  let near=0;
+  for(const {geometry:{index:{array:order},attributes:{position:p}}} of street.group.children)
+    for(let k=0;k<order.length;k++){
+      const [a,b]=[order[k],order[k%3===2?k-2:k+1]].map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);
+      if(dist(a[0],a[2],x,z)>l+2)continue;
+      for(let t=0;t<1;t+=.125){
+        const [u,y,v]=a.map((c,i)=>c+(b[i]-c)*t),deck=upperLevel(u,v);
+        if(deck===null||Math.abs(y-deck)>.5)continue;
+        near++;
+        if(y>deck+.005)lying.push([u,v]);
+      }
+    }
+  assert(near>100);
+  assert.equal(lying.length,0,'curb on the bridge at '+lying[0]);
+}
 const bars=[...street.bars.cells.values()].flat();
 const byControl=(x,z,r)=>bars.filter(p=>Math.hypot(p.x-x,p.z-z)<=r);
 assert.equal(byControl(-49.4,125.9,17).length,3,'all-way stop on Langdon');
@@ -274,6 +296,13 @@ assert.deepEqual(problems,[]);
 assert(high>5000);
 
 const furniture=new Street(scene,world,{solid:new T.ShaderMaterial(),u:{}});
+// A bench with a direction on the map faces that way. Its seat is on local +z.
+const benches=world.props.filter(([kind,,,direction])=>kind==='bench'&&direction>=0);
+const facing=benches.flatMap(([kind,x,z,direction])=>[...furniture.tiles.near(x,z,1)]
+  .filter(o=>o.kind===kind&&dist(o.x,o.z,x,z)<1)
+  .map(o=>({at:[x,z],off:Math.sin(o.a)*Math.sin(direction*RAD)+Math.cos(o.a)*Math.cos(direction*RAD)+1})));
+assert.equal(facing.length,11); // There is no room for the twelfth.
+assert.deepEqual(facing.filter(b=>b.off>.001).map(b=>b.at),[],'benches face another way than the map says');
 const state={mode:'walk'},player=new Player(world,state,{step(){}},()=>{});
 // Walk directly and diagonally into the Sellery portico. A misplaced bed
 // could cover the doors without triggering a solid collision.
@@ -303,3 +332,20 @@ for(const {x,z,a} of posts){
 assert(!world.onLawn(37.5,636.6));
 for(const [x,z] of [[19.9,622.5],[19.4,650.5]])for(let i=0;i<35;i+=.4)
   assert(!world.collide(x+i,z+.02*i,.34),'blocked Sellery walk');
+// The shadows on the floor of a bus shelter lie under its posts. Nothing stands in the middle.
+// The front posts are in the gutter. Its concrete must not hide their shadow.
+for(const frame of [westFrame,eastFrame]){
+  const {contact,tiles}=furniture;
+  contact.update(new Map([[0,{lod:0,items:tiles.get(frame.x,frame.z)}]]));
+  contact.mesh.geometry.setAttribute('uv',contact.mesh.geometry.attributes.spot);
+  do street.update(frame.x,frame.z,2);while(street.jobs.length);
+  const dark=(u,v,r)=>{
+    const [x,z]=atStop(frame,u,v),y=world.floor(x,z)+1;
+    ray.set(new T.Vector3(x,y,z),new T.Vector3(0,-1,0));
+    const curb=ray.intersectObjects(street.group.children,false)[0]?.distance??2;
+    return ray.intersectObject(contact.mesh,false).filter(({uv,distance})=>uv.length()<r&&distance<curb).length
+  };
+  assert.equal(dark(0,0,.8),0,'shadow without a post in the shelter at '+[frame.x,frame.z]);
+  for(const u of [-span,span])for(const v of [back,front])
+    assert.equal(dark(u,v+.15,.8),1,'no shadow at the foot of a post in the shelter at '+[frame.x,frame.z]);
+}

@@ -501,10 +501,11 @@ function pose(actor,entry,w,time){
   const neck=landmark(actor,0,style,breath);
   let glance=aside*(ride?.109:idle?.19:entry.path.lakeside?.349:.264);
   if(ride)glance+=actor.steering*(turning ? .773 : .31);
-  if(walk&&entry.d<18){
-    // Look into the next bend before the shoulders turn.
+  if(walk){
+    // Look into the next bend before the shoulders turn. The distance must not
+    // matter, or heads would turn when a photo is taken from farther away.
     const p=lanePoint(entry.path,entry.agent,travel+1.26);
-    glance+=.191*clamp((18-entry.d)*.227)*(p.dx*entry.dz-p.dz*entry.dx)
+    glance+=.191*(p.dx*entry.dz-p.dz*entry.dx)
   }
   const turnHead=glance+(idle?.053:.083)*Math.sin(.63*seconds)+.032*Math.sin(1.71*seconds);
   const attention=idle?(style===4?-.059:.093)+.018*Math.sin(1.61*seconds)+mood.nod+.114*Math.abs(aside)
@@ -581,6 +582,9 @@ function route([code,width,,name,p],seed){
   // The upper route used to follow two building walls and cross the stair
   // flight. A level corridor runs between the two rows of cafe tables.
   if(plaza)p=[11.4,17.68,36,17.69,55.6,17.64,61.9,17.56];
+  // The south walk of W Johnson. Both files pass between trunks and shops.
+  const johnson=code===0&&p[0]===964.7&&p[1]===118.3;
+  if(johnson)p=p.map(v=>v+.093);
   let length=0;
   const line=[];
   for(let i=0;i<p.length;i+=2){
@@ -605,7 +609,7 @@ function route([code,width,,name,p],seed){
     const ride=bike&&(i%3===1||(count===1&&seed%2===0));
     const style=Math.floor(r()*24),scale=.94+r()*.113;
     const speed=ride?4.58:main?1.388:1.23;
-    const lane=ride?.324*width:Math.min(plaza?.305:.51,width*.168);
+    const lane=ride?.324*width:Math.min(plaza?.305:johnson?.28:.51,width*.168);
     const phase=((i+.12+r()*.56)/count)*length;
     let start=phase;
     if(i%2===1)start=2*length+PI*lane-start;
@@ -664,33 +668,45 @@ export function lanePoint({line,length,shore},{lane:r,ride},s){
 function company(x,z,heading,style,scale,coffee=false){
   return {idle:true,ride:false,style,scale,coffee,start:style,speed:1,x,z,dx:Math.sin(heading),dz:Math.cos(heading)}
 }
-function pass(pt,agent,x,z){
+function pass(pt,agent,x,z,dt,from){
   const {dx,dz}=pt;
   const offset=(pt.z-z)*dx-(pt.x-x)*dz;
   const along=(x-pt.x)*dx+(z-pt.z)*dz;
   const length=agent.ride?5:3.4;
   const t=clamp((length-Math.abs(along))/(length-.69));
-  if(!agent.passSide)agent.passSide=offset<0?-1:1;
+  // Choose a side anew after the pass, and after a photo: in photo mode
+  // dt is 0 and you can walk around them.
+  if(!dt||Math.hypot(offset,along)>=6)agent.passSide=0;
+  else if(!agent.passSide)agent.passSide=offset+from<0?-1:1;
   return agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t)
 }
 // A motorcycle is heard sooner the faster it comes. People get out of its path while it rides and
 // walk around it once it stands. It stops for those who cross in front, so they just walk on.
-const hearing=moto=>3.4+moto.speed*1.4;
-function giveWay(pt,agent,x,z,moto){
+const hearing=moto=>3.4+moto.speed*1.4,earshot=moto=>Math.max(6,hearing(moto));
+function giveWay(pt,agent,x,z,dt,from,moto){
   const {dx,dz}=pt,X=pt.x-x,Z=pt.z-z,ahead=X*moto.u+Z*moto.v;
   const along=dx*moto.u+dz*moto.v,cross=dz*moto.u-dx*moto.v,still=moto.speed<1.5;
   const reach=hearing(moto),far=Math.hypot(X,Z);
-  if(!still&&Math.abs(along)<.5)return (agent.slide||0)*clamp((reach-far)/3);
+  if(far>=earshot(moto))return 0;
+  if(!still&&Math.abs(along)<.5)return from*clamp((reach-far)/3);
   const wait=clamp(ahead/Math.max(.5,moto.speed-agent.speed*along),0,3);
   const offset=still?Z*dx-X*dz:(Z*moto.u-X*moto.v+agent.speed*cross*wait)/along;
   const room=still?1.25+.6*Math.abs(cross):1.25/Math.abs(along);
-  if(!(Math.abs(agent.slide)>.2))agent.passSide=offset<0?-1:1;
+  // It can ride past them in photo mode as well.
+  if(!dt||!(Math.abs(from)>.2))agent.passSide=offset+from<0?-1:1;
   const t=clamp(still?(5-far)/2.5:ahead<0?(6+ahead)/4:(reach-ahead)/(reach*.55));
   return agent.passSide*clamp(room-agent.passSide*offset,0,2.6)*t*t*(3-2*t)
 }
 function yieldSpace(pt,agent,x,z,clearance,dt,moto){
-  const {dx,dz}=pt,delta=moto?giveWay(pt,agent,x,z,moto):pass(pt,agent,x,z);
-  let slide=mix(agent.slide||0,delta,clamp(dt*(agent.ride?14:8)));
+  const {dx,dz}=pt,from=agent.slide||0;
+  const delta=moto?giveWay(pt,agent,x,z,dt,from,moto):pass(pt,agent,x,z,dt,from);
+  let slide=mix(from,delta,clamp(dt*(agent.ride?14:8)));
+  // After a photo or Travel you may stand right in front of them. They step
+  // aside at a quick walk then, until this pass is over.
+  agent.calm=!dt||agent.calm&&Math.abs(delta-from)>.01;
+  // Return at a walking pace, even if you left at once.
+  const pace=Math.abs(delta)<Math.abs(from)?1.2:agent.calm?2:99;
+  slide=from+clamp(slide-from,-pace*dt,pace*dt);
   // Constrain an evasive step as well as normal walking. Never step over
   // a chair or a wall to reach an otherwise clear patch of floor.
   let a=pt.x-dz*slide,b=pt.z+dx*slide;
@@ -700,7 +716,7 @@ function yieldSpace(pt,agent,x,z,clearance,dt,moto){
   if(Math.abs(slide)>.009){
     pt.x=a;pt.z=b;
     // Look into the turn when starting or ending the pass.
-    const tangent=(slide-(agent.slide||0))/Math.max(.01,dt*agent.speed);
+    const tangent=(slide-from)/Math.max(.01,dt*agent.speed);
     pt.steer=Math.atan(tangent)*.32;
     pt.lateralSpeed=tangent*agent.speed;
     agent.slide=slide
@@ -807,7 +823,7 @@ export class People{
   // moto is the visitor's motorcycle, if they ride it: place, heading, speed and how far a point is
   // from it. It is not where the camera is while its rider flies a drone.
   update(camera,time,dt,quality,moto){
-    const {x,z}=camera.position,{x:mx,z:mz}=moto??camera.position,w=this.w,yielding=moto?Math.max(6,hearing(moto)):6;
+    const {x,z}=camera.position,{x:mx,z:mz}=moto??camera.position,w=this.w,yielding=moto?earshot(moto):6;
     camera.getWorldDirection(forward);
     if(dist(x,z,this.lastX,this.lastZ)>18){
       this.lastX=x;this.lastZ=z;this.routes=[];
@@ -835,7 +851,7 @@ export class People{
       const reach=agent.seated?Math.min(range,quality===0?32:44):range;
       if(d>reach)continue;
       const was=agent.stood,slide=agent.slide;
-      if(near<yielding&&!agent.idle){
+      if((near<yielding||agent.slide)&&!agent.idle){
         yieldSpace(pt,agent,mx,mz,this.clearance,dt,moto);
         d=dist(x,z,pt.x,pt.z);near=moto?dist(mx,mz,pt.x,pt.z):d
       }else agent.slide=agent.passSide=0;
@@ -922,6 +938,9 @@ export class People{
         const turn=clamp(side*1.73,-.344,.344),prev=actor.walk.bearing;
         const angle=mix(prev,turn,clamp(dt*11));
         actor.walk.bearing=side=Math.abs(angle)<.001?0:angle
+      }else if(agent.ride){
+        // Cyclists turn as gradually, and not at all while time stands still.
+        actor.veer=side=mix(actor.veer||0,side,clamp(dt*11))
       }
       actor.steering=agent.ride?entry.steering-side*.447:0;
       mesh.rotation.set(agent.ride?-Math.atan(grade):0,Math.atan2(dx,dz)-side,
@@ -938,7 +957,7 @@ export class People{
         if(Math.abs(time-actor.lastSeen)>1.9){
           this.group.remove(actor.mesh);
           actor.shader.dispose();actor.visitor?.shader.dispose();
-          this.active.delete(agent)
+          this.active.delete(agent);agent.slide=0
         }
       }
       actor.seen=false

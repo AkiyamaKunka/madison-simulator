@@ -2,6 +2,7 @@ import * as T from 'three';
 import {Batch,shade} from './mesh.js';
 import {clamp,dist} from './geo.js';
 import {SurfaceBridges} from './creek.js';
+import {nearOverpass,upperLevel} from './overpasses.js';
 import {crossingTreatment} from './crossings.js';
 import {lanes,approaches} from './road-controls.js';
 import {streetMaterial,finish} from './roadside-material.js';
@@ -122,18 +123,29 @@ function trace(roads,x,z){
   return chains;
 }
 
+// How far along the curb a bridge deck takes over from the ground.
+function deckAhead(x,z,nx,nz,y){
+  if(nearOverpass(x,z))for(let s=0;s<.66;s+=.03)for(const k of [-s,s]){
+    const deck=upperLevel(x-nz*k,z+nx*k);
+    if(deck!==null&&Math.abs(deck-y)<.5)return s;
+  }
+  return 2;
+}
 function grade(w,a,access){
   const {x,z,nx,nz}=a;
   let clearance=2;
   for(const t of access){
+    if(w.behindCurb?.has(t.p))continue;
     // A sidewalk running parallel to the road keeps its curb. Crosswalks,
     // driveways, rail crossings and paths receive a flush apron.
     if(t.k!==3&&t.k!==5&&t.k!==7&&Math.abs(nx*t.u+nz*t.v)<.55)continue;
     clearance=Math.min(clearance,project(t,x,z,t.k===5?.92:.15));
   }
+  a.y=w.altitude(x,z);
+  // Slope down to a bridge deck over the last half meter.
+  clearance=Math.min(clearance,deckAhead(x,z,nx,nz,a.y)*2.3-.2);
   const f=clamp((clearance-.16)/1.15);
   a.rise=f*f*(3-2*f);
-  a.y=w.altitude(x,z);
 }
 function simplify(chain,fine){
   const result=[chain[0]];

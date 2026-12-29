@@ -1,4 +1,8 @@
 import * as T from 'three';
+import {recTile} from './rec-courts.js';
+import {recPaint} from './rec-paint.js';
+import {fieldTile} from './lakeshore-fields.js';
+import {lakeshorePaint} from './lakeshore-paint.js';
 import {selleryPaint} from './district-sellery.js';
 import {mallBase,treeWells,mallFunctions,mallJoints,mallFinish,stateCrossing} from './state-street.js';
 import {shoulderField} from './trail.js';
@@ -39,6 +43,8 @@ float seam(vec2 uv,float w){
   return (1.-edge.x*edge.y);
 }
 ${mallFunctions}
+${lakeshorePaint}
+${recPaint}
 void main(){
   if(vP.y<.001)discard;
   // A separate continuous mesh owns the Terrace and the hard water's edge.
@@ -113,6 +119,9 @@ void main(){
   }
   ${mallFinish}
   ${grassFinish}
+  #ifdef LAKESHORE_FIELDS
+    lawn=turfAt(lawn,grassTone,p);
+  #endif
   // Preserve the irregular breaks in the woodland and leaf covering.
   vec3 patchwork=tex(31.,mat2(.864,.503,-.503,.864)*p*.186+detail.xy*.062).rgb-.5;
   vec2 tuftUV=mat2(.677,.736,-.736,.677)*sod*.813;
@@ -142,6 +151,11 @@ void main(){
   #endif
   vec3 color1=mix(mix(gravel,blocks,m.r),mix(forest,vec3(.98,.69,.23),m.r),m.g);
   base=mix(mix(color0,color1,m.b),understory,woodland);
+  #ifdef NIELSEN_COURTS
+    base=nielsenSurface(base,asphalt,p);
+  #elif defined(REC_COURTS)
+    base=recSurface(base,asphalt,gravel,p,detail);
+  #endif
   ${walkEdges}
   base=mix(base,forest*vec3(.98,.876,.786),edgeDrift*.84);
   float leafMask=clamp((1.-m.a)*4.1+detail.z*.72+.061,0.,1.);
@@ -250,7 +264,10 @@ function splat(world,x,z,scale){
   }
   for(const n of [6,2,7,0,8,4,9,1,3,5])for(const area of areas){
     if(area[0]!==n)continue;
-    shape(terrainColors[n],area[1]);
+    // An acrylic court has asphalt relief. Its geometry still
+    // belongs to the athletic layer, separate from parking lots.
+    const court=n===7&&(world.coleSurfaces?.[0]===area||world.eastCourts?.includes(area)||world.nielsenCourts===area);
+    shape(terrainColors[court?2:n],area[1]);
     if(world.islands.has(area))for(const p of world.islands.get(area))shape(terrainColors[0],p);
   }
   if(x===0&&(z===512||z===640)&&world.selleryCourts)
@@ -267,7 +284,7 @@ function splat(world,x,z,scale){
         stroke(p,2.62,'#01cffe','butt',[.2,.44]);stroke(p,1.72,'#193000');
         stroke(p,1.45,'#1200ea')
       }
-      if(k===6&&scale>=2)stroke(p,w,'#812402','butt',[.05,.33]);
+      if(k===6&&scale>=2&&!(world.southCourt&&p[0]===-662.5&&p[1]===605.8))stroke(p,w,'#812402','butt',[.05,.33]);
     }
   }
   if(scale>=1)for(const road of roads){
@@ -282,6 +299,7 @@ function splat(world,x,z,scale){
       stroke(p,w,white,'butt',[.46,.54])
     }
   }
+  if(x===-768&&z===512&&world.southCourt)shape(terrainColors[4],[world.southCourt]);
   treeWells(ctx,world,x,z);
   // Baked soft contact shadows beneath footprints and the measured canopy.
   ctx.globalCompositeOperation='destination-out';
@@ -363,6 +381,9 @@ export function buildGround(w,light,x,z,lod,walk){
   const extra=bank?{shoulders:{value:bank},tileOrigin:{value:new T.Vector2(x,z)}}:{};
   const defines=bank?{TEMIN:1}:{};
   if((z===128&&x>=128)||(z===256&&x>=768))defines.STATE_MALL=1;
+  if(w.nielsenCourts&&w.areasGrid.get(x,z).includes(w.nielsenCourts))defines.NIELSEN_COURTS=1;
+  else if(recTile(w,x,z))defines.REC_COURTS=1;
+  if(fieldTile(w,x,z))defines.LAKESHORE_FIELDS=1;
   extra.grassMap={value:grassField()};
   if(!lod&&walk){defines.WALK_FIELD=1;Object.assign(extra,walk.u)}
   const shader=material({...light.u,...extra,groundMap:{value:t}},vert,frag,{defines});

@@ -1,3 +1,9 @@
+import {markCourts,gradeCourts} from './rec-courts.js';
+import {prepareFields,reserveFields} from './lakeshore-fields.js';
+import {weeksTrees} from './weeks-site.js';
+import {loftsTrees} from './art-lofts-site.js';
+import {hospitalTrees} from './veterinary-site.js';
+import {clearHospital,childrensId} from './childrens-site.js';
 import {selleryPaving} from './district-sellery.js';
 import {courtPaving,courtFloor,courtBlock,courtEntrance} from './white-site.js';
 import {finish,prepareScenery} from './scenery-build.js';
@@ -9,6 +15,7 @@ import {addHenry,buildHenryHeight,henryFixtures,henryHeight,terrain} from './hen
 import {unionFloor,unionWall,summitGrade} from './landmark-floor.js';
 import {gradePorticoes,porticoRings} from './portico-floor.js';
 import {gradeDairy} from './babcock-steps.js';
+import {labTrees} from './deluca-site.js';
 import {libraryId,prepareLibrary,registerArcade} from './library-site.js';
 import {creekLevel,reserveSpans,restoreSurfaces} from './campus-surfaces.js';
 import groves from './groves.json' with {type:'json'};
@@ -101,6 +108,7 @@ export class Campus {
     // its lane count. Match both adjoining one-way carriageways before
     // constructing the spatial indices, including for older world packs.
     for(const road of this.roads)if(road[3]==='Observatory Drive'&&road[1]===78.8)road[1]=8;
+    if(this.bounds[0]<-2753&&this.buildings.some(b=>b[0]===childrensId))clearHospital(this);
     // The detected peak above the Pyle Center falls on the entrance
     // canopy. Place its estimated trunk on the lawn beside the doors,
     // before indexing the tree for walking, shadows and reflections.
@@ -110,6 +118,36 @@ export class Campus {
     // the Waters mailbox. Keep the eastern ramp clear of the crown.
     const waters=this.trees.find(t=>t[0]===-559&&t[1]===42&&t[2]===5.5);
     if(waters){waters[0]=-576.7;waters[1]=36.8;waters[3]=1}
+    // The 2017 peak is on the projecting Middleton sill. Use the
+    // nearby canopy in the lower south garden before indexing trees.
+    const garden=this.trees.find(t=>t[0]===-665&&t[1]===260&&t[2]===6.7);
+    if(garden){garden[0]=-665.15;garden[1]=264.62}
+    // The high return over DeLuca's stair is at the entrance, not
+    // a tree. Restore the young tree beside the north walk instead.
+    const babcock=this.trees.find(t=>t[0]===-1011&&t[1]===324&&t[2]===20.7);
+    if(babcock){babcock[0]=-1033.84;babcock[1]=292.84;babcock[2]=5.46}
+    // The east entrance has the same roof-edge false positive. Restore
+    // a young deciduous tree in the easternmost pit by Babcock Drive.
+    const planter=this.trees.find(t=>t[0]===-951&&t[1]===349&&t[2]===20.7);
+    if(planter){planter[0]=-968.92;planter[1]=353.38;planter[2]=5.46;planter[3]=0}
+    // Two false spruce peaks on the stop approaches. The taller
+    // return on West Dayton belongs to the wooden pole. Keep all
+    // subsequent canopy seeds stable by restoring the missing second
+    // deciduous tree south of Van Hise in the same record.
+    const allen=this.trees.find(t=>t[0]===-1932&&t[1]===843&&t[2]===12.5&&t[3]===1);
+    const dayton=this.trees.find(t=>t[0]===608&&t[1]===582&&t[2]===12.6&&t[3]===1);
+    if(allen){
+      allen.splice(0,4,-1930.62,844.16,4.07,0);
+      allen.crownScale=.72
+    }
+    if(dayton&&allen){
+      dayton.splice(0,4,-1930.88,854.27,7.31,0);
+      dayton.raisedCrown=true;
+      this.daytonPole=true
+    }
+    hospitalTrees(this.trees);
+    weeksTrees(this.trees);
+    loftsTrees(this.trees);
     yield;
     restoreLinks(this);
     this.hillWalks=hillWalks(this.roads);
@@ -120,6 +158,8 @@ export class Campus {
     francesSidewalks(this);
     courtPaving(this);
     selleryPaving(this);
+    prepareFields(this);
+    markCourts(this);
     yield;
     const [a,b,c,d]=this.bounds,cols=this.cols=(c-a)/2+1;
     for(let i=0;i<elevation.length;i+=cols)for(let j=i+1;j<i+cols;j++)elevation[j]+=elevation[j-1];
@@ -161,6 +201,8 @@ export class Campus {
     for (const r of this.roads)this.street.extent(r,r[4],r[1]/2+2);
     for (const p of this.areas)if([1,2,3,4,7,9].includes(p[0]))this.paved.extent(p,p[1][0]);
     reserveSpans(this.paved);
+    reserveFields(this);
+    gradeCourts(this);
     yield;
     gradePorticoes(this);
     gradeDairy(this);
@@ -202,7 +244,18 @@ export class Campus {
     this.minX=a+110;this.minZ=b+50;this.maxX=c-150;this.maxZ=d-128;
     yield;
     this.grovesGrid=new Grid(16);
-    if(a===-3584&&b===-1792)this.addShoreGroves();
+    if(a===-3584&&b===-1792){
+      this.addShoreGroves();
+      labTrees(this)
+    }
+  }
+  // Supplemental trees share the spatial and collision indices of
+  // surveyed trees. Append in stable order to preserve canopy seeds.
+  appendTree(t){
+    const [x,z,h]=t;
+    t.id=this.trees.length;
+    this.trees.push(t);this.treesGrid.insert(t,x-1,z-1,x+1,z+1);
+    this.circle(x,z,.08+h*.012,'tree')
   }
   // The city-scale peak detector can merge both sides of a wooded
   // trail. Supplemental shore returns are screened against the final
@@ -214,9 +267,7 @@ export class Campus {
       if([...this.street.near(x,z,6)].some(r=>closest(r[4],x,z).dist<r[1]*.5+.723))continue;
       if(this.altitude(x,z)<.51)continue;
       const t=[x,z,h,0];
-      t.id=this.trees.length;t.shore=true;
-      this.trees.push(t);this.treesGrid.insert(t,x-1,z-1,x+1,z+1);
-      this.circle(x,z,.08+h*.012,'tree')
+      t.shore=true;this.appendTree(t)
     }
     for(const [x,z,h] of groves.brush){
       if(!this.onLawn(x,z)||this.deck(x,z))continue;

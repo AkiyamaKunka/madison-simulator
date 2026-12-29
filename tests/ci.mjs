@@ -49,17 +49,36 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     assert.ok(select([file]).portable,file);
   for(const file of ['src/ride.js','src/streets.js','src/life.js','src/life-traffic-flow.js','scripts/road-rules.mjs','tests/riding.mjs'])
     includes(select([file]).node,'street-guard ride ride-traffic');
+  // A paddled route depends on the lake chart, the guide, the map and the boat.
+  for(const file of ['src/water-access.js','src/water-route.js','src/guide.js','src/atlas.js','src/player.js','src/sailing-traffic.js','src/lake.js'])
+    includes(select([file]).node,'kayak-guide');
+  for(const file of ['src/kayak.js','src/mesh.js','src/character-limbs.js'])includes(select([file]).node,'paddler');
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');
+  // The State and Henry block has its own street widths, curbs and routes.
+  for(const file of ['src/henry.json','src/henry.js','public/world/henry.gz','src/roadside.js','tests/henry.mjs'])
+    includes(select([file]).node,'henry');
+  // Students keep their footing, step aside and hold still for a photo.
+  for(const file of ['src/people.js','src/life-walk.js','tests/human-gait.mjs'])
+    includes(select([file]).node,'human-gait');
   // Friends indoors wear the same clothes as outdoors.
   includes(select(['src/indoor-visitors.js']).node,'friends indoor');
+  // The three rooms share one light solver and its compiler flags.
+  for(const name of ['rathskeller-bake','redgym-bake','redgym-rays','college-bake','college-sight'])
+    includes(select(['tests/'+name+'.mjs']).node,'bake-flags');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);
+  // One file draws the shadows under people and under street furniture.
+  includes(select(['src/life-shadows.js']).node,'roadside visitor-cast');
   // The shading passes are checked on level ground.
   for(const file of ['src/optics.js','src/local-light.js'])
     includes(select([file]).browser,'optics ray-shaders')
+});
+
+test('the far shore and skyline run their own check',()=>{
+  includes(select(['src/horizon.js']).node,'horizon landmarks')
 });
 
 test('the flock, map and HUD run the relevant hunt checks',()=>{
@@ -71,6 +90,20 @@ test('the flock, map and HUD run the relevant hunt checks',()=>{
   }
   includes(select(['src/hud.css']).browser,'flamingo-layout');
   assert.ok(select(['public/art/activities/flock.webp']).portable)
+});
+
+test('only the map and its directory run the directory check',()=>{
+  const runs=file=>select([file]).browser.split(' ').includes('directory-ui');
+  for(const file of ['src/atlas.js','src/atlas-directory.js','src/atlas-sites.js','src/atlas.css','tests/atlas.mjs'])
+    assert.ok(runs(file),file);
+  for(const file of ['src/main.js','src/geo.js','src/interface.js','src/hud.css','src/guide.js','src/directory-doors.js',
+    'index.html','package.json','public/world/henry.gz'])assert.ok(!runs(file),file);
+  includes(full.browser,'directory-ui')
+});
+
+test('every file behind the shared save runs the two-tab checks',()=>{
+  for(const path of ['src/main.js','src/pocket.js','src/counters.js','src/servings.js','tests/counters-ui.mjs'])
+    includes(select([path]).browser,'madverse two-tabs')
 });
 
 test('each configured check can run alone; output comes from the allowlist',()=>{
