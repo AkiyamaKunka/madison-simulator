@@ -21,7 +21,7 @@ function lettering(draw,name){
 }
 
 // Tells visitors on the first floor what is upstairs. It hangs beside the
-// elevator doors and is drawn for people near them.
+// elevator doors.
 export function directory(owned){
   const [w,h]=signSize('up'),map=lettering(drawBoard,'up'),geometry=new T.PlaneGeometry(w,h);
   const board=new T.Mesh(geometry,new T.ShaderMaterial({

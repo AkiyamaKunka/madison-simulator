@@ -121,8 +121,7 @@ function interior(root,owned,hall,outdoors,model,u,light,syncPiers,second,board)
       if(!sight)return;
       syncPiers?.();
       const p=camera?.position,up=!!above&&p?.y>upper-.5;
-      hall.visible=!up;
-      board.visible=!up&&!!p&&board.position.distanceTo(p)<8;
+      hall.visible=board.visible=!up;
       if(above){
         above.root.visible=above.surrounds.visible=up;
         above.u.seconds.value=time
