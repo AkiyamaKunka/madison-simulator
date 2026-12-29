@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {courtFurniture} from './white-site.js';
+import {selleryPosts,selleryHoop,selleryGlass} from './district-sellery.js';
 import {Batch,shade} from './mesh.js';
 import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random} from './geo.js';
 import {lamp as mallLamp,planter as mallPlanter,furnishMall,shelter} from './mall-furniture.js';
@@ -8,7 +9,8 @@ import {finish} from './life-enamel.js';
 import {StreetShadows} from './life-shadows.js';
 import {tourer,parkBicycle} from './commuter.js';
 import {completeSignals,crossing,setSignalClock} from './signals.js';
-import {onStateMall,streetCenter} from './state-street.js';
+import {front as watersFront,watersPoint} from './district-waters-site.js';
+import {isStateRoad,onStateMall,stateHalfWidth,streetCenter} from './state-street.js';
 import {roadAlong,stopApproaches} from './stops.js';
 
 // Local +z is forward. The moving bikes share their geometry with the ones
@@ -311,10 +313,14 @@ function lots(w,tiles){
 }
 function renderProps(group,surface,lod,world){
   const m=new Batch();
-  let glass;
+  let glass,panes;
   for(const o of group){
     m.at(o.x,o.y,o.z,o.a);
     switch(o.kind){
+      case 'basketball':
+        selleryHoop(m,lod);
+        if(lod<2)selleryGlass(panes??=new Batch(),o);
+        break;
       case 'mall-pot': mallPlanter(m,o,lod); break;
       case 'mall-light': mallLamp(m,lod); break;
       case 'bus_shelter': glass=shelter(m,o,lod,world); break;
@@ -334,14 +340,21 @@ function renderProps(group,surface,lod,world){
   }
   if(!m.idx.length)return null;
   const obj=m.mesh(surface,lod<2);
-  if(glass){
-    obj.add(glass);
-    obj.geometry.addEventListener('dispose',()=>{
-      glass.geometry.dispose();
-      glass.material.dispose()
-    })
+  if(glass)attachPane(obj,glass);
+  if(panes){
+    const tint=new T.MeshBasicMaterial({color:0x78aec0,transparent:true,opacity:.16,
+      depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
+    attachPane(obj,panes.mesh(tint,false))
   }
   obj.name='Campus furnishings';return obj
+}
+
+function attachPane(obj,pane){
+  obj.add(pane);
+  obj.geometry.addEventListener('dispose',()=>{
+    pane.geometry.dispose();
+    pane.material.dispose()
+  })
 }
 
 function nearest(world,x,z,traffic){
@@ -356,10 +369,11 @@ function nearest(world,x,z,traffic){
 }
 
 function clearOfTraffic(w,x,z,r,checkWalks=false){
-  for(const [code,width,,,p] of w.street.get(x,z)){
+  for(const [code,width,,name,p] of w.street.get(x,z)){
     if(code===7)continue;
     const roadway=code===1||code===2||code===3;
-    const space=roadway?.5*width+r:checkWalks?Math.min(.5*width,.76)+r:0;
+    const space=isStateRoad(name,p)?stateHalfWidth+.2+r:
+      roadway?.5*width+r:checkWalks?Math.min(.5*width,.76)+r:0;
     if(space&&closest(p,x,z).dist<space)return false
   }
   return true
@@ -383,8 +397,6 @@ function curb(w,x,z,p){
 // Room for a stop sign: off roads, bike paths and walks, 1.9 m from anything else, with no
 // trunk or building in front of it for a driver at a, b, who may still be inside a garage.
 function roomForSign(w,tiles,x,z,a,b){
-  // The bus lanes of State Street are wider than its mapped width.
-  if(onStateMall(x,z)&&Math.abs(z-streetCenter(x))<4)return false;
   if(w.collide(x,z,.436)||!clearOfTraffic(w,x,z,.29,true))return false;
   if(w.street.get(x,z).some(([code,width,,,p])=>code===4&&closest(p,x,z).dist<.5*width+.29))return false;
   for(let t=.06;t<.5;t+=.06)if(['tree','building'].includes(w.collide(x+(a-x)*t,z+(b-z)*t,.2)))return false;
@@ -481,14 +493,24 @@ function gather(w){
     }
     if(kind==='flagpole')a=-.42;
     if(p&&p.dist<.47)continue;
-    add(kind,x,z,a,side)
+    // Set mapped fixtures back behind State's curb. Parked bikes project
+    // farther into the street than the U-shaped racks holding them.
+    let at=z;
+    if(x>213.5&&onStateMall(x,z)){
+      const offset=z-streetCenter(x),gap=stateHalfWidth+(kind==='bicycle_parking'?1.18:.69);
+      if(Math.abs(offset)<gap)at=streetCenter(x)+Math.sign(offset)*gap
+    }
+    add(kind,x,at,a,side)
   }
   lots(w,tiles);
   completeSignals(tiles,add);
+  if(w.buildings.some(b=>b[0]===37751511))for(const side of [-1,1])
+    add('bench',...watersPoint(side*5.112,3),watersFront.a+side*PI/2);
   parkBicycle(tiles,w);
   furnishMall(w,tiles,add);
   courtFurniture(w,add);
   postStops(w,tiles,add);
+  selleryPosts(w,add);
   return tiles
 }
 

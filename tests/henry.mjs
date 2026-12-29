@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {Campus,RAD} from '../src/geo.js';
+import {squareGrade} from '../src/henry.js';
 import {Street} from '../src/street.js';
 import {Terrace} from '../src/terrace.js';
 import {PLACES} from '../src/places.js';
@@ -23,9 +24,17 @@ const read=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',i
 assert.deepEqual(read('henry'),readFileSync(new URL('../src/henry.json',import.meta.url)));
 const h=read('height');
 const world=new Campus(JSON.parse(read('campus')),new Int16Array(h.buffer,h.byteOffset,h.byteLength/2));
+// The two opposing doors at the first addresses beyond the walking
+// grid previously sat over four metres below the rendered street.
+for(const id of [655263771,245018513]){
+  const m=new Batch();m.doors=[];
+  building(m,world.buildings.find(b=>b[0]===id),world,0);
+  const d=m.doors.find(q=>q.x>1024&&Math.abs(q.z-250)<14);
+  assert(d&&Math.abs(d.y-squareGrade(world.henryField,d.x,d.z))<.12,'doorway grade '+id)
+}
 const scene=new T.Scene(),light={solid:new T.ShaderMaterial(),u:{}};
 new Terrace(scene,world,light);
-new Street(scene,world,light);
+const street=new Street(scene,world,light);
 const stream=new WorldStream(scene,world,light);
 const atlas=Object.assign(Object.create(Atlas.prototype),{world});
 const mall=PLACES.find(p=>p.id==='library');
@@ -100,6 +109,23 @@ assert.equal(world.collide(740.2,251,.33),null,'pub entrance blocked');
 assert.equal(world.collide(717.01,236.9,.22),'furniture','missing shelter rear screen');
 for(let x=713.6;x<720.5;x+=.2)assert.equal(world.collide(x,238.51,.33),null,'bus aisle at '+x);
 
+// Stop 10078 used to be a full brick shop. The map ends at x=874.
+for(let x=868;x<=874;x+=.125)assert.equal(world.collide(x,250.9,.33),null,'eastbound bus aisle at '+x);
+assert.equal(world.collide(872.99,250.07,.18),'furniture','west post');
+assert.equal(world.collide(873.61,252.47,.18),'building','glass screen');
+const east=street.tiles.get(876,251);
+for(const k of ['bus_shelter','bench','waste_basket'])
+  assert(east.some(o=>o.kind===k&&Math.hypot(o.x-876,o.z-251)<5),'east station '+k);
+for(const lod of [0,1,2]){
+  const shelter=world.buildings.find(b=>b[0]===1310765325);
+  const batch=new Batch();batch.doors=[];
+  building(batch,shelter,world,lod);
+  assert.equal(batch.doors.length,0);
+  assert.equal(batch.idx.length/3,lod?72:168);
+}
+const row=stream.blocks.get(452,210);
+assert.deepEqual(row.filter(b=>b.x===452.65&&b.z===210.25).map(b=>b[0]),[1441901390]);
+assert.equal(world.buildings.filter(b=>b[0]===425645645).length,1,'packed index retained');
 const stops=[mall,...shops];
 const junction={id:'State and Henry',x:800,z:242,yaw:309,pitch:14};
 const trips=stops.flatMap(from=>stops.filter(to=>from!==to).map(to=>[from,to]));

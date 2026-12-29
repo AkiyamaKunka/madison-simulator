@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {mallBase,treeWells,mallFunctions,mallJoints,mallFinish} from './state-street.js';
+import {selleryPaint} from './district-sellery.js';
+import {mallBase,treeWells,mallFunctions,mallJoints,mallFinish,stateCrossing} from './state-street.js';
 import {shoulderField} from './trail.js';
 import {walkPreamble,walkSample,walkJoints,walkEdges} from './walk-surface.js';
 import {grassField,grassBase,grassNear,grassFinish} from './grass-field.js';
@@ -134,6 +135,11 @@ void main(){
   #endif
   ${asphaltWear}
   vec3 color0=mix(mix(lawn,pavement,m.r),mix(asphalt,vec3(.928,.902,.83),m.r),m.g);
+  #ifdef STATE_MALL
+    // At an open junction the red and green masks blend concrete directly
+    // into asphalt. A four-way mix would leave a green fringe across the road.
+    if(onMall&&abs(m.r+m.g-1.)<.01)color0=mix(pavement,asphalt,m.g);
+  #endif
   vec3 color1=mix(mix(gravel,blocks,m.r),mix(forest,vec3(.98,.69,.23),m.r),m.g);
   base=mix(mix(color0,color1,m.b),understory,woodland);
   ${walkEdges}
@@ -247,6 +253,8 @@ function splat(world,x,z,scale){
     shape(terrainColors[n],area[1]);
     if(world.islands.has(area))for(const p of world.islands.get(area))shape(terrainColors[0],p);
   }
+  if(x===0&&(z===512||z===640)&&world.selleryCourts)
+    selleryPaint(ctx,world.selleryCourts,scale,terrainColors[2],white);
   mallBase(ctx,x,z);
   for(const list of [[7],[3],[0,4,6,8],[1,2]]){
     for(const [k,w,m,,p] of roads)if(list.includes(k)&&m!==4){
@@ -270,7 +278,9 @@ function splat(world,x,z,scale){
       else{stroke(p,.23,yellow,'butt');stroke(p,.07,'#00ff00','butt')}
     }else if(k===4&&m===2&&w>2.7&&name!=='Howard Temin Lakeshore Path'){
       stroke(p,.092,yellow,'butt',[2,3])
-    }else if(k===5&&p.length>2&&dist(p[0],p[1],p[p.length-2],p[p.length-1])>3.55)stroke(p,w,white,'butt',[.46,.54])
+    }else if(k===5&&p.length>2&&stateCrossing(p)!=='state-lines'&&dist(p[0],p[1],p.at(-2),p.at(-1))>3.55){
+      stroke(p,w,white,'butt',[.46,.54])
+    }
   }
   treeWells(ctx,world,x,z);
   // Baked soft contact shadows beneath footprints and the measured canopy.
