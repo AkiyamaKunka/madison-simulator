@@ -154,6 +154,16 @@ async function run(mobile) {
   await act('classrooms');
   if (!mobile) {
     await find('.atlas-map').focus();
+    // Plain keys zoom the map. With Ctrl or Cmd they zoom the page.
+    await page.evaluate(()=>window.addEventListener('keydown',e=>{window.lastKey=e},true));
+    const zoom=()=>page.evaluate(()=>atlas.view.k),start=await zoom();
+    for (const k of ['Control+=','Control+-','Control+0','Meta+=','Meta+-','Meta+0']) {
+      await key(k);
+      assert(!await page.evaluate(()=>lastKey.defaultPrevented),k+' must reach the browser');
+      assert.equal(await zoom(),start,k+' must not zoom the map');
+    }
+    await key('=');
+    assert(await zoom()>start);
     await key('/');
     assert(await input.evaluate(el=>el===document.activeElement));
   }
@@ -197,6 +207,13 @@ async function run(mobile) {
   assert.equal(await page.evaluate(()=>state.target.id),'uw-482-rb115');
   await open();
   assert.equal(await selected(),'uw-482-rb115');
+  // The room picker keeps its letters but not Escape.
+  await find('.atlas-rooms select').focus();
+  await key('m');
+  assert(await find('.atlas-overlay').isVisible(),'M in the room picker must not close the map');
+  await key('Escape');
+  assert(await find('.atlas-overlay').isHidden(),'Escape must close the map after picking a room');
+  await open();
   await act('route');
   await open();
   await list();
@@ -237,6 +254,19 @@ async function run(mobile) {
   const pinId=await pin.getAttribute('data-destination');
   if (mobile) await pin.tap(); else await pin.click();
   assert.equal(await selected(),pinId);
+  await act('dismiss');
+  // Buildings without room for a name are dots until somebody chooses one.
+  await page.evaluate(()=>{
+    atlas.view={k:.9,x:-343,z:207};
+    atlas.request();
+  });
+  await steady();
+  const dot=find('.atlas-site.compact:visible').first();
+  const dotId=await dot.getAttribute('data-destination');
+  if (mobile) await dot.tap(); else await dot.click();
+  await steady();
+  assert.equal(await selected(),dotId);
+  assert(await find('.atlas-site.active:visible').evaluate(b=>!b.classList.contains('compact')),'A chosen building must not stay a dot');
   await act('dismiss');
 
   await page.evaluate(()=>{

@@ -379,7 +379,7 @@ export class AtlasDirectory {
     if (e.key==='Tab') return false;
     if (e.isComposing||e.ctrlKey||e.altKey||e.metaKey) {
       if (input||e.target===this.select) e.stopPropagation();
-      return false;
+      return true; // Leave browser shortcuts to the browser.
     }
     const results=e.target.closest('.atlas-results');
     const focusSearch=()=>{
@@ -403,7 +403,7 @@ export class AtlasDirectory {
     } else {
       // Let native text editing and select navigation handle letter keys.
       // In particular, "m" must never be interpreted as the map shortcut.
-      if (input||e.target===this.select) e.stopPropagation();
+      if (input||e.target===this.select&&e.key!=='Escape') e.stopPropagation();
       return false;
     }
     e.stopPropagation();

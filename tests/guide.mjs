@@ -41,14 +41,14 @@ function begin(a,b,mode) {
   assert(guide.start(),a.id+' to '+b.id+' failed to start');
   return route.distance;
 }
-function simulate(a,b,mode,change=false) {
+function simulate(a,b,mode,change=false,clock) {
   const label=a.id+' to '+b.id+' by '+mode;
   const length=begin(a,b,mode);
   let elapsed=0,moved=0,n=0;
   const before=steps;
   while (guide.active) {
     if (change && n===70) state.mode=state.mode==='walk'?'bike':'walk';
-    const dt=times[n++%times.length],{x,z,yaw}=state;
+    const dt=clock?clock(n++):times[n++%times.length],{x,z,yaw}=state;
     const delta=guide.tick(dt);
     moved+=delta;
     elapsed+=dt;
@@ -79,6 +79,13 @@ for (const mode of (process.env.TRAVEL||'walk bike recumbent').split(' ')) {
   }
 }
 simulate(PLACES[0],PLACES[1],'walk',true);
+// Steady frames on a rounded clock often end in a slice of time too short to
+// move. Those must not add up to an obstacle on a clear road.
+for (const [mode,frame,round] of [['recumbent',25,.1],['recumbent',1000/60,.005],['walk',1000/60,.02]]) {
+  const now=n=>Math.floor(n*frame/round+1e-6)*round/1000;
+  for (let i=0;i<PLACES.length;i+=4)
+    simulate(PLACES[i],PLACES[(i+3)%PLACES.length],mode,false,n=>now(n+1)-now(n));
+}
 assert(topYawRate<110,'Abrupt turn of '+topYawRate+' degrees per second');
 // The street graph cannot use a raised stage as a shortcut. A visitor
 // already up there must be able to leave via either staircase.

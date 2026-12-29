@@ -120,6 +120,11 @@ try{
   const speedVisible=await page.isVisible('#speed');
   if(!speedVisible)throw Error('Expected speedometer visible in recumbent mode');
   await page.screenshot({path:resolve(directory,'recumbent-live.jpg'),type:'jpeg',quality:92});
+  // Roads are filed in cells of 128 m. The nearest street can be one cell over.
+  await page.evaluate(()=>tour.player.relocate({x:-1677,z:1027,yaw:0,pitch:-3}));
+  await page.waitForFunction(()=>!['','Memorial Union Terrace'].includes(document.querySelector('#area').textContent),null,{timeout:45000});
+  const street=await page.textContent('#area');
+  if(street!=='Regent Street')throw Error('Expected Regent Street, got '+street);
   if(errors.length)throw Error(errors.join('\n'));
   console.log('Live in-game recumbent OK');
 }finally{await browser.close()}
