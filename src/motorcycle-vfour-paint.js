@@ -32,7 +32,7 @@ vec3 livery(vec3 b,vec3 p){
     // Up the front edge of the tail's wall, round a bend, then back along its top.
     float e=max(m.x,max(m.y,m.z)),wall=dot(p.zy-vec2(-.558,.962),vec2(-.827,-.562)),top=(x-.053-.17*(p.z+.605))*.88;
     float mixed=max(.024-abs(wall-top),0.)/.024;
-    if(p.y>.912)white=ownLine(min(wall,top)-mixed*mixed*.006,mix(.0085,.0032,smoothstep(.96,1.045,p.y)),e);
+    if(p.y>(x<.09?.98:.912))white=ownLine(min(wall,top)-mixed*mixed*.006,mix(.0085,.0032,smoothstep(.96,1.045,p.y)),e);
     seam=ownSlot(vec2(x-.112,p.y-.858),vec2(.017,.0045),e);
   }else if(p.z<-.066&&p.z>-.26&&p.y>.72&&x>.12){
     // A thin arrow below the seat that points ahead.
