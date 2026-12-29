@@ -46,12 +46,14 @@ assert.equal(walk('Back to plaza',-12.8,8.2,90,8,7,.167),west.sideCount);
 near(state.foot,topOfStairs);
 walk('West seam',6,4,90,10,9,.001);
 // Stops at the handrail between the lower stairs, which is solid from end
-// to end like the other four.
+// to end like the other four. All five are low enough to jump over.
 walk('Bandstand',17.3,6.56,90,4,1.2,.161);
 assert(state.x<18.84);
 for(const x of [10.2,18.84,34.09,46.54,56.25])
-  for(let z=lowerStart(x)-.24;z<lowerStart(x)+lowerFlight.n*lowerFlight.run+.24;z+=.03)
+  for(let z=lowerStart(x)-.24;z<lowerStart(x)+lowerFlight.n*lowerFlight.run+.24;z+=.03){
     assert.equal(world.collide(x,z,.05),'railing');
+    assert(!world.collide(x,z,.05,world.floor(x,z)+1.2),'no jump over the handrail at '+[x,z])
+  }
 // Four steps and two handrails at each end of the stage.
 const stage=(x,z)=>[26.54+x*Math.cos(.129)-z*Math.sin(.129),10.483+x*Math.sin(.129)+z*Math.cos(.129)];
 for(const [s,yaw] of [[-1,97.4],[1,277.4]]){
