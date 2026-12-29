@@ -27,7 +27,7 @@ export class RidePanel{
   }
   leave(){
     const {ride}=this.player;
-    ride.leave();
+    ride.leave();this.free=0;
     if(this.on)document.querySelector('#toast').classList.remove('visible')
   }
   // The street comes first. Whatever else there is to say waits until it has been read.

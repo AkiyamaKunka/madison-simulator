@@ -154,6 +154,10 @@ try{
     await page.evaluate(()=>{tour.state.visited.delete('redgym');tour.player.relocate({x:121.2,z:106.8,yaw:181,pitch:0})});
     await key('7');await page.waitForFunction(()=>tour.state.visited.has('redgym'));
     await says(/^Motorcycle · Langdon Street, \d+ m away$/);await says(/^Discovered · Red Gym$/);
+    // Someone who gets off again has nothing left to read about riding, so nothing waits for it.
+    await key('1');await key('7');await says(/^Motorcycle · Langdon Street/);await key('1');
+    await page.evaluate(()=>tour.state.visited.delete('redgym'));
+    await page.waitForFunction(()=>tour.state.visited.has('redgym'));assert.equal((await get()).text,'Discovered · Red Gym');
     // After a beer the game suggests a walk. It never keeps anyone from riding.
     await key('1');
     await page.evaluate(async()=>{
