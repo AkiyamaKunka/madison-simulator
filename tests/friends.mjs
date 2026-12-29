@@ -170,6 +170,15 @@ for(let i=0;i<3;i++){
   assert(alongside.every(p=>Math.hypot(p.x-newcomer.x,p.z-newcomer.z)>=4));
   alongside.push(newcomer)
 }
+// Beside a sloop at anchor the guest gets clear water, not her deck.
+world.sailFleet=[{open:false,x:5,z:-53,L:6.7,a:.49}];
+for(let yaw=0;yaw<360;yaw+=30)for(const [x,z] of [[5,-45],[-3,-53],[13,-54],[5,-61]]){
+  const m=meetingPoint(world,state,{mode:'kayak',x,z,yaw,y:0});
+  assert(m);
+  const u=Math.max(-2.41,Math.min(2.41,Math.cos(.49)*(m.x-5)-Math.sin(.49)*(m.z+53)));
+  assert(Math.hypot(m.x-5-u*Math.cos(.49),m.z+53+u*Math.sin(.49))>1.15+berthRadius)
+}
+delete world.sailFleet;
 // The extra search can cross a low dock, never a narrow bank, boat
 // or swimming enclosure, even if the final berth itself is clear.
 const paddler={x:0,z:0,y:0,yaw:0,mode:'kayak'};

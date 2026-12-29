@@ -15,7 +15,7 @@ const suites={
   flock:{node:'flamingo-hunt flamingo-flock flamingo-map flamingo-trail',browser:'flamingo-layout'},
   lake:{node:'regatta regatta-log regatta-marks sailing sailing-geometry sailing-traffic fishing-sim fishing-view fishing-water fishing-trip fishing-tactics',
     browser:'regatta-map sailing-layout'},
-  travel:{node:'jump drone characters riding-speeds guide launch-touch sound-recovery',
+  travel:{node:'jump drone characters riding-speeds guide kayak-guide launch-touch sound-recovery',
     browser:'launch-pad-dom vehicle-layout'},
   rides:{node:'recumbent-fit',browser:'recumbent kayak'},
   layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout'},

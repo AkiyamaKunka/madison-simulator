@@ -13,6 +13,7 @@ import {Street} from '../src/street.js';
 import {Lake} from '../src/lake.js';
 import {Player} from '../src/player.js';
 import {Guide} from '../src/guide.js';
+import {openLane} from '../src/fishing-water.js';
 
 const loader=registerHooks({load(url,context,next){
   if(url.endsWith('.css'))return {format:'module',source:'',shortCircuit:true};
@@ -36,16 +37,23 @@ const at=id=>PLACES.find(p=>p.id===id);
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
 const angle=(a,b)=>Math.abs(wrap((a-b)*RAD)/RAD);
 const frame=[.011,.03,.062,.139,.015,.217,.378,.016,.088,.032];
-let lake,previews=0,trips=0,meters=0,turn=0,probes=0;
+let lake,anchored,previews=0,trips=0,meters=0,turn=0,probes=0;
 function layout(summer){
   lake?.dispose();
   w.setPiers(summer);
   lake=new Lake(scene,w,light);
-  w.moorings=lake.moored;
+  w.moorings=lake.moored;w.sailFleet=lake.fleet;
+  anchored=lake.fleet.filter(v=>!v.open);assert.equal(anchored.length,4);
   atlas.updateDocks();
   assert(w.moorings.length>=24);
   for(const p of w.moorings)assert(w.collideWater(p.x,p.z));
 }
+// Distance to the nearest sloop at anchor, measured from her waterline.
+const hull=(x,z)=>Math.min(...anchored.map(v=>{
+  const c=Math.cos(v.a),s=Math.sin(v.a),dx=x-v.x,dz=z-v.z;
+  const u=Math.max(-.36*v.L,Math.min(.36*v.L,c*dx-s*dz));
+  return Math.hypot(dx-u*c,dz+u*s)-.172*v.L
+}));
 function here(x,z){
   player.stop();
   Object.assign(state,{x,z,mode:'kayak',target:null,foot:0,speed:0,yaw:17,pitch:-5});
@@ -56,6 +64,8 @@ function afloat(x,z,r,label){
   const why=w.collideWater(x,z,r);
   if(why||!w.onWater(x,z)||w.summerPiers&&inPolygon([swimWater],x,z))
     assert.fail(label+' crossed '+(why||'shoreline')+' at '+[x,z]);
+  const off=hull(x,z);
+  if(off<r-.04)assert.fail(label+' came within '+off.toFixed(2)+' m of a sloop at anchor');
   probes++
 }
 function checkRoute(route,goal,label,r){
@@ -66,6 +76,9 @@ function checkRoute(route,goal,label,r){
   assert.deepEqual(route.path[0],[state.x,state.z]);
   const face=Math.atan2(goal.x-route.water.x,route.water.z-goal.z)/RAD;
   assert(angle(route.water.yaw,face)<.001);
+  // The sloops bend a route. They never move the landing.
+  const {x:X,z:Z}=w.waterways.transfer(goal.x,goal.z,true,berthRadius,w.waterways.basin(state.x));
+  assert.deepEqual([route.water.x,route.water.z],[X,Z]);
   let length=0;
   for(let i=1;i<route.path.length;i++){
     const [x,z]=route.path[i-1],[a,b]=route.path[i],d=dist(x,z,a,b);
@@ -140,12 +153,44 @@ function shore(goal,mode){
   assert(player.launchWater());
   afloat(state.x,state.z,berthRadius,goal.id)
 }
+// The sloops at anchor are as solid as the docked boats. A change of boats
+// beside one stays there, and an angler can still cast from her side.
+function alongside(){
+  const said=new Set();
+  player.notice=t=>said.add(t);
+  let most=0;
+  for(const v of anchored)for(let i=0;i<12;i++){
+    const a=i*30*RAD,u=Math.sin(a),t=-Math.cos(a);
+    let d=2;while(hull(v.x+d*u,v.z+d*t)<.66)d+=.01;
+    const X=v.x+d*u,Z=v.z+d*t;
+    here(v.x+13*u,v.z+13*t);
+    state.yaw=(i*30+180)%360;player.keys.add('KeyW');
+    for(let k=0;k<420;k++){
+      player.tick(1/60);
+      assert(hull(state.x,state.z)>paddleRadius-.04,'the kayak went into a sloop')
+    }
+    for(const [x,z] of [[X,Z],[X+u,Z+t]]){
+      here(x,z);
+      assert(openLane(w,state),'no cast from beside a sloop');
+      for(const mode of ['sail','kayak']){
+        here(x,z);state.mode=mode;
+        player.launchWater();
+        most=Math.max(most,dist(x,z,state.x,state.z));
+        afloat(state.x,state.z,berthRadius-.04,mode+' beside a sloop')
+      }
+    }
+  }
+  assert(said.has('Steer around the moored boats'));
+  assert(most<2.5,'changing boats moved the visitor '+most.toFixed(1)+' m');
+  player.notice=()=>{}
+}
 const open=[[47.4,-4.78],[145,-70],[-100,-115],[-1002,-276],[-430,-1200],
   [-1220,-1400],[-1850,-1280],[-2020,-715],[-2600,-1736],[-3170,-1502]];
 const slips=[[-54.08,-25.49],[-5.24,-9.83],[-147.25,-82.43],[-37.77,-22.08]];
 assert.equal(PLACES.length,17);
 for(const summer of [false,true]){
   layout(summer);
+  alongside();
   const timing=[];
   const starts=PLACES.map((p,i)=>{
     state.mode='walk';
