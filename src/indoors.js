@@ -38,7 +38,8 @@ export class Indoors{
     const room=this.game.interior;
     if(!room)return this.game.player?.chair?null:entrance(this.state);
     const stop=!this.game.player?.chair&&elevator(room,this.state);
-    return stop?{site:room,stop,door:stop}:this.exit(room)
+    // A ride enters the same building again, at the other end.
+    return stop?{site:{id:room.id,name:stop.arrive.name,arrival:stop.arrive,ride:true},door:stop}:this.exit(room)
   }
   exit(room){
     let i=nearestDoor(room.exits,this.state,3.7);
@@ -49,8 +50,12 @@ export class Indoors{
     const room=this.game.interior;
     return room?stepOut(room,this.exit(room).i):this.state
   }
-  async enter({arrival,...site},i=-1,peer,others,ready,ride){
+  async enter({arrival,ride,...site},i=-1,peer,others,ready){
     const {game,audio,hud,state,atlas}=this;
+    // Tells the visitor what went wrong, when it is not the door.
+    this.notice=null;
+    // A ride that takes a few frames would look like a flicker, not a floor.
+    const doors=ride&&new Promise(open=>setTimeout(open,600));
     const old=game.interior;
     let visit=old?.id===site.id?old:null;
     if(!visit){
@@ -77,13 +82,14 @@ export class Indoors{
     // Keep the previous room until the first complete frame succeeds.
     // The door can be used again even when an upload or shader fails.
     try{
-      let spot=ride??(peer?indoorMeeting(visit,peer,others):approach(visit,i,arrival)),missed;
+      let spot=peer?indoorMeeting(visit,peer,others):approach(visit,i,arrival);
       // Upstairs pictures load with the first visitor who needs them.
       try{if(spot)await visit.prepare?.(spot.y??visit.floor)}
       catch(error){
+        this.notice=error.notice;
         if(ride||peer)throw error;
         // A link to the second floor still opens the first, at the elevator.
-        spot=visit.elevators[0];missed=error.notice
+        spot=visit.elevators[0]
       }
       if(!spot||!player.enter(visit,spot)){
         if(visit!==old)visit.dispose();
@@ -99,7 +105,7 @@ export class Indoors{
       reset();
       hud.classList.add('inside');
       audio.indoor=visit.sound;
-      ready?.(missed)
+      ready?.()
     }catch(error){
       if(old!==visit){
         this.clearVisitors();
@@ -116,6 +122,7 @@ export class Indoors{
       throw error
     }
     if(visit!==old)old?.dispose();
+    await doors;
     return true
   }
   clearVisitors(){
@@ -150,12 +157,12 @@ export class Indoors{
     const {game,state,action:b}=this,room=game.interior;
     const next=this.door();
     const joint=Boolean(next&&!room&&!this.counter.hidden);
-    const key=next?[next.site.id,next.i,!!room,joint,next.stop?.to].join('/'):'';
+    const key=next?[next.site.id,next.i,!!room,joint,next.door.to].join('/'):'';
     if(this.key!==key){
       this.key=key;b.hidden=!next;
       this.actions.classList.toggle('joint',joint);
       if(next){
-        const {label:name}=next.door,ride=next.stop;
+        const {label:name}=next.door,{ride}=next.site;
         b.innerHTML=icon(ride?'ArrowUpDown':room?'LogOut':'DoorOpen',18)+'<span>'+(ride?name:room?'Step outside':joint?'Enter':'Enter '+name)+'</span><kbd>Enter</kbd>';
         b.title=(ride?name:room?'Exit via '+name:'Enter '+name)+' (Enter)';
         b.setAttribute('aria-label',ride?name:room?'Step outside via '+name:'Enter '+name)

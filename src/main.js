@@ -62,11 +62,12 @@ const settings={
   quality:requestQuality.get(link.get('quality'))??savedQuality
 };
 const bag=new Pocket(stored.pocket);
-// Only a venue explicitly named in this public link selects a room view.
-let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
-let origin=resolveDestination(initialVisit?.arrival?.stop??link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
+let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak','sail'];
 const isWheeled=m=>m==='bike'||m==='recumbent';
+// Only a venue explicitly named in this public link selects a room view.
+let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
+if(initialVisit?.arrival?.stop)origin=resolveDestination(initialVisit.arrival.stop,VENUES);
 let initialCast=!initialVisit&&link.get('fish')==='1';
 let initialSeat=!initialVisit&&!initialCast&&origin.id==='terrace'&&link.get('sit')==='1';
 const initialMode=initialVisit||initialSeat?'walk':MODES.includes(link.get('mode'))?link.get('mode'):initialCast?'walk':stored.mode;
@@ -255,47 +256,38 @@ async function changeSunlight(select){
     console.warn('Lighting change was cancelled.',error)
   }finally{select.disabled=false}
 }
-async function enter(site,i=-1,peer,others,ride){
+async function enter(site,i=-1,peer,others){
   if(!site||view==='loading')return false;
   const starting=view==='title';
   dismiss(true);stop();view='loading';
-  loading.querySelector('strong').textContent=ride?.name??site.name;loading.hidden=false;
+  loading.querySelector('strong').textContent=site.name;loading.hidden=false;
   loading.style.setProperty('--progress',.23);
-  const sorry=peer?'No clear spot nearby':'Could not open the door. Try again.';
-  let arrived=false,notice=sorry;
-  // A ride that takes a few frames would look like a flicker, not a floor.
-  const doors=ride&&new Promise(open=>setTimeout(open,600));
+  let arrived=false;
   try{
     await frame();
     if(sunlightUpdate)await sunlightUpdate;
-    arrived=await indoors.enter(site,i,peer,others,missed=>{
-      notice=missed;
+    arrived=await indoors.enter(site,i,peer,others,()=>{
       game.apply();
       loading.style.setProperty('--progress',.82);
       game.render(0,{force:true});game.frames?.submit()
-    },ride);
+    });
     if(!arrived)return false;
-    await doors;
     mode('walk');zoom=1;
     loading.style.setProperty('--progress',1);
     await frame();
     return true
   }catch(err){
     console.warn('Indoor visit unavailable',err);
-    notice=err.notice??sorry;
     return false
   }finally{
     loading.hidden=true;loading.style.removeProperty('--progress');
-    if(!starting||arrived){
-      screen('game');
-      if(notice)toast(notice,3200,'DoorOpen')
-    }
+    if(!starting||arrived)screen('game');
+    if(indoors.notice||!starting&&!arrived)toast(indoors.notice||(peer?'No clear spot nearby':'Could not open the door. Try again.'),3200,'DoorOpen')
   }
 }
 function doorway(){
   if(view!=='game')return;
   const d=indoors.door();
-  if(d?.stop)return enter(d.site,-1,null,null,d.stop.arrive);
   if(d?.leave)return travel(indoors.outside(),'walk');
   if(d)return enter(d.site,d.i)
 }

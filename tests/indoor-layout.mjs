@@ -59,7 +59,7 @@ try{
         Object.assign(state,room.entries[0],{foot:room.floor});
         game.interior=interior?{...room,entry:0,exits:room.entries,
           counters:ride?[]:[{...state,id:'rathskeller'}],floorplan:ride?plan:{draw(){}},
-          elevators:ride?[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2'}]:null}:null;
+          elevators:ride?[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2',arrive:{name:'Second floor'}}]:null}:null;
         hud.classList.toggle('inside',interior);
         if(type==='door')Object.assign(state,room.entries[3]);
         fish.hidden=type!=='door'&&type!=='patio';
