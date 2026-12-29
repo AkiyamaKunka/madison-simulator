@@ -15,19 +15,54 @@ vec3 around(vec3 r,float sh){
 }
 vec3 sunColor(){return mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun());}`;
 
-// White on red: a blaze from the lamps over the nose and the tank, and a slash
-// along the leading edge of each flank. p is the place on the machine.
+// The decor on the lime paint, drawn for this game: three leaning bars, white,
+// black and blue, on each flank and at the foot of the tank, a pointed shield
+// between the lamps and a plain 650. p is the place on the machine.
 export const livery=`
+float within(float v,float a,float b){
+  float e=max(fwidth(v),.0003);
+  return smoothstep(a-e,a+e,v)*(1.-smoothstep(b-e,b+e,v));
+}
+vec3 bars(vec3 b,vec2 q,float slant,vec2 ends,float size){
+  float s=q.x-slant*q.y,v=q.y/size,step_=.022;
+  const vec3 ink=vec3(.030,.031,.036);
+  float white=within(v,.45,1.)*within(s,ends.x,ends.y);
+  float dark=within(v,-.35,.33)*within(s,ends.x+step_,ends.y);
+  float blue=within(v,-1.,-.47)*within(s,ends.x+2.*step_,ends.y-step_);
+  b=mix(b,vec3(.90,.91,.90),white);
+  b=mix(b,ink,dark);
+  return mix(b,mix(vec3(.055,.13,.60),ink,smoothstep(.55,1.05,(s-ends.x)/(ends.y-ends.x))),blue);
+}
+float box(vec2 p,vec2 a,vec2 b){vec2 d=abs(p-(a+b)*.5)-(b-a)*.5;return max(d.x,d.y);}
+// One unit high, each figure .66 wide.
+float figures(vec2 q){
+  float e=max(fwidth(q.y),.02)*.7,i=floor(q.x/.84);
+  vec2 c=vec2(q.x-i*.84,q.y);
+  if(i<0.||i>2.||q.y<-.1||q.y>1.1)return 0.;
+  float d=min(min(box(c,vec2(0.,.84),vec2(.66,1.)),box(c,vec2(0.),vec2(.66,.16))),min(box(c,vec2(0.,.42),vec2(.17,1.)),box(c,vec2(.49,0.),vec2(.66,.58))));
+  if(i<2.)d=min(d,box(c,vec2(0.,.42),vec2(.66,.58)));
+  if(i!=1.)d=min(d,box(c,vec2(0.),vec2(.17,.58)));
+  if(i==2.)d=min(d,box(c,vec2(.49,.42),vec2(.66,1.)));
+  return 1.-smoothstep(-e,e,d);
+}
+// A dark gap between two panels.
+float gap(vec2 p,vec2 a,vec2 b){
+  vec2 q=p-a,e=b-a;
+  float d=length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)),w=max(fwidth(d),.0004);
+  return (1.-smoothstep(.0008,.0008+w,d))*min(1.,.0020/w);
+}
 vec3 livery(vec3 b,vec3 p){
-  const vec3 pale=vec3(.914,.906,.882);
-  float x=abs(p.x),wide=.030+.012*smoothstep(.70,.86,p.z),e=max(fwidth(x),.0004);
-  float top=step(.775,p.y+step(.5,p.z)),outer=smoothstep(wide-e,wide+e,x);
-  b=mix(b,pale,(1.-outer)*top);
-  b=mix(b,vec3(.10,.10,.11),outer*(1.-smoothstep(wide+.005-e,wide+.005+e,x))*top);
-  float cut=dot(p.zy-vec2(.684,.780),vec2(.826,-.565)),f=max(fwidth(cut),.0004);
-  float flank=step(.17,x)*step(p.y,.835)*step(.33,p.z)*step(.36,p.y);
-  b=mix(b,pale,flank*smoothstep(-.050-f,-.050+f,cut)*(1.-smoothstep(-.030-f,-.030+f,cut)));
-  return mix(b,pale,flank*smoothstep(-.062-f,-.062+f,cut)*(1.-smoothstep(-.057-f,-.057+f,cut)));
+  float x=abs(p.x);vec2 q=p.zy-vec2(.395,.578);
+  vec3 side=bars(b,vec2(dot(q,vec2(.970,.242)),dot(q,vec2(-.242,.970))),2.,vec2(-.195,.105),.050);
+  q=p.zy-vec2(0.,.770);
+  vec3 foot=bars(b,vec2(dot(q,vec2(.985,-.174)),dot(q,vec2(.174,.985))),1.04,vec2(-.150,.092),.040);
+  float text=figures(vec2((p.x>0.?.418-p.z:p.z-.336)/.033-.16*(p.y-.468)/.033,(p.y-.468)/.030));
+  float chevron=p.y-1.25*x,edge=within(chevron,.782,.792),field=within(chevron,.792,.850-1.1*x);
+  float seam=max(gap(p.zy,vec2(.122,.980),vec2(.216,.913)),gap(p.zy,vec2(.216,.913),vec2(.178,.868)));
+  if(x>.15&&p.y<.69&&p.y>.45&&p.z>.12&&p.z<.60)b=mix(side,vec3(.030,.031,.036),text);
+  else if(x>.09&&p.z<.13&&p.z>-.20&&p.y>.70)b=foot;
+  if(x<.075&&p.z>.70&&p.y>.77)b=mix(mix(b,vec3(.055,.13,.60),field),vec3(.90,.91,.90),max(edge,within(chevron,.850-1.1*x,.860-1.1*x)));
+  return mix(b,vec3(.020,.035,.015),seam*step(.09,x)*step(.86,p.y));
 }`;
 
 const shared=`
@@ -58,8 +93,8 @@ void main(){
   float coat=0.,spec=.08,power=24.,glow=0.,opacity=1.;
   if(id==1||id==14||id==19){ // enamel
     coat=.055;spec=.5;power=190.;
-    if(id==1&&b.r>b.g*2.)b=livery(b,vL);
-    if(id==14){coat=.03;spec=.33;power=70.;}
+    if(id==1)b=livery(b,vL);
+    if(id==14){coat=.045;spec=.30;power=46.;}
     if(id==19){
       // The opening for the eyes. The shield is drawn on its own.
       float a=atan(vL.x,vL.z-.012),y=vL.y;
@@ -67,9 +102,11 @@ void main(){
       float port=length(max(q+.022,0.))+min(max(q.x,q.y)+.022,0.)-.022;
       if(port<0.)discard;
       float band=smoothstep(.0,.0015,port-.006),x=abs(vL.x);
-      // The same blaze as on the nose, over the crown.
-      float e=max(fwidth(x),.0004),blaze=(1.-smoothstep(.026-e,.026+e,x))*step(.11,y);
-      b=mix(dye,vec3(.710,.071,.106),blaze);
+      // A lime stripe on each side, from the back of the crown to the chin.
+      vec2 q2=vL.zy-vec2(.004,.075);
+      float d=dot(q2,vec2(.77,.64)),t=dot(q2,vec2(.64,-.77)),wide=.012+.07*(t+.14);
+      float stripe=max(within(d,-wide,wide*.55),within(d,wide*.55+.006,wide*.55+.010))*smoothstep(.055,.060,x)*step(-.20,t);
+      b=mix(dye,vec3(.376,.745,.157),stripe);
       b=mix(vec3(.05),b,band);
       b=mix(b,vec3(.055,.057,.063),1.-smoothstep(-.084,-.080,y));
       coat=.05*band;spec=.42;
@@ -105,25 +142,23 @@ void main(){
     vec2 q=min(uv,1.-uv);
     b=mix(vec3(.90,.91,.89),vec3(.66,.10,.12),smoothstep(.80,.81,uv.y));
     b*=.72+.28*smoothstep(.02,.03,min(q.x*1.75,q.y));spec=.2;power=40.;
-  }else if(id==6){ // dark mask, two round lamps and a line of light
-    float x=abs(vL.x),y=vL.y;
-    float top=mix(.840,.853,smoothstep(0.,.106,x))-.023*smoothstep(.150,.196,x);
-    float base=.768+.053*smoothstep(.02,.20,x)+.004*x/.19;
-    float line=smoothstep(.0040,.0052,top-y)*(1.-smoothstep(.0098,.0112,top-y))*smoothstep(.010,.014,x)*(1.-smoothstep(.180,.188,x));
-    float d=length(vec2(x-.066,(y-.809)*1.06));
-    float ring=smoothstep(.0205,.0215,d)*(1.-smoothstep(.0245,.0255,d)),lens=1.-smoothstep(.0195,.0205,d);
-    b+=.05*smoothstep(.0,.004,y-base)*(1.-smoothstep(.0,.010,y-base-.004));
-    b=mix(b,vec3(.46,.48,.50),ring);
-    b=mix(b,mix(vec3(.10,.12,.14),vec3(.55,.60,.66),pow(1.-min(1.,d/.021),2.)),lens);
-    b=mix(b,vec3(1.),line);
-    b=mix(b,vec3(1.,.995,.97),lens*(1.-.5*smoothstep(.006,.020,d)));
-    b+=vec3(.20,.21,.22)*exp(-max(0.,d-.02)*60.);
-    glow=max(.06,max(line,lens));spec=.8;power=240.;coat=.10*(1.-max(line,lens));
-  }else if(id==7){ // tail lamp
-    b=mix(b*vec3(.62,.5,.5),vec3(.78,.07,.05),.35);
-    glow=.40;spec=.5;power=120.;coat=.06;
-  }else if(id==8){ // turn signals
-    b*=.78+.22*sin(vL.z*340.+vL.y*160.);glow=.10;spec=.6;power=170.;coat=.09;
+  }else if(id==6){ // lamp: a dark frame, a facetted reflector, light in the outer half
+    float u=uv.x,v=uv.y,e=max(fwidth(v),.01),k=u*8.+v*2.6;
+    float open=smoothstep(.17,.21,u+.10*abs(v-.45))*(1.-smoothstep(.965,.985,u))*smoothstep(.03,.03+e,v)*(1.-smoothstep(.87-e,.87,v));
+    float cell=fract(sin(floor(k)*12.9+floor(v*2.4)*4.1)*437.5),slat=abs(fract(k)-.5)*2.;
+    b=mix(vec3(.16,.18,.22),vec3(.78,.83,.92),mix(cell,slat,.35));
+    float light=exp(-pow(abs(u-.70)*3.6,2.)-pow(abs(v-.44)*2.9,2.));
+    light=clamp(1.7*light,0.,1.)*open;
+    b=mix(vec3(.022,.023,.027),mix(b,vec3(1.,1.,.98),light),open);
+    glow=max(.05,light);spec=.8;power=240.;coat=.10*(1.-light);
+  }else if(id==7){ // tail lamp: red behind clear glass, and the reflectors
+    if(b.b>.5){
+      float u=abs(uv.x),v=uv.y,core=smoothstep(.22,.36,v)*(1.-smoothstep(.62,.80,v))*(1.-smoothstep(.62,.90,u));
+      b=mix(vec3(.60,.62,.65)*(.74+.26*sin(v*46.)),vec3(.90,.06,.04),core);glow=.15+.6*core;
+    }else glow=.25;
+    spec=.5;power=120.;coat=.08;
+  }else if(id==8){ // turn signals: smoked glass over amber
+    b=mix(b,vec3(.74,.42,.16),.20)*(.80+.20*sin(vL.z*340.+vL.y*160.));glow=.08;spec=.6;power=170.;coat=.10;
   }else if(id==15){coat=.90;spec=.9;power=400.;b=vec3(.10,.115,.125);}
   else if(id==17){coat=.07;spec=.7;power=240.;}
   else if(id==16){

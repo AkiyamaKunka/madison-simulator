@@ -26,8 +26,8 @@ export function seatRider(actor,{time=0,resting=0,upright=0}={}){
   for(const [s,j] of [['l',-1],['r',1]]){
     // The ball of the foot is on the peg, the knees are outside the tank.
     const down=j>0?resting:0,[peg]=pegs;
-    target.set(j*mix(.222,.33,down),mix(peg[1]+.108,.083,down),mix(peg[2]-.040,-.13,down));
-    reachTarget(m[s+'thigh'],m[s+'shin'],new V(j*.089,hips.y,hips.z),target,.459,.447,1,-j*mix(.25,.26,down));
+    target.set(j*mix(.228,.33,down),mix(peg[1]+.108,.083,down),mix(peg[2]-.040,-.13,down));
+    reachTarget(m[s+'thigh'],m[s+'shin'],new V(j*.089,hips.y,hips.z),target,.459,.447,1,-j*mix(.29,.26,down));
     m[s+'shoe'].makeRotationFromEuler(actor.euler.set(mix(.16,0,down),j*mix(.12,.35,down),0,'YXZ')).setPosition(target);
     // Hands close round the grips.
     const [a,b]=grips;
@@ -75,7 +75,7 @@ function underHelmet(geometry,bones){
 }
 // Shell and clear shield share the motorcycle's finish, so they cost two draws.
 export class Helmet{
-  constructor(bike,color=0xe9e7e1){
+  constructor(bike,color=0x17181a){
     this.bike=bike;bike.uniforms.dye.value.set(color);
     const {shop}=bike;
     this.shell=new T.Mesh((shop.helmet??=[helmet(1),shield(1)])[0],bike.finish[0]);

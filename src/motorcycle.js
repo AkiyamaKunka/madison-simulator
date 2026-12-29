@@ -16,7 +16,7 @@ export class Motorcycle{
   constructor(shop,level){
     this.shop=shop;this.level=-1;
     this.moves=Array.from({length:4},()=>new T.Matrix4());
-    this.uniforms={moves:{value:this.moves},dye:{value:new T.Color(0xe9e7e1)}};
+    this.uniforms={moves:{value:this.moves},dye:{value:new T.Color(0x17181a)}};
     this.finish=machineFinish(shop.light,this.uniforms);
     this.root=new T.Group();this.root.name='Motorcycle';
     this.solid=new T.Mesh(undefined,this.finish[0]);
