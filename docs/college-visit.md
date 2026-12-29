@@ -119,6 +119,7 @@ node tests/college-visit.mjs
 node tests/college-berths.mjs
 node tests/college-upper.mjs
 INSIDE=college node tests/portable.mjs
+INSIDE=college START=second-floor node tests/portable.mjs
 ```
 
 On the first floor these check the entrance on the outdoor terrain, all four clearance radii, walks to 22 destinations, 184 chairs, seated visitors, hand clearance at both counters, the surfaces beneath 27 drinks, the window apertures, the courtyard roof and stairs, light patch separation, complete teardown, and the moorings and sailing routes in both pier configurations. The 14 seats reserved for conversations leave 170 available. The access test checks the route to every available seat and the ability to stand up or meet a friend beside it.
