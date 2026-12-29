@@ -12,6 +12,7 @@ import {reveals} from './landmark-openings.js';
 import {bbox,dist,random} from './geo.js';
 import {hasLandmark,specialBuilding} from './landmarks.js';
 import {hipRoof,leafDoor} from './landmark-kit.js';
+import {stockPavilion} from './landmark-stock.js';
 import {grainger} from './landmark-grainger.js';
 import {morgridge} from './district-morgridge.js';
 import {dejopeFront} from './district-lakeshore.js';
@@ -22,6 +23,7 @@ import {agriculture} from './district-agriculture.js';
 import {chazen,elvehjem} from './district-chazen.js';
 import {greenhouse} from './district-greenhouse.js';
 import {athletic} from './district-athletics.js';
+import {fieldHouse} from './district-field-house.js';
 import {kohl} from './district-kohl.js';
 import {mcardle} from './district-mcardle.js';
 import {lathrop} from './district-lathrop.js';
@@ -40,10 +42,12 @@ import {streetBuilding as dressed} from './street-kit.js';
 import {streetSpec} from './street-specs.js';
 import {libraryId} from './library-site.js';
 import {ovation} from './landmark-ovation.js';
+import {overture} from './landmark-overture.js';
 import {markWindows} from './shop-windows.js';
 import {frances,gritty} from './frances.js';
 import {globe} from './landmark-globe.js';
 import {luther} from './landmark-luther.js';
+import {eastStop,eastCanopy} from './street-station.js';
 import {lutherId} from './luther-site.js';
 import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
@@ -51,11 +55,12 @@ import {gorhamModels} from './henry-gorham.js';
 import {fuguExterior} from './fugu-exterior.js';
 
 const streetLandmarks=new Map([
-  [lutherId,luther],
+  [eastStop,eastCanopy],[lutherId,luther],
   ...northModels,...gorhamModels,[1059739111,olive],
   [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
-  [102744378,frances],[102737839,gritty],
+  [98799451,overture],[102744378,frances],[102737839,gritty],
   [39201161,lathrop],[39015616,mcardle],[49982700,kohl],[-18849422,elvehjem],
+  [37516017,stockPavilion],
   [37749302,hasler],[37749299,waterScience],
   [1391651477,morgridge],[1531310168,levy],[916831421,bakke],
   [153060483,grainger],[153060489,vilas],[-2075103,mosse],
@@ -172,6 +177,7 @@ export function building(m,b,w,lod){
   const streetBuilding=streetLandmarks.get(id);
   if(id===173710620&&rings[0].length===72||id===173710621&&rings[0].length===76)return courts(m,b,w,lod);
   if(id===1543013592&&rings[0].length===50)return athletic(m,b,w,lod);
+  if(id===175346220&&rings[0].length===40)return fieldHouse(m,b,w,lod);
   if(id===295708135&&rings[0].length===46)return chazen(m,b,w,lod);
   if(id===38953076&&rings[0].length===68)return agriculture(m,b,w,lod);
   if(id===37751511&&rings[0].length===100)return waters(m,b,w,lod);
