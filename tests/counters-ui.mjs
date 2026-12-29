@@ -265,10 +265,18 @@ async function share(){
   const visited=await a.evaluate(()=>tour.state.visited.size);
   await both(4000+500*visited,0,0);
   assert.equal(await a.evaluate(()=>tour.settings.nickname),'','a game in play keeps its own name');
+  // Each tab flips one switch of its map. Neither puts the other one back.
+  // The maps stay open: the dummy renderer cannot show names in the scene.
+  const labels=['map-labels','scene-labels'];
+  for(const [page,key] of [[a,labels[0]],[b,labels[1]]]){
+    await page.click('#map-thumb');await page.click('[data-action='+key+']')
+  }
   for(const page of [a,b]){await page.reload();await page.waitForSelector('#where svg');await page.waitForFunction(()=>window.tour)}
   await both(4000+500*visited,0,0);
   assert.deepEqual(await a.evaluate(()=>[tour.settings.nickname,tour.settings.character]),['Robin','m20']);
-  console.log('Two tabs shared one bag, balance, landmark reward, name and outfit');
+  for(const page of [a,b])assert.deepEqual(await page.evaluate(keys=>keys.map(k=>
+    document.querySelector('[data-action='+k+']').getAttribute('aria-checked')),labels),['false','true'],'map switches after a reload');
+  console.log('Two tabs shared one bag, balance, landmark reward, name, outfit and map switches');
   await context.close()
 }
 try{
