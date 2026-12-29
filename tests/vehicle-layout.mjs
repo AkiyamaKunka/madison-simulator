@@ -29,9 +29,8 @@ try{
     await target.waitForSelector('#where svg');
     await target.evaluate(async()=>{
       await document.fonts.ready;
-      // The game adds the Fish button and the round map after loading.
-      const {TackleUI}=await import('/src/fishing-ui.js'),map=document.createElement('canvas');
-      new TackleUI({}).entry.hidden=false;
+      // The game adds the round map after loading.
+      const map=document.createElement('canvas');
       map.className='atlas-mini';document.querySelector('#map-thumb').prepend(map)
     });
     for(const mode of ['title','hud']){
