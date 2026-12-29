@@ -673,9 +673,15 @@ function yieldSpace(pt,agent,x,z,clearance,dt){
   const along=(x-pt.x)*dx+(z-pt.z)*dz;
   const length=agent.ride?5:3.4;
   const t=clamp((length-Math.abs(along))/(length-.69));
-  if(!agent.passSide)agent.passSide=offset<0?-1:1;
+  const from=agent.slide||0;
+  // Choose a side anew after the pass, and after a photo: in photo mode
+  // dt is 0 and you can walk around them.
+  if(!dt||Math.hypot(offset,along)>=6)agent.passSide=0;
+  else if(!agent.passSide)agent.passSide=offset+from<0?-1:1;
   const delta=agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t);
-  let slide=mix(agent.slide||0,delta,clamp(dt*(agent.ride?14:8)));
+  let slide=mix(from,delta,clamp(dt*(agent.ride?14:8)));
+  // Return at a walking pace, even if you left at once.
+  if(Math.abs(delta)<Math.abs(from))slide=from+clamp(slide-from,-1.2*dt,1.2*dt);
   // Constrain an evasive step as well as normal walking. Never step over
   // a chair or a wall to reach an otherwise clear patch of floor.
   let a=pt.x-dz*slide,b=pt.z+dx*slide;
@@ -685,7 +691,7 @@ function yieldSpace(pt,agent,x,z,clearance,dt){
   if(Math.abs(slide)>.009){
     pt.x=a;pt.z=b;
     // Look into the turn when starting or ending the pass.
-    const tangent=(slide-(agent.slide||0))/Math.max(.01,dt*agent.speed);
+    const tangent=(slide-from)/Math.max(.01,dt*agent.speed);
     pt.steer=Math.atan(tangent)*.32;
     pt.lateralSpeed=tangent*agent.speed;
     agent.slide=slide
@@ -817,7 +823,7 @@ export class People{
       let d=dist(x,z,pt.x,pt.z);
       const reach=agent.seated?Math.min(range,quality===0?32:44):range;
       if(d>reach)continue;
-      if(d<6&&!agent.idle){
+      if((d<6||agent.slide)&&!agent.idle){
         yieldSpace(pt,agent,x,z,this.clearance,dt);
         d=dist(x,z,pt.x,pt.z)
       }else agent.slide=agent.passSide=0;
@@ -906,7 +912,7 @@ export class People{
         if(Math.abs(time-actor.lastSeen)>1.9){
           this.group.remove(actor.mesh);
           actor.shader.dispose();actor.visitor?.shader.dispose();
-          this.active.delete(agent)
+          this.active.delete(agent);agent.slide=0
         }
       }
       actor.seen=false

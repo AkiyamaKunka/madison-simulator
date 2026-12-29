@@ -29,7 +29,7 @@ const suites={
   optics:{browser:'optics'},
   indoors:{node:'dining-doors indoor indoor-stairs running snack-life',browser:'indoor-layout'},
   foliage:{node:'tree-view',browser:'leaf-lighting ray-shaders'},
-  visitors:{node:'visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
+  visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
     browser:'visitor-grip'}
 };
 const client=Object.keys(suites).join(' ');
