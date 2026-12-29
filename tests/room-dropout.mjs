@@ -155,6 +155,12 @@ const show=on=>{document.hidden=!on;document.dispatchEvent(new Event('visibility
   assert(label.gone&&!a.ui.records.size)
 }
 {
+  // Two friends can share a nickname. One of them leaves.
+  const [a,,c]=await party(['','Sam','Sam']);
+  a.offline=true;await run(4000);c.ui.leave();a.offline=false;await back(a);
+  assert.deepEqual(said(a),[lost,'Sam left'])
+}
+{
   // A menu, the map, photo mode or another tab hides the message. Say it on the way back.
   const [a,b]=await party(['','']);
   for(const view of ['pause','map','photo','another tab']){

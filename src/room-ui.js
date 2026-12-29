@@ -334,10 +334,11 @@ export class Friends{
     for(const [id,entry] of this.records)if(!room.peers.has(id)){
       if(this.gestures.source===entry)this.gestures.clearReply();
       this.company?.remove(id);
-      if(!certain){entry.label.hidden=entry.missed=true;continue}
+      if(!certain){entry.label.hidden=true;entry.missed||=now;continue}
       entry.label.remove();this.records.delete(id);
-      // A friend who reloaded meanwhile is back under a new id.
-      if(entry.missed&&[...room.peers.values()].some(p=>p.name===entry.name))continue;
+      // A friend who reloaded meanwhile is back under a new id. Someone who
+      // was here before with the same nickname is another friend.
+      if(entry.missed&&[...room.peers].some(([id,p])=>p.name===entry.name&&!(this.records.get(id)?.since<entry.missed)))continue;
       if(!room.public&&this.view()==='game')this.toast(entry.name+' left',2100,'UsersRound')
     }
     this.lost();
@@ -345,7 +346,7 @@ export class Friends{
       const label=document.createElement('span');
       label.className='friend-label';label.hidden=true;
       label.dir='auto';label.textContent=p.name;this.hud.append(label);
-      this.records.set(id,{label,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
+      this.records.set(id,{label,since:now,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
       if(!room.public&&this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
     }
     // The transport can receive the greeting while the GPU is still
@@ -360,7 +361,7 @@ export class Friends{
       const event=p.motion.samples.at(-1);
       // A wave missed in a long outage is old news.
       if(event&&record.missed&&now<this.patience)record.greeting=event.greeting;
-      record.missed=false;
+      record.missed=0;
       const {state,interior}=this.game;
       record.near=event&&distance(event,state)<20&&(event.interior||0)===(interior?.id||0)&&
         (!interior||grounded(interior,event)&&together(interior,state,event));
