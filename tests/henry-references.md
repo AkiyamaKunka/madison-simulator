@@ -52,9 +52,9 @@ Main streets follow the lane rule of `scripts/compile.py`, so a street that cros
 
 W Johnson is the one measured width. The rule would give 13.1 m, wider than the street itself. The sidewalk beside the south row of trees would shrink to 0.8 m and one street lamp would have no room. N Fairchild, W Gorham and W Johnson west of N Henry have two lanes in OpenStreetMap and stay 7 m wide.
 
-The mapped lanes are not all for driving. On W Johnson the left lane is a bicycle lane against traffic, and the [right one](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/4) is for parking except on weekdays from 7 to 9 am and 3 to 6 pm. OpenStreetMap tags one of the three lanes of N Broom for bicycles. The game draws equal strips and no bicycle signs there.
+The mapped lanes are not all for driving. On W Johnson the left lane is a bicycle lane against traffic. The city's [curb rules](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/4) allow parking in the right one along about 100 of its 282 m, except on weekdays from 7 to 9 am and 3 to 6 pm. The rest is a bus stop or has no parking at any time. The city's pavement records list two lanes on W Johnson, two on W Dayton and three on N Broom. OpenStreetMap tags one of the three lanes of N Broom for bicycles. The game draws equal strips and no bicycle signs there.
 
-OpenStreetMap places nine trunks, a street lamp and the bus stop on the south side of W Johnson on or inside its curb. The game sets them right behind it at runtime. The [city tree survey](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/0) has the trunks 6.6–7.5 m from the center line. The game has them at 6.6 m.
+OpenStreetMap places nine trunks, a street lamp and the bus stop on the south side of W Johnson on or inside its curb. The game sets them right behind it at runtime. It also lengthens the two crosswalks at N Carroll, which end inside the wider street. The [city tree survey](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/0) has the trunks 6.6–7.5 m from the center line. The game has them at 6.6 m.
 
 ## Storefronts and apartments
 
