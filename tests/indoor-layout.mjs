@@ -26,8 +26,8 @@ try{
     await page.goto(url.href,{timeout:60000});
     await page.waitForSelector('#where svg');
     await page.evaluate(async meal=>{
-      const [{Indoors},{Counters},{findSite},{TackleUI}]=await Promise.all([
-        import('/src/indoors.js'),import('/src/counters.js'),import('/src/indoor-sites.js'),import('/src/fishing-ui.js')]);
+      const [{Indoors},{Counters},{findSite},{TackleUI},{IndoorMap}]=await Promise.all([
+        import('/src/indoors.js'),import('/src/counters.js'),import('/src/indoor-sites.js'),import('/src/fishing-ui.js'),import('/src/indoor-map.js')]);
       const get=q=>document.querySelector(q),hud=get('#hud');
       hud.hidden=false;get('#title').hidden=true;
       document.body.classList.add('playing');
@@ -39,6 +39,7 @@ try{
       const counters=new Counters({game,state,atlas});
       const indoors=new Indoors({game,hud,state,audio:{},atlas,friends,counters});
       const fish=new TackleUI({}).entry;
+      const plan=new IndoorMap({bounds:[-9,-9,9,9],blocked:()=>false,floor:0,upper:4,exits:[],counters:[]});
       if(meal){
         hud.classList.add('carrying');
         const bar=get('#serving');
@@ -57,7 +58,7 @@ try{
         const ride=type==='elevator',interior=type==='counter'||type==='chair'||ride;
         Object.assign(state,room.entries[0],{foot:room.floor});
         game.interior=interior?{...room,entry:0,exits:room.entries,
-          counters:ride?[]:[{...state,id:'rathskeller'}],floorplan:{draw(){}},
+          counters:ride?[]:[{...state,id:'rathskeller'}],floorplan:ride?plan:{draw(){}},
           elevators:ride?[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2'}]:null}:null;
         hud.classList.toggle('inside',interior);
         if(type==='door')Object.assign(state,room.entries[3]);
@@ -95,7 +96,17 @@ try{
             }
           }
           const text=get('#door span');
-          if(type==='elevator'&&(text.textContent!=='Elevator to floor 2'||text.scrollWidth>text.clientWidth))issues.push('elevator label cut off');
+          if(type==='elevator'){
+            if(text.textContent!=='Elevator to floor 2'||text.scrollWidth>text.clientWidth)issues.push('elevator label cut off');
+            // The dark label with the floor stays clear of the map's button.
+            const map=get('#map-thumb .indoor-mini'),w=map.width,button=get('#visited').getBoundingClientRect();
+            const px=map.getContext('2d').getImageData(Math.round(w*.42),0,1,w).data;
+            let end=w;
+            while(end>w*.65&&px[end*4-4]>80)end--;
+            const hidden=map.getBoundingClientRect().top+map.clientTop+end/w*map.clientHeight-button.top;
+            if(end<=w*.65)issues.push('no floor on the map');
+            else if(button.height&&hidden>.5)issues.push('floor on the map covered by '+hidden.toFixed(1)+' px')
+          }
           return issues
         },[type,meal]);
         if(touch&&width===390){
