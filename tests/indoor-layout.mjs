@@ -26,8 +26,9 @@ try{
     await page.goto(url.href,{timeout:60000});
     await page.waitForSelector('#where svg');
     await page.evaluate(async meal=>{
-      const [{Indoors},{Counters},{findSite},{TackleUI},{IndoorMap}]=await Promise.all([
-        import('/src/indoors.js'),import('/src/counters.js'),import('/src/indoor-sites.js'),import('/src/fishing-ui.js'),import('/src/indoor-map.js')]);
+      const [{Indoors},{Counters},{findSite},{TackleUI}]=await Promise.all([
+        import('/src/indoors.js'),import('/src/counters.js'),import('/src/indoor-sites.js'),import('/src/fishing-ui.js')]);
+      const {IndoorMap}=await import('/src/indoor-map.js');
       const get=q=>document.querySelector(q),hud=get('#hud');
       hud.hidden=false;get('#title').hidden=true;
       document.body.classList.add('playing');
@@ -100,14 +101,14 @@ try{
             }
           }
           if(type==='counter'){
-            // The dark label with the floor stays clear of the map's button.
+            // The dark label with the floor number stays clear of the button.
             const map=get('#map-thumb .indoor-mini'),w=map.width,button=get('#visited').getBoundingClientRect();
             const px=map.getContext('2d').getImageData(Math.round(w*.42),0,1,w).data;
             let end=w;
             while(end>w*.65&&px[end*4-4]>80)end--;
             const hidden=map.getBoundingClientRect().top+map.clientTop+end/w*map.clientHeight-button.top;
-            if(end<=w*.65)issues.push('no floor on the map');
-            else if(button.height&&hidden>.5)issues.push('floor on the map covered by '+hidden.toFixed(1)+' px')
+            if(end<=w*.65)issues.push('no floor number on the map');
+            else if(button.height&&hidden>.5)issues.push('floor number covered by '+hidden.toFixed(1)+' px')
           }
           return issues
         },[type,meal]);

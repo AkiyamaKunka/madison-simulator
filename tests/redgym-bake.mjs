@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-import {serialize,compile,cpp,preview} from './rathskeller-bake.mjs';
+import {serialize,cpp,preview,flags} from './rathskeller-bake.mjs';
 import {roomModel} from '../src/redgym-room.js';
 
 const neighbours=String.raw`
@@ -89,7 +89,7 @@ export function source(){
   ])text=edit(text,pattern,replacement);
   return '#define INN_CONTACT\n'+text
 }
-export function bake({folder,samples=384,inspect=false,write=false}){
+export function bake({folder,samples=384,inspect=false,write=false,include}){
   const {env}=process;
   const work=resolve(folder);
   mkdirSync(work,{recursive:true});
@@ -98,7 +98,8 @@ export function bake({folder,samples=384,inspect=false,write=false}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),source());
-  compile(cmd,'light.cpp','bake');
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -fopenmp -std=c++17'),...(include?['-I'+resolve(include)]:[]),
+    'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   // R and G contain independent direct shadows at both solar bearings.
   // A normal YUV WebP exchanges chroma between neighbouring chart pixels,
@@ -130,7 +131,7 @@ if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){
   if(process.argv.includes('--write')||process.argv.includes('--inspect')){
     const folder=process.env.REDGYM_OUT||mkdtempSync(join(tmpdir(),'redgym-light-'));
     if(process.argv.includes('--write'))mkdirSync('public/inside',{recursive:true});
-    bake({folder,samples:Number(process.env.SAMPLES||384),
+    bake({folder,samples:Number(process.env.SAMPLES||384),include:process.env.EMBREE_INCLUDE,
       inspect:process.argv.includes('--inspect'),write:process.argv.includes('--write')})
   }else console.log('Use --write to regenerate the armory light textures.')
 }

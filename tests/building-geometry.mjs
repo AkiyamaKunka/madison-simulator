@@ -7,15 +7,54 @@ import * as T from 'three';
 import {Campus,closest} from '../src/geo.js';
 import {Batch} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
+import {streetWindows} from '../src/building-reveals.js';
 import {streetSpec} from '../src/street-specs.js';
 import {subdivide} from '../src/partitions.js';
 import {registerGlazing} from '../src/building-glazing.js';
 import {ARMORY,GAUGED_BRICK,TOWER_BOND,BASCOM_STONE,UNION_STONE,SEAM_ROOF,TILE_ROOF,SPLIT_STONE,CIVIC_STONE} from '../src/building-masonry.js';
-import {GLASS,IRON_SASH,PAINTED_SASH} from '../src/landmark-surfaces.js';
+import {BUFF_BRICK,GLASS,IRON_SASH,PAINTED_SASH} from '../src/landmark-surfaces.js';
 
 const load=n=>gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
 const h=load('height'),w=new Campus(JSON.parse(load('campus')),new Int16Array(h.buffer,h.byteOffset,h.length/2));
 const mat=new T.MeshBasicMaterial({side:T.DoubleSide}),ray=new T.Raycaster();
+// Consecutive punched windows share their head. A skipped bay or
+// high entrance interrupts it. Across both courses the glazing still
+// has its own pane, a ceiling and exactly two jambs. The taller face
+// checks a doorway that interrupts both courses above the ground floor.
+for(const style of [0,1,2])for(const rows of [2,9]){
+  const m=new Batch(),width=3,length=69;
+  const door={t:16.5,y:rows===2?.12:6.71,pad:1.42};
+  streetWindows(m,0,0,0,length,0,rows*4.2,0xe9dbc8,8,style,length/width,rows,rows,door);
+  const ceiling=[],panes=[],jambs=[];
+  for(let i=0;i<m.tile.length;i+=4){
+    const k=3*i,l=m.pos[k],r=m.pos[k+3],y=m.pos[k+7];
+    if(m.ns[k+1]<-.999&&m.pos[k+2]<-.1)ceiling.push({l,r,y});
+    if(m.tile[i]===132.25+style)panes.push({l,r,y,b:m.pos[k+1]});
+    if(m.tile[i]===8&&Math.abs(m.ns[k])>.999)jambs.push({x:l,b:m.pos[k+1],t:y,n:m.ns[k]})
+  }
+  assert(ceiling.length>2&&ceiling.length<panes.length/2,'unbatched window heads');
+  assert(panes.length>=rows*23-3&&panes.length<rows*23,'door or glazing lost');
+  assert(jambs.length<=panes.length+4,'unbatched window jambs');
+  const acrossDoor=(b,t)=>b<door.y+3.48&&t>door.y-.17;
+  for(const a of jambs){
+    assert(a.t-a.b<25.001,'overlong window jamb');
+    if(acrossDoor(a.b,a.t))assert(Math.abs(a.x-door.t)>door.pad,'jamb across entrance')
+  }
+  for(const a of ceiling){
+    assert(a.r-a.l<25.001,'overlong window head');
+    if(acrossDoor(a.y,a.y))assert(a.r<=door.t-door.pad||a.l>=door.t+door.pad,'ceiling across entrance')
+  }
+  for(const p of panes){
+    assert.equal(ceiling.filter(a=>Math.abs(a.y-p.y)<.001&&a.l<=p.l&&a.r>=p.r).length,1,
+      'open or overlapping window head');
+    for(const side of [-1,1]){
+      const x=side>0?p.l:p.r;
+      assert.equal(jambs.filter(a=>a.x===x&&side*a.n>0&&a.b<=p.b&&a.t>=p.y).length,1,
+        'open or overlapping window jamb')
+    }
+  }
+}
+
 const budgets=[
   [-17672451,[35800,5120,1240],[BASCOM_STONE,SEAM_ROOF]],
   [-19355831,[55000,5600,740],[UNION_STONE,TILE_ROOF]],
@@ -23,6 +62,7 @@ const budgets=[
   [101606146,[9550,2750,1300],[CIVIC_STONE,IRON_SASH]],
   [37965574,[4000,1020,810],[CIVIC_STONE,PAINTED_SASH]],
   [-18858953,[2520,790,289],[IRON_SASH]],
+  [153630414,[7400,1450,530],[GLASS,IRON_SASH]],
   [295708135,[4000,400,240],[]]
 ];
 
@@ -117,6 +157,21 @@ for(const [id,budget,expected] of budgets){
       for(const [x,z,y] of [[150,103,7.97],[164,84,17.28],[174,93,21.04],[193,78,22.25]]){
         const roof=cast([x,34,z],[0,-1,0],38);
         assert(roof&&Math.abs(roof.y-y)<.19,'Pyle roof plateau '+[x,z,y])
+      }
+    }
+    if(id===153630414){
+      // The double-height lounge turns the corner. Both faces stay
+      // glazed across the spandrel heights of the neighbouring rooms.
+      for(const [i,f] of [[43,.072],[44,.63]])for(const y of [4.1,11.53,20.1,29.29]){
+        assert.equal(street(i,f,y)?.tile,IRON_SASH,'Witte lounge '+[lod,i,y])
+      }
+      assert.equal(street(34,.27,29.29)?.tile,IRON_SASH,'glazed eleventh floor');
+      assert.equal(street(12,.4,8)?.tile,BUFF_BRICK,'brick stair end');
+      if(!lod){
+        for(const [i,f] of [[1,.412],[27,.444]]){
+          const door=street(i,f,1.21);
+          assert(door?.tile===GLASS&&door.depth>1.1,'recessed Witte entrance '+i)
+        }
       }
     }
     if(id===295708135&&!lod){

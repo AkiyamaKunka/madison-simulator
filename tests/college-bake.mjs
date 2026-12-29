@@ -2,7 +2,7 @@
  * Optional offline solve for the two baked daylight conditions.
  * See docs/college-visit.md for tools. Nothing here ships with the scene.
  */
-import {cpp,preview,serialize,compile} from './rathskeller-bake.mjs';
+import {cpp,preview,serialize,flags} from './rathskeller-bake.mjs';
 import {collegeModel} from '../src/college-model.js';
 import {mat} from '../src/college-frame.js';
 import {fileURLToPath} from 'node:url';
@@ -95,7 +95,8 @@ function transport(){
       ok+=visible(p,aim,.981f);`)
     .replace('(f.kind==4||f.kind==31)?1.57f:1.012f',
       '(f.kind==4||f.kind==5||f.kind==28)?1.214f:(f.kind==15||f.kind==19)?.512f:.792f');
-  if(!out.includes('p.z<55.f')||!out.includes('-.0187f'))throw Error('Missing White Hall shading');
+  if(!out.includes('p.z<55.f')||!out.includes('-.0187f')||!out.includes('p.z<15.f?1.12f'))
+    throw Error('Missing White Hall shading');
   return out
 }
 
@@ -131,7 +132,9 @@ export function generate({folder,samples=448,inspect=false,write=false,
     env:{...env,OMP_NUM_THREADS:env.OMP_NUM_THREADS||'1',MAGICK_THREAD_LIMIT:'1'}});
   writeFileSync(join(work,'scene.f32'),serialize(panes(room)));
   writeFileSync(join(work,'solve.cpp'),program);
-  compile(cmd,'solve.cpp','solve');
+  const i=env.EMBREE_INCLUDE;
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -std=c++17 -fopenmp'),...(i?['-I'+resolve(i)]:[]),
+    'solve.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','solve']);
   cmd(join(work,'solve'),[String(samples),...(inspect?['inspect']:[])]);
   function webp(src,file,size,q){
     const name=stem+file+'.webp';

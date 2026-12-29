@@ -11,14 +11,9 @@ import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {roomModel} from '../src/rathskeller-room.js';
 
-// Compile a solver. CXX, CXXFLAGS and EMBREE_LIBRARY replace the compiler,
-// its flags and the library. Without -fopenmp, as with Apple's compiler,
-// the same program runs on one thread.
-export function compile(run,file,out,flags='-O3 -march=native -std=c++17 -fopenmp'){
-  const {CXX,CXXFLAGS=flags,EMBREE_INCLUDE:include,EMBREE_LIBRARY}=process.env;
-  run(CXX||'c++',[...CXXFLAGS.split(/\s+/).filter(Boolean),...(include?['-I'+resolve(include)]:[]),
-    file,EMBREE_LIBRARY||'-lembree4','-o',out])
-}
+// CXXFLAGS replaces a command's usual flags. Apple's compiler refuses
+// -fopenmp. Without it the solver runs on one thread.
+export const flags=usual=>(process.env.CXXFLAGS?.trim()||usual).split(/\s+/);
 
 export function serialize(m){
   const faces=m.pages.reduce((a,p)=>a+p.faces.length/5,0);
@@ -358,7 +353,8 @@ void pass(int bounce){
   if(bounce==1)soften(sunlight,.594f);
   if(bounce==1)soften(out,1.167f);
   if(bounce==2)soften(out,1.385f);
-  fprintf(stderr,"Pass %d in %.1fs\n",bounce,chrono::duration<double>(chrono::steady_clock::now()-start).count());
+  const chrono::duration<double> spent=chrono::steady_clock::now()-start;
+  fprintf(stderr,"Pass %d in %.1fs\n",bounce,spent.count());
 }
 `;
 
@@ -459,7 +455,7 @@ int main(int argc,char **argv){
 }
 `;
 
-export function bake({folder,samples=256,inspect=false,write=false}){
+export function bake({folder,samples=256,inspect=false,write=false,include}){
   const {env}=process;
   const work=resolve(folder);
   mkdirSync(work,{recursive:true});
@@ -468,7 +464,8 @@ export function bake({folder,samples=256,inspect=false,write=false}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),'#define INN_CONTACT\n'+cpp+preview);
-  compile(cmd,'light.cpp','bake');
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -fopenmp -std=c++17'),...(include?['-I'+resolve(include)]:[]),
+    'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   const magick=env.MAGICK||'magick';
   const encode=(key,name,size,quality)=>{
@@ -485,7 +482,7 @@ if(resolve(process.argv[1]||'.')===fileURLToPath(import.meta.url)){
   if(process.argv.includes('--write')||process.argv.includes('--inspect')){
     const folder=process.env.RATH_OUT||mkdtempSync('/tmp/mendota-rath-');
     if(process.argv.includes('--write'))mkdirSync('public/inside',{recursive:true});
-    bake({folder,samples:Number(process.env.SAMPLES||256),
+    bake({folder,samples:Number(process.env.SAMPLES||256),include:process.env.EMBREE_INCLUDE,
       inspect:process.argv.includes('--inspect'),write:process.argv.includes('--write')})
   }else console.log('Use --write to regenerate the interior light textures.')
 }
