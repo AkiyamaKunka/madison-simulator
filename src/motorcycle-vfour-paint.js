@@ -31,6 +31,10 @@ vec3 livery(vec3 b,vec3 p){
     float bend=.055*exp((p.z+.607)/.035),e=max(m.y,m.z);
     float wall=dot(p.zy-vec2(-.558,.962),vec2(-.827,-.562)),top=(x-.033-bend)/sqrt(1.+bend*bend*816.);
     white=p.y<1.022?ownLine(wall,.0072,e):ownLine(top,.0046,max(m.x,m.z*bend*29.));
+  }else if(p.z<-.066&&p.z>-.236&&p.y>.756&&x>.12){
+    // A thin arrow below the seat that points ahead.
+    float d=min(ownStroke(p.zy,vec2(-.071,.765),vec2(-.146,.803)),ownStroke(p.zy,vec2(-.071,.765),vec2(-.233,.776)));
+    white=ownLine(d,.0015,max(m.y,m.z));
   }else if(x>.10&&p.z>.10&&p.z<.62){
     float e=max(m.y,m.z);
     // Letters climb toward the back on both sides.
