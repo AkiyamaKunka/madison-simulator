@@ -293,9 +293,11 @@ float service(inout vec3 color,vec3 original){
 // Short sleeves grow down to the wrist, which lies further out on tall figures.
 vec3 racer(vec3 cloth,float cover,float body){
   vec2 q=vec2(abs(rest.x),eye.y-rest.y);
-  float along=dot(q,vec2(.74,.67)),arm=step(-.16,dot(q,vec2(.67,-.74)));
+  float along=dot(q,vec2(.74,.67)),across=dot(q,vec2(.67,-.74)),arm=step(-.16,across);
   cover=max(cover,body*arm*step(.36,along)*step(along,1.47*eye.y-1.637));
   vec4 e=clamp((along-vec4(.405,.450,.458,.468))/max(fwidth(along),.001)+.5,0.,1.);
+  // The bands stop short of the folds in the armpit.
+  arm=clamp((across+.135)/max(fwidth(across),.001)+.5,0.,1.);
   vec3 dyed=vec3(.040,.040,.044)+.10*dot(cloth,vec3(.30,.55,.15));
   dyed=mix(dyed,vec3(.43,.82,.29),arm*(e.x-e.y));
   dyed=mix(dyed,vec3(.86),arm*(e.z-e.w));
