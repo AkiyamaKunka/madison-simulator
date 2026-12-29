@@ -119,6 +119,15 @@ for(const b of world.buildings)for(let lod=0;lod<3;lod++){
     for(let i=1;i<batch.pos.length;i+=3)y=Math.max(y,batch.pos[i]);
     assert(y>min&&y<max,tag+' peak '+y)
   }
+  // The underside of Camp Randall's west deck faces the street below, not the sky.
+  if(b[0]===-21128419){
+    let under=0;
+    for(let i=0;i<n*3;i+=3)if([0xb7,0xaf,0xa2].every((c,k)=>Math.abs(batch.col[i+k]*255-c)<.01)){
+      under++;
+      assert(batch.ns[i+1]<-.5,tag+' west deck lit from above')
+    }
+    assert.equal(under,68,tag)
+  }
   triangles[lod]+=batch.idx.length/3;
   if(lod)continue;
   // Wherever someone can stand, a drawn step is under the feet and not
