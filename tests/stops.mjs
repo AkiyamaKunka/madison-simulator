@@ -7,6 +7,7 @@ import {Campus,RAD,closest,dist} from '../src/geo.js';
 import {Street} from '../src/street.js';
 import {Terrace} from '../src/terrace.js';
 import {stopApproaches} from '../src/stops.js';
+import {approaches} from '../src/road-controls.js';
 import {trafficSigns} from '../src/wayfinding.js';
 import {onStateMall,streetCenter} from '../src/state-street.js';
 import {academicDoors} from '../src/directory-doors.js';
@@ -54,6 +55,24 @@ const free=new Set(list),wrong=signs.filter(sign=>{
 });
 assert.equal(wrong.length,0,`${wrong.length} of ${signs.length} stop signs do not face their traffic from the right`);
 assert.equal(free.size,0,`${free.size} approaches have no stop sign`);
+
+// A stop line beside a stop is for the traffic that has to stop there, not for the lane going away.
+const lines=[...new Set([...approaches(w).cells.values()].flat())];
+const away=lines.filter(line=>{
+  const near=list.filter(a=>{
+    const {ahead,right}=from(line,a);
+    return Math.hypot(ahead,right)<14&&Math.abs(right)<3&&Math.abs(a.u*line.u+a.v*line.v)>.8;
+  });
+  return near.length&&near.every(a=>a.u*line.u+a.v*line.v<0);
+});
+assert.deepEqual(away.map(({name,x,z})=>[name,x,z]),[],'stop lines in the lane that leaves the junction');
+// Where the sign stands on the approach, the line is beside it and clear of every crosswalk.
+for(const [name,x,z] of [['North Henry Street',599.4,18.4],['Harrison Street',-1660.4,1093.8],['West Dayton Street',589.3,608]]){
+  const line=lines.find(l=>l.name===name&&dist(l.x,l.z,x,z)<.1);
+  assert(line,'no stop line beside the sign on '+name);
+  for(let k=line.left;k<=line.right;k+=.1)for(const [code,width,,,p] of w.roads)if(code===5)
+    assert(closest(p,x-line.v*k,z+line.u*k).dist>width*.5+.21,'stop line on a crosswalk on '+name);
+}
 
 // Nothing is in the way, and no sign is in the way of others.
 const doors=[...Object.values(academicDoors),...VENUES.map(({x,z})=>[x,z])];

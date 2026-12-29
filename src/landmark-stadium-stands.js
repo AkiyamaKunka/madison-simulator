@@ -151,7 +151,7 @@ export function lowerBowl(m,lod){
 export function upperDeck(m,lod,a,b,x,h,H){
   const l=[a,26.212,-27.2],r=[b,26.212,-27.2];
   const L=[-x,h+.26,0],R=[x,H+.26,0];
-  m.quad(up(l,-.72),up(L,-.26),up(R,-.26),up(r,-.72),0xb7afa2,10,8,4);
+  m.quad(up(r,-.72),up(R,-.26),up(L,-.26),up(l,-.72),0xb7afa2,10,8,4);
   strip(m,up(l,-.72),up(r,-.72),l,r,scarlet);
   block(m,lod,t=>mix(l,L,t),t=>mix(r,R,t),{upper:true})
 }

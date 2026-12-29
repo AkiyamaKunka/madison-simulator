@@ -2,6 +2,7 @@ import * as T from 'three';
 import {material,common} from './light.js';
 import {clamp} from './geo.js';
 import {waterline,stepRun,deckLevel,lowerFlight,lowerStart,topOfStairs} from './waterfront.js';
+import {back,front,span} from './street-station.js';
 
 // Project the articulated pose into a single soft-edged silhouette on the
 // path. One texture update and one draw cover the crowd, with no need to
@@ -360,13 +361,13 @@ export class StreetShadows{
     if(this.tiles.length===tiles.length&&tiles.every((a,i)=>a===this.tiles[i]))return;
     this.tiles=tiles;
     const positions=[],values=[],indices=[];
-    const spot=(o,x,z,a,b,core,strength,n=1)=>{
+    const spot=(o,x,z,a,b,core,strength,n=1,lift=.017)=>{
       const c=Math.cos(o.a),s=Math.sin(o.a);
       for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){
         const u=i*2/n-1,v=j*2/n-1;
         const X=o.x+c*(x+u*a)-s*(z+v*b),Z=o.z+s*(x+u*a)+c*(z+v*b);
         const k=positions.length/3;
-        positions.push(X,this.w.floor(X,Z)+.017,Z);
+        positions.push(X,this.w.floor(X,Z)+lift,Z);
         values.push(u,v,core,strength);
         if(i&&j)indices.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
       }
@@ -397,6 +398,10 @@ export class StreetShadows{
           if(!o.rental)spot(o,x,-.344,.161,.175,-.112,.449)
         }
         for(const {x,z,a} of o.wheels||[])spot({x,z,a},0,0,.096,.194,-.18,.52)
+      }else if(o.kind==='bus_shelter'){
+        // The front posts stand in the gutter, which rises 2 cm above the ground.
+        for(const x of [-span,span])for(const z of [back,front])
+          spot(o,x,z,.24,.24,-.291,.447,1,z===front?.031:.017)
       }else{
         const radius=o.kind==='mall-pot'?.698:o.kind==='waste_basket'?.531:o.kind==='street_lamp'||o.kind==='mall-light'?.419:.195;
         spot(o,0,0,radius,radius,-.291,.447,radius>.32?2:1)

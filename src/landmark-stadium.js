@@ -96,8 +96,10 @@ function ends(m,lod){
       // The south club and its two returns replace ten arcade bays.
       if(sign>0&&i>=2&&i<12)continue;
       const a=i*2/n-1,b=(i+1)*2/n-1;
-      m.quad(point(a,2),point(b,2),point(b,25.84),point(a,25.84),brick,7,4,10);
-      m.quad(point(a,25.394),point(b,25.394),point(b,26.27),point(a,26.27),white);
+      // Both ends face away from the field.
+      const [l,r]=sign<0?[b,a]:[a,b];
+      m.quad(point(l,2),point(r,2),point(r,25.394),point(l,25.394),brick,7,4,9.813);
+      m.quad(point(l,25.394),point(r,25.394),point(r,26.27),point(l,26.27),white);
       const origin=point(a,0),q=point(b,0);
       m.box(origin[0],15.362,origin[2],1.417,22.476,1.426,stone);
       if(lod<2){

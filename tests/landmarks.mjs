@@ -3,13 +3,13 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {Campus} from '../src/geo.js';
-import {Batch} from '../src/mesh.js';
+import {Batch,rgb} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
 import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
 import {halls} from '../src/hall-steps.js';
 import {letterBlend,letterVertex} from '../src/landmark-letters.js';
 import {objVert} from '../src/light.js';
-import {CustomBlending,NoBlending} from 'three';
+import {CustomBlending,DoubleSide,MeshBasicMaterial,NoBlending,Raycaster,Vector3} from 'three';
 
 // Partitions share attributes but have independent indices and alternate
 // on one material. An inscription in a neighbor must not enable blending.
@@ -118,6 +118,15 @@ for(const b of world.buildings)for(let lod=0;lod<3;lod++){
     for(let i=1;i<batch.pos.length;i+=3)y=Math.max(y,batch.pos[i]);
     assert(y>min&&y<max,tag+' peak '+y)
   }
+  // The underside of Camp Randall's west deck faces the street below, not the sky.
+  if(b[0]===-21128419){
+    let under=0;
+    for(let i=0;i<n*3;i+=3)if([0xb7,0xaf,0xa2].every((c,k)=>Math.abs(batch.col[i+k]*255-c)<.01)){
+      under++;
+      assert(batch.ns[i+1]<-.5,tag+' west deck lit from above')
+    }
+    assert.equal(under,68,tag)
+  }
   triangles[lod]+=batch.idx.length/3;
   if(lod)continue;
   // Wherever someone can stand, a drawn step is under the feet and not
@@ -186,6 +195,23 @@ for(const h of entries){
 }
 // The Law School steps have no handrails. Their open side is solid.
 for(let v=.1;v<4.95;v+=.05)assert.equal(world.collide(...on(halls[8],-5.86,v),.05),'wall');
+// Humbucker's blue panel shows its number to the street on the south side.
+// The digits differ in their strokes: four for a 1, six for a 2, nine for a 6.
+for(const lod of [0,1]){
+  const batch=new Batch(),panel=[],ink=[];
+  building(batch,world.buildings.find(b=>b[0]===159530353),world,lod);
+  const at=(list,tint)=>{
+    for(let i=0;i<batch.col.length;i+=3)
+      if(rgb(tint).every((c,k)=>c===batch.col[i+k]))list.push(batch.pos.slice(i,i+3))
+  };
+  at(panel,0x2f5f8c);at(ink,0xe8e6df);
+  const [x0,x1,y0,y1,front]=[[0,-1],[0,1],[1,-1],[1,1],[2,1]]
+    .map(([k,s])=>s*Math.max(...panel.map(p=>s*p[k])));
+  const digits=[0,0,0,0];
+  for(const [x,y,z] of ink)if(x>x0&&x<x1&&y>y0&&y<y1&&Math.abs(z-front)<.1)
+    digits[Math.round((x-(x0+x1)/2)/.421+1.5)]+=.25;
+  assert.deepEqual(digits,[4,6,4,9],'address on Humbucker, LOD '+lod)
+}
 // The mapped walks still cross at Science Hall, the Observatory and the
 // Union, with room for a bike.
 for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
@@ -193,10 +219,46 @@ for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
     const p=on(halls[i],u,v);
     assert(!world.collide(...p,.385),'crossing blocked at '+p)
   }
+// The walls of Van Hise's south wing go into the ground all the way around.
+for(let lod=0;lod<3;lod++){
+  const batch=new Batch(),{pos,col}=batch;
+  building(batch,world.buildings.find(b=>b[0]===37727228),world,lod);
+  const corners=new Map();
+  for(let i=0;i<pos.length;i+=3)if([0xd0,0xbe,0xb0].every((c,k)=>Math.abs(col[i+k]*255-c)<.01)){
+    const key=pos[i].toFixed(1)+','+pos[i+2].toFixed(1);
+    if(!(corners.get(key)?.[1]<=pos[i+1]))corners.set(key,pos.slice(i,i+3))
+  }
+  assert.equal(corners.size,4);
+  for(const [a,y,b] of corners.values())for(const [c,,d] of corners.values()){
+    if(Math.hypot(c-a,d-b)>45)continue; // across the building
+    for(let t=0;t<=1;t+=.005){
+      const x=a+(c-a)*t,z=b+(d-b)*t;
+      assert(y<world.altitude(x,z)-.1,'daylight under Van Hise at '+[x,z])
+    }
+  }
+}
 // The Union's landing is a paved slab, not a step. The feet stay on it to
 // both ends.
 for(let u=-5.75;u<5.76;u+=.1){
   const y=world.floor(...on(halls[11],u,-3.63));
   assert(Math.abs(y-5.201)<.01,'feet at '+y.toFixed(2)+' m on the Union landing')
+}
+// Look at Camp Randall from the street at both ends. The brick and the white
+// band above it face the viewer, and only one of them is drawn at any height.
+for(let lod=0;lod<3;lod++){
+  const batch=new Batch(),ray=new Raycaster();
+  building(batch,world.buildings.find(b=>b[0]===-21128419),world,lod);
+  const mesh=batch.mesh(new MeshBasicMaterial({side:DoubleSide}));
+  for(const [n,z,way] of [[16,638,1],[14,903,-1]])for(let i=0;i<n;i++){
+    if(way<0&&i>1&&i<12)continue; // the south club
+    for(const y of [25.1,25.6,26]){
+      const x=-1032+78*((i+.5)*2/n-1);
+      ray.set(new Vector3(x,y,z),new Vector3(0,0,way));
+      const [wall,behind]=ray.intersectObject(mesh,false),at='Camp Randall at '+[x,y,lod];
+      assert(wall.face.normal.z*way<0,at+' faces the field');
+      assert(!behind||behind.distance-wall.distance>.05,at+' is drawn twice')
+    }
+  }
+  mesh.geometry.dispose()
 }
 console.log({buildings:world.buildings.length,triangles});
