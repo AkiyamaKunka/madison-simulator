@@ -1,7 +1,7 @@
 // N Henry, State and W Johnson. Keep the original raster extents intact
 // for the lake, sky probes and baked shoreline. Only land travel gets a spur.
 import patch from './henry.json' with {type:'json'};
-import {closest} from './geo.js';
+import {closest,dist} from './geo.js';
 
 export const district={north:128,south:384,east:874};
 export const terrain={west:768,east:1024,north:0,south:512};
@@ -20,6 +20,20 @@ function clearCurbs({roads,trees,props}){
   for(const t of trees)setBack(t,0,.08+t[2]*.012);
   // Signals and stops are points on the center line. Street finds their curb.
   for(const p of props)if(p[0]!=='traffic_signals'&&p[0]!=='stop')setBack(p,1,.1)
+}
+
+// Two crosswalks at N Carroll end inside the wider street. Move both ends of
+// each alike, because crossings.js finds its paint by the midpoint.
+function reachCurbs({roads}){
+  const streets=roads.filter(r=>r[0]===1&&r[1]>7);
+  for(const [kind,,,,p] of roads)if(kind===5){
+    const n=p.length-2,length=dist(p[0],p[1],p[n],p[n+1]);
+    let short=0;
+    for(const [,width,,,q] of streets)for(const i of [0,n])
+      short=Math.max(short,width*.5+.3-closest(q,p[i],p[i+1]).dist);
+    const x=(p[n]-p[0])*short/length,z=(p[n+1]-p[1])*short/length;
+    p[0]-=x;p[1]-=z;p[n]+=x;p[n+1]+=z
+  }
 }
 
 // The walks and shop paths of W Johnson end a stride behind its curb. None
@@ -44,6 +58,7 @@ export function addHenry(w){
   w.trees=w.trees.filter(([x,z,h])=>x!==719||z!==238||h!==6.4);
   const block=structuredClone(patch);
   clearCurbs(block);
+  reachCurbs(block);
   w.behindCurb=behindCurb(block);
   for(const key of ['roads','areas','trees','props'])
     w[key]=w[key].concat(block[key]);

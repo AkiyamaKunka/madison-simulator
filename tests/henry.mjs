@@ -8,6 +8,7 @@ import * as T from 'three';
 import {Campus,RAD,closest,dist} from '../src/geo.js';
 import {squareGrade} from '../src/henry.js';
 import {Roadside} from '../src/roadside.js';
+import {crossingTreatment} from '../src/crossings.js';
 import {lanes} from '../src/road-controls.js';
 import {isStateRoad,stateHalfWidth} from '../src/state-street.js';
 import {Street} from '../src/street.js';
@@ -122,6 +123,18 @@ function curbs(name,from,beyond=[]){
 curbs('North Broom Street',793,[760,478.1]);
 curbs('West Dayton Street',1024);
 curbs('West Johnson Street',820.3);
+
+// Every crosswalk over a wider street reaches both curbs and keeps its paint.
+let walks=0;
+for(const r of world.roads)if(r[0]===5&&Math.max(r[4][0],r[4].at(-2))>768)for(const [name,x] of widened){
+  const p=r[4],road=block.roads.find(q=>q[3]===name&&q[4][0]===x),from=q=>closest(road[4],...q).dist;
+  if(from(p.slice(2,4))>1)continue;
+  for(const end of [p.slice(0,2),p.slice(-2)])assert(from(end)>road[1]*.5+.2,'crosswalk of '+name+' ends in the street at '+end);
+  walks++
+}
+assert.equal(walks,4);
+const paint=roads=>roads.filter(r=>r[0]===5&&r[4][0]>768).map(r=>crossingTreatment(r[4]));
+assert.deepEqual(paint(world.roads),paint(block.roads),'crosswalk paint');
 
 // Trunks and posts stand behind the curbs, and none of them was lost.
 const johnson=block.roads.find(r=>r[3]==='West Johnson Street'&&r[4][0]===820.3);
