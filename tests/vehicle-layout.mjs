@@ -64,8 +64,12 @@ try{
         }
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
-          for(const b of document.querySelectorAll('.shortcuts button'))
-            if(b.scrollWidth>b.clientWidth+1)problems.push((b.id||b.dataset.do)+' label spills');
+          // The drone has rules of its own for these buttons.
+          for(const flying of [true,false]){
+            hud.classList.toggle('flying',flying);
+            for(const b of document.querySelectorAll('.shortcuts button'))
+              if(b.scrollWidth>b.clientWidth+1)problems.push((b.id||b.dataset.do)+' label spills'+(flying?' in flight':''))
+          }
           // An empty stretch below the map would catch drags meant for the view.
           const map=document.querySelector('#map-thumb');
           const filled=[...map.children].reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);

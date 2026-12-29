@@ -81,7 +81,7 @@ for (const mode of (process.env.TRAVEL||'walk bike recumbent').split(' ')) {
 simulate(PLACES[0],PLACES[1],'walk',true);
 // Steady frames on a rounded clock often end in a slice of time too short to
 // move. Those must not add up to an obstacle on a clear road.
-for (const [mode,frame,round] of [['recumbent',25,.1],['walk',1000/60,.02]]) {
+for (const [mode,frame,round] of [['recumbent',25,.1],['recumbent',1000/60,.005],['walk',1000/60,.02]]) {
   const now=n=>Math.floor(n*frame/round+1e-6)*round/1000;
   for (let i=0;i<PLACES.length;i+=4)
     simulate(PLACES[i],PLACES[(i+3)%PLACES.length],mode,false,n=>now(n+1)-now(n));
