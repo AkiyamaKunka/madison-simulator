@@ -70,7 +70,9 @@ function wheel(m,hub,level){
   spun(m,.118,y,z,1,[[.0075,.061],[.012,.054],[.028,.040],[.028,.001]],[6,8,16][level],0x1a1b1d,metal)
 }
 
-// ---- Tail: a painted roof open in front and behind, over the seat's base.
+// ---- Tail: a painted shell round an open tunnel, over the seat's base. Rows
+// run from the front opening to the pointed rear edge. Columns: the middle, a
+// flat upper side out to the crease, the wall, then in to the black panel below.
 const roof=[
   [[0,1.040,-.604],[.036,1.036,-.604],[.057,.996,-.570],[.118,.968,-.545],[.175,.944,-.513],[.182,.900,-.496],[.187,.856,-.479],[.165,.828,-.488],[.124,.811,-.500]],
   [[0,1.0455,-.655],[.030,1.044,-.650],[.061,1.028,-.617],[.122,.995,-.588],[.181,.962,-.564],[.178,.918,-.538],[.172,.875,-.514],[.128,.849,-.522],[.078,.819,-.524]],
@@ -167,7 +169,7 @@ function engine(m,level){
     // Carbon plate under the tank, then the subframe that carries the seat.
     sheet(m,[[.093,.808],[-.022,.806],[-.053,.780],[-.084,.750],[-.030,.728],[.022,.710],[.070,.742],[.110,.772]],()=>.166,level,0x35373b,metal,{only:s,step:.2,fold:.02,flat:true});
     sheet(m,[[.050,.700],[.022,.712],[-.030,.730],[-.084,.752],[-.140,.737],[-.223,.714],[-.289,.716],[-.350,.735],[-.420,.768],[-.500,.805],[-.520,.812],[-.482,.778],[-.400,.735],[-.306,.694],[-.194,.706],[-.140,.690],[-.110,.690],[-.050,.690],[.000,.660],[.030,.650]],(z,y)=>.164+.25*Math.min(0,z+.20)+.10*Math.min(0,y-.70),level,0x222326,plastic,{only:s,step:.2,fold:.03,flat:true});
-    if(level)cover(m,s,.163,.677,.027,few(level,[[0,.030],[.015,.030],[.019,.022],[.019,0]],0,1,3),[6,7,12][level],0x2b2d30);
+    if(level)cover(m,s,.163,.677,.027,few(level,[[0,.030],[.015,.030],[.019,.022],[.019,0]],1,3),[6,7,12][level],0x2b2d30);
     if(level>1)cover(m,s,.181,.677,.027,[[0,.015],[.004,.013],[.004,0]],10,0xb9bcbd,steel)
   });
   // Left: closed black covers, olive cylinder head and generator cover.
@@ -176,7 +178,7 @@ function engine(m,level){
   if(level>1)slab(m,[[-.172,.606],[-.187,.619],[-.222,.620],[-.229,.637],[-.262,.638],[-.262,.606],[-.232,.590],[-.226,.540],[-.176,.552],[-.164,.575]],.104,.123,0x67696c,metal,{bevel:.007});
   slab(m,[[.130,.720],[.040,.655],[.050,.560],[.120,.560]],.10,.150,0x1b1c1e,plastic,{bevel:cut(.006)});
   if(level)slab(m,[[.104,.600],[.070,.606],[.030,.565],[-.010,.505],[.060,.500],[.104,.540]],.10,.146,0x4d4737,metal,{bevel:cut(.012)});
-  cover(m,1,.140,.457,.115,few(level,[[.024,.061],[.050,.060],[.059,.049],[.061,0]],1,2,3),[8,10,22][level],olive);
+  cover(m,1,.140,.4555,.111,few(level,[[.024,.068],[.050,.067],[.059,.055],[.061,0]],1,2,3),[8,10,22][level],olive);
   if(level>1){
     slab(m,[[.147,.453],[.128,.472],[.111,.475],[.078,.456],[.078,.450],[.109,.430],[.132,.441]],.200,.2045,0x7f7863,metal,{bevel:.002});
     cover(m,1,.2045,.455,.113,[[0,.018],[.002,.0165],[.002,0]],10,0x7f7863);
@@ -210,11 +212,22 @@ function engine(m,level){
       for(let i=0;i<7;i++){const a=.2+i*TAU/7;bolt(m,-1,.2265,cy+.086*Math.sin(a),cz+.086*Math.cos(a),.0045)}
     }
   }
-  // The big black pipe cover in front of the swingarm, right side only.
+  // The big black pipe cover in front of the swingarm, right side only. It
+  // swells round the bend of the pipe and lies flat inside that bend.
   sheet(m,[[-.302,.660],[-.266,.667],[-.236,.665],[-.205,.649],[-.185,.629],[-.155,.593],[-.125,.573],[-.094,.566],[-.130,.543],[-.155,.517],[-.186,.492],[-.237,.459],[-.294,.436],[-.315,.420],[-.309,.395],[-.299,.359],[-.305,.347],[-.340,.341],[-.361,.349],[-.376,.400],[-.388,.461],[-.395,.523],[-.393,.553],[-.384,.584],[-.363,.609],[-.338,.640]],
-    (z,y)=>{const u=(z+.285)/.125,v=(y-.560)/.130,q=Math.min(1,u*u+v*v*.8);return .178-.048*q*q},level,0x1f2022,shellPaint,{only:-1,step:.062,fold:.05,round:.010});
+    pipe,level,0x3a3938,plastic,{only:-1,step:.064,fold:.05,round:.010});
   rod(m,[-.135,.352,-.330],[-.128,.300,-.300],.026,0x8b7d6d,steel,level>1?12:6,.028,false);
   silencer(m,level);controls(m,level)
+}
+const bendLine=[[-.110,.588],[-.203,.612],[-.266,.628],[-.330,.598],[-.366,.541],[-.368,.420],[-.336,.330]];
+function pipe(z,y){
+  let far=9,inner=0;
+  for(let i=1;i<bendLine.length;i++){
+    const [a,b]=bendLine[i-1],[c,d]=bendLine[i],u=c-a,v=d-b,k=Math.max(0,Math.min(1,((z-a)*u+(y-b)*v)/(u*u+v*v))),p=z-a-k*u,q=y-b-k*v,l=Math.hypot(p,q);
+    if(l<far){far=l;inner=p*v-q*u<0}
+  }
+  const t=Math.min(1,far/(inner?.050:.056));
+  return (inner?.156:.128)+(inner?.028:.056)*Math.sqrt(1-t*t*(inner?t*.75+.25:1))
 }
 // Eight corners, wider on the right, which also rises higher.
 const muffler=[ // z, bottom, left: side top, chamfer; right: side top, chamfer; half width
@@ -254,7 +267,7 @@ function controls(m,level){
   rod(m,[.200,.340,-.169],[.238,.340,-.169],.0095,0x1b1c1e,rubber,9);
   rod(m,[.186,.398,-.140],[.196,.390,-.250],.0045,cast,metal,6);
   sweep(m,[[-.190,.400,-.250],[-.202,.372,-.215],[-.208,.352,-.178]],.0065,cast,metal,6,6);
-  block(m,[-.218,.354,-.170],[.040,.012,.028],0,cast,metal,.003);
+  block(m,[-.218,.354,-.170],[.040,.012,.028],0,cast,metal);
   // The side stand, folded back along the panel.
   rod(m,[.170,.272,.015],[.176,.302,-.180],.0095,0x2a2b2e,metal,8,.0085);
   rod(m,[.176,.302,-.180],[.196,.300,-.205],.0075,0x2a2b2e,metal,6)
@@ -289,9 +302,9 @@ function rearEnd(m,level){
     rod(m,[.070,.625,-.170],[.070,.480,-.235],.028,0x8f9294,metal,level>1?12:6)
   }
   // Chain: two straight runs and the bend round the sprocket.
-  const run=(a,b)=>block(m,[.125,(a[1]+b[1])/2,(a[0]+b[0])/2],[.012,.013,Math.hypot(a[0]-b[0],a[1]-b[1])],-Math.atan2(b[1]-a[1],b[0]-a[0]),0xa09e99,chain);
+  const run=(a,b)=>block(m,[.125,(a[1]+b[1])/2,(a[0]+b[0])/2],[.012,.013,Math.hypot(a[0]-b[0],a[1]-b[1])],-Math.atan2(b[1]-a[1],b[0]-a[0]),0xa7adb3,chain);
   run([-.744,.444],[-.100,.470]);run([-.750,.225],[-.100,.392]);
-  if(level>1)shell(m,...net(Array.from({length:15},(_,i)=>{const a=1.55+3.18*i/14;return [.103,.117].map(q=>[.1315,rear.y+q*Math.sin(a),rear.z+q*Math.cos(a)])})),0xa09e99,chain,{about:[-1,rear.y,rear.z]});
+  if(level>1)shell(m,...net(Array.from({length:15},(_,i)=>{const a=1.55+3.18*i/14;return [.103,.117].map(q=>[.1315,rear.y+q*Math.sin(a),rear.z+q*Math.cos(a)])})),0xa7adb3,chain,{about:[-1,rear.y,rear.z]});
   // Rear caliper under the disc.
   if(level){
     slab(m,[[-.690,.262],[-.700,.292],[-.745,.300],[-.775,.268],[-.770,.226],[-.735,.205],[-.695,.220]],-.090,-.136,cast,metal,{bevel:cut(.008)});
@@ -300,6 +313,8 @@ function rearEnd(m,level){
 }
 
 // ---- Fork, calipers, front fender
+// The front guard is one piece: a narrow round crown that runs out into the
+// shoulders of the two legs. Rows from the tip back, columns from the middle.
 const crownRows=[
   [[0,.541,.945],[.024,.5415,.942],[.044,.542,.930],[.058,.545,.914],[.066,.5475,.901],[.071,.549,.888],[.070,.5455,.884]],
   [[0,.5845,.885],[.025,.580,.885],[.046,.567,.882],[.062,.557,.878],[.071,.552,.872],[.078,.5505,.862],[.079,.546,.858]],
@@ -313,8 +328,6 @@ const legRows=[ // y, front, back, how far the outside reaches
 function frontEnd(m,level){
   const n=[5,8,15][level],cut=v=>level>1?v:0,{middle,panel}=panels(m,level),fine=level>1?2:1;
   handlebars(m,level);
-// The front guard is one piece: a narrow round crown that runs out into the
-// shoulders of the two legs. Rows from the tip back, columns from the middle.
   block(m,[0,.765,stem(.765)+.016],[.280,.040,.075],-vfour.size.rake,0x1c1d20,metal);
   both(s=>{
     const x=s*legs,at=y=>[x,y,fork(y)];
@@ -333,16 +346,16 @@ function frontEnd(m,level){
     // Caliper: a slim body along the disc, open toward the arms.
     slab(m,few(level,[[.612,.408],[.590,.424],[.566,.418],[.552,.380],[.540,.330],[.531,.294],[.546,.277],[.578,.281],[.588,.318],[.597,.360]],0,1,3,5,6,8),s*.088,s*.131,0xa0a3a6,metal,{bevel:cut(.009)});
     if(level>1){
-      for(const [z,y] of [[.582,.318],[.606,.370]])dial(m,[s*.1295,y,z],[s,0,0],[[.0145,0],[.0145,.003],[0,.004]],9,0x7e8184,metal);
-      sweep(m,[[s*.104,.405,.590],[s*.116,.460,.565],[s*.092,.560,.560],[s*.070,.700,.520]],.0045,0x131415,rubber,5,4);
+      slab(m,[[.618,.395],[.594,.392],[.584,.310],[.604,.305]],s*.088,s*.110,0x111214,plastic);
+      for(const [z,y] of [[.561,.316],[.578,.378]])dial(m,[s*.1305,y,z],[s,0,0],[[.0150,0],[.0145,.003],[0,.004]],9,0x7e8184,metal);
+      sweep(m,[[s*.104,.415,.585],[s*.116,.465,.562],[s*.092,.560,.560],[s*.070,.700,.520]],.0045,0x131415,rubber,5,4);
       // A flat reflector on the fork, as on the road.
       cover(m,s,.139,.440,.655,[[0,.020],[.004,.019],[.004,0]],12,0xa34a18,amber)
     }
   });
-  middle(crownRows,0x303135,shellPaint,[0,front.y,front.z],{keep:1,across:fine,along:fine,crease:.9});
-  panel(legRows.filter((_,i)=>level>1||i%2===0).map(([y,f,b,x])=>{const d=(f-b)*.22;return [[x-.004,y,b],[x,y,(f+b)/2],[x-.003,y,f-d],[(x+.086)/2+.004,y,f],[.089,y,f-.8*d],[.086,y,(f+b)/2]]}),0x303135,shellPaint,[.108,.44,.70],{keep:1,across:fine,along:1,crease:.9});
-  // The shoulder between the crown and each leg.
-  panel([[[.078,.555,.862],[.092,.549,.824],[.1125,.545,.790]],[[.084,.567,.806],[.108,.567,.793],[.128,.545,.772]],[[.088,.574,.728],[.112,.575,.726],[.131,.545,.726]],[[.086,.571,.648],[.108,.566,.654],[.127,.545,.662]]],0x303135,shellPaint,[.10,.40,.72],{across:fine,along:1,keep:1});
+  const guard=0x30302f;
+  middle(crownRows.map(r=>level>1?r:r.filter((_,j)=>[0,level?3:1,6].includes(j)||(level&&j===1))),guard,plastic,[0,front.y,front.z],{keep:1,across:1,along:fine,crease:.9});
+  panel(legRows.filter((_,i)=>level>1||i%2===0).map(([y,f,b,x])=>{const d=(f-b)*.22;return [[x-.004,y,b],[x,y,(f+b)/2],[x-.003,y,f-d],[(x+.086)/2+.004,y,f],[.089,y,f-.8*d],[.086,y,(f+b)/2]]}),guard,plastic,[.108,.44,.70],{keep:1,across:fine,along:1,crease:.9});
   if(level>1)both(s=>{for(const [z,y] of [[.752,.492],[.768,.412]])bolt(m,s,.1345,y,z,.0075,0x35363a,metal)})
 }
 
