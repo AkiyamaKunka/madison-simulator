@@ -7,7 +7,7 @@ import {Player} from '../src/player.js';
 import {Batch,rgb} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
 import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
-import {halls} from '../src/hall-steps.js';
+import {halls,summitSteps,societySteps} from '../src/hall-steps.js';
 import {letterBlend,letterVertex} from '../src/landmark-letters.js';
 import {objVert} from '../src/light.js';
 import {CustomBlending,DoubleSide,MeshBasicMaterial,NoBlending,Raycaster,Vector3} from 'three';
@@ -132,14 +132,21 @@ for(const b of world.buildings)for(let lod=0;lod<3;lod++){
   if(lod)continue;
   // Wherever someone can stand, a drawn step is under the feet and not
   // around the ankles. The lawn may cover the lowest ones, and a step may
-  // end a hair outside its walking surface.
+  // end a hair outside its walking surface. Bascom Hall, the Historical
+  // Society and Helen C. White Hall keep to half a riser and a little more.
+  const middle=[-17672451,37804099,37749300].includes(b[0]),near=middle?.14:.22,gaps=[];
   for(const [x,y,z] of treads(batch)){
     if(world.collide(x,z,.219))continue;
     const feet=[[0,0],[.02,0],[-.02,0],[0,.02],[0,-.02]].map(([a,b])=>world.floor(x+a,z+b));
     const raised=feet[0]>world.altitude(x,z)+.02;
     points++;
     if(y-feet[0]>2)continue; // a stair on the storey above
-    assert(feet.some(f=>y-f<.22&&(y-f>-.22||!raised)),tag+' step '+(y-feet[0]).toFixed(2)+' m above the feet at '+[x,z])
+    gaps.push(y-feet[0]);
+    assert(feet.some(f=>y-f<near&&(y-f>-near||!raised)),tag+' step '+(y-feet[0]).toFixed(2)+' m above the feet at '+[x,z])
+  }
+  if(middle){
+    const mean=gaps.reduce((s,d)=>s+d,0)/gaps.length;
+    assert(Math.abs(mean)<.02,tag+' feet '+mean.toFixed(3)+' m below the middle of the steps')
   }
   for(const h of entries)if(Math.hypot(h.X-b.x,h.Z-b.z)<b.r+9)for(const [x,z,u,v] of handrails(batch,h)){
     // A mapped walk crosses below the upper flight of Science Hall.
@@ -181,7 +188,7 @@ descent(frame(-317.33,184.48,-1.423),0,.788,4.004);
 descent(frame(27.926,177.593,-Math.PI/2+.01547),0,8.872,14.342);
 // Every stair is clear from its door to the path, whichever way someone
 // travels. Nobody drops off an open side or behind the top step.
-for(const h of entries){
+for(const h of [...entries,...summitSteps,...societySteps]){
   for(let v=h.line[1][0];v<h.foot-.45;v+=.1){
     const p=on(h,0,v);
     assert(!world.collide(...p,.33),'blocked stair at '+p)
