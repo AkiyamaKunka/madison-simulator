@@ -8,6 +8,7 @@ const directory=resolve('../scratch');
 mkdirSync(directory,{recursive:true});
 
 function findBrowser(){
+  if(process.env.CHROME&&existsSync(process.env.CHROME))return process.env.CHROME;
   if(process.env.CHROME_PATH&&existsSync(process.env.CHROME_PATH))return process.env.CHROME_PATH;
   for(const p of [
     '/usr/bin/chromium',

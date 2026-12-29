@@ -19,6 +19,7 @@ const suites={
     browser:'launch-pad-dom vehicle-layout'},
   rides:{node:'recumbent-fit paddler',browser:'recumbent kayak'},
   layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs'},
+  directory:{browser:'directory-ui'},
   entry:{node:'asset-recovery',browser:'release-recovery madverse'},
   campus:{node:'arrival arrival-worker multipart roof-coverage horizon quay terrace-level terrace-botany terrace-sculpture landmarks stair-walk armory-exterior armory-shadow armory-ray ray-budget landmark-shadow jump drone',
     browser:'ray-shaders facade-fallback auto-quality'},
@@ -32,8 +33,9 @@ const suites={
   visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
     browser:'visitor-grip'}
 };
-const client=Object.keys(suites).join(' ');
-const full='world film portable '+client;
+// Only the map's own files select its directory check, not every shared file.
+const client=Object.keys(suites).filter(name=>name!=='directory').join(' ');
+const full='world film portable directory '+client;
 
 // First matching rule per path. Unclassified files (including new CI or
 // configuration) run everything. A mixed PR gets the union, never just one.
@@ -74,7 +76,7 @@ const rules=[
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
   [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
   [/^src\/guide\./, 'travel flock'],
-  [/^src\/atlas/, 'travel layout flock'],
+  [/^src\/atlas/, 'travel layout flock directory'],
   [/^src\/(drone|wayfinding)/, 'travel layout'],
   [/^src\/pool[.-]/, 'pool indoors'],
   [/^src\/(sailing|regatta|fishing|water-|waterfront|paddle-|mendota-|ripples|shallows|creek|audio\.)/, 'lake travel layout'],
