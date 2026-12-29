@@ -58,6 +58,9 @@ function ride(){
     assert.equal(approach(room,-1,link),link);
     assert(p.enter(room,link)&&s.foot===upper);
     assert.equal(room.areaAt(s.x,s.z,s.foot),area);
+    // Nobody dances in the prayer space. The floor below it is not part of it.
+    assert.equal(room.quietAt(s.x,s.z,s.foot),id==='reflection-space');
+    assert(!room.quietAt(s.x,s.z,floor));
     // Entering through the front door still begins on the first floor.
     assert(p.enter(room,approach(room,0,link))&&s.foot===floor)
   }

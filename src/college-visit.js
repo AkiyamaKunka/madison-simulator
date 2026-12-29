@@ -3,7 +3,7 @@ import {indoorTexture} from './indoor-texture.js';
 import {origin,angle,floor,spawn,exits,counters,staff,areaAt} from './college-plan.js';
 import {Library} from './college-frame.js';
 import {parts} from './college-model.js';
-import {upper,elevators,areaAt as upperArea} from './college-upper-plan.js';
+import {upper,elevators,reflection,areaAt as upperArea} from './college-upper-plan.js';
 import {parts as upperParts,UpperLibrary} from './college-upper.js';
 import {furnish,directory} from './college-upstairs.js';
 import {printSize} from './college-prints.js';
@@ -99,6 +99,7 @@ export function storeys({stage,seats},second){
     upper,elevators:elevators.map(copy),seats:[...seats,...second.seats],
     readers:second.readers.map(([i,style])=>[seats.length+i,style]),
     areaAt:(x,z,foot)=>(foot>middle?upperArea:areaAt)(x,z),
+    quietAt:(x,z,foot)=>foot>middle&&reflection(x,z),
     floorAt:(x,z,foot)=>foot>middle?upper:floor,
     blocked:(x,z,r=.34,foot)=>(foot>middle?second.stage:stage).blocked(x,z,r)
   }

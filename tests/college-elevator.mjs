@@ -98,6 +98,30 @@ try{
   if(phone)await hit('#chair');else await key('x');
   await wait(()=>!tour.player.chair&&tour.state.foot===tour.game.interior.upper);
 
+  // The prayer space offers no dance and says why. A wave is quiet enough.
+  await page.evaluate(()=>{
+    const {game:g,player:p}=tour,r=g.interior,a=r.seats.find(c=>c.room==='reflection');
+    window.lobby={...r.elevators[0].arrive};
+    for(let d=0;d<6.3;d+=.2){
+      const q={x:a.x+1.1*Math.sin(d),z:a.z+1.1*Math.cos(d),yaw:0,y:r.upper};
+      if(r.quietAt(q.x,q.z,q.y)&&!r.blocked(q.x,q.z,.3,q.y)&&p.enter(r,q))break
+    }
+    p.stop();g.force=true
+  });
+  await wait(()=>document.querySelector('#area').textContent==='Prayer and Reflection Space');
+  await hit('#gesture-button');
+  assert.equal(await page.locator('#gestures .note').textContent(),'Quiet space. Step out to dance.');
+  assert(await page.locator('[data-move="twist"]').isDisabled());
+  await shot(tag+'quiet');
+  await hit('[data-move="wave"]');
+  assert.equal(await page.evaluate(()=>tour.friends.gestures.pose?.kind),'wave');
+  await page.evaluate(()=>{const {player:p,game:g}=tour;p.enter(g.interior,lobby);p.stop();g.force=true});
+  await wait(()=>!tour.friends.gestures.pose);
+  await hit('#gesture-button');
+  await hit('[data-move="twist"]');
+  assert.equal(await page.evaluate(()=>tour.friends.gestures.pose?.kind),'twist');
+  await hit('#gesture-button');
+
   // Map, photo mode and pause belong to the floor one stands on.
   await hit('#map-thumb');await wait(()=>tour.view()==='map');await key('Escape');await wait(()=>tour.view()==='game');
   await key('p');await wait(()=>tour.view()==='photo');await shot(tag+'photo');await key('Escape');await wait(()=>tour.view()==='game');

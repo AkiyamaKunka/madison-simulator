@@ -33,10 +33,14 @@ export const elevators=[
   ride(floor,2,'Elevator to floor 2',upper,'Second floor',-19.3,19.45,273),
   ride(upper,1,'Elevator to floor 1',floor,'First floor',-20.669,19.3,62)
 ];
+// Named, and free of dancing, from the step before its opening.
+export function reflection(x,z){
+  const [u,v]=local(x,z);
+  return u<alcove[2]&&v<alcove[3]+1.2
+}
 export function areaAt(x,z){
   const [u,v]=local(x,z);
-  // Named from the step before its opening.
-  if(u<alcove[2]&&v<alcove[3]+1.2)return 'Prayer and Reflection Space';
+  if(reflection(x,z))return 'Prayer and Reflection Space';
   if(u<gate||v<16.43)return 'Quiet study · 2191';
   return 'Second floor lobby'
 }

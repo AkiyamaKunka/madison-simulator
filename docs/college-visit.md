@@ -14,7 +14,7 @@ The room layout follows the public plan. The dimensions, lighting and furniture 
 
 From the lobby two glass doors lead past a copier into room 2191, which fills the west side of the building. The library refurnished this room in 2024. It has task chairs with black mesh backs and teal, plum or stone seats, flip-top tables in pairs, tables along the north windows, six tall carrels near the entrance, 16 grey ones in the south, two booths, a counter at the window, four blue pods and a round sofa. The first floor keeps its older wooden chairs, as the library's photos do.
 
-The Prayer and Reflection Space is a corner in the northwest of room 2191, behind low partitions. The library opened it in 2014 as a pilot. The game puts no reader there, and one chair is free for you. The mats are rolled up and no prayer direction is marked, because none can be seen in the photos.
+The Prayer and Reflection Space is a corner in the northwest of room 2191, behind low partitions. The library opened it in 2014 as a pilot. The game puts no reader there, and one chair is free for you. The mats are rolled up and no prayer direction is marked, because none can be seen in the photos. Dances are switched off there. Waving still works.
 
 Study rooms 2191A to D can be seen through their doors. They are booked in advance, so they stay closed. The second-floor corridor 2209, room 2250, the restrooms and the stairs are left for later, behind closed doors.
 
