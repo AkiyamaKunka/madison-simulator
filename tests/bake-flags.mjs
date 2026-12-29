@@ -1,8 +1,8 @@
 // The light bakes need Embree and a lot of time. This runs their scripts with
 // a stand-in compiler that only writes down its arguments, then stops.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,9 +15,11 @@ async function compile(name,extra){
   const folder=mkdtempSync(join(home,name+'-')),env={...process.env,CXX:cxx,HCW_VIEWS:'6',
     RATH_OUT:folder,REDGYM_OUT:folder,HCW_OUT:folder};
   for(const key of ['CXXFLAGS','EMBREE_INCLUDE','EMBREE_LIBRARY'])delete env[key];
-  await new Promise((done,fail)=>spawn(process.execPath,['tests/'+name+'.mjs','--inspect'],
-    {cwd:root,env:{...env,...extra},stdio:'ignore'}).on('error',fail).on('exit',done));
-  return {folder,command:readFileSync(join(folder,'command'),'utf8').trim().split('\n').join(' ')}
+  const said=await new Promise(done=>execFile(process.execPath,['tests/'+name+'.mjs','--inspect'],
+    {cwd:root,env:{...env,...extra}},(error,out,err)=>done(err)));
+  const command=join(folder,'command');
+  assert.ok(existsSync(command),name+' stopped before the compiler: '+said);
+  return {folder,command:readFileSync(command,'utf8').trim().split('\n').join(' ')}
 }
 
 // Each script keeps its own flags in its own order.
