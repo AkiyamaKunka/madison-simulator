@@ -140,7 +140,7 @@ for(const [w,h] of sizes){
     // Both mirrors look back down the street, with the horizon across them.
     for(const s of [1,-1]){
       const rays=glassy.filter(i=>s*P(i).x>0).map(i=>P(i).applyMatrix4(solid.matrixWorld).reflect(
-        V(s*(u.aim.value.x+.2*(uv.getX(i)-.5)),u.aim.value.y+.1*(uv.getY(i)-.5),-1).normalize().transformDirection(solid.matrixWorld)).normalize());
+        seat.mirrors.normal(P(i),V()).transformDirection(solid.matrixWorld)).normalize());
       assert(rays.every(r=>r.z>.8)&&rays.some(r=>r.y>.03)&&rays.some(r=>r.y<-.06),'no street in the mirrors, '+at)
     }
   }
