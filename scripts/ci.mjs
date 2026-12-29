@@ -31,7 +31,7 @@ const suites={
   indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
   foliage:{node:'tree-view street-canopy',browser:'leaf-lighting ray-shaders'},
   visitors:{node:'motorcycle motorcycle-cockpit motorcycle-sound human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
-    browser:'visitor-grip'}
+    browser:'visitor-grip motorcycle-livery'}
 };
 // Only the map's own files select its directory check, not every shared file.
 const client=Object.keys(suites).filter(name=>name!=='directory').join(' ');

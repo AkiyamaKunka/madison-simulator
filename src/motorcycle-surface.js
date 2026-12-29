@@ -1,6 +1,7 @@
 // Finish of the motorcycle outside: enamel, plastic, metal, rubber, lamps and
 // the clear parts. One shader for all of them, like the cars on the street.
 import {common,material} from './light.js';
+import {lime} from './motorcycle-shape.js';
 
 // A cheap world for glossy parts: road, tree line and the game's own sky.
 export const surroundings=`
@@ -15,36 +16,53 @@ vec3 around(vec3 r,float sh){
 }
 vec3 sunColor(){return mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun());}`;
 
-// The decor on the lime paint, drawn for this game: three leaning bars, white,
-// black and blue, on each flank and at the foot of the tank, a pointed shield
-// between the lamps and a plain 650. p is the place on the machine.
+// The decor of the team edition on the lime paint, read off photos of it: white
+// fields, black edges and a yellow line on the flank, the tank, the nose, the
+// tail and the belly pan. The words are plain letters of our own. p is the
+// place on the machine. Every edge is one pixel soft, whatever the distance,
+// so thin lines fade far away and never flicker.
+const glsl=c=>`vec3(${[16,8,0].map(s=>((c>>s&255)/255).toFixed(3))})`;
 export const livery=`
+const vec3 ebony=vec3(.055,.053,.058),pearl=vec3(.91,.92,.93),gold=vec3(.96,.63,.13),yellow=vec3(.98,.80,.20);
 float within(float v,float a,float b){
   float e=max(fwidth(v),.0003);
   return smoothstep(a-e,a+e,v)*(1.-smoothstep(b-e,b+e,v));
 }
-vec3 bars(vec3 b,vec2 q,float slant,vec2 ends,float size){
-  float s=q.x-slant*q.y,v=q.y/size,step_=.022;
-  const vec3 ink=vec3(.030,.031,.036);
-  float white=within(v,.45,1.)*within(s,ends.x,ends.y);
-  float dark=within(v,-.35,.33)*within(s,ends.x+step_,ends.y);
-  float blue=within(v,-1.,-.47)*within(s,ends.x+2.*step_,ends.y-step_);
-  b=mix(b,vec3(.90,.91,.90),white);
-  b=mix(b,ink,dark);
-  return mix(b,mix(vec3(.055,.13,.60),ink,smoothstep(.55,1.05,(s-ends.x)/(ends.y-ends.x))),blue);
+// How far one pixel reaches along a direction, given as [forward, up].
+float reach(vec2 way,mat2 px){return max(dot(abs(way*px),vec2(1.)),.0002);}
+// 1 beyond a straight edge, and below each of three heights.
+float past(vec2 q,mat2 px,vec3 l){return clamp((dot(l.xy,q)-l.z)/reach(l.xy,px)+.5,0.,1.);}
+vec3 under(vec3 e,float h,float w){return clamp((e-h)/w+.5,0.,1.);}
+// From the top: black, a thin line, black, white, black. s and t tell how much
+// of the pixel is below each of the six edges, so nothing is lost or added.
+vec3 stripes(vec3 b,vec3 line,vec3 s,vec3 t){
+  return b+(ebony-b)*s.x+(line-ebony)*(s.y-s.z)+(pearl-ebony)*(t.x-t.y)+(b-ebony)*t.z;
 }
 float box(vec2 p,vec2 a,vec2 b){vec2 d=abs(p-(a+b)*.5)-(b-a)*.5;return max(d.x,d.y);}
-// One unit high, each figure .66 wide.
-float figures(vec2 q){
-  float e=max(fwidth(q.y),.02)*.7,i=floor(q.x/.84);
-  vec2 c=vec2(q.x-i*.84,q.y);
-  if(i<0.||i>2.||q.y<-.1||q.y>1.1)return 0.;
-  float d=min(min(box(c,vec2(0.,.84),vec2(.66,1.)),box(c,vec2(0.),vec2(.66,.16))),min(box(c,vec2(0.,.42),vec2(.17,1.)),box(c,vec2(.49,0.),vec2(.66,.58))));
-  if(i<2.)d=min(d,box(c,vec2(0.,.42),vec2(.66,.58)));
-  if(i!=1.)d=min(d,box(c,vec2(0.),vec2(.17,.58)));
-  if(i==2.)d=min(d,box(c,vec2(.49,.42),vec2(.66,1.)));
-  return 1.-smoothstep(-e,e,d);
+// Three block letters, one unit high, .8 wide and .92 apart. e is one pixel.
+float letters(vec2 q,float e){
+  float i=clamp(floor(q.x/.92),0.,2.),d;
+  vec2 c=vec2(q.x-i*.92,q.y);
+  if(i<.5)d=min(box(c,vec2(0.),vec2(.24,1.)),max((abs(c.x-.14-.96*abs(c.y-.5))-.16)*.72,abs(c.y-.5)-.5));
+  else if(i<1.5){
+    float bowl=max(max(box(c,vec2(0.,.38),vec2(.78,1.)),(c.x+abs(c.y-.69)-.95)*.7),-box(c,vec2(.24,.59),vec2(.54,.80)));
+    d=min(min(box(c,vec2(0.),vec2(.24,1.)),bowl),max((abs(c.x-.66+.62*c.y)-.15)*.85,abs(c.y-.25)-.25));
+  }else d=min(box(c,vec2(0.,.78),vec2(.8,1.)),box(c,vec2(.28,0.),vec2(.52,1.)));
+  return clamp(.5-d/e,0.,1.)*clamp(.5-box(q,vec2(0.),vec2(2.64,1.))/e,0.,1.);
 }
+// 650, one unit high, each figure 1.9 wide and 2.35 apart.
+float figures(vec2 q,float e){
+  float i=clamp(floor(q.x/2.35),0.,2.);
+  vec2 c=vec2(q.x-i*2.35,q.y);
+  float d=min(min(box(c,vec2(0.,.83),vec2(1.9,1.)),box(c,vec2(0.),vec2(1.9,.17))),min(box(c,vec2(0.,.42),vec2(.2,1.)),box(c,vec2(1.7,0.),vec2(1.9,.58))));
+  if(i<2.)d=min(d,box(c,vec2(0.,.415),vec2(1.9,.585)));
+  if(i!=1.)d=min(d,box(c,vec2(0.),vec2(.2,.58)));
+  if(i==2.)d=min(d,box(c,vec2(1.7,.42),vec2(1.9,1.)));
+  return clamp(.5-d/e,0.,1.)*clamp(.5-box(q,vec2(0.),vec2(6.6,1.))/e,0.,1.);
+}
+// Where a word is: from its middle, along a line that rises toward the rear.
+// It reads from front to back on the left of the machine, the other way on the right.
+vec2 word(vec2 q,vec2 middle,vec2 way,float side){q-=middle;return vec2(dot(q,vec2(way.x,-way.y))*(side>0.?-1.:1.),dot(q,way.yx));}
 // A dark gap between two panels.
 float gap(vec2 p,vec2 a,vec2 b){
   vec2 q=p-a,e=b-a;
@@ -52,17 +70,53 @@ float gap(vec2 p,vec2 a,vec2 b){
   return (1.-smoothstep(.0008,.0008+w,d))*min(1.,.0020/w);
 }
 vec3 livery(vec3 b,vec3 p){
-  float x=abs(p.x);vec2 q=p.zy-vec2(.395,.578);
-  vec3 side=bars(b,vec2(dot(q,vec2(.970,.242)),dot(q,vec2(-.242,.970))),2.,vec2(-.195,.105),.050);
-  q=p.zy-vec2(0.,.770);
-  vec3 foot=bars(b,vec2(dot(q,vec2(.985,-.174)),dot(q,vec2(.174,.985))),1.04,vec2(-.150,.092),.040);
-  float text=figures(vec2((p.x>0.?.418-p.z:p.z-.336)/.033-.16*(p.y-.468)/.033,(p.y-.468)/.030));
-  float chevron=p.y-1.25*x,edge=within(chevron,.782,.792),field=within(chevron,.792,.850-1.1*x);
+  float x=abs(p.x);vec2 q=p.zy;mat2 px=mat2(dFdx(q),dFdy(q));vec3 c=b;
   float seam=max(gap(p.zy,vec2(.122,.980),vec2(.216,.913)),gap(p.zy,vec2(.216,.913),vec2(.178,.868)));
-  if(x>.15&&p.y<.69&&p.y>.45&&p.z>.12&&p.z<.60)b=mix(side,vec3(.030,.031,.036),text);
-  else if(x>.09&&p.z<.13&&p.z>-.20&&p.y>.70)b=foot;
-  if(x<.075&&p.z>.70&&p.y>.77)b=mix(mix(b,vec3(.055,.13,.60),field),vec3(.90,.91,.90),max(edge,within(chevron,.850-1.1*x,.860-1.1*x)));
-  return mix(b,vec3(.020,.035,.015),seam*step(.09,x)*step(.86,p.y));
+  if(b.g<.3){ // the pan under the engine: white in front
+    float h=q.y+.38*q.x,w=reach(vec2(.38,1.),px);
+    float field=past(q,px,vec3(-.5235,-.852,-.3471))*past(q,px,vec3(-.8174,-.576,-.4008))*max(past(q,px,vec3(.436,-1.,-.1955)),past(q,px,vec3(-.1253,-1.,-.271)));
+    vec3 s=under(vec3(.2863,.279,.264),h,w);
+    c=mix(b,pearl,field*(1.-s.x));
+    c=mix(c,gold,(s.y-s.z)*past(q,px,vec3(.19,-1.,-.2525)));
+    vec2 k=word(q,vec2(.238,.2185),vec2(.932,.363),p.x)/vec2(.061,.030);
+    c=mix(c,ebony,letters(vec2(k.x-.12*k.y+1.32,k.y+.5),reach(vec2(.363,.932),px)/.030));
+  }else if(x>.045&&q.x>-.22&&q.x<.16&&q.y>.69){ // foot of the tank and the cover under it
+    float h=q.y+.225*q.x,w=reach(vec2(.225,1.),px);
+    vec3 s=under(vec3(.8225,.8075,.793),h,w);
+    c=stripes(b,gold,s,under(vec3(.784,.7245,.7125),h,w));
+    // The upper black edge turns down in front of the seat.
+    c=mix(b,mix(ebony,c,past(q,px,vec3(.4,-1.,-.859))),s.x*past(q,px,vec3(.4,-1.,-.874))*past(q,px,vec3(.09,-1.,-.8439)));
+    float cover=past(q,px,vec3(.33,-1.,-.7615))*past(q,px,vec3(-.59,1.,.7055));
+    c=mix(b,c,max(past(q,px,vec3(-.3744,1.,.783)),cover)*past(q,px,vec3(.876,.482,.225)));
+  }else if(x>.045&&q.x<-.53&&q.y>.84){ // a fan of lines on the tail
+    float far=max(q.x+.8,.02),h=(q.y-.942)/far,w=reach(vec2(h,-1.),px)/far;
+    vec3 s=under(vec3(-.300,-.318,-.353),h,w),t=under(vec3(-.367,-.400,-.415),h,w);
+    c=b+(ebony-b)*s.x+(pearl-ebony)*(s.y-s.z)+(yellow-ebony)*(t.x-t.y)+(pearl-ebony)*t.z;
+    c=mix(b,mix(c,b,under(vec3(-.455),h,w).x),past(q,px,vec3(0.,1.,.8675)));
+  }else if(x>.09){
+    if(q.x>.1&&q.y<.42){ // lower tip of the fairing
+      vec3 s=under(vec3(.357,.330,-1.),q.y+.387*(q.x-.27),reach(vec2(.387,1.),px));
+      c=mix(mix(b,ebony,s.x),pearl,s.y);
+      c=mix(b,c,past(q,px,vec3(.8125,.583,.3759))*past(q,px,vec3(.503,.864,.3467))*past(q,px,vec3(-1.,-.1076,-.3748)));
+    }else if(q.x>.25&&q.y<.75){ // flank, from the turn signal to the vent
+      float d=max(0.,q.x-.545),h=q.y+.285*(q.x-.4)+1.9*d*d,w=reach(vec2(.285+3.8*d,1.),px);
+      vec3 t=under(vec3(1.,.5825,.5679),q.y+.352*(q.x-.4),reach(vec2(.352,1.),px));
+      t.x=under(vec3(.6911),h,w).x;
+      c=stripes(b,gold,under(vec3(.7358,.7156,.7012),h,w),t);
+      float front=max(past(q,px,vec3(0.,1.,.6565)),max(past(q,px,vec3(-.572,.82,.2255)),past(q,px,vec3(-.973,.231,-.3327))));
+      c=mix(b,c,front*past(q,px,vec3(.5987,-.801,-.321))*past(q,px,vec3(.1228,-1.,-.6448)));
+      float e=reach(vec2(.335,.942),px);
+      vec2 k=word(q,vec2(.427,.6335),vec2(.942,.335),p.x)/.042,n=word(q,vec2(.316,.584),vec2(.942,.335),p.x)/.0115;
+      c=mix(c,ebony,max(letters(vec2(k.x-.2*k.y+1.32,k.y+.5),e/.042),figures(vec2(n.x-.2*n.y+3.3,n.y+.5),e/.0115)));
+    }else if(q.x>.53&&q.y>.80){ // beside the clear screen, along the upper edge
+      float d=q.x-.538,k=(.8-q.x)*4.,h=q.y-.937+(.0996+1.864*d)*d,w=reach(vec2(.0996+3.728*d,1.),px);
+      float one=.9043-.5315*(q.x-.565),two=.8645-.34*(q.x-.63);
+      c=stripes(b,yellow,under(vec3(-.007,-.0125,-.0215)*k,h,w),vec3(under(vec3(-.0255*k),h,w).x,0.,0.));
+      vec3 t=under(vec3(0.,-.0075,-1.),q.y-max(one,two),reach(vec2(one>two?.5315:.34,1.),px));
+      c=mix(b,mix(mix(c,ebony,t.x),b,t.y),past(q,px,vec3(.848,.53,.9584)));
+    }
+  }
+  return mix(c,vec3(.020,.035,.015),seam*step(.09,x)*step(.86,p.y));
 }`;
 
 const shared=`
@@ -91,10 +145,15 @@ void main(){
   vec2 uv=vUv;
   float near=1.-smoothstep(5.,16.,distance(cameraPosition,p));
   float coat=0.,spec=.08,power=24.,glow=0.,opacity=1.;
-  if(id==1||id==14||id==19){ // enamel
+  if(id==1||id==14||id==19||id==20){ // enamel
     coat=.055;spec=.5;power=190.;
-    if(id==1)b=livery(b,vL);
-    if(id==14){coat=.045;spec=.30;power=46.;}
+    if(id==1&&!lining)b=livery(b,vL);
+    if(id==14||id==20){coat=.045;spec=.30;power=46.;}
+    if(id==20){ // a thin lime line near the edge of the rim, in two broken arcs
+      float turn_=uv.x*2.,e=max(fwidth(turn_),.0005),a=fract(turn_)+(uv.y-.214)*2.4,w=max(fwidth(uv.y),.0002);
+      float arc=clamp((a-.03)/e+.5,0.,1.)-clamp((a-.075)/e+.5,0.,1.)+clamp((a-.088)/e+.5,0.,1.)-clamp((a-.50)/e+.5,0.,1.);
+      b=mix(b,${glsl(lime)},arc*(clamp((uv.y-.2112)/w+.5,0.,1.)-clamp((uv.y-.2168)/w+.5,0.,1.)));
+    }
     if(id==19){
       // The opening for the eyes. The shield is drawn on its own.
       float a=atan(vL.x,vL.z-.012),y=vL.y;
@@ -105,8 +164,8 @@ void main(){
       // A lime stripe on each side, from the back of the crown to the chin.
       vec2 q2=vL.zy-vec2(.004,.075);
       float d=dot(q2,vec2(.77,.64)),t=dot(q2,vec2(.64,-.77)),wide=.012+.07*(t+.14);
-      float stripe=max(within(d,-wide,wide*.55),within(d,wide*.55+.006,wide*.55+.010))*smoothstep(.055,.060,x)*step(-.20,t);
-      b=mix(dye,vec3(.376,.745,.157),stripe);
+      float side=smoothstep(.055,.060,x)*step(-.20,t);
+      b=mix(mix(dye,${glsl(lime)},side*within(d,-wide,wide*.55)),pearl,side*within(d,wide*.55+.006,wide*.55+.011));
       b=mix(vec3(.05),b,band);
       b=mix(b,vec3(.055,.057,.063),1.-smoothstep(-.084,-.080,y));
       coat=.05*band;spec=.42;

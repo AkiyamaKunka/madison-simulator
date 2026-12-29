@@ -1,7 +1,7 @@
 // The motorcycle from outside and its rider: true sizes, cheap far away, and
 // every contact where it belongs, measured on the meshes the game draws.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {position,parts} from './visitor-skin.mjs';
@@ -21,6 +21,10 @@ const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, n
 const body=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
 const visitors=decodeVisitors(body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength));
 const light={solid:new T.ShaderMaterial(),u:{},sun:new V(.654,.602,.458),visitors};
+
+// The decor has plain letters of our own, no name or logo of a maker.
+for(const name of readdirSync(new URL('../src/',import.meta.url)))if(/^motorcycle/.test(name))
+  assert.doesNotMatch(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'),/kawasaki|ninja|racing\s*team/i,'a brand name in '+name);
 
 // ---- Meshes
 const triangles={};

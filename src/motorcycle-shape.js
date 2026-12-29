@@ -21,8 +21,8 @@ export const eye={y:1.49,z:.04};
 
 // Surface numbers read by the shaders.
 export const paint=1,plastic=2,metal=3,rubber=4,steel=5,lamp=6,brake=7,amber=8,vinyl=9,fins=10,
-  disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19;
-export const lime=0x60be28,slate=0x4b4a4e;
+  disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19,rim=20;
+export const lime=0x6ed24b,slate=0x4b4a4e;
 export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x86735a;
 
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];

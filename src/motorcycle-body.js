@@ -6,7 +6,7 @@
 import * as T from 'three';
 import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,
   wheels,fork,stem,pegs,pegRadius,paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
-  shellPaint,clear,tread,crown,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
+  shellPaint,clear,tread,crown,rim,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
 import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks} from './motorcycle-front.js';
 import {TAU} from './geo.js';
 
@@ -18,7 +18,7 @@ function wheel(m,hub,level){
   const {y,z,r,w}=hub,own=hub===front,n=[12,20,40][level],R=.2205,W=w-.012;
   const crownLine=[[-.8,.735],[-.98,.82],[-.99,.89],[-.80,.955],[-.42,.992],[0,1],[.42,.992],[.80,.955],[.99,.89],[.98,.82],[.8,.735]];
   spun(m,0,y,z,1,(level>1?crownLine:crownLine.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?R:k*r]),n,0x232325,tread);
-  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,shellPaint);
+  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,rim);
   // Five slim spokes. Two legs leave the hub and meet on the way to the rim,
   // where each spoke spreads again.
   const arm=own?.020:.026,lead=own?.3:.52;
@@ -143,7 +143,7 @@ function bodywork(m,level){
   if(level)sheet(m,[[.650,.660],[.590,.600],[.500,.535],[.400,.450],[.345,.370],[.300,.400],[.240,.425],[.150,.435],[.100,.500],[.110,.560],[.180,.655],[.300,.710],[.500,.705]],(z,y)=>flank(z,y)-.036,level,0x0b0b0c,plastic,{step:.2,fold:0,round:0});
   // Black strip down the front edge, then the belly pan.
   panel([[[.160,.388,.342],[.120,.358,.371]],[[.146,.300,.342],[.100,.300,.374]],[[.118,.186,.353],[.076,.202,.384]],[[.104,.156,.352],[.066,.156,.384]]],0x1b1b1d,plastic,[.10,.30,.10],{along:1,across:1});
-  sheet(m,pan,keel,level,0x1b1b1d,plastic,{step:.12,fold:0});
+  sheet(m,pan,keel,level,0x1b1b1d,paint,{step:.12,fold:0});
   middle([[[0,.156,.386],[.066,.157,.386]],[[0,.150,.300],[.107,.165,.300]],[[0,.160,.120],[.128,.184,.120]],[[0,.190,-.030],[.136,.204,-.030]]],0x161618,plastic,[0,.6,.2],{along:1,across:1});
   sheet(m,strip,hip,level,lime,paint);
   shell(m,...net(thin(saddle),fine),0x222225,vinyl,{crease:1.2,about:[0,.72,-.33]});
