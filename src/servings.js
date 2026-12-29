@@ -31,8 +31,9 @@ export class Servings{
     if(game.state.mode!=='walk')return counter.error('Switch to Walk or go ashore first. Your order is in your bag.');
     if(this.loading)return;
     this.loading=true;
-    const list=counter.panel.querySelector('.market-list');
-    const valid=()=>list?.isConnected&&counter.open&&counter.tab==='bag';
+    // Not the list inside: another tab can redraw it while the food loads.
+    const page=counter.panel.querySelector('#market');
+    const valid=()=>page?.isConnected&&counter.open&&counter.tab==='bag';
     const was=game.snack;
     try{
       counter.error('Getting your order…');

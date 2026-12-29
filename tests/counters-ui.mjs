@@ -206,8 +206,12 @@ async function share(){
   await a.waitForSelector('.market-empty');
   await b.waitForSelector('#serving',{state:'hidden'});
   await a.keyboard.press('Escape');
-  await buy(a);await buy(b);await both(6500-3*price,2,4);
-  await hold(a);await hold(b);
+  // The other tab buys while the food still loads here. It reaches the hand all the same.
+  let load;const slow=new Promise(done=>{load=done});
+  await a.route(u=>u.pathname==='/src/snack.js',async r=>{await slow;await r.continue()});
+  await buy(a);const held=hold(a);await a.waitForSelector('.market-status:not(:empty)');
+  await buy(b);await both(6500-3*price,2,4);
+  load();await held;await hold(b);
   await bite(b);await inHand(a,3);await bite(a);await inHand(b,2);
   await bite(b);await inHand(a,1);await bite(b);
   // The older hand moves on to the second serving. Finishing it empties both.
