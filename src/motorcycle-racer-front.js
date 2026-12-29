@@ -3,7 +3,7 @@
 // machine close by and 3 for the parts right under the rider's eyes.
 import {shell,whole,loft,solid,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
 import {racer} from './motorcycle-racer-numbers.js';
-import {skin,middle,pair,dial,bolt,thin,matte,coal} from './motorcycle-racer-fairing.js';
+import {skin,middle,dial,coal} from './motorcycle-racer-fairing.js';
 
 const {rake,wheel}={rake:racer.size.rake,wheel:racer.wheels.front},tall=Math.cos(rake),slant=Math.sin(rake);
 // The steering line at a height, and the fork legs just ahead of it.
@@ -35,15 +35,15 @@ export function handlebars(m,level=2,levers){
   const n=[4,6,12,24][level],cut=v=>level>1?v:0;
   if(level>1)solid(m,yoke.map(([x,z])=>[z,x]),-.014,.014,0x1d1e21,metal,{bevel:.004,crease:.45,place:([h,x,z])=>plate(x,z,h)});
   else block(m,plate(0,.430,0),[.262,.026,.080],-.41,0x1d1e21,metal);
-  if(level){
-    dial(m,plate(0,.415,.014),up,[[.021,0],[.021,.010],[.017,.013],[.010,.013],[.009,.008],[0,.008]].slice(0,level>1?6:4),level>2?6:6,0xc6c8ca,steel);
+  if(level>1){
+    dial(m,plate(0,.415,.014),up,[[.021,0],[.021,.010],[.017,.013],[.010,.013],[.009,.008],[0,.008]],6,0xc6c8ca,steel);
     // The key barrel turns with the bars.
     dial(m,plate(.033,.487,.006),up,[[.022,0],[.022,.020],[.018,.024],[0,.024]],n,0x131416,plastic)
   }
   both(s=>{
     const x=s*.1,cap=plate(x,.440,.010);
-    if(level)dial(m,cap,up,[[.026,0],[.026,.010],[.022,.014],[.017,.014]],n,0xb9bcbf,steel);
-    if(level)dial(m,cap,up,[[.017,.013],[.016,.0145],[0,.0145]],level>1?12:6,s>0?0xb8a92c:0xa52a1c,shellPaint);
+    if(level>1)dial(m,cap,up,[[.026,0],[.026,.010],[.022,.014],[.017,.014]],n,0xb9bcbf,steel);
+    if(level>1)dial(m,cap,up,[[.017,.013],[.016,.0145],[0,.0145]],level>1?12:6,s>0?0xb8a92c:0xa52a1c,shellPaint);
     // Clip-ons below the yoke.
     if(level>1)rod(m,[x,.905,fork(.905)],[x,.935,fork(.935)],.034,0x1a1b1d,metal,n);
     const [a,b]=racer.grips.map(([p,q,r])=>[s*p,q,r]);
@@ -51,7 +51,7 @@ export function handlebars(m,level=2,levers){
     rod(m,a,b,racer.gripRadius??.017,0x17181a,rubber,level>1?14:n);
     if(level>1){
       const axis=[s*.841,-.287,-.460];
-      dial(m,b,axis,[[.0165,0],[.0185,.003],[.0185,.012],[.0165,.014],[.0185,.016],[.0185,.028],[.014,.031],[0,.031]],n,0x202124,metal);
+      dial(m,b,axis,[[.0165,0],[.0185,.003],[.0185,.012],[.0165,.014],[.0185,.016],[.0185,.028],[.014,.031],[0,.031]].filter((_,i)=>level>2||[1,5,6,7].includes(i)),level>2?n:10,0x202124,metal);
     }else rod(m,b,[s*.345,.865,.333],.018,0x202124,metal,n);
     block(m,[s*.180,.934,.429],[.070,.052,.054],-.3,0x1b1c1e,plastic,cut(.009));
     if(!level)return;
@@ -59,17 +59,18 @@ export function handlebars(m,level=2,levers){
     // Lever, its perch, and the ball at its end.
     block(m,[s*.150,.944,.462],[.050,.026,.036],-.3,0x1a1b1d,metal,cut(.005));
     const from=m.tile.length;
-    sweep(m,racer.lever.map(([p,q,r])=>[s*p,q,r]),t=>.0082-.0016*t,0x17181a,metal,level>1?8:4,level>2?10:level>1?7:4);
-    if(level>1)m.oval(s*.353,.8495,.4377,.0105,.0105,.0105,0x17181a,level>2?14:8,level>2?9:5,metal);
+    sweep(m,racer.lever.map(([p,q,r])=>[s*p,q,r]),t=>.0082-.0016*t,0x17181a,metal,[2,3,6,8][level],[4,4,6,10][level]);
+    if(level>1)m.oval(s*.353,.8495,.4377,.0105,.0105,.0105,0x17181a,level>2?14:6,level>2?9:4,metal);
     levers?.push([from,m.tile.length,s])
   });
   if(!level)return;
   // Smoked cup of the front brake, right of the display.
-  rod(m,[-.1,.996,.476],[-.1,1.046,.470],.026,0x4b4334,shellPaint,n);
+  rod(m,[-.1,.996,.476],[-.1,1.046,.470],.026,0x2f2b24,shellPaint,n);
   dial(m,[-.1,1.044,.470],[0,1,-.1],[[.0285,0],[.0285,.019],[.025,.022],[0,.022]],n,0x141516,plastic);
   if(level>1){
     rod(m,[-.1,.968,.468],[-.1,.998,.475],.008,0x17181a,metal,6);
-    const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,level>2?16:7,level>2?7:5);
+    if(level<3)return;
+    const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,16,7);
     hose([[.150,.944,.470],[.110,.930,.520],[.060,.900,.520],[.050,.830,.500]],.0045);
     hose([[-.102,.994,.480],[-.125,.950,.500],[-.090,.900,.520],[-.070,.830,.500]],.0045)
   }
@@ -83,14 +84,20 @@ export function mirrors(m,level=2){
     const line=corners.flatMap((p,i)=>Array.from({length:fine},(_,k)=>{const q=curve(corners[(i+n-1)%n],p,corners[(i+1)%n],corners[(i+2)%n],k/fine);return k?q.map((v,j)=>v*.65+.35*(p[j]+(corners[(i+1)%n][j]-p[j])*k/fine)):p}));
     // The head leans back a little and its outer end is nearer the rider.
     const at=(k,z,dy=0)=>line.map(([x,y])=>{const X=.350+(x-.350)*k,Y=1.104+dy+(y-1.104)*k;return [s*X,Y,z-(X-.350)*.26-(Y-1.104)*.20]});
-    loft(m,[at(1,.480),at(1.015,.494),at(.93,.520),...(level>1?[at(.74,.536)]:[]),at(.42,.546)],0x1a1b1d,plastic,{crease:level>1?.9:.6});
+    loft(m,[at(1,.480),...(level>1?[at(1.015,.494)]:[]),at(.93,.520),...(level>1?[at(.74,.536)]:[]),at(.42,.546)],0x1f2023,plastic,{crease:.55});
     shell(m,at(.89,.4794),[line.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*.35,1.1,.70],uv:([x,y])=>[(x*s-.283)/.133,(y-1.0575)/.093]});
-    // Clear turn signal in the back of the head.
-    if(level)skin(m,[[[.318,1.126],[.318,1.092],[.326,1.078]],[[.352,1.134],[.352,1.100],[.352,1.074]],[[.382,1.128],[.386,1.102],[.374,1.082]]].map(r=>r.map(([x,y])=>[s*x,y,.5465-(x-.350)*.34-(y-1.104)*.25-1.6*(x-.350)**2])),0xd4d7da,amber,[s*.35,1.1,.4]);
+    // Clear turn signal in the back of the head, laid on its curve.
+    const back=[[.93,.520],[.74,.536],[.42,.546],[0,.549]],on=(x,y)=>{
+      let k=0;
+      line.forEach(([a,b],i)=>{const [c,d]=line[(i+1)%line.length],u=a-.35,v=b-1.104,p=d-b,q=a-c,l=u*p+v*q;k=Math.max(k,((x-.35)*p+(y-1.104)*q)/l)});
+      const i=back.findIndex(r=>r[0]<=k),[p,z]=back[Math.max(0,i-1)],[q,w]=back[Math.max(1,i)];
+      return [s*x,y,z+(w-z)*Math.min(1,(p-k)/(p-q))+.0045-(x-.35)*.26-(y-1.104)*.20]
+    };
+    if(level)skin(m,[[.302,1.104,1.084],[.328,1.112,1.071],[.354,1.118,1.066],[.380,1.122,1.069],[.404,1.122,1.090]].map(([x,a,b])=>[0,.5,1].map(t=>on(x,a+(b-a)*t))),0x8f9499,amber,[s*.35,1.1,.4]);
     // Slim arm from a foot on the cowl.
     const arm=[[.132,.996,.622],[.180,1.030,.597],[.235,1.066,.572],[.292,1.098,.528]].map(([x,y,z])=>[s*x,y,z]);
-    sweep(m,arm,t=>.0185-.0085*Math.min(1,t*1.4),0x1a1b1d,plastic,level>1?6:2,level>1?8:4);
-    if(level>1)dial(m,[s*.131,.992,.620],[s*.42,.52,.74],[[.030,-.012],[.028,.004],[.018,.012]],10,0x1a1b1d,plastic)
+    sweep(m,arm,t=>.0185-.0085*Math.min(1,t*1.4),0x1a1b1d,plastic,level>1?5:2,level>1?7:4);
+    if(level>1)dial(m,[s*.131,.992,.620],[s*.42,.52,.74],[[.030,-.012],[.028,.004],[.018,.012],[0,.012]],10,0x1a1b1d,plastic)
   })
 }
 

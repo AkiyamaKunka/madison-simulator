@@ -12,12 +12,13 @@ const shape=(name,points)=>`float ${name}(vec2 q){
 // Seen from the front as [x,y], from the side as [z,y], from above as [x,z].
 const field=[[.046,.730],[.0605,.800],[.0650,.872],[.0800,.900],[.1160,.938],[.1200,.958],[.1714,.9890],[.1860,.9750],[.2400,.910],[.2540,.880],[.2620,.852],[.2360,.8375],[.1930,.8185],[.1460,.8130],[.1050,.7830],[.0725,.7510]];
 const flash=[[.697,.7285],[.672,.765],[.600,.7800],[.545,.7365]];
-const wedge=[[.100,.806],[.150,.738],[.231,.651],[.2115,.640],[.2200,.605],[.2330,.548],[.2100,.548],[.120,.720],[.060,.810]];
-const top=[[.100,.806],[.275,.697],[.272,.670],[.231,.657],[.150,.738]];
+const wedge=[[.100,.814],[.150,.735],[.206,.655],[.2115,.640],[.2200,.605],[.2330,.548],[.2100,.548],[.120,.720],[.060,.810]];
+const top=[[.098,.812],[.150,.782],[.294,.674],[.287,.650],[.206,.650],[.150,.735]];
+const root=[[.050,.858],[.075,.850],[.155,.789],[.150,.782],[.098,.812],[.080,.815]];
 const band=[[.6055,.7035],[.555,.7075],[.500,.7170],[.428,.7225],[.399,.7155],[.419,.694],[.480,.661],[.490,.641],[.529,.635]];
 const stripe=[[.490,.641],[.480,.661],[.419,.694],[.399,.7155],[.203,.6755],[.162,.6345],[.192,.6345],[.213,.6530],[.328,.6625],[.388,.6500],[.425,.6510]];
 const tail=[[-.624,.950],[-.691,.9735],[-.691,.955],[-.624,.926]];
-const tank=[[-.066,.2150],[-.036,.262],[.036,.262],[.066,.2150],[.034,.2300],[-.034,.2300]];
+const tank=[[-.088,.2150],[-.052,.284],[.052,.284],[.088,.2150],[.040,.2380],[-.040,.2380]];
 
 export const paint=`
 void ownEdge(vec2 q,vec2 a,vec2 b,inout float d,inout float s){
@@ -26,7 +27,7 @@ void ownEdge(vec2 q,vec2 a,vec2 b,inout float d,inout float s){
   bvec3 c=bvec3(q.y>=a.y,q.y<b.y,e.x*w.y>e.y*w.x);
   if(all(c)||!any(c))s=-s;
 }
-${Object.entries({ownField:field,ownFlash:flash,ownWedge:wedge,ownTop:top,ownBand:band,ownStripe:stripe,ownTail:tail,ownTank:tank}).map(([n,p])=>shape(n,p)).join('\n')}
+${Object.entries({ownField:field,ownFlash:flash,ownWedge:wedge,ownTop:top,ownRoot:root,ownBand:band,ownStripe:stripe,ownTail:tail,ownTank:tank}).map(([n,p])=>shape(n,p)).join('\n')}
 float ownBox(vec2 q,vec2 a,vec2 b){vec2 d=abs(q-(a+b)*.5)-(b-a)*.5;return max(d.x,d.y);}
 // A plain broad R, one unit high and .98 wide.
 float ownR(vec2 q){
@@ -62,9 +63,9 @@ vec3 livery(vec3 b,vec3 p){
     if(left&&p.y<1.){
       vec2 q=p.xy;
       b=mix(b,ink,ownIn(ownField(q),e));
-      vec2 r=q-vec2(.0745,.8020),t=vec2(r.x/.0660,0.);t.y=(r.y-t.x*.0455)/.0520;
-      vec2 r2=q-vec2(.1480,.8580),t2=vec2(r2.x/.0700,0.);t2.y=(r2.y-t2.x*.0470)/.0520;
-      float k=e/.055;
+      vec2 r=q-vec2(.0690,.7920),t=vec2(r.x/.0830,0.);t.y=(r.y-t.x*.0500)/.0600;
+      vec2 r2=q-vec2(.1540,.8480),t2=vec2(r2.x/.0830,0.);t2.y=(r2.y-t2.x*.0500)/.0600;
+      float k=e/.065;
       b=mix(b,vec3(.92,.92,.935),max(ownIn(ownR(t),k),ownIn(ownR(t2),k)));
       vec2 w=q-vec2(.1870,.8215);w.y=(w.y-w.x*.62)/.0100;w.x=w.x/.0150-w.y*.25;
       b=mix(b,vec3(.92,.92,.935),ownIn(ownWord(w),e/.012));
@@ -74,6 +75,7 @@ vec3 livery(vec3 b,vec3 p){
     if(p.y<.7215+(.721-p.z)*.045){
       vec2 q=vec2(x,p.z);
       if(p.z>.612||x<.232){
+        b=mix(b,vec3(.50,.49,.48),ownIn(ownRoot(q),e));
         b=mix(b,left?cool:hot,ownIn(ownTop(q),e));
         b=mix(b,deep,ownIn(ownWedge(q),e));
       }
@@ -100,9 +102,9 @@ vec3 livery(vec3 b,vec3 p){
   if(p.y>.90&&p.z>.05&&p.z<.36&&x<.16){
     // Three colors on the cover ahead of the filler cap, and its seam.
     vec2 q=p.xz,s=vec2(x,p.z);
-    float c=p.x+(p.z-.24)*.55;
-    vec3 a=mix(hot,deep,smoothstep(-.012-e,-.012+e,c));
-    b=mix(b,mix(a,mid,smoothstep(.026-e,.026+e,c)),ownIn(ownTank(q),e));
+    float c=p.x+(p.z-.25)*.55;
+    vec3 a=mix(hot,deep,smoothstep(-.022-e,-.022+e,c));
+    b=mix(b,mix(a,mid,smoothstep(.024-e,.024+e,c)),ownIn(ownTank(q),e));
     b=mix(b,vec3(.10),max(ownGap(s,vec2(.150,.202),vec2(.090,.108),e),max(ownGap(s,vec2(.090,.108),vec2(.056,.198),e),ownGap(s,vec2(.056,.198),vec2(0.,.213),e))));
   }
   return b;
@@ -118,12 +120,12 @@ vec4 lamp(vec3 b,vec2 uv,vec3 p){
   }
   // Dark glass, a round lens near the inner end, and a line of light that runs
   // along the lower edge and up the outer one.
-  float r=length(vec2((u-.52)*.125,(v-.60)*.052));
+  float r=length(vec2((u-.60)*.125,(v-.60)*.052));
   vec3 c=vec3(.040,.043,.050)+vec3(.05)*smoothstep(.2,1.,v)*u;
   c=mix(c,vec3(.17,.18,.20),smoothstep(.0205+.0010,.0205-.0010,r));
-  c=mix(c,vec3(.050,.056,.070)+vec3(.30,.33,.38)*smoothstep(.013,.002,length(vec2((u-.49)*.125,(v-.70)*.052))),smoothstep(.0172+.0008,.0172-.0008,r));
-  float low=(1.-smoothstep(.055,.055+e,abs(v-.13)))*smoothstep(.06,.06+e,u)*(1.-smoothstep(.93,.93+e,u));
-  float high=(1.-smoothstep(.022,.022+e,abs(u-.915)))*smoothstep(.08,.08+e,v)*(1.-smoothstep(.80,.80+e,v));
+  c=mix(c,vec3(.050,.056,.070)+vec3(.30,.33,.38)*smoothstep(.013,.002,length(vec2((u-.57)*.125,(v-.70)*.052))),smoothstep(.0172+.0008,.0172-.0008,r));
+  float low=(1.-smoothstep(.034,.034+e,abs(v-.115)))*smoothstep(.06,.06+e,u)*(1.-smoothstep(.93,.93+e,u));
+  float high=(1.-smoothstep(.008,.008+e,abs(u-.93)))*smoothstep(.08,.08+e,v)*(1.-smoothstep(.80,.80+e,v));
   float light=max(low,high);
   return vec4(mix(c,vec3(.96,.98,1.),light),max(.06,.92*light));
 }`;
