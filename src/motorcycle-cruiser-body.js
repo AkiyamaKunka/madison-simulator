@@ -2,7 +2,7 @@
 // solid disc wheels with fat tires, full round fenders, a dropped seat and the
 // big twin in plain sight. It has no windscreen. Axes: motorcycle-cruiser-numbers.js.
 import {Shape,rod,paint,plastic,rubber,shellPaint,vinyl,disc,plate,brake} from './motorcycle-shape.js';
-import {turned,lens,bolt,tire,solid,block,wheels,joints,shell,sweep,both,net,whole,TAU,
+import {turned,lens,bolt,tire,solid,block,capsule,loftRings,wheels,joints,shell,sweep,both,net,whole,TAU,
   chrome,polished,brushed,machined,oxblood,hide} from './motorcycle-cruiser-kit.js';
 import {tank,shellLamp,fork,handlebars,mirrors,clocks,thin} from './motorcycle-cruiser-front.js';
 import {engine} from './motorcycle-cruiser-engine.js';
@@ -10,47 +10,51 @@ import {engine} from './motorcycle-cruiser-engine.js';
 export {joints};
 export {tank,shellLamp,handlebars,mirrors,clocks} from './motorcycle-cruiser-front.js';
 
-// ---- Wheels: a deep polished rim, eleven short webs and one solid plate
+// ---- Wheels: a flat polished rim, eleven short webs and one solid plate
 const sections={
-  front:{tire:[[0,.318],[.030,.3146],[.056,.299],[.074,.275],[.080,.254],[.066,.2425]],rim:.0600,depth:.0125,middle:0,web:[-.032,.036],
-    plate:[[.024,-.112],[.050,-.108],[.056,-.098],[.068,-.060],[.088,-.035],[.108,-.0265],[.164,-.0200],[.171,-.010],[.171,.006],[.165,.0125],[.040,.040]]},
-  rear:{tire:[[0,.318],[.045,.3095],[.080,.291],[.106,.265],[.115,.250],[.104,.2425]],rim:.1035,depth:.029,middle:.030,web:[-.020,.078],
-    plate:[[.030,-.100],[.056,-.092],[.074,-.046],[.110,-.018],[.158,-.003],[.166,.004],[.166,.055],[.158,.061],[.040,.075]]}};
+  front:{tire:[[0,.318],[.036,.3125],[.061,.295],[.078,.266],[.066,.2415]],rim:.0600,web:[-.030,.034],
+    plate:[[.024,-.110],[.046,-.110],[.0505,-.105],[.060,-.066],[.0715,-.034],[.092,-.0215],[.168,-.0170],[.171,-.0140],[.171,-.0140],[.171,.0090],[.040,.040]]},
+  rear:{tire:[[0,.318],[.052,.3085],[.089,.285],[.113,.255],[.104,.2415]],rim:.1035,web:[-.018,.076],
+    plate:[[.030,-.100],[.056,-.092],[.070,-.046],[.096,-.014],[.163,-.001],[.166,.002],[.166,.002],[.166,.057],[.040,.075]]}};
 function wheel(m,own,level){
-  const hub=wheels[own],{y,z}=hub,{tire:half,rim,depth,web,plate:face,middle}=sections[own],n=[16,20,36][level];
-  tire(m,hub,level>1?half:half.filter((_,i)=>i!==1&&i!==4&&(level||i!==3)),n);
-  // The lip of the rim, the step behind it and the barrel between both sides.
-  const side=[[.2410,rim-.001],[.2185,rim],[.2130,rim*.62]].slice(0,level+1);
+  const hub=wheels[own],{y,z}=hub,{tire:half,rim,web,plate:face}=sections[own],n=[14,22,38][level],wide=face.filter(([r])=>r>.163).map(([,x])=>x);
+  tire(m,hub,level>1?half:half.filter((_,i)=>i!==1&&(level||i!==2)),n);
+  // The rim: a flat ring, a step and the barrel between both sides.
+  const side=level>1?[[.2420,rim],[.2170,rim-.0008],[.2170,rim-.0008],[.2125,rim*.60]]:[[.2420,rim-.003],[.2150,rim]];
   turned(m,[0,y,z],[1,0,0],[...side,...side.map(([r,x])=>[r,-x]).reverse()],n,machined,chrome);
   const at=(q,a,x=0)=>[x,y+q*Math.sin(a),z+q*Math.cos(a)],faces=(a,b)=>Array.from({length:4},(_,j)=>[a+j,a+(j+1)%4,b+(j+1)%4,b+j]);
-  turned(m,[0,y,z],[1,0,0],level>1?face:level?face.filter((_,i)=>i%2===0):[0,.4,.7,1].map(t=>face[Math.round(t*(face.length-1))]),[9,14,23][level],brushed,chrome);
+  turned(m,[0,y,z],[1,0,0],level>1?face:level?face.filter((_,i)=>i%2===0||i===face.length-1):[0,.4,.7,1].map(t=>face[Math.round(t*(face.length-1))]),[10,15,26][level],brushed,chrome);
+  // Webs that widen into the plate and into the rim, so the gaps between them
+  // are long slots with round corners. [radius, half as wide, share of the way out]
+  const ribs=[[.1690,.0230,0],[.1775,.0100,.25],[.2020,.0075,.75],[.2140,.0200,1]].filter((_,i)=>level>1||i%3===0).map(([q,t,k])=>[q,level>1?t:.0125,k]),lo=Math.min(...wide)+.001,hi=Math.max(...wide)-.001;
   for(let i=0;i<11;i++){
-    const a=(i+(own==='front'?.25:.75))*TAU/11,ring=(q,t,x0,x1)=>[[x0,-t],[x1,-t],[x1,t],[x0,t]].map(([x,e])=>at(q,a+e/q,x));
-    const rows=[ring(face.find(([r])=>r>.162)[0]-.001,.0085,middle-depth,middle+depth),ring(.196,.0042,(middle-depth+web[0])/2,(middle+depth+web[1])/2),ring(.2150,.0105,...web)].filter((_,i)=>level>1||i!==1);
+    const a=(i+(own==='front'?.25:.75))*TAU/11,ring=([q,t,k])=>{const c=lo+(web[0]-lo)*k,d=hi+(web[1]-hi)*k;return [[c,-t],[d,-t],[d,t],[c,t]].map(([x,e])=>at(q,a+e/q,x))},rows=ribs.map(ring);
     // Far away only the two broad sides are left.
-    shell(m,rows.flat(),rows.slice(1).flatMap((_,i)=>faces(4*i,4*i+4)).filter((_,i)=>level||i%2),machined,chrome,{crease:.7,about:at(.19,a,middle)})
+    if(level)shell(m,rows.flat(),rows.slice(1).flatMap((_,i)=>faces(4*i,4*i+4)),machined,chrome,{crease:.7,about:at(.19,a,(lo+hi)/2)});
+    else for(const x of [lo,hi])shell(m,[[.165,-.011],[.216,-.011],[.216,.011],[.165,.011]].map(([q,e])=>at(q,a+e/q,x)),[[0,1,2,3]],machined,chrome,{about:at(.19,a,(lo+hi)/2)})
   }
   const s=own==='front'?1:-1,x=own==='front'?.075:-.120,outer=own==='front'?.150:.146,inner=own==='front'?.097:.092;
-  turned(m,[x,y,z],[s,0,0],[[outer,-.004],[outer,.003],[outer,.003],[inner,.003]].slice(level>1&&own==='front'?0:2),[9,14,30][level],0xc9cbca,disc);
+  turned(m,[x,y,z],[s,0,0],[[outer,-.004],[outer,.003],[outer,.003],[inner,.003]].slice(level>1&&own==='front'?0:2),[10,15,30][level],0xf4f5f4,disc);
   if(level>1){
-    // Seven arms carry the disc, each a pair of legs that meet in a button.
+    // A carrier with seven rounded windows holds the disc.
     const p=(q,t)=>at(q,t,x+s*.0045);
+    turned(m,[x,y,z],[s,0,0],[[.102,.0005],[.050,.0005]],14,0x6e7070,chrome);
     for(let i=0;i<7;i++){
       const a=i*TAU/7+.2;
-      for(const e of [1,-1])shell(m,[p(.103,a+e*-.045),p(.103,a+e*.075),p(.050,a+e*.52),p(.050,a+e*.30)],[[0,1,2,3]],0xb9bcba,chrome,{about:[x-s,y,z]});
-      bolt(m,[x+s*.0062,...p(.099,a).slice(1)],[s,0,0],.0095,7,0xd9dcda,chrome)
+      shell(m,[p(.101,a-.17),p(.101,a+.17),p(.090,a+.13),p(.074,a+.24),p(.052,a+.45),p(.052,a+.16),p(.073,a),p(.052,a-.16),p(.052,a-.45),p(.074,a-.24),p(.090,a-.13)],[[0,1,2,6,10],[2,3,6],[3,4,5,6],[6,7,8,9],[10,6,9]],0xd6d8d7,chrome,{about:[x-s,y,z]});
+      bolt(m,[x+s*.0062,...p(.090,a).slice(1)],[s,0,0],.0085,6,0xf0f2f2,chrome)
     }
-    turned(m,[x,y,z],[s,0,0],[[.056,.0045],[.036,.0055],[.030,.016]],12,0xb9bcba,chrome)
+    turned(m,[x,y,z],[s,0,0],[[.056,.0045],[.036,.0055],[.030,.016]],12,0xd6d8d7,chrome)
   }
   if(own==='front'){
     turned(m,[.040,y,z],[1,0,0],[[.022,0],[.022,.074]],[5,7,12][level],brushed,chrome);
     if(level)turned(m,[-.118,y,z],[1,0,0],[[.020,0],[.020,.012]],level>1?12:7,brushed,chrome);return
   }
   // The toothed belt runs under the bright flange of a pulley with ten windows.
-  const q=.157,edge=[9,13,24][level],flat=level>1?14:8;
+  const q=.157,edge=[10,14,24][level],flat=level>1?14:8;
   turned(m,[0,y,z],[1,0,0],[[.1385,.124],[.1400,.126],[.1400,q-.003]],edge,0x19191b,rubber);
-  turned(m,[0,y,z],[1,0,0],[[.1415,q-.005],[.1400,q],[.1130,q],[.1100,q-.007]],edge,machined,chrome);
-  turned(m,[.100,y,z],[1,0,0],[[.128,0],[0,0]],edge,0x26282a,plastic);
+  turned(m,[0,y,z],[1,0,0],[[.1430,q-.005],[.1415,q],[.1415,q],[.1130,q],[.1130,q],[.1100,q-.007]].slice(level>1?0:2,level>1?6:4),edge,machined,chrome);
+  turned(m,[.100,y,z],[1,0,0],[[.128,0],[0,0]],edge,0x5e6062,chrome);
   turned(m,[0,y,z],[1,0,0],[[.0560,q-.006],[.0520,q],[.0300,q+.003],[.0280,q+.014]],flat,machined,chrome);
   if(level)for(let i=0;i<10;i++){
     // A spoke with a round root at both ends.
@@ -63,11 +67,11 @@ function wheel(m,own,level){
 // Between them the metal rolls over from the crown to an upright side.
 const polar=(a,top,low)=>{const t=a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return [.826+top*c,.316+top*s,.826+low*c,.316+low*s]};
 const fenders={
-  front:{half:.095,roll:.056,rows:[[52.6,.3325,.3265],[55,.3335,.3125],[59,.3345,.3000],[66,.3360,.2795],[74,.3375,.2632],[84,.3395,.2515],[94,.3412,.2465],[102,.3428,.2430],[104.5,.3432,.2360],[107.5,.3440,.2160],[113,.3448,.2190],[118.5,.3455,.2050],[128.5,.3470,.2115],[136.5,.3478,.2060],[140.5,.3482,.2420],[146,.3490,.2720],[153,.3500,.2725],[161,.3520,.2750],[166,.3540,.2820],[169.2,.3558,.3440]].map(r=>polar(...r))},
-  rear:{half:.135,roll:.075,rows:[[-.545,.652,-.535,.522],[-.603,.688,-.584,.508],[-.653,.712,-.640,.528],[-.721,.731,-.700,.558],[-.775,.7365,-.755,.5715],[-.830,.7375,-.820,.5750],[-.885,.7330,-.880,.5735],[-.947,.7165,-.945,.5665],[-1.000,.6905,-1.000,.5615],[-1.045,.6570,-1.040,.5710],[-1.075,.6320,-1.066,.5830],[-1.100,.6205,-1.088,.5930],[-1.116,.6155,-1.101,.5990],[-1.130,.6040,-1.112,.5985]]}};
+  front:{half:.095,roll:.056,rows:[[52.6,.3325,.3265],[55,.3335,.3125],[59,.3345,.3000],[66,.3360,.2795],[84,.3395,.2515],[94,.3412,.2465],[102,.3428,.2430],[104.5,.3432,.2360],[107.5,.3440,.2160],[113,.3448,.2190],[118.5,.3455,.2050],[128.5,.3470,.2115],[136.5,.3478,.2060],[140.5,.3482,.2420],[146,.3490,.2720],[161,.3520,.2750],[166,.3540,.2820],[169.2,.3558,.3440]].map(r=>polar(...r))},
+  rear:{half:.135,roll:.075,rows:[[-.503,.626,-.503,.536],[-.556,.659,-.543,.510],[-.603,.688,-.584,.508],[-.653,.712,-.640,.528],[-.721,.731,-.700,.558],[-.775,.7365,-.755,.5715],[-.830,.7375,-.820,.5750],[-.885,.7330,-.880,.5735],[-.947,.7165,-.945,.5665],[-1.000,.6905,-1.000,.5615],[-1.045,.6570,-1.040,.5710],[-1.075,.6320,-1.066,.5830],[-1.100,.6205,-1.088,.5930],[-1.116,.6155,-1.101,.5990],[-1.130,.6040,-1.112,.5985]]}};
 function fender(m,{half,roll,rows},level){
   // How far down and how far out, as shares of the roll and of half the width.
-  const cut=level>1?[[0,0],[.45,.022],[.70,.110],[.86,.29],[.96,.60],[1,1]]:level?[[0,0],[.66,.09],[.92,.42],[1,1]]:[[0,0],[.80,.20],[1,1]];
+  const cut=level>1?half<.1?[[0,0],[.35,.045],[.62,.175],[.82,.40],[.95,.71],[1,1]]:[[0,0],[.45,.022],[.70,.110],[.86,.29],[.96,.60],[1,1]]:level?[[0,0],[.66,.09],[.92,.42],[1,1]]:[[0,0],[.80,.20],[1,1]];
   const line=level>1?rows:rows.filter((_,i)=>i%(level?2:4)===0||i===rows.length-1);
   const grid=line.map(([z,y,Z,Y])=>{
     const long=Math.hypot(Z-z,Y-y),way=[(Z-z)/long,(Y-y)/long],k=Math.min(roll,long*.82);
@@ -90,8 +94,8 @@ const seatRows=[
   [-.365,[0,.6735],[.150,.6715],[.190,.644],[.195,.607],[.180,.576]],
   [-.430,[0,.6920],[.150,.6890],[.190,.652],[.190,.610],[.174,.568]],
   [-.490,[0,.7280],[.134,.7250],[.168,.690],[.168,.641],[.152,.597]],
-  [-.535,[0,.7360],[.118,.7300],[.148,.704],[.148,.674],[.134,.627]],
-  [-.580,[0,.7200],[.106,.7140],[.130,.697],[.132,.680],[.120,.654]]].map(([z,...h])=>h.map(([x,y])=>[x,y,z]));
+  [-.535,[0,.7360],[.118,.7300],[.146,.704],[.146,.676],[.134,.636]],
+  [-.606,[0,.7160],[.100,.7130],[.121,.706],[.124,.696],[.118,.682]]].map(([z,...h])=>h.map(([x,y])=>[x,y,z]));
 const padRows=[
   [-.497,[0,.722],[.070,.720],[.094,.712],[.099,.705],[.095,.698]],
   [-.516,[0,.7715],[.080,.769],[.107,.752],[.112,.728],[.106,.712]],
@@ -104,7 +108,10 @@ const padRows=[
   [-.846,[0,.7520],[.056,.751],[.078,.746],[.080,.741],[.076,.736]]].map(([z,...h])=>h.map(([x,y])=>[x,y,z]));
 function seats(m,level){
   const fine=level>1;
-  shell(m,...net(thin(seatRows,level),fine?[1,2,2,1,1,2,2,1]:1,fine?[1,1,2,2,2,1,1,1,1]:1),hide,vinyl,{crease:1.2,about:[0,.60,-.36]});
+  const [points,faces]=net(thin(seatRows,level),fine?[1,2,2,1,1,2,2,1]:1,fine?[1,1,2,2,2,1,1,1,1]:1),n=fine?13:thin(seatRows,level)[0].length;
+  // Closed below and at the back, where the fender goes under it.
+  shell(m,points,[Array.from({length:n},(_,i)=>points.length-n+i),...Array.from({length:points.length/n-1},(_,i)=>[i*n,i*n+n-1,i*n+2*n-1,i*n+n])],hide,vinyl,{about:[0,.80,-.40]});
+  shell(m,points,faces,hide,vinyl,{crease:1.2,about:[0,.625,-.37]});
   shell(m,...net(thin(padRows,level),fine?[1,1,2,2,2,2,1,1]:1,1),hide,vinyl,{crease:1.1,about:[0,.70,-.66]});
   if(!fine)return;
   // A strap goes over the pad.
@@ -116,32 +123,32 @@ function tail(m,level){
   const fine=level>1,round=[4,6,12][level];
   both(s=>{
     solid(m,[[-.425,.556],[-.532,.605],[-.576,.628],[-.598,.638],[-.622,.6420],[-.700,.6425],[-.797,.640],[-.935,.635],[-.948,.627],[-.935,.602],[-.798,.597],[-.642,.5945],[-.610,.586],[-.532,.548],[-.480,.518]],s*.132,s*.1525,brushed,chrome,{bevel:.004,lean:.2});
-    solid(m,[[-.360,.557],[-.367,.569],[-.392,.570],[-.491,.526],[-.496,.512],[-.488,.498],[-.472,.492],[-.456,.498],[-.376,.538]],s*.148,s*.1640,brushed,chrome,{bevel:.004,lean:.2});
+    if(level)solid(m,[[-.360,.557],[-.367,.569],[-.392,.570],[-.491,.526],[-.496,.512],[-.488,.498],[-.472,.492],[-.456,.498],[-.376,.538]],s*.148,s*.1640,brushed,chrome,{bevel:.004,lean:.2});
     if(level)solid(m,[[-.675,.6250],[-.681,.6305],[-.806,.6305],[-.812,.6250],[-.812,.6135],[-.806,.6080],[-.681,.6080],[-.675,.6135]],s*.1520,s*.1565,0xb01a18,brake,{lean:.2});
     if(fine)for(const [z,y,x] of [[-.650,.6190,.1525],[-.866,.6185,.1525],[-.382,.5565,.1625],[-.4755,.5095,.1625]])bolt(m,[s*(x+.0015),y,z],[s,0,0],.0085,8,0x9a9fa2,chrome);
     // Bullet lamp: turn signal, tail lamp and stop lamp in one.
-    turned(m,[s*.211,.618,-.932],[0,0,-1],[[0,-.004],[.0110,.004],[.0205,.022],[.0262,.045],[.0282,.070],[.0282,.0830],[.0250,.0870],[.0236,.0805]],round,polished,chrome);
-    lens(m,[s*.211,.618,-1.0135],[0,0,-1],.0240,round,0xff3a2a,0);
+    turned(m,[s*.211,.618,-.932],[0,0,-1],[[0,-.004],[.0110,.004],[.0215,.024],[.0276,.056],[.0282,.0760],[.0282,.0760,.08,plastic],[.0280,.0860,.08,plastic],[.0236,.0860,.08,plastic]],round,polished,chrome);
+    lens(m,[s*.211,.618,-1.0165],[0,0,-1],.0245,round,0xffffff,0);
     if(level)rod(m,[s*.186,.618,-.955],[s*.140,.618,-.945],.0085,polished,chrome,fine?6:4,.0085,false)
   });
-  block(m,[0,.5885,-1.1115],[.150,.020,.012],.30,0xb01a18,brake,.004);
+  block(m,[0,.5895,-1.1120],[.142,.023,.012],.30,0xb01a18,brake,.004);
   // The plate stands on the left behind the lamp.
   const c=Math.cos(.10),k=Math.sin(.10),on=(x,v,d=0)=>[.287+x,.526+v*c+d*k,-1.000-v*k*-1-d*c],corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
   shell(m,corners.map(([a,b])=>on(a*.0885,b*.0510)),[[0,1,2,3]],0xffffff,plate,{about:on(0,0,-1),uv:(p,i)=>[.5-corners[i][0]/2,.5+corners[i][1]/2]});
-  shell(m,corners.map(([a,b])=>on(a*.0925,b*.0550,-.0025)),[[0,1,2,3]],0x1d1e20,plastic,{about:on(0,0,1)});
+  loftRings(m,[-.0060,-.0004].map(d=>corners.map(([a,b])=>on(a*.0925,b*.0550,d))),0x1d1e20,plastic,.5);
   if(level){block(m,[.205,.548,-.988],[.020,.085,.018],.1,0x1a1a1c,plastic);block(m,[.170,.560,-.978],[.075,.022,.020],0,0x1a1a1c,plastic)}
 }
 // Belt guards on the left, and the calipers
 function guards(m,level){
   solid(m,[[-.474,.395],[-.499,.448],[-.576,.450],[-.632,.457],[-.765,.4685],[-.826,.4705],[-.880,.464],[-.925,.446],[-.918,.434],[-.872,.450],[-.826,.4560],[-.765,.452],[-.700,.432],[-.636,.4165],[-.576,.408]],.124,.164,brushed,chrome,{lean:.2});
   solid(m,[[-.432,.193],[-.446,.213],[-.457,.248],[-.643,.226],[-.705,.256],[-.723,.233],[-.754,.197],[-.752,.179],[-.621,.186],[-.510,.197]],.140,.158,0x2b2c2e,plastic);
-  solid(m,[[.739,.392],[.708,.408],[.663,.403],[.652,.375],[.652,.280],[.666,.268],[.691,.280],[.711,.308],[.722,.353],[.741,.375]],.082,.135,0x131315,shellPaint,{bevel:.007});
+  solid(m,[[.739,.392],[.722,.4055],[.690,.4085],[.663,.402],[.651,.378],[.647,.330],[.651,.284],[.665,.268],[.685,.273],[.703,.295],[.716,.335],[.738,.372]],.082,.135,0x1a1b1d,shellPaint,{bevel:.006});
   if(level<2)return;
-  solid(m,Array.from({length:8},(_,i)=>{const a=(i+.5)*TAU/8,p=Math.cos(a)*.0115,q=Math.sign(Math.sin(a))*.024+Math.sin(a)*.0115;return [.6935+p+q*.10,.337+q-p*.10]}),.133,.1385,polished,chrome,{lean:.15});
+  solid(m,capsule([.6890,.338],.0370,.0110,1.42),.133,.1420,polished,chrome,{lean:.15});
   // Rear caliper, low in front of the axle on the right.
   solid(m,[[-.700,.250],[-.672,.300],[-.664,.350],[-.690,.372],[-.722,.350],[-.728,.290],[-.738,.255]],-.100,-.146,0x131315,shellPaint,{bevel:.005});
   // Brake hose with its loop behind the fork.
-  sweep(m,[[.060,.720,.500],[.078,.640,.468],[.098,.560,.452],[.110,.500,.488],[.116,.450,.580],[.118,.410,.668]],.0050,0x131415,rubber,9,3)
+  sweep(m,[[.075,.738,.552],[.078,.650,.480],[.098,.560,.452],[.110,.500,.488],[.116,.450,.580],[.118,.410,.668]],.0050,0x131415,rubber,9,3)
 }
 
 export function machine(level){
