@@ -9,8 +9,8 @@ import {wheels} from './motorcycle-shape.js';
 // Lower x, y, z, upper x, y, z, half the width and half the length.
 export const boxes=[
   [0,.22,-.06, 0,.93,0, .17,.50],        // engine and tank
-  [0,.37,.40, 0,.92,.50, .20,.27],       // nose
-  [0,.78,-.56, 0,.92,-.61, .05,.23],     // tail
+  [0,.37,.40, 0,.99,.50, .19,.25],       // nose
+  [0,.66,-.82, 0,.93,-.58, .07,.24],     // tail
   [0,.47,-.21, 0,1.34,-.33, .27,.12],    // knees, back and arms
   [0,1.26,-.33, 0,1.68,-.28, .11,.15],   // helmet
   [.35,.01,-.10, .10,1.18,-.15, .06,.08] // the leg on the road

@@ -1,13 +1,13 @@
 // Measures and drawing helpers shared by the motorcycle seen from outside
 // (motorcycle.js) and the view from its seat (motorcycle-cockpit.js). Metres,
 // origin on the ground midway between the axles, +z forward, +y up, +x the
-// rider's left, the same axes as room-vehicles.js. The machine is an original,
-// unbranded design. Only its size is typical of a midweight twin.
+// rider's left, the same axes as room-vehicles.js. Shape and size follow photos
+// and the data sheet of a 2027 Kawasaki Ninja 650, without its lettering.
 import * as T from 'three';
 import {Batch,rgb,shade,vec,plus,unit,cross} from './mesh.js';
 import {PI,TAU,clamp} from './geo.js';
 
-export const size={length:2.04,width:.74,height:1.14,wheelbase:1.4,seat:.785,rake:24*PI/180,lock:32*PI/180};
+export const size={length:2.045,width:.74,height:1.14,wheelbase:1.4,seat:.785,rake:24*PI/180,lock:32*PI/180};
 // Axle height, position along the bike, tire radius and half its width.
 export const wheels={front:{y:.3,z:.7,r:.3,w:.06},rear:{y:.312,z:-.7,r:.312,w:.08}};
 // The bars turn about a line leaning back 24 degrees that meets the road
@@ -22,7 +22,8 @@ export const eye={y:1.49,z:.04};
 // Surface numbers read by the shaders.
 export const paint=1,plastic=2,metal=3,rubber=4,steel=5,lamp=6,brake=7,amber=8,vinyl=9,fins=10,
   disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19;
-export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x8d8276;
+export const lime=0x60be28,slate=0x4b4a4e;
+export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x86735a;
 
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const flip=p=>[-p[0],p[1],p[2]];
@@ -131,10 +132,11 @@ export function block(m,[x,y,z],[w,h,d],tilt,color,id,cut=0){
 
 // A few rows of control points become a smooth panel. Rows run from front to
 // back, columns from the top (or the rider's right) down to the left.
+// A list instead of one number divides each step between two columns on its own.
 export function net(rows,across=1,along=1){
-  const dense=(p,k)=>{
+  const dense=(p,cuts)=>{
     const out=[];
-    for(let i=0;i+1<p.length;i++)for(let j=0;j<k;j++)
+    for(let i=0;i+1<p.length;i++)for(let j=0,k=cuts[i]??cuts;j<k;j++)
       out.push(k>1?curve(p[Math.max(0,i-1)],p[i],p[i+1],p[Math.min(p.length-1,i+2)],j/k):p[i]);
     out.push(p.at(-1));return out
   };
@@ -147,13 +149,17 @@ export function net(rows,across=1,along=1){
   }
   return [points,faces]
 }
+// More points along a line, for edges that should look round.
+export const flow=(line,n=3)=>line.flatMap((p,i)=>i+1<line.length?Array.from({length:n},(_,k)=>
+  k?curve(line[Math.max(0,i-1)],p,line[i+1],line[Math.min(line.length-1,i+2)],k/n):p):[p]);
 // Mirror half a cross-section that starts on the centre line.
 export const whole=rows=>rows.map(r=>[...r.slice(1).reverse().map(flip),...r]);
 
 // Depth of a side panel: a thin plate bent through [z,y,x] points.
-export function bend(marks,ease=.0006){
+// A fourth value lets the plate miss a point a little, for an even curve.
+export function bend(marks){
   const n=marks.length,N=n+3,U=(a,b)=>{const r=a*a+b*b;return r?r*Math.log(r):0};
-  const A=marks.map(([z,y,x],i)=>[...marks.map(([a,b],j)=>U(z-a,y-b)+(i===j?ease:0)),1,z,y,x]);
+  const A=marks.map(([z,y,x,ease=0],i)=>[...marks.map(([a,b],j)=>U(z-a,y-b)+(i===j?ease:0)),1,z,y,x]);
   for(const f of [()=>1,p=>p[0],p=>p[1]])A.push([...marks.map(f),0,0,0,0]);
   for(let i=0;i<N;i++){
     let k=i;
@@ -177,12 +183,8 @@ const inside=(ring,u,v)=>{
 };
 // Triangulate an outline with holes. Points are added inside it so that the
 // panel can bend. Bowyer-Watson; the outlines here have at most 250 points.
-export function mesh2(outline,holes,step){
-  const split=ring=>ring.flatMap((a,i)=>{
-    const b=ring[(i+1)%ring.length],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step));
-    return Array.from({length:n},(_,k)=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])
-  });
-  const rings=[outline,...holes].map(split),pts=rings.flat(),edge=pts.length;
+export function mesh2(rings,step){
+  const pts=rings.flat(),edge=pts.length;
   const [lo,hi]=[Math.min,Math.max].map(f=>[0,1].map(k=>f(...pts.map(p=>p[k]))));
   const filled=(u,v)=>inside(rings[0],u,v)&&!rings.slice(1).some(r=>inside(r,u,v));
   for(let j=1,v=lo[1]+step*.8;v<hi[1];v+=step*.87,j++)for(let u=lo[0]+step*(j%2?.3:.8);u<hi[0];u+=step){
@@ -207,19 +209,81 @@ export function mesh2(outline,holes,step){
   }
   const faces=tris.filter(({a,b,c})=>a<n&&b<n&&c<n&&
     filled((all[a][0]+all[b][0]+all[c][0])/3,(all[a][1]+all[b][1]+all[c][1])/3)).map(({a,b,c})=>[a,b,c]);
-  return {pts,faces,rings}
+  return {pts,faces}
 }
-// One panel on each side of the bike. Its edge folds inward by `fold`.
-export function skin(m,outline,depth,step,color,id,{holes=[],fold=.012,tone,crease=1.1,only=0}={}){
-  const {pts,faces,rings}=mesh2(outline,holes,step);
+// Leave out the points of a line that lie closer to it than `by`.
+const slim=(line,by)=>{
+  const [a,b]=[line[0],line.at(-1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);let far=by,k=0;
+  line.forEach((p,i)=>{
+    const d=l?Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/l:Math.hypot(p[0]-a[0],p[1]-a[1]);
+    if(i&&i<line.length-1&&d>far){far=d;k=i}
+  });
+  return k?[...slim(line.slice(0,k+1),by),...slim(line.slice(k),by).slice(1)]:[a,b]
+};
+// A ring of [z,y] points for one level of detail. Points with a third value
+// lie on a seam with the next panel. seam[i] tells it for the edge after point i.
+function trim(ring,by,step){
+  const n=ring.length,next=i=>(i+1)%n,sewn=i=>!!(ring[i][2]&&ring[next(i)][2]),ends=[];
+  for(let i=0;i<n;i++)if(sewn(i)!==sewn((i+n-1)%n))ends.push(i);
+  if(!ends.length)ends.push(0,ring.reduce((k,p,i)=>Math.hypot(p[0]-ring[0][0],p[1]-ring[0][1])>Math.hypot(ring[k][0]-ring[0][0],ring[k][1]-ring[0][1])?i:k,0));
+  const pts=[],seam=[];
+  ends.forEach((a,k)=>{
+    const run=[ring[a]],same=sewn(a);for(let i=a;i!==ends[(k+1)%ends.length];)run.push(ring[i=next(i)]);
+    slim(run,by).forEach((p,i,line)=>{
+      if(!i)return;
+      const o=line[i-1],cut=Math.max(1,Math.round(Math.hypot(p[0]-o[0],p[1]-o[1])/step));
+      for(let j=0;j<cut;j++){pts.push([o[0]+(p[0]-o[0])*j/cut,o[1]+(p[1]-o[1])*j/cut]);seam.push(same)}
+    })
+  });
+  return {pts,seam}
+}
+const signed=ring=>ring.reduce((a,p,i)=>{const q=ring[(i+1)%ring.length];return a+p[0]*q[1]-q[0]*p[1]},0);
+// One panel on each side of the bike, cut out of a smooth depth x=depth(z,y).
+// Its normals come from that depth, so highlights run evenly whatever the
+// triangles. Close by, edges are rounded by `round` and fold inward by `fold`.
+// A `flat` one needs no points inside.
+export function sheet(m,outline,depth,level,color,id,{holes=[],step=.06,round=.004,fold=.012,only=0,uv,dark=.8,flat=false}={}){
+  const by=[.012,.004,.0004][level],rings=[outline,...holes].map((ring,k)=>trim(signed(ring)>0===!k?ring:[...ring].reverse(),by,level>1?step:9));
+  if(level<2)round=fold=0;
+  // Where the edge faces, and how far the flat part keeps away from it.
+  const edges=rings.map(({pts,seam})=>pts.map((p,i)=>{
+    const n=pts.length,way=[(i+n-1)%n,i].filter(k=>!seam[k]).map(k=>{const a=pts[k],b=pts[(k+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[1]-a[1])/l,(a[0]-b[0])/l]});
+    const [u,v]=way.length?way.reduce(([a,b],[c,d])=>[a+c,b+d],[0,0]):[0,0],l=Math.hypot(u,v)||1,k=way.length>1?round/Math.max(.45,l/2):0;
+    return {out:[u/l,v/l],flat:[p[0]-u/l*k,p[1]-v/l*k],free:way.length>0}
+  }));
+  const cut=edges.map(e=>e.map(p=>p.flat)),{pts,faces}=level>1&&!flat?mesh2(cut,step):{pts:cut.flat(),
+    faces:T.ShapeUtils.triangulateShape(...[cut[0],cut.slice(1)].map((r,i)=>i?r.map(h=>h.map(p=>new T.Vector2(...p))):r.map(p=>new T.Vector2(...p))))};
+  const h=.0015,dye=rgb(color),shadow=shade(color,dark);
   for(const s of only?[only]:[1,-1]){
-    const at=([z,y],d=0)=>[s*(depth(z,y)-d),y,z];
-    shell(m,pts.map(p=>at(p)),faces.map(f=>s>0?[f[2],f[1],f[0]]:f),color,id,{crease,tone});
-    if(fold)for(const ring of rings){
-      const area=ring.reduce((a,p,i)=>{const q=ring[(i+1)%ring.length];return a+p[0]*q[1]-q[0]*p[1]},0);
-      const way=(area>0)===(ring===rings[0])?1:-1,k=ring.length;
-      const quads=ring.map((_,i)=>{const j=(i+1)%k;return s*way>0?[i,j,j+k,i+k]:[j,i,i+k,j+k]});
-      shell(m,[...ring.map(p=>at(p)),...ring.map(p=>at(p,fold))],quads.map(q=>[...q].reverse()),shade(color,.72),id,{crease:.5})
+    const first=m.tile.length,add=([z,y],down,[a,b]=[0,0],flat=1,tint=dye)=>{
+      const x=depth(z,y),n=unit([flat,b-flat*(depth(z,y+h)-depth(z,y-h))/2/h,a-flat*(depth(z+h,y)-depth(z-h,y))/2/h]);
+      const p=[s*(x-down),y,z];m.v(p,[s*n[0],n[1],n[2]],tint,...(uv?uv(p):[z,y]),id)
+    };
+    // Slivers at a sharp corner can turn over. Their normals tell the right side.
+    const at=i=>m.pos.slice(3*i,3*i+3),face=(a,b,c)=>{
+      if(s>0)[a,c]=[c,a];
+      const n=cross(vec(at(a),at(b)),vec(at(a),at(c))),way=[a,b,c].reduce((t,i)=>t+dot(n,m.ns.slice(3*i,3*i+3)),0);
+      if(way>=0)m.idx.push(a,b,c);else m.idx.push(c,b,a)
+    };
+    for(const p of pts)add(p,0);
+    for(const f of faces){const [a,b,c]=f.map(i=>pts[i]);face(...(((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])>0?f:[...f].reverse()).map(i=>first+i)))}
+    let start=first;
+    for(let k=0;k<rings.length;k++){
+      const {pts:ring,seam}=rings[k],n=ring.length;
+      let top=i=>start+i;
+      const strip=(a,b)=>ring.forEach((_,i)=>{const j=(i+1)%n;if(!seam[i]){face(a(i),b(i),b(j));face(a(i),b(j),a(j))}});
+      if(round){
+        const rim=m.tile.length;ring.forEach((p,i)=>add(p,edges[k][i].free?round*.4:0,edges[k][i].out));
+        strip(top,i=>rim+i);top=i=>rim+i
+      }
+      if(fold){
+        const rim=m.tile.length;
+        // Without a rounded edge the fold needs corners of its own.
+        if(!round)ring.forEach((p,i)=>add(p,0,edges[k][i].out,.05,shadow));
+        const low=m.tile.length;ring.forEach((p,i)=>add(p,fold,edges[k][i].out,.05,shadow));
+        strip(round?top:i=>rim+i,i=>low+i)
+      }
+      start+=n
     }
   }
 }
@@ -242,6 +306,7 @@ export function sweep(m,path,r,color,id=metal,steps=8,n=8){
   }
 }
 // A profile of [offset along x, radius, tone, surface] spun about an axle.
+// A point given twice makes a crisp edge.
 export function spun(m,x,y,z,s,profile,n,color,id){
   const points=[],faces=[],k=profile.length;
   for(let i=0;i<=n;i++)for(const [d,r] of profile){
@@ -253,7 +318,7 @@ export function spun(m,x,y,z,s,profile,n,color,id){
     const p=profile[Math.max(0,j-1)],q=profile[Math.min(k-1,j+1)];
     const dx=q[0]-p[0],dr=q[1]-p[1],l=Math.hypot(dx,dr)||1;
     m.v(points[i*k+j],[s*-dr/l,dx/l*Math.sin(a),dx/l*Math.cos(a)],dye.map(c=>c*tone),i/n,r,own);
-    if(i&&j){
+    if(i&&j&&(profile[j-1][0]!==profile[j][0]||profile[j-1][1]!==r)){
       const v=first+i*k+j;
       if(s>0)m.idx.push(v-k-1,v-k,v,v-k-1,v,v-1);
       else m.idx.push(v-k-1,v,v-k,v-k-1,v-1,v)
