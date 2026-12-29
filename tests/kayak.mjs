@@ -164,8 +164,11 @@ try{
   // 3. Messages. A boat keeps its route as far as the landing. Steering past a
   // landmark by hand must announce it once and leave later messages alone.
   // With Follow a new landmark comes first, then the way ashore.
+  // A frame moves the boat 0.38 s at most, so with software drawing the short
+  // trip took 40 s or more. The guide and the messages don't need the picture.
   await page.evaluate(async()=>{
-    const {PLACES}=await import('/src/places.js'),{state,player,atlas,guide}=tour;
+    const {PLACES}=await import('/src/places.js'),{state,player,atlas,guide,game}=tour;
+    game.render=()=>{};
     const box=document.querySelector('#toast');
     window.said=[];
     new MutationObserver(list=>{
