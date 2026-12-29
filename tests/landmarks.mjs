@@ -7,6 +7,7 @@ import {Batch,rgb} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
 import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
 import {halls} from '../src/hall-steps.js';
+import {rgb as paint} from '../src/mesh.js';
 import {letterBlend,letterVertex} from '../src/landmark-letters.js';
 import {objVert} from '../src/light.js';
 import {CustomBlending,DoubleSide,MeshBasicMaterial,NoBlending,Raycaster,Vector3} from 'three';
@@ -215,7 +216,7 @@ for(let lod=0;lod<3;lod++){
   const batch=new Batch(),{pos,col}=batch;
   building(batch,world.buildings.find(b=>b[0]===37727228),world,lod);
   const corners=new Map();
-  for(let i=0;i<pos.length;i+=3)if(rgb(0xd0beb0).every((c,k)=>c===col[i+k])){
+  for(let i=0;i<pos.length;i+=3)if(paint(0xd0beb0).every((c,k)=>c===col[i+k])){
     const key=pos[i].toFixed(1)+','+pos[i+2].toFixed(1);
     if(!(corners.get(key)?.[1]<=pos[i+1]))corners.set(key,pos.slice(i,i+3))
   }
