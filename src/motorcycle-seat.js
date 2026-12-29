@@ -1,5 +1,6 @@
 // Everything the game needs for the rider: the view from the seat and the sound.
 //   const moto=new MotorcycleSeat(light,audio);             // builds nothing yet
+//   moto.game=runtime;                                      // whose street the mirrors show
 //   moto.wear(id);                                          // sleeves of the chosen character
 //   moto.render(renderer,camera,player,dt,photo,reduced);   // every frame, in every mode
 //   moto.raising=1;                                         // after a jump, no fade
@@ -10,6 +11,7 @@
 import {MotorcycleCockpit} from './motorcycle-cockpit.js';
 import {MotorcycleSound} from './motorcycle-sound.js';
 import {Engine} from './motorcycle-engine.js';
+import {MotorcycleMirrors} from './motorcycle-mirrors.js';
 
 export class MotorcycleSeat{
   constructor(light,audio,mode='moto'){
@@ -26,7 +28,7 @@ export class MotorcycleSeat{
     }
     if(!this.view){
       if(!riding)return;
-      this.view=new MotorcycleCockpit(this.light,this.engine,this.mode);
+      this.view=new MotorcycleCockpit(this.light,this.engine,this.mode,new MotorcycleMirrors(this.game));
       this.view.wear(this.character);
       const ready=()=>{this.ready=true};
       if(renderer.compileAsync)renderer.compileAsync(this.view.scene,this.view.cam).then(ready,ready);else ready()

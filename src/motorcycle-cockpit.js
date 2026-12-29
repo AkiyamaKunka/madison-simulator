@@ -10,13 +10,14 @@
 // from the camera. Three draws: everything solid, the sleeves, the clear screen.
 import * as T from 'three';
 import {Shape,block,rod,grips,mirror,plastic,steel} from './motorcycle-shape.js';
-import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,mirrorAt} from './motorcycle-front.js';
+import {steering,about,tank,nose,clocks,mirrors,handlebars,screen} from './motorcycle-front.js';
 import {livery} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
 import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Dash} from './motorcycle-dash.js';
 import {Engine} from './motorcycle-engine.js';
+import {MotorcycleMirrors,mirrorVertex,mirrorFragment} from './motorcycle-mirrors.js';
 import {common,material,relief} from './light.js';
 import {vec,unit,cross,plus} from './mesh.js';
 import {RAD,clamp,mix,wrap} from './geo.js';
@@ -96,8 +97,7 @@ attribute vec3 tint;
 #ifndef PANE
 attribute vec4 rig;
 uniform mat4 bars,brake,throttle;
-uniform vec3 dressed;
-uniform vec2 aim;
+uniform vec3 dressed;${mirrorVertex}
 #endif
 void main(){
   vec4 p=vec4(position,1.);vec3 n=normal;
@@ -112,8 +112,7 @@ void main(){
   p=mix(p,brake*p,go.y);n=mix(n,mat3(brake)*n,go.y);
   p=mix(p,bars*p,go.x);n=mix(n,mat3(bars)*n,go.x);
   part=rig.x;
-  // Slightly convex mirrors, turned to suit the rider's eyes.
-  if(part==47.)n=vec3(sign(p.x)*aim.x+.20*(.5-uv.x),aim.y+.10*(uv.y-.5),-1.);
+  if(part==47.)n=mirrorNormal(p.xyz);
 #else
   part=0.;
 #endif
@@ -150,9 +149,10 @@ vec3 around(vec3 r,float sh,float satin){
 // Bare metal is gray under a blue sky as well.
 vec3 silver(vec3 c){return mix(c,vec3(dot(c,vec3(.3,.59,.11))),.72);}
 vec3 glare(){return mix(vec3(1.,.89,.756),vec3(1.075,.805,.549),lowSun());}`;
-const fragment=scene+textiles+livery+`
+const fragment=scene+textiles+livery+mirrorFragment+`
 uniform sampler2D dash;
 uniform float revs;
+// Painted, for when there is no picture of the real street.
 // The street behind: seams in the asphalt run away from the mirror between two
 // curbs. No lane lines, they would be wrong on half of the streets.
 vec3 behind(vec3 r,float sh){
@@ -228,7 +228,11 @@ void main(){
   }else if(id==1.){
     c=mix(c,around(r,sh,.25),.07+.50*fres)+shine*sh*(.62*pow(a,170.)+.06*pow(a,22.));
   }else if(id==15.){
-    c=mix(behind(normalize(r),sh),vec3(.70,.76,.82),.06);
+    float real=at.x>0.?rearShown.x:rearShown.y;
+    c=real<1.?behind(normalize(r),sh):vec3(0.);
+    if(real>0.)c=mix(c,rearward(r,at.x>0.),real);
+    c=ownArm(c,at,sh);
+    c=mix(c,vec3(.70,.76,.82),.06);
     vec2 q=abs(uv-.5);
     c*=1.-.35*smoothstep(.43,.50,max(q.x,q.y));
   }else if(id==17.){
@@ -289,14 +293,15 @@ void main(){
 }`;
 
 export class MotorcycleCockpit{
-  constructor(light,engine=new Engine(),mode='moto'){
-    this.engine=engine;this.mode=mode;
+  constructor(light,engine=new Engine(),mode='moto',mirrors=new MotorcycleMirrors()){
+    this.engine=engine;this.mode=mode;this.mirrors=mirrors;
     this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(78,1,.03,5);
     this.dash=new Dash();
     const shared={...light.u,direction:{value:new T.Vector2()},rider:{value:new V()}};
-    const u=this.uniforms={...shared,swatch:{value:clothSwatch()},dash:{value:this.dash.texture},revs:{value:0},
-      aim:{value:new T.Vector2()},dressed:{value:new V()},bars:{value:new T.Matrix4()},brake:{value:new T.Matrix4()},throttle:{value:new T.Matrix4()}};
+    const u=this.uniforms={...shared,...mirrors.u,swatch:{value:clothSwatch()},dash:{value:this.dash.texture},revs:{value:0},
+      dressed:{value:new V()},bars:{value:new T.Matrix4()},brake:{value:new T.Matrix4()},throttle:{value:new T.Matrix4()}};
     this.solid=new T.Mesh(seatMesh(),material(u,vertex,fragment));
+    const {position,rig}=this.solid.geometry.attributes;mirrors.fit(position,i=>rig.getX(i)===machine+mirror);
     this.glass=new T.Mesh(screenMesh(),material(shared,'#define PANE\n'+vertex,pane,{transparent:true,depthWrite:false,forceSinglePass:true}));
     // Drawn last, so the street, the dash and the hands show through it.
     this.glass.renderOrder=2;
@@ -336,6 +341,7 @@ export class MotorcycleCockpit{
     this.raising=mix(this.raising,up?1:0,reduced?1:1-Math.exp(-12*dt));
     if(photo||this.raising<.01){
       this.lastYaw=null;this.steer=this.grade=this.dive=0;
+      if(p.state.mode!==this.mode)this.mirrors.rest();
       return
     }
     const {state,speed=0,distance=0,ride={}}=p,{values={}}=ride,{engine}=this;
@@ -386,29 +392,27 @@ export class MotorcycleCockpit{
     this.tip.position.set(0,-pivot-gone+rumble,0);
     this.tip.rotation.set(.010*this.dive,0,-lean*.58,'YXZ');
     this.bike.position.set(shake*Math.sin(131*t),pivot-view.y+shake*Math.sin(97*t),view.z-room);
-    // Whatever the screen, the mirrors show the street behind with the horizon
-    // a little above their middle.
-    sight.set(-glassAt.x,view.y-glassAt.y,view.z-room-glassAt.z).normalize().add(behind);
+    this.mirrors.turn(view.y,view.z-room);
 
     const u=this.uniforms;
-    u.aim.value.set(sight.x,sight.y).divideScalar(-sight.z);
     u.direction.value.set(c,s);u.rider.value.copy(cam.position);u.revs.value=engine.rpm/1000;
     this.arms.heading(yaw,cam.position);
+    this.mirrors.update(this,renderer,cam,p,dt,reduced);
     const mph=speed/.44704;
     if(Math.abs(mph-this.mph)>.6)this.mph=Math.round(mph);
     this.dash.show({mph:this.mph,gear:engine.gear,limit:Math.round(values.limit||0),trip:Math.floor(distance/160.9344)/10});
     const wipe=renderer.autoClear;renderer.autoClear=false;
-    renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=wipe
+    renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=wipe;
+    this.mirrors.look(this,renderer,cam,p)
   }
   dispose(){
     for(const mesh of [this.solid,this.glass]){mesh.geometry.dispose();mesh.material.dispose()}
-    this.uniforms.swatch.value.dispose();this.dash.dispose();this.arms.dispose()
+    this.uniforms.swatch.value.dispose();this.dash.dispose();this.arms.dispose();this.mirrors.dispose()
   }
 }
 // The camera sits a little behind and below the rider's true eyes, so that
 // dash and hands stay in the picture next to a clear view of the road.
 const view={y:1.40,z:-.10};
-// The middle of the left mirror and the way from there down the street.
-const glassAt=new V(...mirrorAt),behind=new V(.10,-.03,-1).normalize(),sight=new V();
+const sight=new V();
 const turn=new T.Quaternion(),limb=[new V(),new V(),new V()],mirrored=([x,y,z])=>new V(-x,y,z);
 const lever=mirrored(hinge),leverAxis=mirrored(above),palm=mirrored(centre),palmAxis=mirrored(along);
