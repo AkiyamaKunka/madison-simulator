@@ -101,8 +101,11 @@ try{
   // Down and up again, as often as one likes. Nothing loads twice.
   const loaded=sheets.length;
   for(let i=0;i<3;i++){
-    await toDoors(1);await ride();await there(false);
-    s=await state();assert(s.down&&s.clear&&s.error===0&&s.area==='College Library',JSON.stringify(s));
+    await toDoors(1);
+    // Call it in the middle of a hop, too.
+    if(i)await (phone?hit('#jump-button'):key('Space'));
+    await ride();await there(false);
+    s=await state();assert(s.down&&s.clear&&s.error===0&&s.area==='College Library'&&Math.abs(s.eye-1.65)<.02,JSON.stringify(s));
     if(!i)await shot(tag+'first');
     await toDoors(0);await ride();await there(true);
     s=await state();assert(s.up&&s.clear&&s.error===0)

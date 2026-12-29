@@ -1,7 +1,7 @@
 // node tests/college-upper.mjs
 // The second floor of College Library without a browser. Ride the elevator,
-// walk to every chair, sit down, meet a friend on each floor, then look for
-// gaps in the walls, overlapping light patches and signs that do not fit.
+// run, walk to every chair, sit down, meet a friend on each floor, then look
+// for gaps in the walls, overlapping light patches and signs that do not fit.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -63,6 +63,28 @@ function ride(){
   }
   assert.equal(room.areaAt(below.x,below.z,floor),'College Library');
   assert.equal(room.areaAt(above.x,above.z,upper),'Second floor lobby')
+}
+
+// Run and hop from the lobby and the aisles into tables, carrels and walls.
+// The way stays on this floor, and a ride ends the hop it began in.
+function hurry(){
+  let far=0,high=0;
+  for(const [x,z,yaw] of [[-20.669,19.3,270],[-31.2,20.4,0],[-31.2,20.4,90],[-25.2,18.5,318],[-27.9,48.9,180],[-44.9,9.05,90],[-36.4,34.6,56]]){
+    assert(p.enter(room,up(x,z,yaw)));
+    p.keys.add('KeyW');
+    for(let i=0;i<150;i++){
+      const {x,z}=s;
+      if(i%30===9)assert(p.jump());
+      p.tick([.016,.033,.12][i%3],true);
+      assert(s.foot===upper&&!room.blocked(s.x,s.z,.22,upper)&&clearWalk(room,{x,z,y:upper},s,.05),'In the way at '+local(s.x,s.z));
+      far+=Math.hypot(s.x-x,s.z-z);high=Math.max(high,p.hop)
+    }
+  }
+  assert(far>35&&high>.2&&high<.4,JSON.stringify({far,high}));
+  assert(p.enter(room,above)&&p.jump());p.tick(.05);
+  assert(p.airborne&&p.eye>upper+1.65);
+  assert(p.enter(room,above.arrive)&&!p.airborne&&p.eye===floor+1.65);
+  return Math.round(far)
 }
 
 function places(){
@@ -239,6 +261,6 @@ function lettering(){
 }
 
 ride();
-const walked=places();
+const ran=hurry(),walked=places();
 readers();
-console.log('College Library, second floor',{...walked,...hands(),...light(),friends:friends(),sightlines:closed(),lines:lettering()});
+console.log('College Library, second floor',{ran,...walked,...hands(),...light(),friends:friends(),sightlines:closed(),lines:lettering()});
