@@ -2,7 +2,8 @@
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
-import {Campus} from '../src/geo.js';
+import {Campus,RAD} from '../src/geo.js';
+import {Player} from '../src/player.js';
 import {Batch,rgb} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
 import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
@@ -260,5 +261,55 @@ for(let lod=0;lod<3;lod++){
     }
   }
   mesh.geometry.dispose()
+}
+// A closed door or a handrail says that there is no way through. Nothing does
+// while someone slides along a handrail or lets go of the key beside it, nor
+// at a post or the end of a handrail, where a step aside is enough.
+{
+  const said=[],state={},player=new Player(world,state,{step(){}},text=>said.push(text));
+  const hold=(mode,h,u,v,turn,seconds=2)=>{
+    const [x,z]=on(h,u,v);
+    player.stop();said.length=0;
+    Object.assign(state,{mode,x,z,yaw:Math.atan2(h.s,h.c)/RAD+turn,pitch:0,foot:world.floor(x,z)});
+    player.lastNotice=0;player.keys.add('KeyW');
+    for(let t=0;t<seconds;t+=1/60)player.tick(1/60);
+    const text=said.join();
+    player.keys.clear();said.length=0;player.lastNotice=0;
+    for(let t=0;t<1;t+=1/60)player.tick(1/60);
+    assert.deepEqual(said,[],'a message after letting go');
+    return text
+  };
+  const words='No way through here';
+  for(const mode of ['walk','bike','recumbent']){
+    for(const h of entries.slice(0,11))assert.equal(hold(mode,h,0,h.line[1][0],0),words,'closed door by '+mode+' at '+[h.x,h.z]);
+    const science=halls[0];
+    assert.equal(hold(mode,science,2.2,4,90),words,'handrail by '+mode);
+    const moved=(h,u,v)=>Math.hypot(...on(h,u,v).map((p,i)=>p-[state.x,state.z][i]));
+    assert.equal(hold(mode,science,2.5,6,40,1),'','sliding by '+mode);
+    assert(moved(science,2.5,6)>.9,'not sliding by '+mode);
+    // From the lawn below Birge Hall, this handrail is no wider than a post.
+    const birge=halls[6];
+    assert.equal(hold(mode,birge,5.714,4.7,0),'','the end of a handrail by '+mode);
+    assert(moved(birge,5.714,4.7)<.4,'nothing in the way by '+mode)
+  }
+  // One push, one message, also while looking around. The next push may say
+  // it again. It never covers another message or a button for something to do.
+  const birge=halls[6],push=seconds=>{
+    said.length=0;player.keys.add('KeyW');
+    for(let i=0;i<seconds*60;i++){player.lastNotice=0;state.yaw+=i%60<30?.4:-.4;player.tick(1/60)}
+    return said.length
+  };
+  hold('walk',birge,0,birge.line[1][0],0);
+  assert.equal(push(20),1,'one message in one long push');
+  player.keys.clear();player.tick(1/60);
+  assert.equal(push(2),1,'and one in the next');
+  player.keys.clear();player.tick(1/60);
+  let offer=true;
+  globalThis.document={querySelector:list=>offer&&/#door-actions/.test(list)&&/#toast/.test(list)||null};
+  assert.equal(push(2),0,'a message over a button');
+  offer=false;
+  assert.equal(push(1),1,'no message after the button is gone');
+  delete globalThis.document;
+  player.stop()
 }
 console.log({buildings:world.buildings.length,triangles});

@@ -141,7 +141,16 @@ async function play(device,width,height,touch){
       await taste('brats/tourist',3);
       assert.equal(await stock('brats/tourist'),0)
     }
-    console.log(device,'ordering, beer confirmation, inventory, map, route and shop travel passed')
+    // Pushing against the wall by a counter must not cover its button.
+    if(!fast)await click('#panel .panel-x');
+    await page.evaluate(()=>tour.game.player.relocate({x:-1120.85,z:214.64,yaw:30,pitch:0}));
+    await page.waitForFunction(()=>tour.counters.near?.name==='Babcock Dairy Store');
+    await page.evaluate(()=>tour.game.player.keys.add('KeyW'));
+    await page.waitForFunction(()=>tour.game.player.stuck>.6);
+    await page.evaluate(()=>tour.game.player.stop());
+    assert(await page.locator('#hud .market-visit').isVisible());
+    assert.doesNotMatch(await page.locator('#toast').textContent(),/No way through/);
+    console.log(device,'ordering, beer confirmation, inventory, map, route and shop travel, quiet wall passed')
   }catch(e){
     await shot('failed').catch(()=>{});
     console.log(await page.evaluate(()=>({title:document.querySelector('#panel-title')?.textContent,
