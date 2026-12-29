@@ -23,9 +23,9 @@ test('docs, films, Go, private rooms and packaging stay separate',()=>{
     assert.deepEqual(select([file]),{...none,film:true});
   for(const file of ['server/go/chat_test.go','server/go/.dockerignore','.dockerignore'])
     assert.deepEqual(select([file]),{...none,world:true});
-  for(const file of ['server/meeting.js','drizzle/0000_rooms.sql','src/friend-room.js']){
+  for(const file of ['server/meeting.js','drizzle/0000_rooms.sql','src/friend-room.js','src/room-link.js']){
     const plan=select([file]);
-    includes(plan.node,'rooms friends room-profiles player-profile presence room-activities room-snack');
+    includes(plan.node,'rooms friends room-profiles player-profile presence room-activities room-snack room-dropout');
     assert.deepEqual({...plan,node:''},none)
   }
   for(const file of ['scripts/standalone.mjs','tests/portable.mjs','scripts/package.mjs'])

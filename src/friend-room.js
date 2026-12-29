@@ -47,12 +47,15 @@ export class FriendRoom{
     this.read=read;this.change=change||(()=>{});
     this.lastPost=-10000;this.lastSend=-10000;
     this.fast=0;
-    this.onHide=()=>this.leave(true)
+    this.onHide=()=>this.leave(true);
+    // A hidden tab asks for news every 7 s. Catch up on the way back.
+    this.onShow=()=>{if(!document.hidden)this.schedule(0)}
   }
   start(){
     if(this.closed||this.started)return;
     this.started=true;
     addEventListener('pagehide',this.onHide);
+    document.addEventListener('visibilitychange',this.onShow);
     // Sample at the channel cadence only in a direct room.
     this.clock=setInterval(()=>this.send(),this.direct?66:120);
     this.sync()
@@ -240,6 +243,7 @@ export class FriendRoom{
     if(this.closed)return;
     this.closed=true;this.status=status;
     removeEventListener('pagehide',this.onHide);
+    document.removeEventListener('visibilitychange',this.onShow);
     clearInterval(this.clock);clearTimeout(this.timer);
     this.pending?.abort();
     for(const link of this.connections.values())link.close();
