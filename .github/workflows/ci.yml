@@ -95,6 +95,7 @@ jobs:
           node tests/landmark-shadow.mjs
           node tests/dining-doors.mjs
           node tests/indoor.mjs
+          node tests/college-upper.mjs
           node tests/asset-recovery.mjs --node
 
       - name: Check visitor models, clothing, contacts and reflections
