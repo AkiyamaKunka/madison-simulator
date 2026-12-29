@@ -69,7 +69,7 @@ export function nose(m,level=2){
   sheet(m,hatch,upper,level,slate,shellPaint,{step:.11});
   sheet(m,slab,upper,level,slate,shellPaint,{step:.11});
   sheet(m,sweepDown,lower,level,slate,shellPaint,{step:.11,fold:0});
-  if(level)panel(ledge,slate,shellPaint,[0,.60,.20],{across:1,along:level>1?2:1});
+  panel(ledge,slate,shellPaint,[0,.60,.20],{across:1,along:level>1?2:1});
   // Dark inside, seen through the screen.
   if(level)middle([[[0,.949,.738],[.066,.941,.722],[.124,.920,.692]],[[0,.935,.640],[.078,.932,.630],[.166,.910,.612]],[[0,.930,.560],[.095,.922,.545],[.192,.900,.545]],[[0,.905,.480],[.095,.880,.480],[.206,.858,.500]],
     [[0,.872,.400],[.075,.862,.385],[.126,.854,.392]],[[0,.842,.300],[.080,.838,.300],[.114,.872,.302]]],0x1c1d20,plastic,[0,.6,.50],{across:1,along:1})
@@ -91,9 +91,9 @@ const bulk=[
   [[0,.804,-.188],[.040,.802,-.187],[.062,.793,-.186],[.079,.785,-.184],[.092,.767,-.176],[.100,.749,-.166]]];
 export function tank(m,level=2){
   const side=level>1?[1,2,2,1]:[1,1,1,1];
-  shell(m,...net(whole(level>1?bulk:bulk.filter((_,i)=>level?i!==1&&i!==6&&i!==8:[0,3,5,7,9].includes(i))),[...side].reverse().concat(1,1,side),level>1?2:1),lime,paint,{crease:1.2,about:[0,.86,.06]});
+  shell(m,...net(whole(level>1?bulk:bulk.filter((_,i)=>level?i!==1&&i!==6&&i!==8:[0,3,4,7,9].includes(i))),[...side].reverse().concat(1,1,side),level>1?2:1),lime,paint,{crease:1.2,about:[0,.86,.06]});
   if(!level)return;
   // Filler cap and the steering lock.
-  dial(m,[0,.998,.118],[0,1,.03],[[.053,-.014],[.056,.005],[.048,.0075],[.030,.0075],[.029,.006],[0,.006]],level>1?18:10,0xb4b7b8,steel);
+  dial(m,[0,.998,.118],[0,1,.03],[[.053,-.014],[.056,.005],[.048,.0075],[.030,.0075],[.029,.006],[0,.006]],level>1?16:10,0xb4b7b8,steel);
   rod(m,[0,.915,.325],[0,.948,.314],.024,black,metal,level>1?12:6)
 }

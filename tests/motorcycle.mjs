@@ -12,6 +12,7 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {boxes} from '../src/motorcycle-shadow.js';
+import {lamp,paint} from '../src/motorcycle-shape.js';
 import {WRIST} from '../src/drone-controller.js';
 import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
 import {handlebars} from '../src/motorcycle-front.js';
@@ -64,7 +65,7 @@ function extent(only,level=2){
   return box
 }
 const all=extent();
-near(all.max.z-all.min.z,size.length,.04,'length');
+near(all.max.z-all.min.z,size.length,.012,'length');
 near(all.max.y,size.height,.005,'height');
 const bars=new Shape();handlebars(bars,2);
 near(2*Math.max(...bars.pos.filter((_,i)=>i%3===0)),size.width,.012,'width over the bar ends');
@@ -106,6 +107,30 @@ function breadth(y,z){
   const ray=new T.Ray(new V(2,y,z),new V(-1,0,0)),hit=new V();let x=0;
   for(const t of hull)if(ray.intersectTriangle(...t,false,hit))x=Math.max(x,hit.x);
   return x
+}
+
+// ---- The shape of the real machine: heights and parts measured in its photos
+{
+  const close=machine(2),{position:p,tile,tint}=close.attributes,ix=close.index,corner=[new V(),new V(),new V()],hit=new V();
+  // What is met first from a place outside in a direction: surface, color, point.
+  const seen=(from,way)=>{
+    const ray=new T.Ray(new V(...from),new V(...way));let far=9,found;
+    for(let i=0;i<ix.count;i+=3){
+      corner.forEach((c,k)=>c.fromBufferAttribute(p,ix.getX(i+k)));
+      if(!ray.intersectTriangle(...corner,true,hit)||hit.distanceTo(ray.origin)>=far)continue;
+      const a=ix.getX(i);far=hit.distanceTo(ray.origin);found={id:tile.getX(a),y:hit.y,z:hit.z,green:tint.getY(a)>1.5*Math.max(tint.getX(a),tint.getZ(a))}
+    }
+    return found
+  };
+  for(const [z,y,what] of [[.07,.998,'top of the tank'],[-.30,.786,'low seat'],[-.60,.951,'high rear seat'],[-.78,.963,'tip of the tail']])near(seen([.002,2,z],[0,-1,0]).y,y,.012,what);
+  const beak=seen([.002,.80,3],[0,0,-1]);
+  assert(beak.id===paint&&beak.green&&beak.z>.84,'a painted beak stands between the lamps');
+  for(const s of [1,-1]){
+    for(const [x,y] of [[.07,.765],[.14,.785]])assert.equal(seen([s*x,y,3],[0,0,-1]).id,lamp,'two slanting lamps');
+    const side=(z,y)=>seen([s*2,y,z],[-s,0,0]);
+    for(const [z,y,what] of [[.45,.62,'side fairing'],[.30,.28,'point at the belly'],[0,.90,'tank'],[-.60,.86,'tail'],[.68,.45,'mudguard leg']])assert(side(z,y).id===paint&&side(z,y).green,'green '+what);
+    for(const [z,y,what] of [[.12,.75,'upper panel'],[.10,.22,'belly pan'],[-.12,.45,'engine']])assert(!side(z,y).green,'dark '+what)
+  }
 }
 const report={};
 for(const character of CHARACTERS){
