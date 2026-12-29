@@ -23,9 +23,9 @@ test('docs, films, Go, private rooms and packaging stay separate',()=>{
     assert.deepEqual(select([file]),{...none,film:true});
   for(const file of ['server/go/chat_test.go','server/go/.dockerignore','.dockerignore'])
     assert.deepEqual(select([file]),{...none,world:true});
-  for(const file of ['server/meeting.js','drizzle/0000_rooms.sql','src/friend-room.js']){
+  for(const file of ['server/meeting.js','drizzle/0000_rooms.sql','src/friend-room.js','src/room-link.js']){
     const plan=select([file]);
-    includes(plan.node,'rooms friends room-profiles player-profile presence room-activities room-snack');
+    includes(plan.node,'rooms friends room-profiles player-profile presence room-activities room-snack room-dropout');
     assert.deepEqual({...plan,node:''},none)
   }
   for(const file of ['scripts/standalone.mjs','tests/portable.mjs','scripts/package.mjs'])
@@ -51,6 +51,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // The State and Henry block has its own street widths, curbs and routes.
   for(const file of ['src/henry.json','src/henry.js','public/world/henry.gz','src/roadside.js','tests/henry.mjs'])
     includes(select([file]).node,'henry');
+  // Friends indoors wear the same clothes as outdoors.
+  includes(select(['src/indoor-visitors.js']).node,'friends indoor');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);
@@ -68,6 +70,11 @@ test('the flock, map and HUD run the relevant hunt checks',()=>{
   }
   includes(select(['src/hud.css']).browser,'flamingo-layout');
   assert.ok(select(['public/art/activities/flock.webp']).portable)
+});
+
+test('every file behind the shared save runs the two-tab checks',()=>{
+  for(const path of ['src/main.js','src/pocket.js','src/counters.js','src/servings.js','tests/counters-ui.mjs'])
+    includes(select([path]).browser,'madverse two-tabs')
 });
 
 test('each configured check can run alone; output comes from the allowlist',()=>{
