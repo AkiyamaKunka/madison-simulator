@@ -34,9 +34,10 @@ function dem(raw,x,z){
 }
 
 const up=[0,1,0];
-// One row of the relief lies right on the south edge of the map. The shader
-// sinks the row before it to -3 m, so the slope between them runs under the
-// last streets. Stay below the lowest ground on either side of the point.
+// One row of the relief lies right on the south edge of the map. Near the
+// camera the shader sinks the row before it to -3 m, and the slope between
+// them must run under the last streets. Return the height that this row needs
+// there: just below the lowest ground on either side of the point.
 function southEdge(world,x){
   const [x0,,x1,z1]=world.bounds;
   let h=Infinity;
@@ -66,10 +67,10 @@ function hills(b,world,rng){
     // Sink only the six ridge samples under the approach. Keep consuming
     // the same random numbers for the rest of the coastline and hills.
     if(east&&z>=128&&z<=384&&x>=1024&&x<=1280)h=x===1280?raw[k]:6;
-    if(z===z1&&x>=x0&&x<=x1&&raw[k]!==water)h=southEdge(world,x);
     const color=shade(rng()>.45?0x636244:0x555f43,.77+rng()*.26);
     const a=b.tile.length;
-    b.v([x,h,z],up,color,x,z,0);
+    const edge=z===z1&&x>=x0&&x<=x1&&raw[k]!==water;
+    b.v([x,h,z],edge?[southEdge(world,x),1,0]:up,color,x,z,0);
     if(i&&j){
       const c=a-width-1;
       if(h>0||b.pos[(a-1)*3+1]>0||b.pos[c*3+1]>0||b.pos[(c+1)*3+1]>0)
@@ -359,7 +360,9 @@ void main(){
   float farSide=1.-smoothstep(-32.,.1,max(outside.x,outside.y));
   // Keep the coarse backdrop below the extended State Street terrain.
   if(position.x>=768.&&position.x<1024.&&position.z>0.&&position.z<512.)farSide=1.;
-  float nearLimit=highQuality<.5?446.:highQuality<1.5?704.:940.;
+  float nearLimit=highQuality<.5?446.:highQuality<1.5?704.:940.,sunk=-3.;
+  // The row on the south edge brings its own height, see southEdge().
+  if(tile<.5&&normal.x>0.){farSide=1.;sunk=normal.x;}
   if(tile>1.5&&tile<2.5){
     nearLimit=highQuality<.5?393.:highQuality<1.5?658.:892.;
     p.xz+=vec2(eye.y,-eye.x)/max(.01,distanceToEye)*(uv.x-.5)*normal.x*2.;
@@ -375,7 +378,7 @@ void main(){
     farSide=1.;
   }
   float reveal=1.-farSide*(1.-smoothstep(nearLimit-107.,nearLimit,distanceToEye));
-  p.y=mix(-3.,p.y,reveal);
+  p.y=mix(sunk,p.y,reveal);
   vP=p;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
