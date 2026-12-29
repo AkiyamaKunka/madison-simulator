@@ -23,7 +23,7 @@ This is an architectural interpretation across several dates. The external door 
 
 `createRathskeller` in `src/rathskeller.js` receives a dedicated scene. It returns the entry view, four exits, three order points, `blocked`, `tick` and `dispose`. `staff` and `seats` provide world-space placement, heading, floor or seat height `y` and absolute `tableY` for independently animated people. `visibleAt(x,z)` is the conservative room mask from the most recent camera tick. Callers still test each person's projected bounds.
 
-The outdoor view reuses the campus seat inventory, shoreline, building geometry, tree atlas, sky and elevation data. Distant water, shadows and the fleet use cheaper stand-ins. Reflections use six locally projected environment captures. The visit has its own light maps and no need to keep rendering the full outdoor scene. The frame tests compare room culling with the result of drawing all rooms from the same pose.
+The outdoor view reuses the campus seat inventory, shoreline, building geometry, tree atlas, sky and elevation data. Distant water, shadows and the fleet use cheaper stand-ins. The docks follow the Summer piers setting during the visit. Reflections use six locally projected environment captures. The visit has its own light maps and no need to keep rendering the full outdoor scene. The frame tests compare room culling with the result of drawing all rooms from the same pose.
 
 Run the following from the project root after installing the standard project dependencies. The first two checks require Node alone. The optional visual test needs a local Chromium executable. Set `CHROME` if it is outside `/usr/bin/chromium`, `RATH_PORT` to override the temporary localhost port, or `RATH_OUT` for the frames.
 
