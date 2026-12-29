@@ -64,7 +64,7 @@ for(let i=0;i<p.count;i++){
     const r=(z+10112)/64,c=(x+8960)/64;
     assert.equal(r%2,0);assert.equal(c%2,0);
     const h=data[r*213+c];
-    if(normal.getX(i)){assert.equal(z,1280);south.set(x,[normal.getX(i),y])}
+    if(normal.getX(i))south.set(x+','+z,[normal.getX(i),y]);
     if(h===255){assert(y<0);wets++}
     else if(y>6){assert(y>=h&&y<115);ridges++}
   }else if(kind===1&&y<0){
@@ -84,11 +84,13 @@ assert(ridges>8500&&wets>1600&&trees/4>2450&&buildings>5000&&shoreCount>1500);
 // Near the camera the backdrop stays under the detailed ground on the south
 // edge of the map. It used to rise through the last 100 m of South Park Street.
 // The row on the edge has a second height for this, the row before it sinks to -3.
-for(let x=-3584;x<=768;x+=128)assert(south.has(x),'hill on the south edge at '+x);
+// The ends of that row are on the west and east edges. They do not sink and need one too.
+for(let x=-3584;x<=768;x+=128)assert(south.has(x+',1280'),'hill on the south edge at '+x);
+for(const x of [-3584,768])assert(south.has(x+',1152'),'hill in the corner at '+x);
 assert.match(horizon.material.vertexShader,/sunk=-3\.;/);
 assert.match(horizon.material.vertexShader,/if\(tile<\.5&&normal\.x>0\.\)\{farSide=1\.;sunk=normal\.x;\}/);
 assert.match(horizon.material.vertexShader,/p\.y=mix\(sunk,p\.y,reveal\)/);
-assert.equal(south.size,35);
+assert.equal(south.size,37);
 for(const [low,high] of south.values()){
   assert(low>0,'gap behind the south edge');
   assert(low<high,'far away the hill must still cover the edge');
@@ -97,7 +99,7 @@ let sloping=0;
 for(let i=0;i<index.count;i+=3){
   const t=[0,1,2].map(j=>index.getX(i+j)).map(k=>[p.getX(k),p.getZ(k),tile.getX(k)]);
   if(t.some(([x,z,kind])=>kind||z<1152||z>1280||x<-3584||x>768))continue;
-  const [a,b,c]=t.map(([x,z])=>[x,z===1280?south.get(x)[0]:-3,z]);
+  const [a,b,c]=t.map(([x,z])=>[x,south.get(x+','+z)?.[0]??-3,z]);
   const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);
   const left=Math.min(a[0],b[0],c[0]);
   sloping++;

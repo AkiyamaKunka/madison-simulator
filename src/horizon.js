@@ -37,12 +37,16 @@ const up=[0,1,0];
 // One row of the relief lies right on the south edge of the map. Near the
 // camera the shader sinks the row before it to -3 m, and the slope between
 // them must run under the last streets. Return the height that this row needs
-// there: just below the lowest ground on either side of the point.
-function southEdge(world,x){
-  const [x0,,x1,z1]=world.bounds;
+// there: just below the lowest ground on either side of the point. The two
+// ends of the row before it are on the west and east edges and do not sink by
+// themselves. They get the lowest ground of their corner.
+function southEdge(world,x,z){
+  const [x0,,x1,z1]=world.bounds,end=z<z1;
   let h=Infinity;
-  for(let a=Math.max(x0,x-128);a<=Math.min(x1,x+128);a+=4)for(let s=4;s<=128;s+=4)
-    h=Math.min(h,(world.altitude(a,z1-128+s)+3)*128/s-3);
+  for(let a=Math.max(x0,x-128);a<=Math.min(x1,x+128);a+=4)for(let s=4;s<=128;s+=4){
+    const ground=world.altitude(a,z1-128+s);
+    h=Math.min(h,end?ground:(ground+3)*128/s-3);
+  }
   return Math.max(.1,h-.3);
 }
 // Inland relief is sampled at 128 m. Preserve part of each neighboring
@@ -69,8 +73,8 @@ function hills(b,world,rng){
     if(east&&z>=128&&z<=384&&x>=1024&&x<=1280)h=x===1280?raw[k]:6;
     const color=shade(rng()>.45?0x636244:0x555f43,.77+rng()*.26);
     const a=b.tile.length;
-    const edge=z===z1&&x>=x0&&x<=x1&&raw[k]!==water;
-    b.v([x,h,z],edge?[southEdge(world,x),1,0]:up,color,x,z,0);
+    const edge=x>=x0&&x<=x1&&(z===z1||z===z1-128&&(x===x0||x===x1))&&raw[k]!==water;
+    b.v([x,h,z],edge?[southEdge(world,x,z),1,0]:up,color,x,z,0);
     if(i&&j){
       const c=a-width-1;
       if(h>0||b.pos[(a-1)*3+1]>0||b.pos[c*3+1]>0||b.pos[(c+1)*3+1]>0)
@@ -361,7 +365,7 @@ void main(){
   // Keep the coarse backdrop below the extended State Street terrain.
   if(position.x>=768.&&position.x<1024.&&position.z>0.&&position.z<512.)farSide=1.;
   float nearLimit=highQuality<.5?446.:highQuality<1.5?704.:940.,sunk=-3.;
-  // The row on the south edge brings its own height, see southEdge().
+  // The points on the south edge bring their own height, see southEdge().
   if(tile<.5&&normal.x>0.){farSide=1.;sunk=normal.x;}
   if(tile>1.5&&tile<2.5){
     nearLimit=highQuality<.5?393.:highQuality<1.5?658.:892.;
