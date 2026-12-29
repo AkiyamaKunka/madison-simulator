@@ -14,14 +14,17 @@
 @media(max-width:465px){
   #hud.moto #speed{bottom:calc(var(--btm) + 59px)}
 }
-/* The rider reads the controls in a message. Messages stay high, clear of the handlebars, and
-   between the minimap and the buttons. */
+/* The rider reads the controls in a message. Messages stay high, below the route bar and clear of
+   the handlebars, and between the minimap and the buttons. */
 #hud.moto #hint{display:none}
-body{--note-top:104px;--note-side:16px}
+body{--note-top:110px;--note-side:16px}
 @media(max-width:990px),(pointer:coarse){body{--note-side:calc(var(--edge) + var(--atlas-diameter) + 12px)}}
 @media(max-width:665px){body{--note-top:124px}}
 @media(max-width:665px) and (orientation:portrait){body{--note-top:206px;--note-side:16px}}
-@media(max-height:540px) and (orientation:landscape){body{--note-top:88px}}
+/* The route bar stands lower here, below a place name of two lines. */
+@media(min-width:666px) and (max-width:900px) and (min-height:541px){body{--note-top:132px}}
+@media(max-height:540px) and (orientation:landscape){body{--note-top:108px}}
+@media(max-height:540px) and (max-width:665px) and (orientation:landscape){body{--note-top:96px}}
 body:has(#hud.moto:not([hidden],.flying)) #toast{
   top:calc(var(--top) + var(--note-top));bottom:auto;
   max-width:calc(100% - 2*var(--note-side));text-wrap:balance

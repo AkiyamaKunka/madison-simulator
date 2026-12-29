@@ -65,7 +65,11 @@ try{
           widths.push(Math.round(q.width))
         }
         if(play){
-          for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
+          // The readout of a bicycle, then the wider one of the motorcycle, which stays for the rest.
+          for(const moto of [false,true]){
+            hud.classList.toggle('moto',moto);document.querySelector('#limit').hidden=!moto;
+            for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k)
+          }
           // Six buttons take no more room than five did, so whatever stands beside them stays where it was.
           if(w>850&&h>570&&controls.width>Math.min(513.5,Math.max(462.5,.39*w+.5)))problems.push('wider than five buttons');
           // The drone has rules of its own for these buttons.
@@ -95,6 +99,12 @@ try{
               if(overlap({left,right,top,bottom:bottom-2,width},bounds('#nav')))problems.push('route bar over '+name)
             }
           }
+          // Messages to a rider stand high, just below the route bar.
+          const toast=document.querySelector('#toast');
+          toast.textContent='Follow can’t ride the motorcycle yet · The arrow shows the way';
+          toast.style.transition='none';toast.classList.add('visible');
+          for(const k of ['#nav','#map-thumb','.modes'])if(overlap(bounds('#toast'),bounds('#hud '+k)))problems.push('message over '+k);
+          toast.classList.remove('visible');
           nav.hidden=true;area.textContent='Memorial Union Terrace';
         }else{
           for(const k of ['#play','#play-online','#where','#title h1']){
