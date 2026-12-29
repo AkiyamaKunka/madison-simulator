@@ -148,16 +148,17 @@ try{
     // Open tabs share one save. An older copy of the page must add to newer
     // progress and never put its own back.
     const cod='lakeview-lounge/cod',key='mendota.v1';
-    const lunch={visited:['bascom'],reduce:true,
+    const lunch={visited:['bascom'],reduce:true,nickname:'Robin',character:'m20',
       pocket:{balance:4610,visited:['bascom'],bag:{[cod]:2},opened:{[cod]:1}}};
-    const dessert={visited:['bascom','library'],reduce:false,
+    const dessert={visited:['bascom','library'],reduce:false,nickname:'Wren',character:'m04',
       pocket:{balance:5110,visited:['bascom','library'],bag:{[cod]:1},opened:{}}};
     const press=(tab,button)=>tab.locator(button)[mobile?'tap':'click']();
     const write=(tab,text)=>tab.evaluate(([key,text])=>localStorage.setItem(key,text),[key,text]);
+    const read=tab=>tab.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
     const ride=async(tab,mode,progress)=>{
       await press(tab,'#title [data-do='+mode+']');
-      const {visited,reduce,pocket,...save}=await tab.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-      assert.deepEqual({mode:save.mode,visited,reduce,pocket},{mode,...progress})
+      const {mode:now,visited,reduce,nickname,character,pocket}=await read(tab);
+      assert.deepEqual({mode:now,visited,reduce,nickname,character,pocket},{mode,...progress})
     };
     // A page gets no event for its own write, like a tab that slept through one.
     await write(page,JSON.stringify(lunch));
@@ -173,7 +174,10 @@ try{
     await write(other,'{"visited":');
     await ride(page,'bike',dessert);
     // One tab is enough. Follow a link, make progress there and go back.
-    await context.addInitScript(()=>addEventListener('pageshow',e=>{window.kept=e.persisted}));
+    await context.addInitScript(()=>{
+      addEventListener('pagehide',()=>{delete window.kept});
+      addEventListener('pageshow',e=>{window.kept=e.persisted})
+    });
     await other.goto(url);
     await other.waitForSelector('#where svg');
     await other.goto(new URL('?start=carillon',url).href);
@@ -185,6 +189,9 @@ try{
     if(await other.evaluate(()=>window.kept))returned++;
     await other.waitForSelector('body.still');
     await ride(other,'sail',visit);
+    await press(other,'#title [data-do=character]');
+    assert.equal(await other.inputValue('#player-name'),visit.nickname);
+    await other.waitForSelector('[data-character='+visit.character+'][aria-pressed=true]');
     // A click counts in a tab that missed a save. With storage full, it lasts for the visit.
     await page.waitForSelector('body.still');
     await press(page,'#tools [data-do=options]');
@@ -192,8 +199,20 @@ try{
     await write(page,JSON.stringify({...visit,visited:['terrace']}));
     await press(page,'#panel [data-do=motion]');
     assert.equal(await reduce.getAttribute('aria-checked'),'false');
-    const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    const saved=await read(page);
     assert.deepEqual([saved.reduce,saved.visited],[false,[...visit.visited,'terrace']]);
+    // An outfit chosen here wins. The nickname from the other tab stays until one is typed.
+    await page.keyboard.press('Escape');
+    await press(page,'#title [data-do=character]');
+    await write(page,JSON.stringify({...saved,nickname:'Finch',character:'m06'}));
+    await press(page,'#panel [data-character=m09]');
+    let chosen=await read(page);
+    assert.deepEqual([chosen.nickname,chosen.character],['Finch','m09']);
+    await page.fill('#player-name','Heron');
+    await press(page,'#panel [data-do=close].primary');
+    chosen=await read(page);
+    assert.deepEqual([chosen.nickname,chosen.character],['Heron','m09']);
+    await press(page,'#tools [data-do=options]');
     await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}});
     await press(page,'#panel [data-do=motion]');
     await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));

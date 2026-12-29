@@ -121,9 +121,14 @@ function catchUp(){
     if(text===seen)return;
     save=JSON.parse(seen=text)||{}
   }catch{return}
-  const {visited,reduce,pocket}=save;
+  const {visited,reduce,pocket,nickname,character}=save;
   if(Array.isArray(visited))for(const id of visited.filter(place))state.visited.add(id);
   if(typeof reduce==='boolean'){settings.reduce=reduce;motion()}
+  // The last chosen name and outfit stay saved. A game in play keeps its own.
+  for(const to of view==='title'&&!panelName?[settings,guestDefaults]:[guestDefaults]){
+    if(validName(nickname))to.nickname=nickname;
+    if(isCharacter(character))to.character=character
+  }
   if(Number.isSafeInteger(pocket?.balance)&&JSON.stringify(pocket)!==JSON.stringify(bag.save())){
     Object.assign(bag,new Pocket(pocket));counters?.draw()
   }
@@ -131,8 +136,8 @@ function catchUp(){
 // A page that slept or came back with Back may not have heard of a save.
 for(const type of ['storage','pageshow','visibilitychange'])window.addEventListener(type,catchUp);
 function persist(changed){
-  if(changed)delete guestDefaults[changed];
   catchUp();
+  if(changed)delete guestDefaults[changed];
   try{
     const text=JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
       origin:origin.id,mode:state.mode,...guestDefaults,
@@ -925,13 +930,13 @@ function saveName(){
   const name=readName(panel);
   if(name===null)return false;
   if(name!==undefined&&settings.nickname!==name){
-    settings.nickname=name;persist()
+    settings.nickname=name;persist('nickname')
   }
   return true
 }
 function pickCharacter(id){
   if(!isCharacter(id))return;
-  settings.character=id;persist();
+  settings.character=id;persist('character');
   markCharacter(panel,id);
   const list=panel.querySelector('.profile-outfit');
   if(list){list.open=false;list.querySelector('summary').focus()}

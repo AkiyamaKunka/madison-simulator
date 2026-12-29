@@ -1,6 +1,6 @@
 // Run with a Vite dev server. FAST=1 uses real navigation and a dummy
 // renderer so the responsive ordering flow can run on a CPU-only builder.
-// ONLY=tabs checks just the bag that two open tabs share.
+// ONLY=tabs checks just the save that two open tabs share.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
@@ -194,6 +194,10 @@ async function share(){
     return active&&!busy&&[document.querySelectorAll('#serving .amount .full').length,rig.remaining]
   },[left,left]);
   const a=await open(),b=await open();
+  // The name and outfit chosen here stay saved whatever the other tab does.
+  await b.keyboard.press('Escape');await b.click('#panel [data-do=character]');
+  await b.fill('#player-name','Robin');await b.click('[data-character=m20]');
+  await b.click('#panel [data-do=close].primary');await b.keyboard.press('Escape');
   await buy(a);await both(6500-price,1,4);
   // The bag stays open in one tab while the other finishes the meal.
   await a.keyboard.press('i');await a.waitForSelector(row);
@@ -237,9 +241,11 @@ async function share(){
   }
   const visited=await a.evaluate(()=>tour.state.visited.size);
   await both(4000+500*visited,0,0);
+  assert.equal(await a.evaluate(()=>tour.settings.nickname),'','a game in play keeps its own name');
   for(const page of [a,b]){await page.reload();await page.waitForSelector('#where svg');await page.waitForFunction(()=>window.tour)}
   await both(4000+500*visited,0,0);
-  console.log('Two tabs shared one bag, balance and landmark reward');
+  assert.deepEqual(await a.evaluate(()=>[tour.settings.nickname,tour.settings.character]),['Robin','m20']);
+  console.log('Two tabs shared one bag, balance, landmark reward, name and outfit');
   await context.close()
 }
 try{
