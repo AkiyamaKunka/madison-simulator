@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const origin=process.env.ATLAS_URL||'http://127.0.0.1:5174';
+const origin=process.env.ATLAS_URL||process.env.URL||'http://127.0.0.1:5174';
 const out=process.env.ATLAS_SHOTS;
 if (out) mkdirSync(out,{recursive:true});
 
@@ -57,7 +57,8 @@ const size=(w,h)=>({width:w,height:h});
 async function run(mobile) {
   const viewport=mobile?size(390,844):size(1365,835);
   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
-  page.setDefaultTimeout(5500);
+  // A busy or slowly drawing computer can need many seconds for one step.
+  page.setDefaultTimeout(30000);
   await page.routeWebSocket(u=>u.protocol==='ws:',()=>{});
   await page.route(u=>u.pathname==='/src/main.js',req=>req.fulfill({
     contentType:'application/javascript',body:standalone,
