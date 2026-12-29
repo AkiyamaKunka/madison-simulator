@@ -501,10 +501,11 @@ function pose(actor,entry,w,time){
   const neck=landmark(actor,0,style,breath);
   let glance=aside*(ride?.109:idle?.19:entry.path.lakeside?.349:.264);
   if(ride)glance+=actor.steering*(turning ? .773 : .31);
-  if(walk&&entry.d<18){
-    // Look into the next bend before the shoulders turn.
+  if(walk){
+    // Look into the next bend before the shoulders turn. The distance must not
+    // matter, or heads would turn when a photo is taken from farther away.
     const p=lanePoint(entry.path,entry.agent,travel+1.26);
-    glance+=.191*clamp((18-entry.d)*.227)*(p.dx*entry.dz-p.dz*entry.dx)
+    glance+=.191*(p.dx*entry.dz-p.dz*entry.dx)
   }
   const turnHead=glance+(idle?.053:.083)*Math.sin(.63*seconds)+.032*Math.sin(1.71*seconds);
   const attention=idle?(style===4?-.059:.093)+.018*Math.sin(1.61*seconds)+mood.nod+.114*Math.abs(aside)

@@ -189,3 +189,13 @@ for(const far of [0,20,40]){
 }
 // Someone you left far behind is on the path when you return.
 assert.equal(pass({},150).agent.slide,0);
+// Nor does anyone turn the head in a bend when you step back for the picture.
+const bend={...passer,start:49.3,passSide:0,slide:0};
+people.routes=[{line:[{x:-72,z:0,s:0},{x:-72,z:50,s:50},{x:-32,z:80,s:100}],length:100,agents:[bend]}];
+const heads=[9,14,17,25].map((d,i)=>{
+  camera.position.set(-72,1.63,49-d);camera.lookAt(-72,1,50);
+  people.lastX=-72;people.lastZ=49-d;
+  people.update(camera,0,i?0:1/60,1);
+  return people.active.get(bend).matrices.head.toArray()
+});
+for(const head of heads)head.forEach((v,i)=>assert(Math.abs(v-heads[0][i])<1e-9,'head turned while time stood still'));
