@@ -256,6 +256,8 @@ for(const summer of [false,true]){
     shore(at('terrace'),modes[i%3])
   }
   for(const [i,[x,z]] of slips.entries())trip({x,z,id:'slip '+i},at('terrace'),true,timing,paddleRadius);
+  // Follow rounds this corner close around the nearest sloop at anchor.
+  trip({x:14.4,z:-47.8,id:'beside a sloop'},at('union'),true,timing);
   const wall=timing.map(t=>t.wall).sort((a,b)=>a-b);
   const mean=timing.reduce((sum,t)=>sum+t.elapsed,0)/timing.length;
   console.log({summer,boats:w.moorings.length,previews:timing.length,

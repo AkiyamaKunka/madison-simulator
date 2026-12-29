@@ -2,6 +2,7 @@ import { RAD, clamp, dist, mix, wrap } from './geo.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {isAfloat,pilotLimit} from './sailing-rules.js';
 import {sailingWater} from './sailing-chart.js';
+import {boatWater} from './water-access.js';
 import { bridgeBlocked } from './park-bridge.js';
 
 const gap=(a,b)=>dist(a.x,a.z,b.x,b.z);
@@ -55,7 +56,7 @@ function bend(world,p,q,r,bike,water) {
 
 function makeCourse(world,path,mode) {
   const bike=isWheeled(mode),water=isAfloat(mode);
-  if(mode==='sail')world=sailingWater(world);
+  if(water)world=mode==='sail'?sailingWater(world):boatWater(world);
   const nodes=[],legs=[];
   for (const [x,z] of path) {
     const p={x,z};
