@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {Campus} from '../src/geo.js';
-import {Batch} from '../src/mesh.js';
+import {Batch,rgb} from '../src/mesh.js';
 import {building} from '../src/architecture.js';
 import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
 import {halls} from '../src/hall-steps.js';
@@ -186,6 +186,23 @@ for(const h of entries){
 }
 // The Law School steps have no handrails. Their open side is solid.
 for(let v=.1;v<4.95;v+=.05)assert.equal(world.collide(...on(halls[8],-5.86,v),.05),'wall');
+// Humbucker's blue panel shows its number to the street on the south side.
+// The digits differ in their strokes: four for a 1, six for a 2, nine for a 6.
+for(const lod of [0,1]){
+  const batch=new Batch(),panel=[],ink=[];
+  building(batch,world.buildings.find(b=>b[0]===159530353),world,lod);
+  const at=(list,tint)=>{
+    for(let i=0;i<batch.col.length;i+=3)
+      if(rgb(tint).every((c,k)=>c===batch.col[i+k]))list.push(batch.pos.slice(i,i+3))
+  };
+  at(panel,0x2f5f8c);at(ink,0xe8e6df);
+  const [x0,x1,y0,y1,front]=[[0,-1],[0,1],[1,-1],[1,1],[2,1]]
+    .map(([k,s])=>s*Math.max(...panel.map(p=>s*p[k])));
+  const digits=[0,0,0,0];
+  for(const [x,y,z] of ink)if(x>x0&&x<x1&&y>y0&&y<y1&&Math.abs(z-front)<.1)
+    digits[Math.round((x-(x0+x1)/2)/.421+1.5)]+=.25;
+  assert.deepEqual(digits,[4,6,4,9],'address on Humbucker, LOD '+lod)
+}
 // The mapped walks still cross at Science Hall, the Observatory and the
 // Union, with room for a bike.
 for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
