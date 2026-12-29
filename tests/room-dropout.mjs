@@ -1,5 +1,6 @@
 // The real room client and Friends panel against the real room service, in Node.
-// Time and the network are stand-ins, so half a minute passes in a moment.
+// Time, the network and WebRTC are stand-ins, so an outage of half a minute
+// passes in a moment.
 import assert from 'node:assert/strict';
 import {getEventListeners} from 'node:events';
 import {registerHooks} from 'node:module';
@@ -28,26 +29,71 @@ globalThis.addEventListener=globalThis.removeEventListener=()=>{};
 const node=()=>({style:{setProperty(key,value){this[key]=value}},classList:{toggle(){}},dataset:{},
   addEventListener(){},append(){},setAttribute(){},removeAttribute(){},remove(){this.gone=true},querySelector:node});
 globalThis.document=Object.assign(new EventTarget(),{hidden:false,querySelector:node,getElementById:node,createElement:node});
-globalThis.fetch=async(url,{body})=>{
+globalThis.fetch=async(url,{body,signal})=>{
   const data=JSON.parse(body),who=clients.find(c=>c.room.token===data.token);
   who?.posts.push(now);
   if(who?.offline)throw TypeError('Failed to fetch');
+  // On a weak signal nothing answers until packets flow again.
+  while(who?.weak){
+    if(signal.aborted)throw signal.reason;
+    await new Promise(turn)
+  }
   return roomRequest(new Request(url,{method:'POST',headers:{origin},body}),db,1e6+now)
 };
+// WebRTC with data only. On a cut path nothing arrives and a goodbye gets lost.
+// ICE notices after 5 s and gives up after 20 s, but as in Chrome the channel
+// still reads as open.
+const ends=[];
+let cut=false;
+class End{
+  iceGatheringState='complete';signalingState='stable';heard=now;
+  name=ends.push(this)-1;
+  get path(){return !cut&&this.up&&!this.closed&&!this.to.closed}
+  get iceConnectionState(){
+    const silent=now-this.heard;
+    return !this.up?'new':silent>20000?'failed':silent>5000?'disconnected':'connected'
+  }
+  createDataChannel(label){
+    return this.channel={label,readyState:'connecting',bufferedAmount:0,close(){this.readyState='closed'},
+      send:data=>{if(this.path)this.to.channel.onmessage?.({data})}}
+  }
+  describe(type){return {type,sdp:`v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=mid:${this.name}\r\n`}}
+  async createOffer(){return this.describe('offer')}
+  async createAnswer(){return this.describe('answer')}
+  async setLocalDescription(d){this.localDescription=d;this.signalingState=d.type==='offer'?'have-local-offer':'stable'}
+  async setRemoteDescription({type,sdp}){
+    this.to=ends[sdp.match(/mid:(\d+)/)[1]];
+    this.signalingState=type==='offer'?'have-remote-offer':'stable'
+  }
+  close(){
+    if(this.path)this.to.channel.close();
+    this.closed=true
+  }
+  tick(){
+    if(this.path&&now-this.heard<20000)this.heard=now;
+    if(cut||this.up||this.closed||!this.channel||!this.to||this.to.closed||this.signalingState!=='stable')return;
+    const {to}=this;
+    to.createDataChannel(this.channel.label);
+    for(const end of [this,to]){end.up=true;end.heard=now;end.channel.readyState='open'}
+    to.ondatachannel({channel:to.channel})
+  }
+}
+globalThis.RTCPeerConnection=End;
 async function run(ms,done){
   const end=now+ms;
   for(;;){
-    do await new Promise(turn);while(clients.some(c=>c.room.pending));
+    do await new Promise(turn);while(clients.some(c=>c.room.pending&&!c.weak));
     if(done?.())return true;
     let id,next;
     for(const [key,t] of timers)if(t.at<=end&&(!next||t.at<next.at))id=key,next=t;
     if(!next){now=end;return done?.()}
     now=Math.max(now,next.at);
+    for(const e of ends)e.tick();
     if(next.ms)next.at+=next.ms;else timers.delete(id);
     next.fn()
   }
 }
-function join(code,x,{name=''}={}){
+function join(code,x,{direct=false,name=''}={}){
   const state={x,z:30,foot:3.55,yaw:0,mode:'walk'},player={forward:0,side:0};
   const me={posts:[],words:[],notes:[],met:[],view:'game',profile:{name,character:''},state,player};
   const read=()=>({state,player,profile:me.profile,paused:me.view!=='game',dance:me.dance});
@@ -55,7 +101,7 @@ function join(code,x,{name=''}={}){
     view:()=>me.view,toast:text=>me.words.push(text)});
   ui.panel.open=false;ui.panel.dataset.name='friends';ui.refresh=()=>{};
   ui.note=text=>me.notes.push(text);ui.meet=async id=>{ui.waiting=null;me.met.push(id)};
-  me.room=ui.room=new FriendRoom({code,endpoint,read,change:r=>ui.changed(r)});
+  me.room=ui.room=new FriendRoom({code,endpoint,direct,iceServers:[],read,change:r=>ui.changed(r)});
   clients.push(me);me.room.start();
   return me
 }
@@ -66,10 +112,10 @@ function clear(){
   for(const c of clients.splice(0))c.room.end('left');
   timers.clear()
 }
-async function party(names){
+async function party(names,direct){
   clear();
   const code=roomCode(),all=[];
-  for(const [i,name] of names.entries()){all.push(join(code,40+i,{name}));await run(400)}
+  for(const [i,name] of names.entries()){all.push(join(code,40+i,{name,direct}));await run(400)}
   await run(2000);
   for(const c of all){assert.equal(c.room.peers.size,names.length-1);said(c)}
   return all
@@ -186,5 +232,31 @@ const show=on=>{document.hidden=!on;document.dispatchEvent(new Event('visibility
   me.ui.leave();
   assert.equal(getEventListeners(document,'visibilitychange').length,0,'a closed room still listens')
 }
+{
+  // The direct link returns whoever lost the network, or both.
+  const all=await party(['',''],true);
+  const [leader,follower]=all.sort((a,b)=>a.room.id<b.room.id?-1:1);
+  const link=c=>[...c.room.connections.values()][0];
+  const direct=()=>all.every(c=>c.room.status==='live'&&c.room.fast===1);
+  // Walk, so that every sample has something new to say.
+  const walk=setInterval(()=>{for(const c of all){c.state.x+=.05;c.player.forward=1}},100);
+  for(const lost of [[leader],[follower],all]){
+    assert(await run(20000,direct));await run(20000);
+    cut=true;for(const c of lost)c.offline=true;
+    await run(5000);
+    cut=false;for(const c of lost)c.offline=false;
+    assert(await run(9000,direct),(lost.length>1?'both':lost[0]===leader?'leader':'follower')+' lost the network for 5 s: no direct link 9 s later')
+  }
+  // A weak signal heals by itself, also with a friend on an older page. Leave it alone.
+  await run(20000);
+  const pcs=all.map(c=>link(c).pc);
+  cut=true;for(const c of all)c.weak=true;
+  await run(8000);
+  assert.equal(pcs[0].iceConnectionState,'disconnected');
+  cut=false;for(const c of all)c.weak=false;
+  assert(await run(2500,direct));
+  assert.deepEqual(all.map(c=>link(c).pc===pcs[all.indexOf(c)]),[true,true],'a link that heals was replaced');
+  clearInterval(walk)
+}
 clear();
-console.log('Dropouts of 1, 5 and 34 s, real leaves, menus, Meet, invitations, leaving offline and tab returns passed.');
+console.log('Dropouts of 1, 5 and 34 s, real leaves, menus, Meet, invitations, leaving offline, tab returns and direct links passed.');

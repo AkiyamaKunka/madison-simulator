@@ -171,7 +171,9 @@ export class FriendRoom{
           }});
         this.connections.set(id,link)
       }
-      if(id>this.id&&!link.open&&now>=link.retry)link.start()
+      // Number offers by the sequence, which never goes back. A new link
+      // counting from 1 again would look old to the other side.
+      if(id>this.id&&!link.open&&now>=link.retry)link.start(this.seq)
     }
     for(const id of this.peers.keys())if(!seen.has(id)){
       this.disconnect(id);this.peers.delete(id)
