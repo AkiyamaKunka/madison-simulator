@@ -272,6 +272,14 @@ void main(){
   vec3 c=mix(around(r,sh,.35),vec3(.90,.94,.95),.72*rim);
   c+=glare()*sh*.6*pow(a,220.);
   float alpha=.030+.30*film+.10*bevel+.55*rim+.5*sh*pow(a,220.);
+  // The cut edge of the sheet: polished and bright behind, dark in front.
+  // Where it is thinner than a pixel, one dark line of even width stands for it.
+  float small=smoothstep(.0009,.0015,px),drawn=small*(1.-smoothstep(px,1.8*px,line));
+  c=mix(c,vec3(.17,.20,.21),.9*drawn);alpha=mix(alpha,.72,drawn);
+  if(vUv.y<0.){
+    float dark=max(smoothstep(.16,.18,-vUv.y),smoothstep(.03,.07,fwidth(vUv.y)));
+    c=mix(vec3(.62,.67,.68)*(.55+.45*sh)+glare()*sh*.3*pow(a,20.),vec3(.12,.14,.15),dark);alpha=.85;
+  }
   gl_FragColor=vec4(c,min(.92,alpha));
 }`;
 

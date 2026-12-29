@@ -94,15 +94,24 @@ export function dial(m,at,axis,rows,n,color,id){
   for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,j*n+b,j*n+i])}
   shell(m,points,faces,color,id,{crease:.5,about:lift(0,-.2,0,0)})
 }
+// The clear screen, right half: a tall arch whose lower corners stand out like
+// ears over the legs beside the clocks.
+const arch=[
+  [[0,1.140,.497],[.050,1.130,.494],[.106,1.104,.487],[.158,1.080,.477]],
+  [[0,1.104,.533],[.052,1.094,.529],[.102,1.070,.520],[.134,1.049,.517]],
+  [[0,1.048,.592],[.058,1.039,.584],[.110,1.010,.566],[.141,.986,.569]],
+  [[0,.985,.660],[.062,.978,.650],[.118,.955,.622],[.151,.946,.592]],
+  [[0,.936,.735],[.066,.931,.725],[.128,.915,.690],[.180,.908,.580]]];
 export function screen(m,level=2){
-  const rows=whole([
-    [[0,1.140,.472],[.058,1.130,.470],[.108,1.098,.464],[.140,1.050,.456]],
-    [[0,1.086,.560],[.062,1.077,.550],[.115,1.047,.525],[.149,.998,.495]],
-    [[0,1.021,.646],[.066,1.013,.635],[.121,.986,.601],[.156,.954,.556]],
-    [[0,.949,.737],[.066,.944,.727],[.124,.926,.694],[.151,.932,.622]]]);
-  const a=level>1?3:1,b=level>1?4:1,[points,faces]=net(rows,a,b),n=6*a+1,long=3*b;
+  const fine=level>1,[a,b]=fine?[3,2]:[1,1],rows=whole(fine?arch:arch.filter((_,i)=>i!==1));
+  const [points,faces]=net(rows,a,b),n=6*a+1,long=(rows.length-1)*b,look={crease:1.4,about:[0,.95,.4]};
   // u and v follow the panel, so the shader can draw its polished edge.
-  shell(m,points,faces,0xdfe8ec,clear,{crease:1.4,about:[0,.95,.4],uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
+  shell(m,points,faces,0xdfe8ec,clear,{...look,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]});
+  if(!fine)return;
+  // The sheet is 3 mm thick, seen along its free edge. v below 0 tells the shader.
+  const edge=[...Array.from({length:long},(_,i)=>(long-i)*n),...Array.from({length:n},(_,i)=>i),...Array.from({length:long},(_,i)=>(i+2)*n-1)];
+  const rim=edge.map(i=>points[i]),deep=rim.map(([x,y,z])=>[x*.985,y-.0024,z+.0024]),k=rim.length;
+  shell(m,[...rim,...deep],rim.slice(1).map((_,i)=>[i,i+1,i+1+k,i+k]),0xdfe8ec,clear,{crease:.9,about:[0,1,.62],uv:(_,i)=>[.5,i<k?-.1:-.2]})
 }
 
 // The upper yoke that holds both fork legs, as [ahead of the stem, sideways].
