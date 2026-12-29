@@ -1,12 +1,12 @@
 import {C,mat,half,pi,sides,Library} from './college-frame.js';
 import {upper,ceiling,upperFloor,west,lobby,gate,alcove} from './college-upper-plan.js';
-import {slab,duct,post,alarm,detector,exitSign,trim,utility} from './college-structure.js';
+import {slab,duct,post,alarm,detector,exitSign,utility} from './college-structure.js';
 import {copier,outlet} from './college-fixtures.js';
 import {chair,laptop,drink,stackBook} from './college-study.js';
 import {shelf} from './college-stacks.js';
 import {signSize,signUV} from './college-upper-signs.js';
 import {flipPair,longTable,highTable,counter,stool,tallCarrel,greyCarrel,booth,highBack,pebble,ringSofa,
-  pod,eggChair,armchair,sideTable,board,cornPlant,pairSize,longSize,tucked,plum} from './college-upper-furniture.js';
+  pod,eggChair,armchair,sideTable,board,cornPlant,pairSize,longSize,tucked} from './college-upper-furniture.js';
 
 // Same kit and grid as the first floor. Heights count from the second
 // floor, so y=0 is its carpet.

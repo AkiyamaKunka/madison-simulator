@@ -127,7 +127,7 @@ function wall(m,x,z,X,Z,finish=mat.block,c=C.wall){
     m.block(0,0,w+.02,.208)
   })
 }
-export function trim(m,x,y,z,w,h,c=C.frame){
+function trim(m,x,y,z,w,h,c=C.frame){
   m.box(x,y,z,w,h,.104,c,mat.gloss)
 }
 function jamb(m,x,h=2.34,c=C.frame){trim(m,x,h*.5,0,.079,h,c)}

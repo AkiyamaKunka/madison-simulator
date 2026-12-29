@@ -5,7 +5,7 @@ import {random} from './geo.js';
 import {C,mat,half,pi,sides,turn} from './college-frame.js';
 
 const black=0x26272a,wheel=0x1b1c1e,chrome=0xc3c6c8,white=0xe9e8e3;
-export const plum=0x5a2b3f,walnut=0xa58a69,dark=0x4a3a2f;
+const plum=0x5a2b3f,walnut=0xa58a69,dark=0x4a3a2f;
 const teal=0x2a5366,stone=0xa99f92,seats=[teal,plum,stone,teal,plum];
 const oatmeal=0xcbc2b4,warm=0xa79c8a,pale=0xadafae,print=0xa79887;
 
