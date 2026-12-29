@@ -49,7 +49,7 @@ const standalone=`
 `;
 
 const browser=await chromium.launch({
-  executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+  executablePath:process.env.CHROME||process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--no-sandbox','--disable-dev-shm-usage'],
 });
 const errors=[];
