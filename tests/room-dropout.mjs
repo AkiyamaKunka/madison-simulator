@@ -139,6 +139,15 @@ const show=on=>{document.hidden=!on;document.dispatchEvent(new Event('visibility
   assert(hidden&&!pins,'name label or map pin of a friend out of reach');
   assert.equal(friend(a,b).label,label);
 
+  // A wave during a short dropout still arrives. After a long one it is old news.
+  a.offline=true;await run(2000);b.room.wave();await run(2000);a.offline=false;await back(a);
+  assert.deepEqual(said(a),[lost,'Blue Jay waved']);
+  a.offline=true;await run(2000);b.room.wave();await run(60000);a.offline=false;await back(a);await run(1000);
+  assert.deepEqual(said(a),[lost]);
+  b.room.wave();await run(1000);
+  assert.deepEqual(said(a),['Blue Jay waved']);
+  await run(12000);
+
   // A friend who really left is announced as soon as the room is back.
   a.offline=true;await run(4000);b.ui.leave();await run(1000);a.offline=false;
   await run(12000,()=>a.room.status==='live');

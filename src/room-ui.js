@@ -355,10 +355,12 @@ export class Friends{
       if(record.name!==p.name){
         record.name=p.name;record.label.textContent=p.name
       }
-      record.missed=false;
       // After a long outage a friend can have another seat.
       if(record.color!==p.color)record.label.style.setProperty('--friend',record.color=p.color);
       const event=p.motion.samples.at(-1);
+      // A wave missed in a long outage is old news.
+      if(event&&record.missed&&now<this.patience)record.greeting=event.greeting;
+      record.missed=false;
       const {state,interior}=this.game;
       record.near=event&&distance(event,state)<20&&(event.interior||0)===(interior?.id||0)&&
         (!interior||grounded(interior,event)&&together(interior,state,event));
