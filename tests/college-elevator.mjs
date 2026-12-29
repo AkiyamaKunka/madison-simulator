@@ -60,9 +60,15 @@ try{
   errors.length=0;
 
   await toDoors(0);
+  const {x,y,width,height}=await page.locator('#door').boundingBox();
   await ride();
   await wait(()=>document.querySelector('#loading strong').textContent==='Second floor'&&!document.querySelector('#loading').hidden);
   await there(true);
+  // An impatient second press stays in the building. Soon the way out is back.
+  await (phone?page.touchscreen.tap(x+width/2,y+height/2):key('Enter'));
+  await page.waitForTimeout(250);
+  assert(await page.evaluate(()=>tour.view()==='game'&&tour.state.foot===tour.game.interior?.upper),'A second press led outside');
+  await wait(()=>!document.querySelector('#door').hidden&&document.querySelector('#door').textContent.includes('Step outside'));
   s=await state();
   console.log('up',s);
   assert(s.up&&s.clear&&s.error===0&&Math.abs(s.eye-1.65)<.02&&s.calls<=48&&s.tris<=288000);

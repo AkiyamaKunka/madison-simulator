@@ -50,7 +50,9 @@ export class Indoors{
     if(!room)return this.game.player?.chair?null:entrance(this.state);
     const stop=!this.game.player?.chair&&elevator(room,this.state);
     // A ride enters the same building again, at the other end.
-    return stop?{site:{id:room.id,name:stop.arrive.name,arrival:stop.arrive,ride:true},door:stop}:this.exit(room)
+    if(stop)return {site:{id:room.id,name:stop.arrive.name,arrival:stop.arrive,ride:true},door:stop};
+    // A second press on the elevator must not lead outside.
+    return performance.now()<this.settled?null:this.exit(room)
   }
   exit(room){
     let i=nearestDoor(room.exits,this.state,3.7);
@@ -134,6 +136,7 @@ export class Indoors{
     }
     if(visit!==old)old?.dispose();
     await doors;
+    this.settled=ride?performance.now()+1000:0;
     return true
   }
   clearVisitors(){
