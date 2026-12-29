@@ -10,7 +10,7 @@
 // from the camera. Three draws: everything solid, the sleeves, the clear screen.
 import * as T from 'three';
 import {Shape,block,rod,grips,mirror,plastic,steel} from './motorcycle-shape.js';
-import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,dial} from './motorcycle-front.js';
+import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,mirrorAt} from './motorcycle-front.js';
 import {livery} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
@@ -52,15 +52,7 @@ export function seatMesh(){
     block(m,[0,.957,.311],[.007,.030,.026],-.42,0x1a1b1d,plastic,.003);
     rod(m,[0,.940,.317],[0,.951,.313],.0095,0xb9bcbd,steel,12)
   });
-  part(()=>{
-    handlebars(m,3,levers);
-    // Switches within reach of the thumbs, the red one stops the engine.
-    dial(m,[.186,1.0125,.3125],[-.25,.35,-1],[[.0085,0],[.0085,.004],[.007,.0055],[0,.0055]],14,0x3a3c41,plastic);
-    block(m,[.196,1.0215,.3185],[.018,.009,.010],-.9,0x4a4d52,plastic,.0025);
-    block(m,[.207,.9905,.3065],[.012,.013,.008],-.2,0x34363b,plastic,.0025);
-    dial(m,[-.188,.9975,.3105],[.25,.15,-1],[[.0075,0],[.0075,.0035],[.006,.005],[0,.005]],14,0x35373c,plastic);
-    block(m,[-.194,1.0175,.3160],[.020,.013,.010],-.7,0xa51d1b,plastic,.0025)
-  },1);
+  part(()=>handlebars(m,3,levers),1);
   for(const s of [1,-1]){
     const from=m.tile.length;
     const [bent,top]=[elbow,shoulder].map(([x,y,z])=>[s*x,y,z]);
@@ -121,7 +113,7 @@ void main(){
   p=mix(p,bars*p,go.x);n=mix(n,mat3(bars)*n,go.x);
   part=rig.x;
   // Slightly convex mirrors, turned to suit the rider's eyes.
-  if(part==47.)n=vec3(sign(p.x)*(aim.x+.20*(uv.x-.5)),aim.y+.10*(uv.y-.5),-1.);
+  if(part==47.)n=vec3(sign(p.x)*aim.x+.20*(.5-uv.x),aim.y+.10*(uv.y-.5),-1.);
 #else
   part=0.;
 #endif
@@ -141,17 +133,22 @@ vec3 toWorld(vec3 p){
 }
 // What glossy parts see: the street, a line of trees and the sky. No shapes
 // of a rider here, they belong to the bicycle.
+// How fast the surface turns away from one pixel to the next. Thin round
+// levers would else show the horizon and the clouds as grains and teeth.
+float spread=0.;
 vec3 around(vec3 r,float sh,float satin){
   vec3 noise=tex(31.,r.xz*1.13+.165*r.y).rgb;
   float t=r.y+.051*(noise.r-.5),late=lowSun();
-  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),.126+satin*.183);
+  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),min(1.,.126+satin*satin*.55+3.*spread));
   vec3 road=mix(vec3(.170,.160,.150),vec3(.62,.60,.565),.75*sh+.19*noise.r);
   vec3 trees=mix(vec3(.108,.101,.08),vec3(.50,.33,.13),smoothstep(.389,.759,noise.r));
   vec3 land=mix(road,vec3(.084,.091,.104),smoothstep(-.493,-.072,t));
   land=mix(land,trees,smoothstep(-.034,.061,t));
-  float top=.048+.2*noise.g+.166*(1.-sh),soft=.017+satin*.104;
+  float top=.048+.2*noise.g+.166*(1.-sh),soft=.017+satin*.104+spread;
   return mix(land,sky,smoothstep(top-soft,top+soft,t));
 }
+// Bare metal is gray under a blue sky as well.
+vec3 silver(vec3 c){return mix(c,vec3(dot(c,vec3(.3,.59,.11))),.72);}
 vec3 glare(){return mix(vec3(1.,.89,.756),vec3(1.075,.805,.549),lowSun());}`;
 const fragment=scene+textiles+livery+`
 uniform sampler2D dash;
@@ -166,15 +163,15 @@ vec3 behind(vec3 r,float sh){
   vec3 wood=mix(vec3(.17,.19,.10),vec3(.55,.33,.12),smoothstep(.38,.66,.55*crown+.45*leaf.g));
   wood*=(.42+.9*leaf.r)*smoothstep(-.05,.05,r.y)*(.62+.38*sh);
   float ridge=.05+.17*crown+.05*(leaf.g-.5);
-  if(r.y>-.012)return mix(wood,air,smoothstep(ridge-.012,ridge+.012,r.y));
-  vec2 step_=r.xz*(1.12/-r.y);
+  // Widths of lines are taken before the early way out, they are undefined after it.
+  vec2 step_=r.xz*(1.12/max(.012,-r.y)),g=rider.xz+step_;
   float side=dot(step_,direction),far=clamp(length(step_)/70.,0.,1.);
-  vec2 g=rider.xz+step_;
+  float along=dot(g,vec2(-direction.y,direction.x))/7.3,wide=max(.03,1.6*fwidth(along)),px=max(.02,fwidth(side));
+  if(r.y>-.012)return mix(wood,air,smoothstep(ridge-.012,ridge+.012,r.y));
   vec3 grit=tex(31.,g*.31).rgb;
-  float along=dot(g,vec2(-direction.y,direction.x))/7.3,wide=max(.03,1.6*fwidth(along));
   float seam=(1.-smoothstep(.0,wide,abs(fract(along)-.5)))*(.03/wide);
   vec3 lane=vec3(.31,.31,.32)*(.80+.34*grit.g)*(1.-.75*seam)*(.55+.45*sh);
-  float px=max(.02,fwidth(side)),edge=abs(side+1.2)-4.6;
+  float edge=abs(side+1.2)-4.6;
   lane=mix(lane,vec3(.52,.51,.48)*(.6+.4*sh),smoothstep(-px,px,edge));
   vec3 verge=mix(vec3(.21,.23,.13),vec3(.43,.35,.17),grit.r)*(.6+.4*sh);
   vec3 c=mix(lane,verge,smoothstep(.45-px,.45+px,edge));
@@ -185,6 +182,7 @@ void main(){
   vec3 n=normalize(vNormal),view=normalize(-vPosition),albedo=vTint,at=vLocal+vec3(0.,1.151,0.);
   bool lining=!gl_FrontFacing;
   if(lining)n=-n;
+  spread=min(.35,.9*length(fwidth(n)));
   vec2 uv=vUv;
   vec3 pos=rider+toWorld(vPosition)-vec3(0.,.2,0.);
   float sh=visibility(pos,toWorld(n)),ao=1.,wear=0.;
@@ -202,19 +200,21 @@ void main(){
     n=surfaceNormal(vPosition,n,grain.g,.00030);
     albedo*=.86+.28*grain.r;
   }else if(id==4.){
-    // The grip: raised diamonds between two plain collars.
-    float a=uv.x*22.,b=uv.y*17.;
-    vec2 d=abs(fract(vec2(a+b,a-b))-.5);
-    float fade=1.-smoothstep(.18,.62,max(fwidth(a),fwidth(b)));
-    float knob=smoothstep(.10,.30,min(d.x,d.y))*smoothstep(.03,.07,uv.y)*(1.-smoothstep(.93,.97,uv.y));
+    // The grip: a slotted collar, then four pads cut apart at a slant, each
+    // with one long slot on every side.
+    float a=uv.x*6.2832,k=(uv.y-.15)/.215+.13*sin(a+1.),pad=floor(k);
+    float slot=smoothstep(.10,.16,abs(fract(uv.x*16.)-.5)),dash=smoothstep(.02,.05,abs(fract(uv.x*3.+sign(at.x)*(.20-.30*(fract(k)-.5)))-.5));
+    dash=max(dash,smoothstep(.30,.34,abs(fract(k)-.5)));
+    float collar=1.-step(.13,uv.y),fade=1.-smoothstep(.012,.05,max(fwidth(uv.y),.3*fwidth(uv.x)));
+    float knob=mix(dash*smoothstep(.02,.07,abs(fract(k+.5)-.5)),slot,collar);
     n=surfaceNormal(vPosition,n,knob*fade,.0011);
-    albedo*=.74+.42*mix(.5,knob,fade);
+    albedo*=.80+.50*mix(.85,knob,fade);
     // Darker where the palm closes round it.
-    ao=1.-.45*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,.98,uv.y));
+    ao=1.-.30*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,.98,uv.y));
   }else if(id==5.||id==3.||id==14.){
     vec3 grain=tex(31.,uv*vec2(.973,3.91)).rgb;
     wear=.378*grain.r+.321*grain.g+.227*grain.b;
-    n=surfaceNormal(vPosition,n,wear,id==5.?.00010:.00022);
+    n=surfaceNormal(vPosition,n,wear,(id==5.?.00010:.00022)*smoothstep(.1,.4,albedo.g)*(1.-smoothstep(.04,.16,spread)));
     albedo*=.92+.16*wear;
   }
   if(lining){albedo=vec3(.10,.10,.106);ao=.8;}
@@ -232,21 +232,23 @@ void main(){
     vec2 q=abs(uv-.5);
     c*=1.-.35*smoothstep(.43,.50,max(q.x,q.y));
   }else if(id==17.){
-    // The rev bar rises to the right and turns red at ten thousand.
+    // The rev bar turns red at ten thousand.
     vec2 q=vec2(uv.x*512.,(1.-uv.y)*296.);
     c=texture2D(dash,uv).rgb;
-    float k=(q.x-24.)/368.*13.,rise=mix(17.,46.,smoothstep(0.,7.5,k));
+    float k=(q.x-62.)/388.*13.;
     float slot=abs(fract(k*3.)-.5)*2.,edge=max(.04,fwidth(k*3.));
     float cell=(1.-smoothstep(.80-edge,.80+edge,slot))*step(0.,k)*step(k,13.);
-    cell*=smoothstep(66.-rise-1.,66.-rise+1.,q.y)*(1.-smoothstep(65.,67.,q.y));
+    cell*=smoothstep(9.,11.,q.y)*(1.-smoothstep(29.,31.,q.y));
     float on=step(floor(k*3.)/3.,revs-.17);
     vec3 cool=mix(vec3(.62,.72,.80),vec3(.95,.70,.26),smoothstep(6.5,9.,k)),hot=vec3(.93,.20,.16);
     vec3 bar=k<9.98?mix(cool*.17,cool,on):mix(hot*.30,hot,on);
     c=mix(c,bar,cell);
     c=c*(.94-.12*lowSun())+around(r,sh,.6)*(.030+.22*fres)+shine*.10*sh*pow(a,40.);
   }else if(id==5.){
-    c=mix(c,albedo*(.05+around(r,sh,.45)*1.08),.70)+shine*(sh*(.10*pow(a,17.)+.55*pow(a,190.))+.08*fres);
+    c=mix(c,albedo*(.05+silver(around(r,sh,.45))*1.08),.70)+shine*(sh*(.10*pow(a,17.)+.55*pow(a,190.))+.08*fres);
   }else if(id==3.||id==14.){
+    // Bright castings have a satin polish, black ones only a sheen.
+    c=mix(c,albedo*(.16+silver(around(r,sh,1.))),.62*smoothstep(.35,.65,albedo.g));
     c+=around(r,sh,.7)*(.055+.18*fres)+shine*sh*(.16*pow(a,60.)+.05*pow(a,12.));
   }else if(id==4.){
     c+=vec3(.8,.85,.95)*.05*fres+shine*sh*.04*pow(a,10.);
@@ -271,7 +273,18 @@ void main(){
   float rim=1.-smoothstep(.0032-px,.0032+px,line),bevel=1.-smoothstep(.006,.016,line);
   vec3 c=mix(around(r,sh,.35),vec3(.90,.94,.95),.72*rim);
   c+=glare()*sh*.6*pow(a,220.);
-  float alpha=.030+.30*film+.10*bevel+.55*rim+.5*sh*pow(a,220.);
+  float alpha=.060+.30*film+.20*bevel+.55*rim+.5*sh*pow(a,220.);
+  // The cut edge of the sheet: polished and bright behind, dark in front.
+  // Where it is thinner than a pixel, one dark line of even width stands for
+  // it, with the polished bevel as a light one inside.
+  float small=smoothstep(.0009,.0015,px),drawn=small*(1.-smoothstep(px,1.8*px,line));
+  float inner=small*(1.-smoothstep(2.4*px,3.4*px,line));
+  c=mix(c,vec3(.86,.90,.92)*(.55+.45*sh),inner);alpha=mix(alpha,.42,inner);
+  c=mix(c,vec3(.17,.20,.21),.9*drawn);alpha=mix(alpha,.72,drawn);
+  if(vUv.y<0.){
+    float dark=max(smoothstep(.16,.18,-vUv.y),smoothstep(.03,.07,fwidth(vUv.y)));
+    c=mix(vec3(.62,.67,.68)*(.55+.45*sh)+glare()*sh*.3*pow(a,20.),vec3(.12,.14,.15),dark);alpha=.85;
+  }
   gl_FragColor=vec4(c,min(.92,alpha));
 }`;
 
@@ -383,7 +396,7 @@ export class MotorcycleCockpit{
     this.arms.heading(yaw,cam.position);
     const mph=speed/.44704;
     if(Math.abs(mph-this.mph)>.6)this.mph=Math.round(mph);
-    this.dash.show({mph:this.mph,gear:engine.gear,limit:Math.round(values.limit||0)});
+    this.dash.show({mph:this.mph,gear:engine.gear,limit:Math.round(values.limit||0),trip:Math.floor(distance/160.9344)/10});
     const wipe=renderer.autoClear;renderer.autoClear=false;
     renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=wipe
   }
@@ -396,6 +409,6 @@ export class MotorcycleCockpit{
 // dash and hands stay in the picture next to a clear view of the road.
 const view={y:1.40,z:-.10};
 // The middle of the left mirror and the way from there down the street.
-const glassAt=new V(.366,1.06,.583),behind=new V(.10,-.03,-1).normalize(),sight=new V();
+const glassAt=new V(...mirrorAt),behind=new V(.10,-.03,-1).normalize(),sight=new V();
 const turn=new T.Quaternion(),limb=[new V(),new V(),new V()],mirrored=([x,y,z])=>new V(-x,y,z);
 const lever=mirrored(hinge),leverAxis=mirrored(above),palm=mirrored(centre),palmAxis=mirrored(along);

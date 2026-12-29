@@ -15,8 +15,8 @@ import {boxes} from '../src/motorcycle-shadow.js';
 import {lamp,paint,shellPaint} from '../src/motorcycle-shape.js';
 import {WRIST} from '../src/drone-controller.js';
 import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
-import {handlebars} from '../src/motorcycle-front.js';
-import {Shape,size,wheels,grips,gripRadius,pegs,pegRadius,eye} from '../src/motorcycle-shape.js';
+import {handlebars,mirrors,nose,screen} from '../src/motorcycle-front.js';
+import {Shape,metal,mirror,size,wheels,grips,gripRadius,pegs,pegRadius,eye} from '../src/motorcycle-shape.js';
 
 const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
 const body=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
@@ -71,6 +71,54 @@ const bars=new Shape();handlebars(bars,2);
 near(2*Math.max(...bars.pos.filter((_,i)=>i%3===0)),size.width,.012,'width over the bar ends');
 near(wheels.front.z-wheels.rear.z,size.wheelbase,.001,'wheelbase');
 for(const level of [0,1,2])for(const j of [joints.front,joints.rear])near(extent(j,level).min.y,0,level?.005:.012,'tire on the road');
+
+// ---- The mirrors: angular glass on straight arms that stand on the fairing
+{
+  const built=(make,level)=>{const m=new Shape();make(m,level);return {m,at:i=>new V(...m.pos.slice(3*i,3*i+3)),ids:m.tile.map((_,i)=>i)}};
+  const sheet=built(screen,2),shapes=[];
+  for(const level of [0,1,2,3]){
+    const {m,at:p,ids}=built(mirrors,level),skin=built(nose,Math.min(level,2)),spot=new V();
+    near(Math.max(...ids.map(i=>p(i).x)),.467,.004,'half the width over the mirrors');
+    for(const s of [1,-1]){
+      const where=(s>0?'left':'right')+' mirror at level '+level,glass=ids.filter(i=>m.tile[i]===mirror&&s*p(i).x>0),n=glass.length;
+      // One flat face. u runs from left to right and v from bottom to top, as the rider sees it.
+      const face=new T.Plane().setFromCoplanarPoints(...[0,.33,.66].map(k=>p(glass[Math.floor(k*n)])));
+      assert(glass.every(i=>Math.abs(face.distanceToPoint(p(i)))<1e-5),where+' is not flat');
+      assert(glass.every(i=>new V(...m.ns.slice(3*i,3*i+3)).z<-.85),where+' does not face the rider');
+      const u=i=>m.uv[2*i],v=i=>m.uv[2*i+1],by=(f,g)=>glass.reduce((a,b)=>f(g(b),g(a))?b:a);
+      for(const f of [u,v]){near(Math.min(...glass.map(f)),0,1e-6,where+' picture');near(Math.max(...glass.map(f)),1,1e-6,where+' picture')}
+      const [west,east,low,high]=[by((a,b)=>a<b,u),by((a,b)=>a>b,u),by((a,b)=>a<b,v),by((a,b)=>a>b,v)];
+      assert(p(west).x>p(east).x+.12&&p(high).y>p(low).y+.07,where+' shows a picture the wrong way round');
+      // Angular: five straight edges make up most of the outline.
+      const right=p(east).sub(p(west)).setComponent(1,0).normalize(),flat=glass.map(i=>[p(i).dot(right),p(i).y]);
+      const edges=flat.map((a,i)=>{const b=flat[(i+1)%n];return Math.hypot(b[0]-a[0],b[1]-a[1])}),round=edges.reduce((a,b)=>a+b);
+      const long=edges.sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b)/round;
+      assert(long>.62,`${where} is not angular: ${long}`);
+      // Tall outside, a blunt point at the arm.
+      const height=(from,to)=>{const h=glass.filter(i=>{const k=s>0?u(i):1-u(i);return k>=from&&k<=to}).map(i=>p(i).y);return Math.max(...h)-Math.min(...h)};
+      assert(height(.90,1)<.45*height(0,.6),where+' is not pointed at its arm');
+      const box=new T.Box3().setFromPoints(glass.map(p)),same=(shapes[s+1]??=box);
+      assert(box.min.distanceTo(same.min)<.006&&box.max.distanceTo(same.max)<.006,where+' has another shape');
+      // The arm ends inside the shell, so that no open end shows from the front.
+      const arm=ids.filter(i=>m.tile[i]===metal&&s*p(i).x>0),reach=Math.max(...arm.map(i=>s*p(i).x)),around=[];
+      for(let i=0;i<m.idx.length;i+=3)if(m.tile[m.idx[i]]!==metal)around.push([0,1,2].map(k=>p(m.idx[i+k])));
+      for(const i of arm.filter(i=>s*p(i).x>reach-.012))for(const way of [[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]]){
+        const sight=new T.Ray(p(i),new V(...way));
+        assert(around.some(t=>sight.intersectTriangle(...t,false,spot)),where+' has an open end on its arm')
+      }
+      // Its foot goes into the fairing right beside the screen, ahead of the bars.
+      const mine=ids.filter(i=>s*p(i).x>0),foot=mine.reduce((a,b)=>p(b).y<p(a).y?b:a),base=p(foot),ray=new T.Ray(new V(),new V(0,-1,0));
+      let top=-1;
+      for(const wide of [-.008,0,.008])for(let i=0;i<skin.m.idx.length;i+=3)if((ray.origin.set(base.x+wide,1.2,base.z),ray).intersectTriangle(...[0,1,2].map(k=>skin.at(skin.m.idx[i+k])),false,spot))top=Math.max(top,spot.y);
+      assert(top>base.y+.002&&top<base.y+.045,`${where} stands ${base.y-top} m above the fairing`);
+      const beside=Math.max(...sheet.ids.map(sheet.at).filter(q=>Math.abs(q.z-base.z)<.02).map(q=>q.x));
+      assert(s*base.x>beside-.02&&s*base.x<beside+.04&&base.z>grips[0][2]+.25,where+' does not stand beside the screen')
+    }
+  }
+  // Turning the bars leaves them where they are.
+  const {tile,joint}=machine(2).attributes;
+  for(let i=0;i<tile.count;i++)if(tile.getX(i)===mirror)assert.equal(joint.getX(i),joints.body)
+}
 
 // ---- Moving parts
 const at=(p,j)=>new V(...p).applyMatrix4(bike.moves[j]);

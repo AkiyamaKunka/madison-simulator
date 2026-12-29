@@ -191,6 +191,7 @@ void main(){
     float facing=abs(dot(n,V)),film=pow(1.-facing,3.);
     b=mix(vec3(.60,.66,.69),vec3(.90,.94,.95),trim);
     opacity=.10+.34*film+.30*trim;coat=.35+.5*film;spec=.9;power=300.;glow=.3;
+    if(uv.y<0.){b=mix(vec3(.66,.72,.73),vec3(.15,.18,.19),smoothstep(.16,.18,-uv.y));opacity=.75;} // the cut edge
   }
   if(lining&&id!=16&&id!=15){b=mix(vec3(.052,.053,.056),b,id==14||id==3||id==5?.8:.06);coat=0.;spec=.03;}
   vec3 R=reflect(-V,n);
