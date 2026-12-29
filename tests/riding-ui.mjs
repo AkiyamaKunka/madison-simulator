@@ -161,7 +161,7 @@ try{
       window.sip=type=>{
         const [key,{item}]=all.find(([,p])=>p.item.type===type),{servings}=counters;
         counters.adult=true;counters.bag.bag.set(key,1);
-        game.snack={key,busy:false,taste:()=>true,clear(){},quiet(){}};
+        game.snack={key,busy:false,hold:()=>true,taste:()=>true,clear(){},quiet(){}};
         Object.assign(servings,{key,item,finished:false,info:{action:'Drink',portions:6}})
       }
     });
