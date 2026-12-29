@@ -126,7 +126,6 @@ jobs:
             echo "Checking $test"
             case "$test" in
               sailing-layout) RACE=1 node "$file" ;;
-              counters-ui) FAST=1 ONLY=tabs node "$file" ;;
               facade-fallback) OUT="$RUNNER_TEMP" node "$file" ;;
               indoor-layout) STYLES=dist/assets node "$file" ;;
               vehicle-layout)
