@@ -1,6 +1,6 @@
 // Handlebar of the red touring motorcycle: grips, levers, switches and the two
 // fluid pots, drawn for both views.
-import {block,rod,sweep,plastic,metal,rubber,steel} from './motorcycle-shape.js';
+import {block,rod,sweep,plastic,metal,rubber} from './motorcycle-shape.js';
 import {hull,knob,both,silver} from './motorcycle-tourer-kit.js';
 import {tourer} from './motorcycle-tourer-numbers.js';
 

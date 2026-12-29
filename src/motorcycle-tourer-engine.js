@@ -1,8 +1,8 @@
 // The flat six of the red touring motorcycle with its covers and pipes, the
 // silver frame plates, pegs and pedals. The right cylinders sit 28 mm further
 // forward than the left ones.
-import {shell,solid,sheet,bend,loft,block,rod,sweep,paint,plastic,metal,steel,rubber,lamp} from './motorcycle-shape.js';
-import {skin,hull,thin,knob,face,both,chrome,silver,polished,strip,coal,shadow,gray,dark} from './motorcycle-tourer-kit.js';
+import {solid,block,rod,sweep,plastic,metal,steel,rubber,lamp} from './motorcycle-shape.js';
+import {skin,hull,thin,knob,face,both,chrome,silver,polished,strip,coal,dark} from './motorcycle-tourer-kit.js';
 import {TAU} from './geo.js';
 
 const ahead=s=>s>0?0:.028;
@@ -11,7 +11,7 @@ const bolt=(m,s,x,y,z,r,color=0x9a9c9e,out=.004)=>knob(m,[s*x,y,z],[s,0,0],[[r,0
 const barrel=[[.100,.336,.392,.468],[.128,.340,.370,.488],[.300,.358,.368,.491],[.440,.358,.368,.491],[.490,.350,.332,.480],[.540,.338,.302,.462],[.558,.326,.306,.452]];
 // Rows of the lower cover from its upper edge down, from the rear round to the front.
 const pan=[
-  [[.352,.373,.118],[.356,.373,.250],[.357,.373,.360],[.355,.372,.444],[.350,.352,.466],[.338,.306,.518],[.290,.300,.535],[.150,.284,.545]],
+  [[.352,.373,.118],[.356,.373,.250],[.357,.373,.360],[.355,.372,.444],[.350,.352,.466],[.334,.320,.512],[.290,.318,.528],[.150,.312,.538]],
   [[.348,.350,.112],[.352,.350,.250],[.353,.350,.360],[.350,.344,.460],[.345,.325,.485],[.334,.296,.520],[.280,.285,.538],[.140,.264,.546]],
   [[.330,.300,.128],[.336,.300,.250],[.338,.300,.360],[.336,.298,.470],[.332,.292,.500],[.322,.276,.516],[.265,.262,.533],[.125,.238,.542]],
   [[.314,.287,.142],[.318,.274,.216],[.312,.258,.290],[.300,.244,.350],[.300,.244,.440],[.290,.240,.508],[.235,.224,.524],[.105,.208,.533]],
@@ -23,7 +23,7 @@ export function engine(m,level=2){
   hull(m,[[-.43,.30,.60,.150],[-.20,.20,.62,.180],[.12,.170,.62,.195],[.30,.165,.64,.200],[.44,.165,.64,.190],[.500,.20,.56,.120]].map(([z,b,t,x])=>[[x,b+.03,z],[x,t,z],[-x,t,z],[-x,b+.03,z],[-x*.7,b,z],[x*.7,b,z]]),0x131416,plastic,{only:1});
   both(s=>{
     const d=ahead(s),f=r=>r.map(p=>p.map(([x,y,z])=>[s*x,y,z]));
-    const rings=(level?barrel:thin(barrel,level?[0,1,5,6]:[1,6])).map(([z,x,b,t])=>[[.180,b,z],[x-.014,b,z],[x,b+.022,z],[x,t-.050,z],[x-.030,t-.004,z],[x-.060,t,z],[.180,t,z]]);
+    const rings=(fine?barrel:thin(barrel,level?[0,1,5,6]:[1,6])).map(([z,x,b,t])=>[[.180,b,z],[x-.014,b,z],[x,b+.022,z],[x,t-.050,z],[x-.030,t-.004,z],[x-.060,t,z],[.180,t,z]]);
     hull(m,f(rings),coal,plastic,{only:1,crease:.4});
     // Front face with the round lamp and two slots.
     const nose=(x,y,z=.5595)=>[s*x,y,z];
@@ -50,7 +50,7 @@ export function engine(m,level=2){
     if(fine)figures(m,s);
     // Silver head cover above it: three ribs like a V with bolts between them.
     const z0=.150+d,z1=.374+d;
-    hull(m,f([[z0,.012],[z0+.014,0],[z1-.030,0],[z1,.018]].map(([z,k])=>[[.200,.500,z],[.200,.569-k,z],[.292,.569-k,z],[.318-k,.548-k,z],[.310-k,.505,z]])),level?0x232427:0x8f9193,metal,{only:1,crease:.45});
+    hull(m,f((level?[[z0,.012],[z0+.014,0],[z1-.030,0],[z1,.018]]:[[z0,.004],[z1,.008]]).map(([z,k])=>[[.200,.500,z],[.200,.569-k,z],[.292,.569-k,z],[.318-k,.548-k,z],[.310-k,.505,z]])),level?0x232427:0x8f9193,metal,{only:1,crease:.45});
     if(!level)return;
     hull(m,f([z0-.002,z1-.020].map(z=>[[.215,.566,z],[.215,.573,z],[.300,.573,z],[.320,.557,z],[.317,.549,z]])),0xc4c6c7,metal,{only:1,crease:.45});
     for(let i=0;i<3;i++){
@@ -63,14 +63,13 @@ export function engine(m,level=2){
   // Gearbox and clutch behind the cylinders, black castings.
   both(s=>{
     const b=0x2c2d30;
-    knob(m,[s*.165,.415,-.045],[s,0,0],fine?[[.118,0],[.110,.018],[.078,.022],[.072,.014],[.044,.014],[.038,.026],[0,.026]]:[[.118,0],[.100,.022],[0,.022]],fine?16:8,b,metal);
+    knob(m,[s*.165,.415,-.045],[s,0,0],fine?[[.118,0],[.110,.018],[.078,.022],[.072,.014],[.044,.014],[.038,.026],[0,.026]]:[[.118,0],[.100,.022],[0,.022]],fine?12:7,b,metal);
     if(!fine)return;
     block(m,[s*.182,.318,.050],[.040,.060,.090],0,b,metal,.008);
     rod(m,[s*.180,.505,-.14],[s*.180,.500,.105],.028,0x3a3b3f,plastic,7);
     block(m,[s*.196,.446,.040],[.022,.050,.060],0,0x3c3e42,plastic,.006);
     block(m,[s*.186,.265,-.06],[.03,.045,.110],0,b,metal,.008);
-    rod(m,[s*.188,.375,.085],[s*.188,.375,-.03],.020,0x4a4c50,metal,7);
-    for(const [z,y] of [[.080,.51],[.080,.44],[-.03,.527]])bolt(m,s,.203,y,z,.0070,0x77797c,.006)
+    rod(m,[s*.188,.375,.085],[s*.188,.375,-.03],.020,0x4a4c50,metal,7)
   })
 }
 // Model figures on the black cover, four plain numerals as flat bars.
@@ -116,15 +115,15 @@ const gusset=[[-.445,.446],[-.545,.440],[-.421,.507],[-.327,.539],[-.246,.540],[
 export function chassis(m,level=2){
   const fine=level>1;
   both(s=>{
-    solid(m,fine?arch:thin(arch,[0,1,2,4,5,7,9,10,13,15,16]),s*.172,s*.216,silver,metal,{bevel:fine?.009:0,crease:.5});
+    solid(m,fine?arch:thin(arch,level?[0,1,2,4,5,7,9,10,13,15,16]:[1,2,4,5,7,9,13,16]),s*.172,s*.216,silver,metal,{bevel:fine?.009:0,crease:.5});
     solid(m,seatbox,s*.200,s*.292,0xa9a7a5,metal,{bevel:fine?.014:0,crease:.5});
     face(m,gusset.map(([z,y])=>[s*(.236+.09*Math.max(0,-.30-z)),y,z]),[s,.2,0],0x26272a,plastic);
     if(level){
       if(fine)solid(m,cap,s*.214,s*.224,0xbdbbb8,metal,{bevel:.004,crease:.5});
       knob(m,[s*.224,.362,-.255],[s,0,0],fine?[[.023,0],[.023,.004],[.018,.006],[.017,.003],[0,.004]]:[[.023,0],[.020,.005],[0,.005]],fine?14:7,0xa5a7a8,metal);
       // Rubber pegs for the rider, black pads for the passenger.
-      rod(m,[s*.200,.243,-.05],[s*.355,.262,-.05],.0125,0x8d8f91,metal,fine?7:4,.0125,fine);
-      hull(m,[[.226,.252],[.350,.267]].map(([x,y])=>[[s*x,y-.012,-.076],[s*x,y,-.0785],[s*x,y+.004,-.050],[s*x,y,-.0215],[s*x,y-.012,-.024]]),0x18191a,rubber,{only:1,crease:.6});
+      rod(m,[s*.200,.245,-.05],[s*.355,.250,-.05],.0105,0x8d8f91,metal,fine?7:4,.0105,fine);
+      hull(m,[[.226,.250],[.350,.256]].map(([x,y])=>[[s*x,y-.012,-.076],[s*x,y,-.0785],[s*x,y+.004,-.050],[s*x,y,-.0215],[s*x,y-.012,-.024]]),0x18191a,rubber,{only:1,crease:.6});
       hull(m,[[[.290,.300,-.550],[.290,.340,-.545],[.290,.345,-.640],[.290,.292,-.640]],[[.345,.288,-.560],[.345,.342,-.552],[.345,.346,-.650],[.345,.286,-.650]],[[.384,.296,-.604],[.384,.338,-.600],[.384,.342,-.644],[.384,.292,-.644]]].map(r=>r.map(([x,y,z])=>[s*x,y,z])),0x1b1c1e,plastic,{only:1,crease:.5})
     }
     if(fine)for(const [z,y] of [[-.300,.424],[-.236,.424],[-.302,.364],[-.232,.312]])bolt(m,s,.223,y,z,.0055,0x8c8e90,.003)

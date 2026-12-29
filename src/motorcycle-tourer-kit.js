@@ -8,7 +8,7 @@ import {TAU} from './geo.js';
 // surface of its own.
 export const joints={body:0,front:1,rear:2,head:3},chrome=21;
 export const candy=0x960b1c,silver=0xb0aeab,polished=0xc9ccd0,strip=0xc2c2c2,coal=0x2b2c2e,shadow=0x131416,
-  gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,piping=0xa8a8a8,dark=0x0c0c0d;
+  gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,dark=0x0c0c0d;
 
 const cross=(a,b,c)=>{
   const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
@@ -19,13 +19,14 @@ const cross=(a,b,c)=>{
 // point behind it. With `uv`, u runs along the rows and v along the columns.
 export function skin(m,rows,color,id,{across=1,along=1,crease=.55,mid=false,only=0,about=[0,.62,0],uv=false,tone}={}){
   if(mid){rows=whole(rows);if(Array.isArray(across))across=[...across].reverse().concat(across)}
+  const [first,faces]=net(rows,across,along);
+  let side=0;
+  for(const [a,b,c] of faces){
+    const p=first[a],n=cross(p,first[b],first[c]);
+    side+=n[0]*(p[0]-about[0])+n[1]*(p[1]-about[1])+n[2]*(p[2]-about[2])
+  }
   for(const s of mid?[1]:only?[only]:[1,-1]){
-    const [points,faces]=net(rows.map(r=>r.map(([x,y,z])=>[s*x,y,z])),across,along);
-    let out=0;
-    for(const [a,b,c,d] of faces){
-      const p=points[a],n=cross(p,points[b],points[c]),k=cross(p,points[c],points[d]);
-      out+=(n[0]+k[0])*(p[0]-s*about[0])+(n[1]+k[1])*(p[1]-about[1])+(n[2]+k[2])*(p[2]-about[2])
-    }
+    const points=s>0?first:first.map(([x,y,z])=>[-x,y,z]),out=s*side;
     const wide=faces[0][3],long=points.length/wide;
     shell(m,points,out<0?faces.map(f=>[...f].reverse()):faces,color,id,{crease,tone,
       uv:uv?(p,i)=>[Math.floor(i/wide)/(long-1),i%wide/(wide-1)]:undefined})
