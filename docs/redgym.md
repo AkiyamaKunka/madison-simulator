@@ -53,7 +53,7 @@ The multiplayer test puts the two players on different floors in the same part o
 
 ## Rebuilding the local artwork and light
 
-The game ships five dedicated `public/inside/redgym-*.webp` files. It reuses the Union's `rath-tiles.webp` for material samples and its chart packer and offline renderer. The illustration generator uses Inkscape and the Liberation Sans and Serif fonts. The texture commands use ImageMagick 7. The ray checker and light baker additionally use a C++17 compiler, OpenMP and Embree 4. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` to override the local compiler, include path and library argument.
+The game ships five dedicated `public/inside/redgym-*.webp` files. It reuses the Union's `rath-tiles.webp` for material samples and its chart packer and offline renderer. The illustration generator uses Inkscape and the Liberation Sans and Serif fonts. The texture commands use ImageMagick 7. The ray checker and light baker additionally use a C++17 compiler, OpenMP and Embree 4. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` to override the local compiler, include path and library argument. On a Mac, set `CXXFLAGS` too, as in the [Rathskeller notes](rathskeller.md#rebuilding-the-five-local-textures).
 
 ```sh
 node tests/redgym-art.mjs --write
