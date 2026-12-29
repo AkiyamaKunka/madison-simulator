@@ -26,6 +26,7 @@ import {RayWorld} from './ray-world.js';
 import {Optics} from './optics.js';
 import {Bicycle} from './bicycle.js';
 import {Recumbent} from './recumbent.js';
+import {MotorcycleSeat} from './motorcycle-seat.js';
 import {Kayak} from './kayak.js';
 import {isAfloat} from './sailing-rules.js';
 import {updateSailing} from './sailing-scene.js';
@@ -139,6 +140,7 @@ export class Runtime{
     if(!inside)this.wildlife=new Wildlife(this.scene,world,light);
     this.life=new CampusLife(this.scene,world,light);
     this.player=new Player(world,this.state,this.audio,this.toast);
+    this.player.ride.around=()=>({...this.life.around(),friends:this.friends?.around()});
     this.drone=new Drone(world,this.player);
     this.droneCatch=new DroneCatch(this.scene,light);
     this.pilot=new DronePilot(this);
@@ -154,6 +156,7 @@ export class Runtime{
     this.bike=new Bicycle(light);
     await breathe();
     this.recumbent=new Recumbent(light);
+    this.moto=new MotorcycleSeat(light,this.audio);
     this.kayak=new Kayak(light);
     this.optics.reflections.boat=this.kayak
   }
@@ -243,6 +246,7 @@ export class Runtime{
     this.fishing?.stow();
     this.apply();this.player.relocate(p);this.optics.temporal.reset();this.optics.rays.reset();
     this.bike.raising=this.state.mode==='bike'?1:0;
+    this.moto.raising=this.state.mode==='moto'?1:0;
     this.recumbent.raising=this.state.mode==='recumbent'?1:0;
     this.kayak.raising=this.state.mode==='kayak'?1:0;
     this.handling=0
@@ -355,7 +359,7 @@ export class Runtime{
     this.flock?.render();
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
-    const street=this.life.update(camera,this.time,dt,q);
+    const street=this.life.update(camera,this.time,dt,q,this.state.mode==='moto'?player.ride.body:undefined);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);
     const planted=this.landscape.update(x,z,q,force);
@@ -366,8 +370,8 @@ export class Runtime{
     const changed=this.stream.step(x,z,settle||(force&&!primed),camera);
     // Sailing uses the world camera. Never draw an outgoing cockpit
     // overlay across the dinghy, even on an immediate B-key switch.
-    if(this.state.mode==='sail')this.kayak.raising=this.recumbent.raising=this.bike.raising=0;
-    for(const ride of [this.bike,this.recumbent,this.kayak])ride.wear(this.character);
+    if(this.state.mode==='sail')this.kayak.raising=this.recumbent.raising=this.bike.raising=this.moto.raising=0;
+    for(const ride of [this.bike,this.recumbent,this.kayak,this.moto])ride.wear(this.character);
     const hideCockpit=photo||flying||this.pilot.dancing;
     const showBoat=this.kayak.preparePose(camera,player,dt,hideCockpit,this.settings.reduce);
     if(showBoat)this.fishing?.paddle(this.kayak);
@@ -387,6 +391,7 @@ export class Runtime{
     else this.optics.render(scene,camera,this.time,save&&!this.compact?2:q);
     this.bike.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
     this.recumbent.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
+    this.moto.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
     if(showBoat)this.kayak.draw(renderer);
     if(fishing)this.fishing.draw(renderer);
     this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:!!player.chair,

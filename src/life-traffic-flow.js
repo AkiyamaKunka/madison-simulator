@@ -159,6 +159,22 @@ export class TrafficFlow{
   reset(time){
     for(const v of this.units)reset(v,v.lane.project(v.start,v.start),time)
   }
+  // Cars start at fixed places. If a motorcycle already stands there, send them a little further.
+  makeRoom(x,z,time){
+    for(const v of this.units){
+      const {lane,half}=v,far=()=>Math.hypot(v.x-x,v.z-z)>half+9;
+      if(far())continue;
+      const from=v.s;
+      for(let d=8;d<lane.length;d+=8){
+        const s=[from-d,from+d].find(s=>{
+          if(s<0||s>lane.length)return false;
+          reset(v,s,time);
+          return far()&&lane.units.every(o=>o===v||Math.abs(o.s-v.s)>o.half+half+2)
+        });
+        if(s!==undefined)break
+      }
+    }
+  }
   step(time,dt,people=[]){
     const count=Math.ceil(dt/.05);
     for(let i=0;i<count;i++){

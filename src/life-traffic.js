@@ -55,14 +55,16 @@ export class Traffic{
     }
     v.mesh.geometry=geometry;v.detail=detail
   }
-  vulnerable(camera,dt,actors){
-    const users=[],{x,y,z}=camera.position;
+  vulnerable(camera,dt,actors,moto){
+    // The camera may be up with a drone while the motorcycle waits in its lane.
+    const users=[],visitor=moto??camera.position,{x,y,z}=visitor;
     if(y-this.world.altitude(x,z)<3.55){
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
-      if(vx*vx+vz*vz>169)vx=vz=0;
-      users.push({x,z,vx,vz,radius:.589})
+      // Faster than this is a jump on the map. Drivers see a motorcycle at every speed it has.
+      if(vx*vx+vz*vz>(moto?900:169))vx=vz=0;
+      users.push({x,z,vx,vz,radius:moto?1.1:.589})
     }
-    this.last.copy(camera.position);
+    this.last.copy(visitor);
     for(const [agent,{mesh}] of actors){
       if(!mesh.visible||agent.seated)continue;
       const {x,z}=mesh.position,s=agent.idle?0:agent.speed,theta=mesh.rotation.y;
@@ -70,16 +72,18 @@ export class Traffic{
     }
     return users
   }
-  update(camera,time,dt,q,actors){
+  update(camera,time,dt,q,actors,moto){
     const {x,z}=camera.position,range=[92,136,158][q]||136;
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
     if(!this.group.visible)return;
+    const fresh=!this.flow||time<this.lastTime||time>this.lastTime+2;
     if(!this.flow)this.begin(time);
-    else if(time<this.lastTime||time>this.lastTime+2)this.flow.reset(time);
+    else if(fresh)this.flow.reset(time);
+    if(fresh&&moto)this.flow.makeRoom(moto.x,moto.z,time);
     this.lastTime=time;
-    const users=this.vulnerable(camera,dt,actors);
+    const users=this.vulnerable(camera,dt,actors,moto);
     this.flow.step(time,Math.min(.25,dt),users);
     const look=camera.getWorldDirection(this.look);
     const width=Math.atan(Math.tan(camera.fov*RAD*.5)*camera.aspect);

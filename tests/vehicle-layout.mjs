@@ -29,11 +29,14 @@ try{
     await target.waitForSelector('#where svg');
     await target.evaluate(()=>document.fonts.ready);
     for(const mode of ['title','hud']){
-      const report=await target.evaluate(({mode,w,h,modes})=>{
+      const report=await target.evaluate(async({mode,w,h,modes})=>{
         const hud=document.querySelector('#hud'),title=document.querySelector('#title');
         const play=mode==='hud';
         hud.hidden=!play;title.hidden=play;
         hud.classList.add('bike');
+        // The motorcycle has the widest speed readout. It shows the posted limit as well.
+        const {RidePanel}=await import('/src/ride-panel.js');
+        if(!document.querySelector('#limit'))new RidePanel({hud,player:{state:{mode:'moto'}}});
         document.body.classList.toggle('playing',play);
         document.querySelector('#speed').hidden=false;
         const bounds=s=>document.querySelector(s)?.getBoundingClientRect();
@@ -58,6 +61,8 @@ try{
         }
         if(play){
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
+          // Six buttons take no more room than five did, so whatever stands beside them stays where it was.
+          if(w>850&&h>570&&controls.width>Math.min(513.5,Math.max(462.5,.39*w+.5)))problems.push('wider than five buttons');
         }else{
           for(const k of ['#play','#play-online','#where','#title h1']){
             const r=bounds(k);check(r,k);if(overlap(controls,r))problems.push('overlap '+k)
@@ -69,7 +74,7 @@ try{
           if(Math.abs(bounds('#play').left-controls.left)>2||Math.abs(last.right-controls.right)>2)problems.push('misaligned');
         }
         return {width:Math.round(controls.width),widths,problems}
-      },{mode,w,h,modes:MODES});
+      },{mode,w,h,modes:[...MODES,'moto']});
       if(report.problems.length)bad.push([w,h,mode,report.width,report.widths.join(),report.problems.join(', ')]);
       if(take&&[1366,390,320,568,844].includes(w)){
         const name=(process.env.TAG||'vehicle-')+mode+'-'+w;

@@ -65,6 +65,7 @@ export class Servings{
     if(!key||game.state.mode!=='walk'||game.fishing?.busy||snack?.key!==key||snack.busy||this.finished)return;
     const final=bag.left(key)===1;
     if(!bag.taste(key,counter.adult,last=>snack.taste(last)))return;
+    if(this.item.type==='beer')game.player.ride.beer=true;
     this.finished=final;
     counter.persist();
     game.force=true;

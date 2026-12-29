@@ -7,6 +7,7 @@ import {Sailing} from './sailing.js';
 import {sailingWater} from './sailing-chart.js';
 import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
+import {Ride} from './ride.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
 import {clamp,dist,mix,RAD,TAU,wrap} from './geo.js';
 
@@ -45,10 +46,10 @@ export class Player {
     this.recumbentTravel=0;
     this.forward=this.side=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
-    this.sail=new Sailing(this);
+    this.sail=new Sailing(this);this.ride=new Ride(this);
   }
   stop(){
-    this.sail.stop();
+    this.sail.stop();this.ride.reset();
     this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
@@ -119,6 +120,7 @@ export class Player {
     this.stop();
     const s=this.state,w=this.world,kayak=s.mode==='kayak';
     let {x,z,yaw,pitch}=place;
+    if(s.mode==='moto'){if(this.ride.mount(place))return;s.mode='walk'}
     if(kayak){
       const spot=w.findWater(x,z);
       if(!spot)return false;
@@ -201,10 +203,12 @@ export class Player {
   turnView(dx,dy){
     const s=this.state;
     if(s.mode==='sail')return this.sail.lookAround(dx,dy);
+    if(s.mode==='moto')return this.ride.lookAround(dx,dy);
     s.yaw=(s.yaw+dx+3600)%360;s.pitch=clamp(s.pitch+dy,-76,78);
     this.goal=null;
   }
   moveToPoint(camera,x,y){
+    if(this.state.mode==='moto')return;
     if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
@@ -246,6 +250,7 @@ export class Player {
   }
   tick(dt,runOnFoot=false){
     if(this.state.mode==='sail')return this.sail.tick(dt);
+    if(this.state.mode==='moto')return this.ride.tick(dt);
     const s=this.state,w=this.world,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak,keys=this.keys;
     const held=(...str)=>str.some(v=>keys.has(v))?1:0;
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
@@ -343,6 +348,7 @@ export class Player {
   }
   camera(cam,noMotion,zoom=1){
     if(this.state.mode==='sail')return sailingView(this,cam,noMotion,zoom);
+    if(this.state.mode==='moto')return this.ride.view(cam,noMotion,zoom);
     const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',steerMode=bike||recumbent||kayak;
     const b=noMotion?0:this.bob;
     const t=this.waveTime||0;

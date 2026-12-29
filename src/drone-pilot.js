@@ -3,6 +3,7 @@ import {Company} from './room-avatars.js';
 import {dist} from './geo.js';
 import {DANCES,DANCE_MS} from './room-dance.js';
 import {danceView,frameDance} from './dance-view.js';
+import {MotorcyclePilot} from './motorcycle-pilot.js';
 
 const NEAREST=.7,FARTHEST=185;
 
@@ -11,7 +12,7 @@ export class DronePilot{
   dancing=false;
   head=null;
   crown=new Vector3();
-  constructor(game){this.game=game;this.id='pilot'}
+  constructor(game){this.game=game;this.id='pilot';this.rider=new MotorcyclePilot(game)}
   camera(camera,photo){
     const {game}=this,{player,interior,state,drone}=game;
     const prior=this.shot;
@@ -42,9 +43,9 @@ export class DronePilot{
   }
   update(camera,time,dt,q){
     const {state,player,drone,character,interior}=this.game;
-    this.head=null;
-    // A sailor is already drawn aboard with both hands on the boat.
-    const shown=this.dancing||drone.flying&&state.mode!=='sail';
+    // A sailor is already drawn aboard with both hands on the boat, a motorcyclist in this line.
+    this.head=this.rider.update(camera,time,dt,q);
+    const shown=this.dancing||drone.flying&&state.mode!=='sail'&&state.mode!=='moto';
     if(!shown){
       if(this.company?.records.size)this.company.remove(this.id);
       return

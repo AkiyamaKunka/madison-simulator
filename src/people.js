@@ -664,14 +664,32 @@ export function lanePoint({line,length,shore},{lane:r,ride},s){
 function company(x,z,heading,style,scale,coffee=false){
   return {idle:true,ride:false,style,scale,coffee,start:style,speed:1,x,z,dx:Math.sin(heading),dz:Math.cos(heading)}
 }
-function yieldSpace(pt,agent,x,z,clearance,dt){
+function pass(pt,agent,x,z){
   const {dx,dz}=pt;
   const offset=(pt.z-z)*dx-(pt.x-x)*dz;
   const along=(x-pt.x)*dx+(z-pt.z)*dz;
   const length=agent.ride?5:3.4;
   const t=clamp((length-Math.abs(along))/(length-.69));
   if(!agent.passSide)agent.passSide=offset<0?-1:1;
-  const delta=agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t);
+  return agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t)
+}
+// A motorcycle is heard sooner the faster it comes. People get out of its path while it rides and
+// walk around it once it stands. It stops for those who cross in front, so they just walk on.
+const hearing=moto=>3.4+moto.speed*1.4;
+function giveWay(pt,agent,x,z,moto){
+  const {dx,dz}=pt,X=pt.x-x,Z=pt.z-z,ahead=X*moto.u+Z*moto.v;
+  const along=dx*moto.u+dz*moto.v,cross=dz*moto.u-dx*moto.v,still=moto.speed<1.5;
+  const reach=hearing(moto),far=Math.hypot(X,Z);
+  if(!still&&Math.abs(along)<.5)return (agent.slide||0)*clamp((reach-far)/3);
+  const wait=clamp(ahead/Math.max(.5,moto.speed-agent.speed*along),0,3);
+  const offset=still?Z*dx-X*dz:(Z*moto.u-X*moto.v+agent.speed*cross*wait)/along;
+  const room=still?1.25+.6*Math.abs(cross):1.25/Math.abs(along);
+  if(!(Math.abs(agent.slide)>.2))agent.passSide=offset<0?-1:1;
+  const t=clamp(still?(5-far)/2.5:ahead<0?(6+ahead)/4:(reach-ahead)/(reach*.55));
+  return agent.passSide*clamp(room-agent.passSide*offset,0,2.6)*t*t*(3-2*t)
+}
+function yieldSpace(pt,agent,x,z,clearance,dt,moto){
+  const {dx,dz}=pt,delta=moto?giveWay(pt,agent,x,z,moto):pass(pt,agent,x,z);
   let slide=mix(agent.slide||0,delta,clamp(dt*(agent.ride?14:8)));
   // Constrain an evasive step as well as normal walking. Never step over
   // a chair or a wall to reach an otherwise clear patch of floor.
@@ -786,8 +804,10 @@ export class People{
       actor.props.visible=true
     }
   }
-  update(camera,time,dt,quality){
-    const {x,z}=camera.position,w=this.w;
+  // moto is the visitor's motorcycle, if they ride it: place, heading, speed and how far a point is
+  // from it. It is not where the camera is while its rider flies a drone.
+  update(camera,time,dt,quality,moto){
+    const {x,z}=camera.position,{x:mx,z:mz}=moto??camera.position,w=this.w,yielding=moto?Math.max(6,hearing(moto)):6;
     camera.getWorldDirection(forward);
     if(dist(x,z,this.lastX,this.lastZ)>18){
       this.lastX=x;this.lastZ=z;this.routes=[];
@@ -811,17 +831,32 @@ export class People{
       const rider=agent.ride&&path.circuit.at(time+agent.begin);
       const travel=rider?rider.travel:agent.start+agent.speed*time;
       const pt=rider||(agent.idle?{x:agent.x,z:agent.z,dx:agent.dx,dz:agent.dz}:lanePoint(path,agent,travel));
-      let d=dist(x,z,pt.x,pt.z);
+      let d=dist(x,z,pt.x,pt.z),near=moto?dist(mx,mz,pt.x,pt.z):d;
       const reach=agent.seated?Math.min(range,quality===0?32:44):range;
       if(d>reach)continue;
-      if(d<6&&!agent.idle){
-        yieldSpace(pt,agent,x,z,this.clearance,dt);
-        d=dist(x,z,pt.x,pt.z)
+      const was=agent.stood,slide=agent.slide;
+      if(near<yielding&&!agent.idle){
+        yieldSpace(pt,agent,mx,mz,this.clearance,dt,moto);
+        d=dist(x,z,pt.x,pt.z);near=moto?dist(mx,mz,pt.x,pt.z):d
       }else agent.slide=agent.passSide=0;
-      if(d<.64)continue;
+      let beside=moto?moto.gap(pt.x-mx,pt.z-mz):d;
+      if(moto&&near<yielding&&!agent.idle){
+        // Nobody takes a step closer to a motorcycle beside them. They stand until there is a way
+        // round it. Ride.refuse keeps the motorcycle from getting any closer.
+        if(was&&beside<.75&&moto.gap(was[0]-mx,was[1]-mz)>beside){
+          [pt.x,pt.z]=was;agent.slide=slide;
+          beside=moto.gap(pt.x-mx,pt.z-mz);d=dist(x,z,pt.x,pt.z);
+          if(rider)agent.begin-=dt;else agent.start-=agent.speed*dt
+        }
+        agent.stood=[pt.x,pt.z]
+      }else agent.stood=null;
+      beside=Math.min(beside,d);
+      if(beside<(moto?.4:.64))continue;
       const X=pt.x,Z=pt.z;
       const ahead=((X-x)*forward.x+(Z-z)*forward.z)/d;
-      if(d>7&&ahead<facing){
+      // A rider who looks aside still has to stop for whoever is on the street ahead.
+      const onward=moto&&near<45&&(X-mx)*moto.u+(Z-mz)*moto.v>.9*near;
+      if(d>7&&ahead<facing&&!onward){
         // A nearby student may remain just outside the field of view
         // while their long afternoon shadow is still on the path.
         if(!late||d>18)continue;
@@ -842,7 +877,7 @@ export class People{
       const {dx,dz}=pt;
       const grade=(w.floor(X+.48*dx,Z+.48*dz)-w.floor(X-.48*dx,Z-.48*dz))/.96;
       if(Math.abs(grade)>.43)continue;
-      const fade=clamp((reach-d)*.083)*clamp((d-.64)*2.91);
+      const fade=clamp((reach-d)*.083)*clamp(moto?(beside-.4)*5:(d-.64)*2.91);
       visible.push({agent,path,travel,...pt,ride:agent.ride,d,y,grade,fade})
     }
     visible.sort((a,b)=>a.d-b.d);
