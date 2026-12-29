@@ -153,7 +153,11 @@ async function secondFloor(room,root,compact){
   assert.equal(solid.uniforms.specimens.value,hall.children[0].material.uniforms.specimens.value,'Surfaces are shared');
   assert.notEqual(solid.uniforms.illumination.value,hall.children[0].material.uniforms.illumination.value);
   if(compact)assert.equal(solid.uniforms.strips.value,null);
-  room.tick(3,.02)
+  // Without a camera the whole floor is drawn, and only that floor.
+  room.tick(3,.02);
+  assert(!hall.visible&&!board.visible&&storey.visible&&outside.visible&&storey.children.every(o=>o.visible));
+  stand(near,floor);room.tick(3,.02);
+  assert(hall.visible&&board.visible&&!storey.visible&&hall.children.every(o=>o.visible))
 }
 
 async function trial(compact){

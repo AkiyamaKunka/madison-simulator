@@ -95,6 +95,11 @@ function look(storey){
   }
   const frame=new T.Frustum(),clip=new T.Matrix4();
   return (camera,outside)=>{
+    if(!camera?.isPerspectiveCamera){
+      outside.visible=true;
+      for(const [mesh] of pages)mesh.visible=true;
+      return
+    }
     storey.updateWorldMatrix(true,false);camera.updateWorldMatrix(true,false);
     clip.copy(camera.projectionMatrix);clip.elements[0]*=.954;clip.elements[5]*=.954;
     clip.multiply(camera.matrixWorldInverse).multiply(storey.matrixWorld);
