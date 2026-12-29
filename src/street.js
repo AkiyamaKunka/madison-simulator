@@ -480,9 +480,9 @@ function gather(w){
       if(place)add(kind,...place);
       continue
     }
-    let a=direction<0?(p?.angle??0):PI-direction*RAD;
+    let a=direction<0?(p?.angle??0):PI+direction*RAD;
     if(p&&direction<0&&(-Math.sin(a)*(p.x-x)+Math.cos(a)*(p.z-z)<0))a+=PI;
-    if(kind==='bench'&&z<0&&x<120)a=PI;
+    if(kind==='bench'&&direction<0&&z<0&&x<120)a=PI;
     let side=0;
     if(kind==='street_lamp'){
       const onCampus=x>-2020&&x<201&&z>-198&&z<871;

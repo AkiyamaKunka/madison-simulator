@@ -274,6 +274,13 @@ assert.deepEqual(problems,[]);
 assert(high>5000);
 
 const furniture=new Street(scene,world,{solid:new T.ShaderMaterial(),u:{}});
+// A bench with a direction on the map faces that way. Its seat is on local +z.
+const benches=world.props.filter(([kind,,,direction])=>kind==='bench'&&direction>=0);
+const facing=benches.flatMap(([kind,x,z,direction])=>[...furniture.tiles.near(x,z,1)]
+  .filter(o=>o.kind===kind&&dist(o.x,o.z,x,z)<1)
+  .map(o=>({at:[x,z],off:Math.sin(o.a)*Math.sin(direction*RAD)+Math.cos(o.a)*Math.cos(direction*RAD)+1})));
+assert.equal(facing.length,11); // There is no room for the twelfth.
+assert.deepEqual(facing.filter(b=>b.off>.001).map(b=>b.at),[],'benches face another way than the map says');
 const state={mode:'walk'},player=new Player(world,state,{step(){}},()=>{});
 // Walk directly and diagonally into the Sellery portico. A misplaced bed
 // could cover the doors without triggering a solid collision.
