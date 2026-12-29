@@ -86,7 +86,11 @@ const chin=[
   [[0,.714,.866],[.044,.712,.862],[.090,.713,.818]],
   [[0,.703,.870],[.036,.702,.867],[.090,.692,.822]],
   [[0,.696,.860],[.036,.695,.856],[.086,.680,.810]]];
-const walls=[[[.050,.884,.770],[.047,.868,.726]],[[.042,.830,.803],[.040,.822,.758]],[[.034,.780,.831],[.033,.776,.786]],[[.029,.766,.840],[.029,.764,.795]]];
+const walls=[[[.050,.884,.770],[.047,.868,.726]],[[.042,.830,.803],[.040,.822,.758]],[[.033,.780,.826],[.033,.776,.786]],[[.027,.766,.830],[.027,.764,.795]]];
+const tray=[
+  [[0,.880,.712],[.050,.882,.710],[.105,.885,.732],[.150,.880,.716],[.200,.862,.685]],
+  [[0,.766,.786],[.030,.766,.786],[.088,.775,.758],[.148,.790,.692],[.185,.795,.640]],
+  [[0,.700,.800],[.050,.700,.800],[.092,.692,.764],[.140,.690,.690],[.175,.700,.640]]];
 // ---- The side. Both halves lean on one crest that runs back from the wing.
 const crest=[[.548,.729],[.500,.731],[.428,.728],[.399,.721],[.203,.681],[.100,.661],[.047,.653],[-.020,.649],[-.047,.6485]];
 const foot=[[.526,.608],[.538,.634],[.490,.638],[.425,.647],[.388,.646],[.328,.659],[.213,.649],[.162,.629],[.047,.622],[-.030,.642]];
@@ -117,12 +121,13 @@ const wing=[
   [[.263,.547,.668],[.241,.571,.562],[.252,.590,.604],[.256,.557,.690]]];
 // The floor of that loop, lined in color, its white underside, and the edge
 // around the rear mouth down to the side.
-const sill=[[[.256,.557,.690],[.252,.590,.604]],[[.200,.592,.652],[.230,.612,.527]]];
+const sill=[[[.256,.557,.690],[.252,.590,.604]],[[.188,.598,.652],[.225,.613,.527]]];
 const sole=[[[.256,.557,.690],[.263,.547,.668],[.241,.571,.562]],[[.200,.592,.652],[.205,.576,.646],[.232,.580,.565]]];
 const lip=[[[.252,.590,.604],[.265,.585,.598],[.241,.571,.562]],[[.230,.612,.527],[.2365,.6085,.530],[.2345,.583,.553]]];
 const wall=[
   [[.143,.708,.716],[.172,.701,.684],[.201,.694,.648],[.2130,.7075,.6215]],
   [[.150,.650,.705],[.176,.653,.682],[.202,.658,.636],[.2205,.658,.5735]],
+  [[.158,.624,.684],[.184,.626,.660],[.208,.631,.615],[.2250,.634,.5410]],
   [[.168,.596,.660],[.192,.598,.634],[.213,.602,.592],[.2270,.6085,.527]]];
 const ledge=[[[.142,.7215,.721],[.142,.7215,.721]],[[.172,.722,.685],[.186,.712,.677]],[[.191,.724,.650],[.2055,.7065,.645]],[[.205,.726,.620],[.215,.709,.620]],[[.222,.7275,.582],[.226,.720,.578]],[[.236,.729,.548],[.236,.729,.548]]];
 // Lens, inner end first, from its upper to its lower edge.
@@ -153,7 +158,9 @@ export function fairing(m,level=2){
     pair(m,cut(0,9,last-2,last),white,paint,[0,.90,.60],{crease:.8})
   }else pair(m,front,white,paint,[0,.86,.45],{crease:.7});
   // Its dark inside, seen through the screen.
-  if(level)pair(m,cowl.map((r,j)=>(level>1?[0,2,5,7]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?.012:0)])),coal,plastic,[.5,1.2,1.2]);
+  if(level)pair(m,cowl.map((r,j)=>(level>1?[0,2,5,7]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?j<2?.026:.012:0)])),coal,plastic,[.5,1.2,1.2]);
+  // A black tray behind nose and lamps, for eyes that look in from the seat.
+  if(level)middle(m,(level>1?tray:[tray[0],tray[2]]).map(r=>r.filter((_,i)=>level>1||i%2===0)),coal,plastic,[0,.70,1.0]);
   middle(m,thin(chin,level),silver,shellPaint,[0,.74,.70],{across:fine,along:1,crease:.8});
   // The air slot: gray cheeks, a dark floor and two slats across it.
   pair(m,walls,silver,shellPaint,[.2,.80,.70],{crease:.5});
@@ -163,10 +170,10 @@ export function fairing(m,level=2){
   pair(m,lens.map(r=>r.map(([x,y,z],j)=>[x,y+[.010,0,-.012][j],z-[.030,.014,.012][j]])),0x0b0c0e,plastic,[.08,.74,.60]);
   pair(m,lens,0xdfe5ea,lamp,[.08,.74,.60],{across:1,along:1,crease:2});
   // Side panels.
-  sheet(m,shoulder,above,level,white,paint,{fold:.016,step:.09});
-  sheet(m,band,between,level,white,paint,{fold:.018,step:.06});
-  sheet(m,tooth,below,level,white,paint,{only:1,fold:.022,step:.06});
-  sheet(m,gilled,below,level,white,paint,{only:-1,fold:.022,step:.06});
+  sheet(m,shoulder,above,level,white,paint,{fold:.016,step:.10});
+  sheet(m,band,between,level,white,paint,{fold:.018,step:.08});
+  sheet(m,tooth,below,level,white,paint,{only:1,fold:.022,step:.085});
+  sheet(m,gilled,below,level,white,paint,{only:-1,fold:.022,step:.085});
   pair(m,ledge,white,paint,[.10,.60,.60],{crease:.7});
   // The wings are white outside and within. Their floor and the side seen
   // through them are light blue on the left and red on the right.
@@ -184,7 +191,7 @@ export function fairing(m,level=2){
   pair(m,wall,lined,shellPaint,[.05,.63,.60],{crease:1});
   pair(m,thin(wedge,level),matte,plastic,[.05,.60,.30],{across:1,along:fine});
   // Inside of the nose, seen past the forks and through the screen.
-  const floor=[[[0,.686,.852],[.092,.688,.808],[.140,.690,.780]],[[0,.700,.70],[.10,.695,.70],[.185,.640,.66]],[[0,.720,.50],[.12,.715,.50],[.200,.700,.50]]];
+  const floor=[[[0,.686,.852],[.092,.688,.808],[.128,.694,.772]],[[0,.700,.70],[.10,.698,.70],[.146,.696,.694]],[[0,.720,.50],[.12,.715,.50],[.200,.704,.50]]];
   for(const y of level?[.95,.40]:[.95])middle(m,floor,coal,plastic,[0,y,.65])
 }
 
@@ -215,7 +222,7 @@ const pad=[
   [[.169,.813,-.095],[.183,.790,-.098],[.189,.761,-.100]],
   [[.157,.802,-.137],[.174,.776,-.142],[.182,.744,-.150]],
   [[.113,.784,-.173],[.150,.750,-.180],[.168,.707,-.190]]];
-const hip=bend([[.224,.766,.209],[.092,.777,.207],[-.019,.784,.199],[-.113,.756,.187],[-.160,.741,.180],[-.189,.707,.169],[-.094,.670,.178],[-.066,.680,.187],[0,.714,.203],[.056,.705,.208],[.140,.715,.213],[.050,.745,.212],[-.080,.720,.193]]);
+const hip=bend([[.224,.766,.2125],[.092,.777,.2115],[-.019,.784,.2065],[-.113,.756,.1945],[-.160,.741,.187],[-.189,.707,.175],[-.094,.670,.178],[-.066,.680,.187],[0,.714,.203],[.056,.705,.208],[.140,.715,.213],[.050,.745,.212],[-.080,.720,.193]]);
 const strip=[[.224,.766],[.200,.772],[.092,.778],[.030,.783],[-.019,.784],[-.060,.774],[-.113,.756],[-.160,.741],[-.180,.722],[-.189,.707],[-.094,.670],[-.066,.680],[-.040,.697],[0,.714],[.056,.705],[.140,.715]];
 export function tank(m,level=2){
   const fine=level>1?2:1;
@@ -225,8 +232,9 @@ export function tank(m,level=2){
   // Its front edge, folded down before the steering head.
   if(level)middle(m,[bulk[0],bulk[0].map(([x,y,z])=>[x*.97,y-.022,z-.010])],white,paint,[0,.92,.20],{crease:.8});
   pair(m,thin(pad,level),pads,plastic,[.05,.80,.08],{across:1,along:fine,crease:.9});
-  if(!level)return;
-  sheet(m,strip,hip,level,white,paint,{fold:.018,step:.07});
+  // From far away the white panel below the pad is four plain faces.
+  if(!level)return pair(m,[[.226,.766,.728],[.092,.777,.706],[-.040,.783,.690],[-.150,.744,.675]].map(([z,y,b])=>[[.206,y,z],[.206,b,z-.02]]),white,paint,[.05,.74,.05],{crease:.9});
+  sheet(m,strip,hip,level,white,paint,{fold:.018,step:.09});
   // Slatted vent under that panel.
   if(level>1)both(s=>{for(let i=0;i<4;i++){const z=.066-.034*i,y=.7015-.004*i;sweep(m,[[s*.193,y+.013,z+.004],[s*.192,y-.004,z-.010],[s*.190,y-.018,z-.022]],.0042,0x2a2b2e,plastic,1,4)}});
   dial(m,[0,1.0175,.148],[0,1,.07],[[.053,-.008],[.052,.0045],[.046,.0055],[.040,.004],[0,.0045]].filter((_,i)=>level>1||i%2<1),level>1?20:8,0x17181a,metal)
