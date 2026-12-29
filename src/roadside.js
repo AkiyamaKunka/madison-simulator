@@ -126,6 +126,7 @@ function grade(w,a,access){
   const {x,z,nx,nz}=a;
   let clearance=2;
   for(const t of access){
+    if(w.behindCurb?.has(t.p))continue;
     // A sidewalk running parallel to the road keeps its curb. Crosswalks,
     // driveways, rail crossings and paths receive a flush apron.
     if(t.k!==3&&t.k!==5&&t.k!==7&&Math.abs(nx*t.u+nz*t.v)<.55)continue;

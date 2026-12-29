@@ -581,6 +581,9 @@ function route([code,width,,name,p],seed){
   // The upper route used to follow two building walls and cross the stair
   // flight. A level corridor runs between the two rows of cafe tables.
   if(plaza)p=[11.4,17.68,36,17.69,55.6,17.64,61.9,17.56];
+  // The south walk of W Johnson. Both files pass between trunks and shops.
+  const johnson=code===0&&p[0]===964.7&&p[1]===118.3;
+  if(johnson)p=p.map(v=>v+.093);
   let length=0;
   const line=[];
   for(let i=0;i<p.length;i+=2){
@@ -605,7 +608,7 @@ function route([code,width,,name,p],seed){
     const ride=bike&&(i%3===1||(count===1&&seed%2===0));
     const style=Math.floor(r()*24),scale=.94+r()*.113;
     const speed=ride?4.58:main?1.388:1.23;
-    const lane=ride?.324*width:Math.min(plaza?.305:.51,width*.168);
+    const lane=ride?.324*width:Math.min(plaza?.305:johnson?.28:.51,width*.168);
     const phase=((i+.12+r()*.56)/count)*length;
     let start=phase;
     if(i%2===1)start=2*length+PI*lane-start;
