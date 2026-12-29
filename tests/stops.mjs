@@ -66,6 +66,13 @@ const away=lines.filter(line=>{
   return near.length&&near.every(a=>a.u*line.u+a.v*line.v<0);
 });
 assert.deepEqual(away.map(({name,x,z})=>[name,x,z]),[],'stop lines in the lane that leaves the junction');
+// Where the sign stands on the approach, the line is beside it and clear of every crosswalk.
+for(const [name,x,z] of [['North Henry Street',599.4,18.4],['Harrison Street',-1660.4,1093.8],['West Dayton Street',589.3,608]]){
+  const line=lines.find(l=>l.name===name&&dist(l.x,l.z,x,z)<.1);
+  assert(line,'no stop line beside the sign on '+name);
+  for(let k=line.left;k<=line.right;k+=.1)for(const [code,width,,,p] of w.roads)if(code===5)
+    assert(closest(p,x-line.v*k,z+line.u*k).dist>width*.5+.21,'stop line on a crosswalk on '+name);
+}
 
 // Nothing is in the way, and no sign is in the way of others.
 const doors=[...Object.values(academicDoors),...VENUES.map(({x,z})=>[x,z])];

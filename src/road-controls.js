@@ -93,10 +93,12 @@ export function approaches(w){
           if(length<.02)break;
           u/=length;v/=length;
           // A sign may stand on its approach, with the crossing just ahead of it.
+          // The line then goes beside the sign, before any crosswalk.
           const stop=heading.get(key(p[i],p[i+1]));
-          if(stop&&run<10&&u*stop.u+v*stop.v<0){u=-u;v=-v}
+          const early=stop&&run<10&&u*stop.u+v*stop.v<0;
+          if(early){u=-u;v=-v}
           const gap=radius+1.31;
-          const x=a-u*gap,z=b-v*gap;
+          const x=early?p[i]:a-u*gap,z=early?p[i+1]:b-v*gap;
           const {split,bus}=lanes(road,a,b);
           const left=flow?-r+.44:split&&v>0?-2.52:.13;
           const right=r-.44;
