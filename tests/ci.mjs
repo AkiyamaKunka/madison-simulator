@@ -48,6 +48,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');
+  // Friends indoors wear the same clothes as outdoors.
+  includes(select(['src/indoor-visitors.js']).node,'friends indoor');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);

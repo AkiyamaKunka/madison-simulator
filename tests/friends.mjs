@@ -276,4 +276,24 @@ company.dispose();
 assert.equal(scene.children.length,base);
 assert.equal(game.life.people.group.children.length,0);
 assert.equal(company.records.size,0);assert.equal(company.frames.geometries.size,0);
+// Backpacks are hidden indoors, so nobody walks around holding a strap.
+const inside=new Company({...game,interior:{id:1,floor:3,scene:new T.Scene()}});
+let packs=0;
+for(const peer of peers){
+  const swing=[[],[]];
+  for(let i=0;i<80;i++){
+    inside.begin();
+    inside.draw(peer,{mode:'walk',x:0,z:-1.35*i/60,y:3,yaw:0,forward:1.35,side:0,interior:1},Infinity,i/60,1/60,2,1);
+    inside.end();
+    const {actor}=inside.records.get(peer.id);
+    ['lfore','rfore'].forEach((bone,j)=>swing[j].push(new T.Vector3(0,.279,0).applyMatrix4(actor.matrices[bone]).z))
+  }
+  const {actor}=inside.records.get(peer.id),{visitor}=actor;
+  assert(!actor.props?.visible);
+  for(const z of swing)assert(Math.max(...z)-Math.min(...z)>.2,peer.name+' holds a hidden strap');
+  assert.equal(visitor.shader.uniforms.gear.value.y,0,'shadow of a hidden strap');
+  packs+=visitor.pack
+}
+assert(packs>0,'no friend with a backpack to check');
+inside.dispose();
 console.log({met,water:lake.mode,poses,avatars:4});
