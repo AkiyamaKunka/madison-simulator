@@ -125,7 +125,7 @@ function trace(roads,x,z){
 
 // How far along the curb a bridge deck takes over from the ground.
 function deckAhead(x,z,nx,nz,y){
-  if(nearOverpass(x,z))for(let s=0;s<1.31;s+=.05)for(const k of [-s,s]){
+  if(nearOverpass(x,z))for(let s=0;s<.66;s+=.03)for(const k of [-s,s]){
     const deck=upperLevel(x-nz*k,z+nx*k);
     if(deck!==null&&Math.abs(deck-y)<.5)return s;
   }
@@ -142,7 +142,8 @@ function grade(w,a,access){
     clearance=Math.min(clearance,project(t,x,z,t.k===5?.92:.15));
   }
   a.y=w.altitude(x,z);
-  clearance=Math.min(clearance,deckAhead(x,z,nx,nz,a.y));
+  // Slope down to a bridge deck over the last half meter.
+  clearance=Math.min(clearance,deckAhead(x,z,nx,nz,a.y)*2.3-.2);
   const f=clamp((clearance-.16)/1.15);
   a.rise=f*f*(3-2*f);
 }
