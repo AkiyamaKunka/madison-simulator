@@ -5,6 +5,7 @@ import {IndoorPeople} from './indoor-people.js';
 import {selectChair,standUp,sitDown} from './indoor-chair.js';
 import {terraceChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
+import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
 import {entrance,elevator,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
@@ -26,12 +27,22 @@ export class Indoors{
     this.counter=counters.trigger;
     const chair=this.seatButton=document.createElement('button');
     chair.id='chair';chair.className='glass sit-nearby';chair.hidden=true;chair.dataset.do='sit';
-    actions.append(b,counters.trigger,chair);
+    const pool=this.pool=document.createElement('button');
+    pool.id='pool-near';pool.className='glass';pool.hidden=true;pool.dataset.do='pool';
+    pool.title='Play pool (U)';pool.setAttribute('aria-haspopup','dialog');
+    pool.innerHTML='<i aria-hidden="true">8</i><span>Play pool</span><kbd>U</kbd>';
+    const visits=document.createElement('div');
+    visits.className='indoor-visits';
+    visits.append(pool,counters.trigger);
+    actions.append(b,visits,chair);
     hud.append(actions);
     this.map=document.createElement('canvas');
     this.map.className='atlas-mini indoor-mini';
     this.map.setAttribute('aria-hidden','true');
     atlas.mini.after(this.map)
+  }
+  nearTable(){
+    return !this.game.player?.chair&&nearTable(this.game.interior,this.state)
   }
   door(){
     if(this.game.fishing?.busy)return;
@@ -136,7 +147,7 @@ export class Indoors{
     this.clearVisitors();
     game.interior.dispose();
     game.interior=game.player.inside=game.player.chair=null;
-    this.seatButton.hidden=true;this.seat=null;
+    this.pool.hidden=true;this.seatButton.hidden=true;this.seat=null;
     game.optics.temporal.reset();game.optics.rays.reset();
     game.force=true;atlas.lastMini=null;
     hud.classList.remove('inside');audio.indoor=null;
@@ -156,6 +167,7 @@ export class Indoors{
   update(){
     const {game,state,action:b}=this,room=game.interior;
     const next=this.door();
+    this.pool.hidden=!this.nearTable();
     const joint=Boolean(next&&!room&&!this.counter.hidden);
     const key=next?[next.site.id,next.i,!!room,joint,next.door.to].join('/'):'';
     if(this.key!==key){
@@ -163,7 +175,7 @@ export class Indoors{
       this.actions.classList.toggle('joint',joint);
       if(next){
         const {label:name}=next.door,{ride}=next.site;
-        b.innerHTML=icon(ride?'ArrowUpDown':room?'LogOut':'DoorOpen',18)+'<span>'+(ride?name:room?'Step outside':joint?'Enter':'Enter '+name)+'</span><kbd>Enter</kbd>';
+        b.innerHTML=icon(ride?next.door.to>1?'ArrowUp':'ArrowDown':room?'LogOut':'DoorOpen',18)+'<span>'+(ride?name:room?'Step outside':joint?'Enter':'Enter '+name)+'</span><kbd>Enter</kbd>';
         b.title=(ride?name:room?'Exit via '+name:'Enter '+name)+' (Enter)';
         b.setAttribute('aria-label',ride?name:room?'Step outside via '+name:'Enter '+name)
       }
@@ -185,7 +197,7 @@ export class Indoors{
       standUp(player);game.force=true
     }
     const sitting=!!player?.chair;
-    this.seat=sitting?player.chair.at:this.counter.hidden&&selectChair(area,state,peers);
+    this.seat=sitting?player.chair.at:!player?.raised&&this.pool.hidden&&this.counter.hidden&&selectChair(area,state,peers);
     const seat=this.seatButton;
     seat.hidden=!this.seat;
     if(this.seat&&seat.dataset.posture!==(sitting?'sit':'stand')){

@@ -8,7 +8,8 @@ import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './roo
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
-import {icon} from './interface.js';
+import {characterPanel,mountProfile} from './character-panel.js';
+import {icon,worldPrivacy} from './interface.js';
 
 const action=(what,title,symbol,extra='')=>`<button type="button" data-room="${what}" class="${extra}">${icon(symbol,17)}${title}</button>`;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -18,16 +19,15 @@ function setText(node,text){
 const titles={walk:'On foot',bike:'Bike',recumbent:'Recumbent',kayak:'Kayak',sail:'Sailboat'};
 const units=m=>m>999?(m*.001).toFixed(1)+' km':Math.max(1,Math.round(m))+' m';
 function rosterCard(id,person,canMeet=false){
-  // Names and colours come from local palettes. Both transports validate IDs.
-  const self=!id;
+  // Insert player-chosen text separately. IDs and palette colors are fixed.
   return `<li data-member="${id}"><span class="friend-disc" style="background:${person.color};color:${person.ink}">${icon('Bird',20)}</span>
-    <div><strong>${person.name}${self?' · You':''}</strong><small></small></div>
-    ${canMeet?`<button type="button" data-room="meet" aria-label="Meet ${person.name}">Meet${icon('Navigation',14)}</button>`:''}</li>`
+    <div><strong dir="auto"></strong><small></small></div>
+    ${canMeet?`<button type="button" data-room="meet">Meet${icon('Navigation',14)}</button>`:''}</li>`
 }
 const worldPage=`<strong>Public campus</strong>
-  <p class="note room-privacy">Nearby players can see your in-game location, activity, travel mode and waves. Everyone online can read campus chat. Your progress stays on this device.</p>
+  <p class="note room-privacy">${worldPrivacy}</p>
   ${action('world','Play online','UsersRound','primary')}`;
-const sharing=`<p class="note room-privacy">Anyone with the invitation can join. We share your in-game position, travel mode and waves. Your progress stays on your device.</p>
+const sharing=`<p class="note room-privacy">Anyone with the invitation can join. Players see your nickname, character, location and waves. Use a nickname you’re happy to share.</p>
   <label class="rtc-option"><input type="checkbox" name="direct">
     <span><strong>Direct connection</strong><small>Optional. Faster movement when both friends enable it. WebRTC may reveal your network address to peers and Cloudflare’s connection service.</small></span>
   </label>`;
@@ -48,6 +48,7 @@ const inviteControls=`<div class="room-share">
   ${action('copy-link','Copy invite link','Link2','primary')}
   <input hidden id="friend-link" aria-label="Invitation link" readonly>`;
 const activePage=isPublic=>`${isPublic?'<strong>Public campus</strong>':inviteControls}
+  <button class="room-plain edit-profile" data-do="character">${icon("Shirt",16)} Edit nickname and character</button>
   <p class="room-status" role="status"></p>
   ${isPublic?action('chat','Campus chat','MessageCircle','room-chat'):''}
   <div class="room-size"><b></b><small></small></div>
@@ -79,8 +80,8 @@ function groupArrivals(peers,records){
   }
 }
 export class Friends{
-  constructor({game,read,atlas,travel,toast,dismiss,popup,view}){
-    Object.assign(this,{game,read,atlas,travel,toast,dismiss,popup,view});
+  constructor({game,read,atlas,travel,toast,dismiss,popup,view,saveName}){
+    Object.assign(this,{game,read,atlas,travel,toast,dismiss,popup,view,saveName});
     this.endpoint=roomEndpoint(location);
     this.worldEndpoint=worldEndpoint(location);
     this.invite=invitation(location.hash);
@@ -139,7 +140,7 @@ export class Friends{
     const room=this.room;
     this.waiting=null;this.noticeUntil=0;this.rosterKey='';
     if(!this.endpoint&&!this.worldEndpoint){
-      box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madison-simulator/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
+      box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madverse/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
       return
     }
     if(room&&!room.closed){
@@ -152,8 +153,12 @@ export class Friends{
     const options=(this.worldEndpoint?worldPage:'')+
       (this.worldEndpoint&&this.endpoint?'<strong class="room-private">Private room</strong>':'')+
       (this.endpoint?invitePage:'');
-    box.innerHTML=this.invite&&this.endpoint?linkedPage:options+'<p class="room-status" role="status"></p>';
+    const settings=this.game.settings;
+    box.innerHTML=characterPanel(settings.character,true)+
+      (this.invite&&this.endpoint?linkedPage:options+'<p class="room-status" role="status"></p>');
+    mountProfile(box,settings);
     if(room?.status==='full')this.note(room.public?'The public campus is full. Try again soon.':'That room is full. Try again when someone leaves.');
+    if(room?.status==='unavailable')this.note('Not available');
     box.querySelector('.primary')?.focus({preventScroll:true})
   }
   note(text,ms=4500){
@@ -161,13 +166,16 @@ export class Friends{
     const node=this.query('.room-status');
     if(node){node.textContent=text;this.noticeUntil=performance.now()+ms}
   }
-  start(code){
+  start(code,onUnavailable){
     if(this.room&&!this.room.closed)return;
+    if(this.open&&!this.saveName())return;
+    this.onUnavailable=onUnavailable;
     const direct=this.query('[name="direct"]')?.checked===true;
     this.clearInvite();
     const callbacks={read:this.read,change:room=>this.changed(room)};
     this.room=code?new FriendRoom({...callbacks,code,endpoint:this.endpoint,direct}):
       new World({...callbacks,endpoint:this.worldEndpoint});
+    this.lastStatus=this.room.status;
     if(this.room.public)this.chat=new WorldChat(this.room);
     this.mount();this.updateButton();
     this.room.start()
@@ -278,7 +286,9 @@ export class Friends{
     const time=performance.now(),{state}=this.read();
     for(const item of list.children){
       const p=r.peers.get(item.dataset.member);
-      const small=item.querySelector('small');
+      const small=item.querySelector('small'),name=p?.name||r.profile?.name||self?.name;
+      setText(item.querySelector('strong'),p?name:name+' · You');
+      if(p&&!r.public)item.querySelector('button').setAttribute('aria-label','Meet '+name);
       if(!p){setText(small,this.game.interior?.name||closestPlace(state).name);continue}
       const s=p.motion.read(time,this.game.interior??this.game.outdoorChairs);
       if(!s)continue;
@@ -301,9 +311,18 @@ export class Friends{
       if(this.panel.open&&this.panel.dataset.name==='chat')this.dismiss();
       this.cleanup();
       if(this.open)this.mount();
+      else if(room.status==='unavailable'){
+        if(this.onUnavailable&&this.view()==='game')this.onUnavailable();
+        else this.toast('Not available',3200,'UsersRound')
+      }
       else if(room.status==='full')this.toast(room.public?'The public campus is full':'The room is full',3200,'UsersRound');
       return
     }
+    if(room.public&&room.status!==this.lastStatus&&this.view()==='game'){
+      if(room.status==='live')this.toast('Joined public campus · '+room.online+' online',2800,'UsersRound');
+      if(room.status==='reconnecting')this.toast('Reconnecting… You can keep exploring.',3200,'UsersRound')
+    }
+    this.lastStatus=room.status;
     this.chat?.sync();
     for(const [id,entry] of this.records)if(!room.peers.has(id)){
       entry.label.remove();this.records.delete(id);
@@ -314,13 +333,17 @@ export class Friends{
       const label=document.createElement('span');
       label.className='friend-label';label.hidden=true;
       label.style.setProperty('--friend',p.color);
-      label.textContent=p.name;this.hud.append(label);
+      label.dir='auto';label.textContent=p.name;this.hud.append(label);
       this.records.set(id,{label,name:p.name,greeting:p.motion.samples.at(-1)?.greeting??0,wave:Infinity,lastPose:-Infinity});
       if(!room.public&&this.view()==='game')this.toast(p.name+' joined',2300,'UsersRound')
     }
     // The transport can receive the greeting while the GPU is still
     // drawing. Notify the visitor now and keep the pose for the next view.
     for(const [id,p] of room.peers){
+      const record=this.records.get(id);
+      if(record.name!==p.name){
+        record.name=p.name;record.label.textContent=p.name
+      }
       const event=p.motion.samples.at(-1);
       if(event)this.greet(this.records.get(id),event.greeting,performance.now())
     }
@@ -355,9 +378,26 @@ export class Friends{
     }
     this.atlas.setPeers?.(peers)
   }
+  projectChat(labels,camera,photo){
+    if(!this.chat)return;
+    const {state,drone,player}=this.game;
+    // Normally we see through our own eyes. The drone and chase camera
+    // also show the local avatar, including on an otherwise empty lake.
+    if(!photo&&(drone?.flying||state.mode==='sail'&&player.sail.chase)){
+      position.set(state.x,player.eye+.28,state.z);
+      const d=position.distanceTo(camera.position);
+      position.project(camera);
+      if(d>.7&&d<86&&position.z>0&&position.z<1&&Math.abs(position.x)<.89&&Math.abs(position.y)<.84){
+        labels.push({id:String(this.room.seat),self:true,
+          x:Math.round((position.x+1)*.5*innerWidth),y:Math.round((1-position.y)*.5*innerHeight)})
+      }
+    }
+    this.chat.project(labels)
+  }
   frame(camera,dt,time,q,photo){
     const r=this.room;
-    if(!r||r.closed||!r.peers.size)return;
+    if(!r||r.closed)return;
+    if(!r.peers.size){if(this.chat)this.projectChat([],camera,photo);return}
     const now=performance.now();
     const {state,interior}=this.read(),room=this.game.interior;
     this.company??=new Company(this.game,r.public?WORLD_NEARBY:ROOM_SIZE);
@@ -399,18 +439,19 @@ export class Friends{
       if(since<2.2)name+=' · Waving';
       // Give closer players priority without measuring DOM widths every frame.
       if(r.public){
-        const half=20+4*name.length;
+        const half=20+4*name.length+2*(name.match(/[^\x00-\x7F]/g)?.length||0);
         if(labels.some(l=>Math.abs(X-l.x)<half+l.half&&Math.abs(Y-l.y)<28)){
           if(!label.hidden)label.hidden=true;
           continue
         }
-        labels.push({x:X,y:Y,half})
+        labels.push({id,x:X,y:Y,half})
       }
       if(label.hidden)label.hidden=false;
       label.style.transform='translate('+X+'px,'+Y+'px) translate(-50%,-100%)';
       setText(label,name)
     }
     this.company.end();
+    if(r.public)this.projectChat(labels,camera,photo);
     if(now-(this.lastMap||0)>128){this.lastMap=now;this.updateMap(now)}
   }
   cleanup(){

@@ -2,7 +2,7 @@
 
 Enter Helen C. White Hall from the covered courtyard facing Observatory Drive. In the game the doors open onto the first floor. Walk straight past the information desk for a seat overlooking Lake Mendota. Turn right just beyond the gates to find Open Book Café on the lake side of room 1250, or turn left for the Ethnic Studies Collection and the tall ranges of the Main Collection.
 
-The elevator beside room 1191 goes to the second floor. Stand in front of its doors and press **Enter**, or tap the button on a phone. The ride ends in a small lobby, facing the open doors of room 2191, the quiet study room. The same elevator brings you back. Two links start upstairs, one at [the entrance of room 2191](https://odysa.github.io/madison-simulator/?mode=walk&inside=college&start=second-floor) and one at [the Prayer and Reflection Space](https://odysa.github.io/madison-simulator/?mode=walk&inside=college&start=reflection-space).
+The elevator beside room 1191 goes to the second floor. Stand in front of its doors and press **Enter**, or tap the button on a phone. The ride ends in a small lobby, facing the open doors of room 2191, the quiet study room. The same elevator brings you back. Two links start upstairs, one at [the entrance of room 2191](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor) and one at [the Prayer and Reflection Space](https://odysa.github.io/madverse/?mode=walk&inside=college&start=reflection-space).
 
 ## What the visit covers
 
