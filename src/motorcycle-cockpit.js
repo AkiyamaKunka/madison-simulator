@@ -231,6 +231,7 @@ void main(){
     float real=at.x>0.?rearShown.x:rearShown.y;
     c=real<1.?behind(normalize(r),sh):vec3(0.);
     if(real>0.)c=mix(c,rearward(r,at.x>0.),real);
+    c=ownArm(c,at,sh);
     c=mix(c,vec3(.70,.76,.82),.06);
     vec2 q=abs(uv-.5);
     c*=1.-.35*smoothstep(.43,.50,max(q.x,q.y));

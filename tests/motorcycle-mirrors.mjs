@@ -4,8 +4,14 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {MotorcycleCockpit} from '../src/motorcycle-cockpit.js';
-import {MotorcycleMirrors,mirrorVertex} from '../src/motorcycle-mirrors.js';
-import {eye,mirror} from '../src/motorcycle-shape.js';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {MotorcycleMirrors,mirrorVertex,mirrorFragment,arm,glove} from '../src/motorcycle-mirrors.js';
+import {seatRider} from '../src/motorcycle-rider.js';
+import {People,animateStudent} from '../src/people.js';
+import {decodeVisitors} from '../src/visitor-library.js';
+import {CHARACTERS} from '../src/characters.js';
+import {eye,grips,mirror} from '../src/motorcycle-shape.js';
 
 const V=(...p)=>new T.Vector3(...p),RAD=Math.PI/180;
 const u={haze:{value:.0006},outsideVP:{value:new T.Matrix4().makeRotationY(1)},highQuality:{value:2},rayHeader:{value:new T.Vector4(1,2,3,4)}};
@@ -102,6 +108,31 @@ for(const yaw of [0,90,215])for(const [tilt,rise] of [[0,0],[.2,0],[0,.09]]){
 assert(!/\buv\b/.test(mirrorVertex));
 for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().normalize().z<-.9)}
 
+// The arm in the inner corner is the one that others see on the machine.
+{
+  const pack=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
+  const visitors=decodeVisitors(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength));
+  const others=new People(new T.Scene(),{walls:[],street:{near:()=>[]},collide:()=>false,floor:()=>0},{solid:new T.ShaderMaterial(),u:{},sun:V(0,1,0),visitors});
+  const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:100}],length:100},joints=arm.map(p=>V(...p));
+  for(const {id,style} of CHARACTERS){
+    const agent={style,character:id,seed:style,scale:1,idle:true,paddling:true,speed:1,lane:0},actor=others.outfit(agent,2);
+    animateStudent(actor,{x:0,z:0,y:0,d:3,dx:0,dz:1,travel:30,grade:0,fade:1,agent,steer:0,path},{floor:()=>0},1);seatRider(actor,{time:1});
+    const {larm,lfore}=actor.matrices,seen=[V().setFromMatrixPosition(larm),V().setFromMatrixPosition(lfore),V(0,.279,0).applyMatrix4(lfore)];
+    seen.forEach((p,i)=>{p.x=Math.abs(p.x);assert(p.distanceTo(joints[i])<.03,`${id} joint ${i}: ${p.toArray()}`)})
+  }
+  const [a,b]=grips.map(p=>V(...p)),grip=new T.Line3(a,b);
+  for(const p of glove)assert(grip.closestPointToPoint(V(...p),true,V()).distanceTo(V(...p))<.02,'the glove is on the grip');
+  // It fills the inner corner and leaves the street alone, in both glasses.
+  assert.equal(mirrorFragment.split('limb(c,o,d,vec4(').length,4);
+  const touched=(p,side)=>[[arm[0],arm[1]],[arm[1],arm[2]],glove].some(([f,t])=>{
+    const from=V(0,seat.uniforms.eyes.value.y,seat.uniforms.eyes.value.z),d=p.clone().sub(from).normalize().reflect(mirrors.normal(p,V()).normalize());
+    const [A,B]=[f,t].map(q=>V(side*q[0],q[1],q[2])),s=new T.Ray(p,d).distanceSqToSegment(A,B);return s<((f[3]+t[3])/2)**2
+  });
+  for(const side of [1,-1]){
+    const at=(a,b)=>V(side*(middle.x-a*half.x),middle.y+b*half.y,middle.z);
+    assert(touched(at(.85,-.3),side)&&!touched(at(.2,0),side)&&!touched(at(-.8,-.8),side)&&!touched(at(-.8,.8),side),'the arm on side '+side)
+  }
+}
 // One small picture every second frame, in turns, and none that nobody sees.
 {
   await fresh();main=0;step(60);

@@ -31,7 +31,13 @@ const later=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{ti
 // Too small to see here, or never on the road.
 const tiny=/^(Lawn|Fallen leaves|Table shadows|Mendota far shore|Lake Mendota wildlife)/;
 
-export const mirrorVertex=`
+// The rider's own left arm as motorcycle-rider.js holds it: shoulder, elbow and
+// wrist, then the glove along the grip. The last number is how thick it is.
+export const arm=[[.191,1.283,-.138,.060],[.295,1,-.063,.052],[.273,1.035,.235,.041]];
+export const glove=[[.236,1.005,.298,.043],[.318,.985,.262,.038]];
+const joint=p=>`vec4(${p.map(v=>v.toFixed(3))})`;
+
+const bulge=`
 uniform vec3 glass; // its middle, and one over its radius
 uniform vec2 aim;
 // Slightly convex, and turned to suit the rider's eyes. The same as normal() below.
@@ -39,7 +45,9 @@ vec3 mirrorNormal(vec3 p){
   float s=sign(p.x);
   return vec3(s*aim.x+(p.x-s*glass.x)*glass.z,aim.y+(p.y-glass.y)*glass.z,-1.);
 }`;
-export const mirrorFragment=highlightCurve+`
+export const mirrorVertex=bulge;
+export const mirrorFragment=highlightCurve+bulge+`
+uniform vec3 eyes;
 uniform sampler2D rearLeft,rearRight;
 uniform mat4 rearView[2];
 uniform vec2 rearShown;
@@ -58,6 +66,30 @@ vec3 rearward(vec3 ray,bool left){
   vec4 q=(left?rearView[0]:rearView[1])*vec4(ray,0.);
   vec2 at=clamp(q.xy/max(q.w,.001)*.5+.5,.004,.996);
   return developed(left?texture2D(rearLeft,at).rgb:texture2D(rearRight,at).rgb);
+}
+// One round limb from a to b over what a ray from o along d shows without it.
+void limb(inout vec3 c,vec3 o,vec3 d,vec4 a,vec4 b,vec3 dye,float side,float sh){
+  vec3 u=b.xyz-a.xyz,w=o-a.xyz;
+  float e=dot(u,d),f=dot(w,d),k=clamp((dot(u,w)-e*f)/(dot(u,u)-e*e),0.,1.);
+  vec3 gap=w+d*(k*e-f)-k*u;
+  float r=mix(a.w,b.w,k),q=length(gap)/r;
+  vec3 n=normalize(gap/r-d*sqrt(max(0.,1.-q*q)));
+  float fold=tex(31.,vec2(k*.34+a.w*7.,atan(n.y,n.z)*.11)).g;
+  vec3 cloth=lit(dye*(.62+.76*fold),toWorld(vec3(-side*n.x,n.y,-n.z)),sh);
+  // The soft light at the edge of a sleeve, as on the sleeves in front.
+  cloth+=vec3(.671,.757,.837)*(.019+.13*q*q*q*q)*(.63+.37*n.y);
+  c=mix(c,cloth,1.-smoothstep(r-.0022,r+.0022,q*r));
+}
+// The inner corner of each glass shows the rider's own arm in a black jacket.
+vec3 ownArm(vec3 c,vec3 at,float sh){
+  float s=sign(at.x);
+  vec3 o=vec3(abs(at.x),at.yz),d=reflect(normalize(at-eyes),normalize(mirrorNormal(at))),dye=vec3(.085,.087,.094);
+  d.x*=s;
+  // From far to near, so each covers the one behind it.
+  limb(c,o,d,${joint(arm[0])},${joint(arm[1])},dye,s,sh);
+  limb(c,o,d,${joint(arm[1])},${joint(arm[2])},dye,s,sh);
+  limb(c,o,d,${joint(glove[0])},${joint(glove[1])},2.*dye,s,sh);
+  return c;
 }`;
 
 const V=T.Vector3,ball=new T.Sphere(),frustum=new T.Frustum(),spin=new T.Matrix4(),tilt=new T.Euler();
@@ -69,7 +101,7 @@ const weigh=g=>(g.index?.array.byteLength||0)+Object.values(g.attributes).reduce
 export class MotorcycleMirrors{
   constructor(game){
     this.game=game;this.failed=this.slow=false;
-    this.u={glass:{value:new V(0,0,1/radius)},aim:{value:new T.Vector2()},rearLeft:{value:null},rearRight:{value:null},
+    this.u={glass:{value:new V(0,0,1/radius)},aim:{value:new T.Vector2()},eyes:{value:new V()},rearLeft:{value:null},rearRight:{value:null},
       rearView:{value:[new T.Matrix4(),new T.Matrix4()]},rearShown:{value:new T.Vector2()},
       meter:game?.optics?.u.exposure??{value:1}};
     this.pose=new T.Matrix4();this.sunward=new T.Matrix4();this.slope=this.lift=this.count=this.wait=this.clock=0;
@@ -86,7 +118,7 @@ export class MotorcycleMirrors{
   // Whatever the screen, the middle of each glass shows the street behind to
   // eyes at this height and place along the machine.
   turn(y,z){
-    ray.set(0,y,z).sub(this.middle).normalize().add(behind);
+    ray.copy(this.u.eyes.value.set(0,y,z)).sub(this.middle).normalize().add(behind);
     this.u.aim.value.set(ray.x,ray.y).divideScalar(-ray.z)
   }
   // Which way the glass faces at a point of it, in the machine's axes.
