@@ -110,7 +110,7 @@ void main(){
   float near=1.-smoothstep(5.,16.,distance(cameraPosition,p));
   float coat=0.,spec=.08,power=24.,glow=0.,opacity=1.;
   if(id==1||id==14||id==19){ // enamel
-    coat=.055;spec=.5;power=190.;
+    coat=.075;spec=.32;power=70.;
     if(id==1)b=livery(b,vL);
     if(id==14){coat=.045;spec=.30;power=46.;}
     if(id==19){
@@ -176,7 +176,8 @@ void main(){
     if(b.b>.5){
       float u=abs(uv.x),v=uv.y,core=within(v,fwidth(v),.30+.10*u,.74-.12*u)*(1.-smoothstep(.86,.90,u));
       // Smoked at the rim, a bright reflector behind the middle.
-      float clear=1.-smoothstep(.15,.62,abs(v-.5)),fold=smoothstep(.49,.53,v);
+      float clear=1.-smoothstep(.15,.62,abs(v-.5)),fold=smoothstep(.49,.53,v),cut=smoothstep(.30,.42,abs(fract(u*2.6+v*1.4)-.5));
+      clear*=.35+.65*cut;
       b=mix(mix(vec3(.30,.31,.33),vec3(.68,.70,.73),clear*(.75+.25*fold)),vec3(.86,.05,.04)*(.80+.20*fold),core);glow=.12+.6*core;
     }else glow=.25;
     spec=.5;power=120.;coat=.08;
