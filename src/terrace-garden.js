@@ -112,7 +112,6 @@ function flightRail(m,w,x,index){
     m.cyl(x,y+.479,z,.024,1.004,steel,9,.024,5,false);
     m.cyl(x,y+.017,z,.072,.041,0x63665a,9,.072,5);
     m.cyl(x,y+.039,z,.047,.018,steel,9,.033,5,false);
-    w.circle(x,z,.069,'railing',{height:1});
     const h=y+.842+s*.156;
     path.push([z-s*.043,h-s*.043*slope],[z,h],[z+s*.041,h]);
     for(let j=0;j<=10;j++){
@@ -121,6 +120,9 @@ function flightRail(m,w,x,index){
     }
     path.push([z+s*.041,h-s*.312],[z,h-s*.312],[z-s*.043,h-s*(.312+.043*slope)])
   }
+  // Solid between the posts too, as far as the returned ends.
+  const span=b-a+.6,n=Math.ceil(span/.145);
+  for(let i=0;i<=n;i++)w.circle(x,a-.3+span*i/n,.069,'railing',{height:1});
   const count=path.length,start=m.tile.length,sides=8;
   for(let j=0;j<count;j++){
     const [z,y]=path[j],prev=path[(j+count-1)%count],next=path[(j+1)%count];
