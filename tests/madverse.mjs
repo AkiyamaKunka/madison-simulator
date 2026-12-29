@@ -201,6 +201,12 @@ try{
     assert.equal(await reduce.getAttribute('aria-checked'),'false');
     const saved=await read(page);
     assert.deepEqual([saved.reduce,saved.visited],[false,[...visit.visited,'terrace']]);
+    // A page that slept, or that Safari brings back from memory, may hear only these.
+    for(const [type,reduce] of [['pageshow',true],['visibilitychange',false]]){
+      await write(page,JSON.stringify({...saved,reduce}));
+      await page.evaluate(type=>document.dispatchEvent(new Event(type,{bubbles:true})),type);
+      await page.waitForSelector(reduce?'body.still':'body:not(.still)')
+    }
     // An outfit chosen here wins. The nickname from the other tab stays until one is typed.
     await page.keyboard.press('Escape');
     await press(page,'#title [data-do=character]');
