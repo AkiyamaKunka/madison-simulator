@@ -12,7 +12,7 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {boxes} from '../src/motorcycle-shadow.js';
-import {lamp,paint,shellPaint,plastic} from '../src/motorcycle-shape.js';
+import {brake,lamp,paint,shellPaint,plastic} from '../src/motorcycle-shape.js';
 import {WRIST} from '../src/drone-controller.js';
 import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
 import {handlebars,mirrors,nose,screen} from '../src/motorcycle-front.js';
@@ -191,6 +191,15 @@ function breadth(y,z){
     // Where the parts meet: one closed line under the tank, a whole reflector beside the fork.
     for(const z of [.10,.075,.045,.015,-.020,-.040,-.070])assert.equal(side(z,(z>.06?.7878+(z-.06)*.3517:z>-.05?.7668+z*.352:.7492+(z+.05)*.3475)-.0012).id,plastic,'an open line under the tank at '+z);
     for(let k=0;k<16;k++)assert.equal(side(.688+.0245*Math.cos(k*Math.PI/8),.438+.0245*Math.sin(k*Math.PI/8)).id,shellPaint,'the fork covers the reflector');
+    // The two dark panels behind the shoulder touch, near and far.
+    for(const mesh of [close,machine(1)])for(let k=1;k<20;k++)for(const [[a,b],[c,d]] of [[[.200,.797],[.330,.760]],[[.330,.760],[.362,.7403]]])for(const up of [-.0004,.0004,.0011]){
+      const t=k/20,met=side(a+(c-a)*t,b+(d-b)*t+up,mesh);
+      assert(met?.id===shellPaint&&met.x*s>.18,`a gap between the dark panels at ${a+(c-a)*t}`)
+    }
+    // Reflectors: a red face with a black rim, on both sides and at the back.
+    const back=(x,y)=>seen([s*x,y,-3],[0,0,1]);
+    for(const [face,rim] of [[side(-.957,.674),[[-.987,.674],[-.927,.674],[-.957,.693],[-.957,.655]].map(p=>side(...p))],[back(.01,.7305),[[.029,.7305],[.01,.743],[.01,.718]].map(p=>back(...p))]])
+      assert(face.id===brake&&rim.every(q=>q.id===plastic),'a red reflector in a black cup');
     // The lower end of the mirror's foot stays inside the panel.
     const m=new Shape();mirrors(m,2);
     const foot=new V(s*.165,.957,.630),up=new V(0,.81,.58).normalize(),deep=p=>p.clone().sub(foot).dot(up);

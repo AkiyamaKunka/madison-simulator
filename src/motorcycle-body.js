@@ -173,9 +173,14 @@ function bodywork(m,level){
     rod(m,[s*.02,.776,-.876],[s*.092,.776,-.876],.0085,black,plastic,level>1?6:3,.0085,false);
     block(m,[s*.114,.776,-.878],[.052,.026,.030],0,0xd9d6cf,amber,level>1?.007:0);
   });
-  block(m,[0,.7305,-.980],[.060,.027,.012],0,0x8f1c18,brake);
-  both(s=>block(m,[s*.098,.674,-.957],[.008,.040,.062],0,0x8f1c18,brake));
-  block(m,[0,.682,-.950],[.190,.016,.018],0,0x202023,plastic);
+  // Dark red reflectors in black cups. The bar between them ends inside the cups.
+  block(m,[0,.7305,-.980],[.066,.033,.012],0,0x202023,plastic);
+  block(m,[0,.7305,-.987],[.056,.023,.004],0,0x7c1512,brake);
+  both(s=>{
+    block(m,[s*.098,.674,-.957],[.010,.046,.068],0,0x202023,plastic);
+    block(m,[s*.104,.674,-.957],[.004,.036,.058],0,0x7c1512,brake)
+  });
+  block(m,[0,.682,-.950],[.192,.016,.018],0,0x202023,plastic);
   // Inside of the nose, seen past the forks.
   middle([[[0,.694,.832],[.070,.700,.790],[.092,.712,.768]],[[0,.720,.70],[.09,.705,.70],[.132,.690,.70]],[[0,.735,.56],[.10,.735,.56],[.19,.700,.56]]],0x121315,plastic,[0,.95,.68],{along:1,across:1});
   // Bolts that hold the panels.
