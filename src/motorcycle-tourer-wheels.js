@@ -1,7 +1,7 @@
 // Wheels, fender and the broad cast arm that holds the front wheel of the red
 // touring motorcycle.
 import {solid,block,rod,sweep,spun,loft,paint,plastic,metal,steel,rubber,amber,disc,tread} from './motorcycle-shape.js';
-import {skin,hull,thin,knob,face,both,candy,silver,dark} from './motorcycle-tourer-kit.js';
+import {skin,hull,thin,flop,knob,face,both,candy,silver,dark} from './motorcycle-tourer-kit.js';
 import {TAU} from './geo.js';
 
 // Tire outline: share of the half width and of the radius. The shader of the
@@ -18,31 +18,31 @@ function tire(m,{y,z,r,w},half,level){
 export function wheel(m,hub,front,level=2){
   const {y,z}=hub,R=front?.244:.218,W=front?.050:.080,n=[14,20,38][level],fine=level>1;
   tire(m,hub,section[front?'front':'rear'],level);
-  const lip=[[W+.004,R+.005],[W+.002,R-.011],[W-.012,R-.019],[.30*W,R-.028]];
-  const half=fine?lip:thin(lip,[0,3]);
-  // Bright polished edge, satin silver inside.
-  spun(m,0,y,z,1,[...half,...half.map(([a,b])=>[-a,b]).reverse()].map(([a,b])=>[a,b,Math.abs(a)>W-.006?1.08:.90]),n,0xb8b8b6,metal);
+  // A bright turned edge, then a dark step down to the spokes.
+  const half=fine?[[W+.004,R+.006,1.06],[W+.004,R-.007,1.06],[W+.004,R-.007,.70],[.32*W,R-.027,.44]]:[[W+.004,R+.005,1],[.32*W,R-.027,.54]];
+  spun(m,0,y,z,1,[...half,...half.map(([a,b,t])=>[-a,b,t]).reverse()],n,0xa8a7a4,metal);
   // Ten spokes in five close pairs that spread toward the rim.
   const at=(q,t,x)=>[x,y+q*Math.cos(t),z+q*Math.sin(t)],deep=front?.024:.034;
   const ring=(q,t,h,k)=>(fine?[[-k,-h*.5],[0,-h],[k,-h*.5],[k,h*.5],[0,h],[-k,h*.5]]:[[-k,-h*.8],[k,-h*.8],[k,h*.8],[-k,h*.8]]).map(([x,e])=>at(q,t+e/q,x));
   for(let i=0;i<10;i++){
     const a=(Math.floor(i/2)+.5)*TAU/5+(i%2?1:-1)*.166+(front?.10:.32);
-    if(!level){if(i%2===0)loft(m,[ring(.05,a+.166,.026,deep*.8),ring(R-.02,a+.166,.050,deep*.6)],0x9c9c9b,metal,{caps:false});continue}
+    if(!level){if(i%2===0)loft(m,[ring(.05,a+.166,.026,deep*.8),ring(R-.02,a+.166,.050,deep*.6)],0x7c7c7a,metal,{caps:false});continue}
     const rows=[ring(.050,a,.0150,deep),ring(.125,a,.0125,deep*.84),ring(R-.056,a,.0170,deep*.72),ring(R-.020,a,.0440,deep*.64)];
-    loft(m,fine?rows:thin(rows,[0,3]),0xa3a3a1,metal,{caps:false,crease:.7})
+    loft(m,fine?rows:thin(rows,[0,3]),0x737371,metal,{caps:false,crease:.7})
   }
-  if(level)spun(m,0,y,z,1,[[-.074,.012],[-.072,.032],[-.030,.058],[.030,.058],[.072,.032],[.074,.012]].filter((_,i)=>fine||i%5),fine?14:6,0x9b9c9b,metal);
+  if(level)spun(m,0,y,z,1,[[-.074,.012],[-.072,.032],[-.030,.058],[.030,.058],[.072,.032],[.074,.012]].filter((_,i)=>fine||i%5),fine?14:6,0x6e6f6f,metal);
   const rotor=(x,outer,inner,s)=>{
     const k=[10,16,32][level];
-    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xd2d4d4,disc);
+    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0x959797,disc);
     if(!level)return;
-    if(fine)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],20,0xd2d4d4,disc);
+    if(fine)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],20,0x959797,disc);
     // Open star that carries the disc, with a button at every point.
     const teeth=fine?10:5,out=x+s*.0045;
-    if(fine)spun(m,x,y,z,s,[[.0045,.066],[.0045,.040]],15,0xb4b6b6,metal);
+    // Dark behind it, so that its arms stand out.
+    if(fine)spun(m,x,y,z,s,[[.0005,inner+.002],[.0005,.045]],20,0x26272a,plastic);
     for(let i=0;i<teeth;i++){
       const a=(i+.5)*TAU/teeth,q=TAU/teeth;
-      face(m,[at(.050,a-.34*q,out),at(inner+.007,a-.13*q,out),at(inner+.007,a+.13*q,out),at(.050,a+.34*q,out)],[s,0,0],0xb4b6b6,metal);
+      face(m,[at(.050,a-.34*q,out),at(inner+.007,a-.13*q,out),at(inner+.007,a+.13*q,out),at(.050,a+.34*q,out)],[s,0,0],0x9da0a0,metal);
       if(fine)face(m,Array.from({length:6},(_,i)=>{const [X,Y,Z]=at(inner+.003,a,x+s*.0065);return [X,Y+.0085*Math.sin(i*TAU/6),Z+.0085*Math.cos(i*TAU/6)]}),[s,0,0],0x86898a,steel)
     }
   };
@@ -63,8 +63,8 @@ const leg=[[.663,.655],[.690,.601],[.777,.473],[.845,.372],[.880,.338],[.878,.30
 const brace=[[.800,.360],[.838,.300],[.820,.280],[.742,.262],[.712,.258],[.706,.282],[.768,.306],[.782,.330],[.752,.372],[.770,.388]];
 const caliper=[[.679,.400],[.720,.408],[.752,.394],[.748,.330],[.744,.250],[.700,.238],[.682,.250],[.668,.335]];
 export function fork(m,level=2){
-  const fine=level>1;
-  skin(m,level?arc:thin(arc,[0,2,4,6]),candy,paint,{mid:true,along:fine?2:1,across:1,crease:.69,about:[0,.40,.83]});
+  const fine=level>1,first=m.tile.length;
+  skin(m,level?arc:thin(arc,[0,2,4,6]),candy,paint,{mid:true,along:fine?2:1,across:1,crease:.69,about:[0,.40,.83]});flop(m,first);
   if(fine)skin(m,arc.map((r,i)=>r.slice(1).map(([x,y,z])=>[x-.007,y-.007,z-(i?.002:.022)])),dark,plastic,{crease:1,about:[.3,.75,.85]});
   // The upper arm of the wheel's holder leans outward toward the top.
   const lean=([x,y,z])=>[x+Math.sign(x)*(y<.52?.010*Math.max(0,(y-.330)/.19):.010-.26*(y-.52)),y,z];
