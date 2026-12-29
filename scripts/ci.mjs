@@ -27,7 +27,7 @@ const suites={
   roads:{node:'roadside roadside-signals stops life-traffic henry'},
   shaders:{browser:'ray-shaders'},
   optics:{browser:'optics'},
-  indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags',browser:'indoor-layout'},
+  indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
   foliage:{node:'tree-view street-canopy',browser:'leaf-lighting ray-shaders'},
   visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
     browser:'visitor-grip'}
