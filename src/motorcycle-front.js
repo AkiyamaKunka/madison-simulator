@@ -88,12 +88,12 @@ export function tank(m,level=2){
   rod(m,[0,.915,.325],[0,.948,.314],.024,black,metal,level>1?12:6)
 }
 // A round part about any direction: rows are [radius, height].
-export function dial(m,at,axis,rows,n,color,id){
+export function dial(m,at,axis,rows,n,color,id,crease=.5){
   const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0),z=x.clone().cross(up).normalize();x.copy(up).cross(z);
   const points=[],faces=[],lift=(a,h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
   for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(a,h,r*Math.cos(a),r*Math.sin(a)))}
   for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,...(rows[j][0]?[j*n+b]:[]),j*n+i])}
-  shell(m,points,faces,color,id,{crease:.5,about:lift(0,-.2,0,0)})
+  shell(m,points,faces,color,id,{crease,about:lift(0,-.2,0,0)})
 }
 // The clear screen, right half: a tall arch whose lower corners stand out like
 // ears over the legs beside the clocks.
@@ -116,7 +116,7 @@ export function screen(m,level=2){
 }
 
 // The upper yoke that holds both fork legs, as [ahead of the stem, sideways].
-const half=[[-.036,0],[-.034,.020],[-.024,.036],[-.008,.053],[-.001,.074],[-.0004,.0919],[-.0004,.1151],[.0145,.1329],[.0374,.1370],[.0575,.1254],[.0655,.1035],[.0575,.0816],[.046,.060],[.040,.030],[.038,0]];
+const half=[[-.036,0],[-.034,.020],[-.024,.036],[-.008,.053],[-.001,.074],[-.0002,.0930],[.0006,.1100],[.0072,.1247],[.0205,.1343],[.0374,.1370],[.0575,.1254],[.0655,.1035],[.0575,.0816],[.046,.060],[.040,.030],[.038,0]];
 const yoke=[...half,...half.slice(1,-1).reverse().map(([d,x])=>[d,-x])].map(([d,x])=>[-d,x]);
 const [tall,slant]=[Math.cos(size.rake),Math.sin(size.rake)];
 // A point of the steering head: up the stem, sideways and ahead of it.
@@ -149,11 +149,11 @@ export function handlebars(m,level=2,levers){
   const n=[4,6,10,18][level],up=[0,tall,-slant],close=level>2,fine=level>1;
   // Turned edges that only the rider is close enough to see.
   const some=(rows,...keep)=>close?rows:keep.map(i=>rows[i]);
-  if(fine)solid(m,yoke,-.012,.012,0x2c2b2b,metal,{bevel:.003,crease:.45,place:([h,x,d])=>head(h,x,-d)});
+  if(fine)solid(m,yoke,-.012,.012,0x252424,metal,{bevel:.003,crease:.45,place:([h,x,d])=>head(h,x,-d)});
   else block(m,head(0,0,.014),[.250,.024,.074],-.42,0x2c2b2b,metal);
   // The bright steering nut on a black washer.
-  if(close)dial(m,head(.012,0,0),up,[[.0245,0],[.0245,.0022],[.0232,.0032],[.0160,.0032]],24,0x151618,metal);
-  if(level)dial(m,head(.012,0,0),up,some([[.0178,.003],[.0178,.0062],[.0164,.0078],[.0076,.0078],[.0066,.0060]],1,2,4),close?24:n,bright,steel);
+  if(close)dial(m,head(.012,0,0),up,[[.0216,0],[.0216,.0022],[.0204,.0032],[.0160,.0032]],24,0x151618,metal);
+  if(level)dial(m,head(.012,0,0),up,some([[.0186,.003],[.0186,.0062],[.0172,.0078],[.0076,.0078],[.0066,.0060]],1,2,4),close?24:n,bright,steel);
   if(fine)dial(m,head(.012,0,0),up,[[.0067,.0060],[.0045,.0072],[0,.0072]].slice(close?0:1),close?12:6,0x111214,plastic);
   both(s=>{
     const away=out.map((v,i)=>i?v:s*v),into=inward.map((v,i)=>i?-v:-s*v);
@@ -174,23 +174,23 @@ export function handlebars(m,level=2,levers){
     const cross=close?pod.flatMap((p,i)=>[pod[(i+7)%8],pod[(i+1)%8]].map(q=>p.map((v,j)=>v+(q[j]-v)*.0035/Math.hypot(q[0]-p[0],q[1]-p[1])))):level?pod:pod.filter((_,i)=>i%2),slab=(u,k=1,on=onBar)=>cross.map(([v,w])=>on(s,u,v*k-.004*(1-k),w*k));
     loft(m,fine?[slab(-.068,.90),slab(-.065),slab(-.0125,1,onGrip),slab(-.0080,.90,onGrip)]:[slab(-.068),slab(-.0080,1,onGrip)],0x272626,plastic,{crease:.45});
     const [a,b]=[near,far].map(([p,q,r])=>[s*p,q,r]);
-    if(fine)rod(m,onGrip(s,-.0095),onGrip(s,.0075),.0245,0x1b1c1e,rubber,n,.0200);
-    rod(m,a,b,gripRadius,0x1c1c1e,rubber,fine?n+(close?2:0):n,gripRadius,!close);
+    if(fine)rod(m,onGrip(s,-.0095),onGrip(s,.0075),.0245,0x232222,plastic,n,.0200);
+    rod(m,a,b,gripRadius,0x232222,rubber,fine?n+(close?2:0):n,gripRadius,!close);
     // The metal end weight, with a neck where the grip ends.
-    if(fine)dial(m,b,away,some([[.0188,-.004],[.0188,.0010],[.0158,.0030],[.0148,.0110],[.0168,.0135],[.0176,.0170],[.0176,.0285],[.0150,.0365],[.0070,.0365],[.0060,.034],[0,.034]],1,3,5,6,7,10),n,0x232222,metal);
+    if(fine)dial(m,b,away,some([[.0188,-.004],[.0188,.0010],[.0158,.0030],[.0148,.0110],[.0168,.0135],[.0176,.0170],[.0176,.0285],[.0150,.0365],[.0070,.0365],[.0060,.034],[0,.034]],1,3,5,6,7,10),n,0x232222,metal,1);
     else rod(m,b,[s*.366,.964,.240],.0170,0x232222,metal,n);
     if(!level)return;
     // Lever with a ball end, and its perch.
     block(m,[s*.178,1.008,.370],[.040,.028,.044],-.2,0x1f1e1e,metal,fine?.005:0);
     const first=m.tile.length;
-    sweep(m,[[s*.166,1.003,.383],[s*.200,.997,.383],[s*.260,.985,.365],[s*.325,.9735,.337]],t=>.0072-.0012*t,bright,metal,fine?9:4,close?10:fine?7:3);
-    if(close)rod(m,[s*.324,.9737,.3374],[s*.335,.9716,.3322],.0060,bright,metal,8,.0060,false);
-    if(fine)m.oval(s*(close?.337:.332),close?.9713:.9725,close?.3312:.334,.0092,.0092,.0092,bright,close?14:8,close?9:5,metal);
+    sweep(m,[[s*.166,1.003,.383],[s*.200,.997,.383],[s*.260,.985,.365],[s*.275,.9820,.3585],[s*.325,.9755,.348]],t=>.0072-.0012*t,bright,metal,fine?9:4,close?10:fine?7:3);
+    if(close)rod(m,[s*.324,.9757,.3483],[s*.336,.9738,.3454],.0060,bright,metal,8,.0060,false);
+    if(fine)m.oval(s*(close?.338:.332),close?.9735:.9745,close?.3450:.3465,.0092,.0092,.0092,bright,close?14:8,close?9:5,metal);
     levers?.push([first,m.tile.length,s]);
     if(!fine)return;
     dial(m,[s*.189,s>0?1.0205:1.0145,.383],[0,1,-.25],some([[.0112,-.004],[.0112,.0040],[.0098,.0056],[0,.0056]],1,3),close?16:8,bright,metal);
     // The bolt of the bar's clamp.
-    if(close)dial(m,onBar(s,-.0775,.0115,.0150),[0,.60,-.80],[[.0050,-.002],[.0050,.0035],[.0030,.0035],[.0028,.001],[0,.001]],10,0x55585b,metal)
+    if(close)dial(m,onBar(s,-.0775,.0115,.0150),[0,.60,-.80],[[.0050,-.002],[.0050,.0035],[.0030,.0035],[.0028,.001],[0,.001]],10,0x232426,metal)
   });
   // Brake fluid in a box ahead of the right switches.
   const lid=(v,i)=>[[-.045,-.012],[-.033,-.024],[.034,-.024],[.046,-.010],[.046,.014],[.036,.024],[-.036,.024],[-.045,.014]].filter((_,j)=>level||j%2)
@@ -198,8 +198,8 @@ export function handlebars(m,level=2,levers){
   loft(m,fine?[lid(.016,.005),lid(.034,.0015),lid(.0345,0),lid(.044,0),lid(.048,.004)]:level?[lid(.016,.003),lid(.046,0)]:[lid(.016,0),lid(.046,0)],0x201f1f,plastic,{crease:.4});
   if(!fine)return;
   const [slope,rear,low]=[[pod[1],pod[2]],[pod[2],pod[3]],[pod[3],pod[4]]],on=([a,b],p,q)=>[p,q].map(t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
-  key(m,-1,[-.046,-.029],on(slope,.30,1.02),.005,0xb5201c,plastic,{cut:close?.0022:0});
-  const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,close?14:6,close?6:4);
+  key(m,-1,[-.046,-.029],on(slope,.30,1.02),.005,0x94201c,plastic,{cut:close?.0022:0});
+  const hose=(path,r)=>sweep(m,path,r,0x141516,plastic,close?12:6,close?6:4);
   hose([[.163,1.004,.392],[.128,1.002,.412],[.090,.980,.432],[.070,.900,.440]],.0042);
   hose([onBar(-1,-.110,.016,-.034),[-.085,.985,.440],[-.070,.920,.445],[-.075,.840,.430]],.0045);
   if(!close)return;
@@ -216,7 +216,7 @@ export function handlebars(m,level=2,levers){
   key(m,-1,[-.032,-.012],on(low,-.12,.42),.0040,0x101113,shellPaint);
   key(m,-1,[-.0253,-.0187],on(low,.02,.26),.0006,0x9a9da0,plastic,{slim:.0003,from:.004});
   // The clutch cable's adjuster and the wiring down to the steering head.
-  rod(m,[.147,1.005,.402],[.133,1.003,.410],.0078,0x3a3c40,metal,12);
+  rod(m,[.147,1.005,.402],[.133,1.003,.410],.0078,0x202122,metal,12);
   both(s=>hose([onBar(s,-.045,-.040,-.006),[s*.150,.955,.345],[s*.118,.922,.345],[s*.080,.880,.365]],.0036))
 }
 

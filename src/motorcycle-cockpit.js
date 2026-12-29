@@ -133,17 +133,22 @@ vec3 toWorld(vec3 p){
 }
 // What glossy parts see: the street, a line of trees and the sky. No shapes
 // of a rider here, they belong to the bicycle.
+// How fast the surface turns away from one pixel to the next. Thin round
+// levers would else show the horizon and the clouds as grains and teeth.
+float spread=0.;
 vec3 around(vec3 r,float sh,float satin){
   vec3 noise=tex(31.,r.xz*1.13+.165*r.y).rgb;
   float t=r.y+.051*(noise.r-.5),late=lowSun();
-  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),.126+satin*.183);
+  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),min(1.,.126+satin*satin*.55+3.*spread));
   vec3 road=mix(vec3(.170,.160,.150),vec3(.62,.60,.565),.75*sh+.19*noise.r);
   vec3 trees=mix(vec3(.108,.101,.08),vec3(.50,.33,.13),smoothstep(.389,.759,noise.r));
   vec3 land=mix(road,vec3(.084,.091,.104),smoothstep(-.493,-.072,t));
   land=mix(land,trees,smoothstep(-.034,.061,t));
-  float top=.048+.2*noise.g+.166*(1.-sh),soft=.017+satin*.104;
+  float top=.048+.2*noise.g+.166*(1.-sh),soft=.017+satin*.104+spread;
   return mix(land,sky,smoothstep(top-soft,top+soft,t));
 }
+// Bare metal is gray under a blue sky as well.
+vec3 silver(vec3 c){return mix(c,vec3(dot(c,vec3(.3,.59,.11))),.72);}
 vec3 glare(){return mix(vec3(1.,.89,.756),vec3(1.075,.805,.549),lowSun());}`;
 const fragment=scene+textiles+livery+`
 uniform sampler2D dash;
@@ -177,6 +182,7 @@ void main(){
   vec3 n=normalize(vNormal),view=normalize(-vPosition),albedo=vTint,at=vLocal+vec3(0.,1.151,0.);
   bool lining=!gl_FrontFacing;
   if(lining)n=-n;
+  spread=min(.35,.9*length(fwidth(n)));
   vec2 uv=vUv;
   vec3 pos=rider+toWorld(vPosition)-vec3(0.,.2,0.);
   float sh=visibility(pos,toWorld(n)),ao=1.,wear=0.;
@@ -195,20 +201,20 @@ void main(){
     albedo*=.86+.28*grain.r;
   }else if(id==4.){
     // The grip: a slotted collar, then four pads cut apart at a slant, each
-    // with a few short slots along it.
+    // with one long slot on every side.
     float a=uv.x*6.2832,k=(uv.y-.15)/.215+.13*sin(a+1.),pad=floor(k);
-    float slot=smoothstep(.10,.16,abs(fract(uv.x*16.)-.5)),dash=smoothstep(.05,.10,abs(fract(uv.x*7.+.5*pad)-.5));
-    dash=max(dash,smoothstep(.22,.26,abs(fract(k)-.5)));
+    float slot=smoothstep(.10,.16,abs(fract(uv.x*16.)-.5)),dash=smoothstep(.02,.05,abs(fract(uv.x*3.+sign(at.x)*(.20-.30*(fract(k)-.5)))-.5));
+    dash=max(dash,smoothstep(.30,.34,abs(fract(k)-.5)));
     float collar=1.-step(.13,uv.y),fade=1.-smoothstep(.012,.05,max(fwidth(uv.y),.3*fwidth(uv.x)));
     float knob=mix(dash*smoothstep(.02,.07,abs(fract(k+.5)-.5)),slot,collar);
     n=surfaceNormal(vPosition,n,knob*fade,.0011);
-    albedo*=.55+.55*mix(.85,knob,fade);
+    albedo*=.80+.50*mix(.85,knob,fade);
     // Darker where the palm closes round it.
-    ao=1.-.45*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,.98,uv.y));
+    ao=1.-.30*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,.98,uv.y));
   }else if(id==5.||id==3.||id==14.){
     vec3 grain=tex(31.,uv*vec2(.973,3.91)).rgb;
     wear=.378*grain.r+.321*grain.g+.227*grain.b;
-    n=surfaceNormal(vPosition,n,wear,id==5.?.00010:.00022);
+    n=surfaceNormal(vPosition,n,wear,(id==5.?.00010:.00022)*smoothstep(.1,.4,albedo.g)*(1.-smoothstep(.04,.16,spread)));
     albedo*=.92+.16*wear;
   }
   if(lining){albedo=vec3(.10,.10,.106);ao=.8;}
@@ -239,10 +245,10 @@ void main(){
     c=mix(c,bar,cell);
     c=c*(.94-.12*lowSun())+around(r,sh,.6)*(.030+.22*fres)+shine*.10*sh*pow(a,40.);
   }else if(id==5.){
-    c=mix(c,albedo*(.05+around(r,sh,.45)*1.08),.70)+shine*(sh*(.10*pow(a,17.)+.55*pow(a,190.))+.08*fres);
+    c=mix(c,albedo*(.05+silver(around(r,sh,.45))*1.08),.70)+shine*(sh*(.10*pow(a,17.)+.55*pow(a,190.))+.08*fres);
   }else if(id==3.||id==14.){
     // Bright castings have a satin polish, black ones only a sheen.
-    c=mix(c,albedo*(.16+around(r,sh,1.)),.62*smoothstep(.35,.65,albedo.g));
+    c=mix(c,albedo*(.16+silver(around(r,sh,1.))),.62*smoothstep(.35,.65,albedo.g));
     c+=around(r,sh,.7)*(.055+.18*fres)+shine*sh*(.16*pow(a,60.)+.05*pow(a,12.));
   }else if(id==4.){
     c+=vec3(.8,.85,.95)*.05*fres+shine*sh*.04*pow(a,10.);

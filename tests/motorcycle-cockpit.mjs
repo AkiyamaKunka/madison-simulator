@@ -64,8 +64,10 @@ for(const s of [1,-1]){
   assert(hand.every(i=>follows(i)===1)&&of(machine+rubber).filter(side).some(i=>follows(i)===1));
   const shoulder=of(fabric.sleeve).filter(i=>side(i)&&P(i).z<-.31);
   assert(shoulder.length>40&&shoulder.every(i=>follows(i)<.02));
+  // Only the grip itself is rubber: its slots are drawn on nothing else.
+  assert(of(machine+rubber).filter(side).every(i=>line.closestPointToPoint(P(i),true,V()).distanceTo(P(i))<gripRadius+.0005),'slots of the grip on another part');
   // The index finger rests on the lever at any squeeze of the brake.
-  const path=new T.CatmullRomCurve3([[.166,1.003,.383],[.2,.997,.383],[.26,.985,.365],[.325,.9735,.337]].map(([x,y,z])=>V(-s*x,y,z))).getPoints(60);
+  const path=new T.CatmullRomCurve3([[.166,1.003,.383],[.2,.997,.383],[.26,.985,.365],[.275,.982,.3585],[.325,.9755,.348]].map(([x,y,z])=>V(-s*x,y,z))).getPoints(60);
   const gap=(list,brake)=>{
     const bent=path.map(p=>brake?p.clone().applyMatrix4(u.brake.value):p);let best=1;
     for(const i of list){
