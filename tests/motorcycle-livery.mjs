@@ -17,7 +17,7 @@ void main(){
 }`;
 // Where each word lies: its middle as z,y and the width of a letter, left and right, then direction, height and slant.
 const words={flank:{places:[[.427,.6335,.042],[.427,.6335,.042]],way:[.942,.335],h:.042,slant:.2,pan:0},
-  pan:{places:[[.238,.2185,.061],[.230,.2216,.054]],way:[.932,.363],h:.030,slant:.12,pan:1}};
+  pan:{places:[[.238,.2185,.061],[.221,.2235,.051]],way:[.932,.363],h:.030,slant:.12,pan:1}};
 const jobs=[];
 for(const [name,{places,way:[a,b],h,slant,pan}] of Object.entries(words))for(const side of [1,-1]){
   // Along the word as a viewer beside the machine reads it: to the rear on the left.
@@ -27,6 +27,8 @@ for(const [name,{places,way:[a,b],h,slant,pan}] of Object.entries(words))for(con
 for(const side of [1,-1])jobs.push({name:'all',side,pan:0,w:W,h:H,right:[1.7/W,0],up:[0,1.02/H],corner:[-.85,.05]});
 // Along the lower front corner of the pan, where a black strip covers it.
 for(const side of [1,-1])jobs.push({name:'corner',side,pan:1,w:60,h:1,right:[.001,0],up:[0,.001],corner:[.32,.163]});
+// The gap between the tank and the cover under it, 5 mm to either side.
+for(const side of [1,-1])jobs.push({name:'gap',side,pan:0,w:100,h:11,right:[-.0019,-.0019*.3505],up:[0,.001],corner:[.110,.7988]});
 
 const browser=await chromium.launch();
 try{
@@ -58,6 +60,7 @@ try{
       const row=Array.from({length:w},(_,x)=>Math.min(...at(x,0)));
       return assert(row.slice(20,34).every(v=>v>200)&&row.slice(46).every(v=>v<60),'white of the pan shows through the strip in front of it')
     }
+    if(name==='gap')return assert(Array.from({length:w*h},(_,k)=>picture.slice(4*k,4*k+3)).every(([r,g,b])=>g>1.5*Math.max(r,b)),'the fields on the tank keep off the gap under it');
     const seen=[.90,.70,.50,.30,.10].map(y=>across.map(x=>Math.max(...at(Math.round(100*x),Math.round(y*(h-1))))<120?'#':'.').join(''));
     assert.deepEqual(seen,letters,`the word on the ${name}, ${side>0?'left':'right'} side:\n${seen.join('\n')}`)
   });

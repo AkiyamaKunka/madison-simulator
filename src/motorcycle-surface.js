@@ -82,23 +82,25 @@ vec3 livery(vec3 b,vec3 p){
     c=mix(b,pearl,field*(1.-s.x));
     c=mix(c,gold,(s.y-s.z)*past(q,px,vec3(.19,-1.,-.2525)));
     // On the right the word lies further back and is narrower, clear of the fairing.
-    vec3 at=p.x>0.?vec3(.238,.2185,.061):vec3(.230,.2216,.054);
+    vec3 at=p.x>0.?vec3(.238,.2185,.061):vec3(.221,.2235,.051);
     vec2 k=word(q,at.xy,vec2(.932,.363),p.x)/vec2(at.z,.030);
     c=mix(c,ebony,letters(vec2(k.x-.12*k.y+1.32,k.y+.5),reach(vec2(.363,.932),px)/.030));
   }else if(x>.045&&q.x>-.22&&q.x<.16&&q.y>.69){ // foot of the tank and the cover under it
     float h=q.y+.225*q.x,w=reach(vec2(.225,1.),px);
+    bool tank=q.y>.7656+.3505*q.x; // above the gap between the two
     vec3 s=under(vec3(.8225,.8075,.793),h,w);
-    c=stripes(b,gold,s,under(vec3(.784,.7245,.7125),h,w));
+    c=stripes(b,gold,s,under(tank?vec3(.784,.7305,.710):vec3(.784,.7245,.7125),h,w));
     // The upper black edge turns down in front of the seat.
     c=mix(b,mix(ebony,c,past(q,px,vec3(.4,-1.,-.859))),s.x*past(q,px,vec3(.4,-1.,-.874))*past(q,px,vec3(.09,-1.,-.8439)));
-    float cover=past(q,px,vec3(.33,-1.,-.7615))*past(q,px,vec3(-.59,1.,.7055));
-    c=mix(b,c,max(past(q,px,vec3(-.3744,1.,.783)),cover)*past(q,px,vec3(.876,.482,.225)));
+    // Both fields keep off the gap.
+    float field=tank?past(q,px,vec3(-.3505,1.,.775))*past(q,px,vec3(.1733,1.,.7277)):past(q,px,vec3(.3505,-1.,-.7555))*past(q,px,vec3(-.59,1.,.7055));
+    c=mix(b,c,field*past(q,px,vec3(.876,.482,.221)));
   }else if(x>.045&&q.x<-.53&&q.y>.84){ // a fan of lines on the tail
     float far=max(q.x+.8,.02),h=(q.y-.942)/far,w=reach(vec2(h,-1.),px)/far;
-    vec3 s=under(vec3(-.300,-.314,-.372),h,w),t=under(vec3(-.386,-.426,-.440),h,w);
+    vec3 s=under(vec3(-.312,-.326,-.390),h,w),t=under(vec3(-.405,-.450,-.464),h,w);
     c=b+(ebony-b)*s.x+(pearl-ebony)*(s.y-s.z)+(yellow-ebony)*(t.x-t.y)+(pearl-ebony)*t.z;
-    c=mix(b,mix(c,b,under(vec3(-.465),h,w).x),past(q,px,vec3(0.,1.,.8675)));
-  }else if(x>.09){
+    c=mix(b,mix(c,b,under(vec3(-.487),h,w).x),past(q,px,vec3(0.,1.,.8675)));
+  }else if(x>.08){
     if(q.x>.1&&q.y<.42){ // lower tip of the fairing
       vec3 s=under(vec3(.357,.330,-1.),q.y+.387*(q.x-.27),reach(vec2(.387,1.),px));
       c=mix(mix(b,ebony,s.x),pearl,s.y);
@@ -114,18 +116,18 @@ vec3 livery(vec3 b,vec3 p){
       vec2 k=word(q,vec2(.427,.6335),vec2(.942,.335),p.x)/.042,n=word(q,vec2(.316,.584),vec2(.942,.335),p.x)/.0115;
       c=mix(c,ebony,max(letters(vec2(k.x-.2*k.y+1.32,k.y+.5),e/.042),figures(vec2(n.x-.2*n.y+3.3,n.y+.5),e/.0115)));
     }else if(q.x>.53&&q.y>.80){ // beside the clear screen, along the upper edge
-      float d=q.x-.538,k=(.8-q.x)*4.,h=q.y-.937+(.0996+1.864*d)*d,w=reach(vec2(.0996+3.728*d,1.),px);
-      float one=.9043-.4454*(q.x-.565),two=.8740-.396*(q.x-.63);
-      c=stripes(b,yellow,under(vec3(-.007,-.0125,-.0215)*k,h,w),vec3(under(vec3(-.0255*k),h,w).x,0.,0.));
-      vec3 t=under(vec3(0.,-.0075,-1.),q.y-max(one,two),reach(vec2(one>two?.4454:.396,1.),px));
-      c=mix(b,mix(mix(c,ebony,t.x),b,t.y),past(q,px,vec3(.848,.53,.9584)));
+      // The lines thin out toward the lamp, where the edge cuts them off one by one.
+      float d=max(.6-q.x,0.),k=clamp((.735-q.x)*11.,0.,1.),h=q.y+.42*(q.x-.64)+2.6*d*d,w=reach(vec2(.42-5.2*d,1.),px);
+      float one=.870-.47*(q.x-.635),two=.8695-.2*(q.x-.632);
+      c=stripes(b,yellow,under(vec3(.906,.903,.903-.008*k),h,w),vec3(under(vec3(.8995-.012*k),h,w).x,0.,0.));
+      vec3 t=under(vec3(0.,-.0070,-1.),q.y-max(one,two),reach(vec2(one>two?.47:.2,1.),px));
+      c=mix(b,mix(mix(c,ebony,t.x),b,t.y),past(q,px,vec3(.8,.6,.996)));
     }
   }
   // The front of the tank is a cover of its own.
   if(x>.05&&p.y>.86&&p.z>.11&&p.z<.36){
-    const vec2 k=vec2(.122,.980),l=vec2(.216,.913),h=vec2(.207,.9675);
-    float seam=max(max(gap(q,px[0],px[1],k,l),gap(q,px[0],px[1],l,vec2(.178,.868))),max(gap(q,px[0],px[1],k,h),gap(q,px[0],px[1],h,vec2(.345,.910))));
-    c=mix(c,vec3(.020,.035,.015),seam);
+    const vec2 l=vec2(.216,.913);
+    c=mix(c,vec3(.020,.035,.015),max(gap(q,px[0],px[1],vec2(.122,.980),l),gap(q,px[0],px[1],l,vec2(.178,.868))));
   }
   return c;
 }`;
