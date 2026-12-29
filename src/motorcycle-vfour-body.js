@@ -106,7 +106,7 @@ const hump=[
 function tail(m,level){
   const {panel,middle}=panels(m,level),fine=level>1?2:1;
   middle(roof,red,paint,[0,.94,-.60],{across:level>1?[1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1]:1,along:fine,keep:1,crease:.5});
-  if(level)panel(roof[0].slice(1).map(([x,y,z])=>[[x,y,z],[x-.012,y-.010,z-.006]]),red,paint,[0,.95,-.90],{across:1,along:fine});
+  if(level)panel(roof[0].slice(1).map(([x,y,z])=>[[x,y,z],[x-.012,y-.010,z-.006]]),red,shellPaint,[0,.95,-.90],{across:1,along:fine});
   panel(level>1?base:base.filter((_,i)=>[0,2,5,7,9].includes(i)),red,paint,[0,.82,-.40],{across:fine,along:1,keep:1,crease:.7});
   middle(saddle,0x2c2e31,vinyl,[0,.72,-.33],{across:fine,along:1,keep:1,crease:1.1});
   middle(hump,0x1c1d20,plastic,[0,.92,-.66],{across:fine,along:1,keep:1,crease:.55});
@@ -327,10 +327,10 @@ function frontEnd(m,level){
       cover(m,s,.139,.440,.655,[[0,.020],[.004,.019],[.004,0]],12,0xa34a18,amber)
     }
   });
-  middle(crownRows,0x26272a,shellPaint,[0,front.y,front.z],{keep:1,across:fine,along:fine,crease:.9});
-  panel(legRows.filter((_,i)=>level>1||i%2===0).map(([y,f,b,x])=>{const d=(f-b)*.22;return [[x-.004,y,b],[x,y,(f+b)/2],[x-.003,y,f-d],[(x+.086)/2+.004,y,f],[.089,y,f-.8*d],[.086,y,(f+b)/2]]}),0x26272a,shellPaint,[.108,.44,.70],{keep:1,across:fine,along:1,crease:.9});
+  middle(crownRows,0x303135,shellPaint,[0,front.y,front.z],{keep:1,across:fine,along:fine,crease:.9});
+  panel(legRows.filter((_,i)=>level>1||i%2===0).map(([y,f,b,x])=>{const d=(f-b)*.22;return [[x-.004,y,b],[x,y,(f+b)/2],[x-.003,y,f-d],[(x+.086)/2+.004,y,f],[.089,y,f-.8*d],[.086,y,(f+b)/2]]}),0x303135,shellPaint,[.108,.44,.70],{keep:1,across:fine,along:1,crease:.9});
   // The shoulder between the crown and each leg.
-  panel([[[.078,.555,.862],[.092,.549,.824],[.1125,.545,.790]],[[.084,.567,.806],[.108,.567,.793],[.128,.545,.772]],[[.088,.574,.728],[.112,.575,.726],[.131,.545,.726]],[[.086,.571,.648],[.108,.566,.654],[.127,.545,.662]]],0x26272a,shellPaint,[.10,.40,.72],{across:fine,along:1,keep:1});
+  panel([[[.078,.555,.862],[.092,.549,.824],[.1125,.545,.790]],[[.084,.567,.806],[.108,.567,.793],[.128,.545,.772]],[[.088,.574,.728],[.112,.575,.726],[.131,.545,.726]],[[.086,.571,.648],[.108,.566,.654],[.127,.545,.662]]],0x303135,shellPaint,[.10,.40,.72],{across:fine,along:1,keep:1});
   if(level>1)both(s=>{for(const [z,y] of [[.752,.492],[.768,.412]])bolt(m,s,.1345,y,z,.0075,0x35363a,metal)})
 }
 
