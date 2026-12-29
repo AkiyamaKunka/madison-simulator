@@ -99,6 +99,14 @@ cast(saved,willow);
 assert(!saved.trip.won,'Replays start fresh');
 assert.equal(new FishingTrip({getItem:()=>'["point","point",false,"x"]'}).marks.size,1);
 
+// Stamps earned in two open tabs add up, whichever tab saves last.
+const shared=new Map(),both={getItem:k=>shared.get(k),setItem:(k,v)=>shared.set(k,v)};
+const [one,two]=[new FishingTrip(both),new FishingTrip(both)];
+one.begin(pier);one.record(pier.event,{fish:{}});
+two.begin(willow);two.record(willow.event,{fish:{}});
+assert.equal(two.next,point,'The other tab did the pier');
+assert.deepEqual([...new FishingTrip(both).marks],['pier','willow']);
+
 // A bite suffices at the pier. Missing the second hook needs a retry.
 const f=line(null,13);
 for(const stop of [pier,willow]){
