@@ -896,6 +896,9 @@ export class People{
         const turn=clamp(side*1.73,-.344,.344),prev=actor.walk.bearing;
         const angle=mix(prev,turn,clamp(dt*11));
         actor.walk.bearing=side=Math.abs(angle)<.001?0:angle
+      }else if(agent.ride){
+        // Cyclists turn as gradually, and not at all while time stands still.
+        actor.veer=side=mix(actor.veer||0,side,clamp(dt*11))
       }
       actor.steering=agent.ride?entry.steering-side*.447:0;
       mesh.rotation.set(agent.ride?-Math.atan(grade):0,Math.atan2(dx,dz)-side,

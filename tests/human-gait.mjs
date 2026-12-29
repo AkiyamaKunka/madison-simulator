@@ -148,36 +148,44 @@ assert.ok(slip<.075,'gliding through an evasive sidestep');
 // In photo mode time stands still and the camera walks. Stop in the middle of
 // a pass, look from near, far and the other side, then let time go on.
 const line=[{x:-72,z:0,s:0},{x:-72,z:400,s:400}];
-function pass(far,photo=true){
-  const agent={lane:.51,speed:1.388,start:43,scale:1,seed:7912,style:1,ride:false};
+function pass(extra,far,photo=true){
+  const agent={lane:.51,speed:1.388,start:43,scale:1,seed:7912,style:1,ride:false,...extra};
   const path={line,length:400,agents:[agent]},home=-72-agent.lane;
+  if(agent.ride)path.circuit={at:t=>({x:home,z:43+t*agent.speed,dx:0,dz:1,travel:43+t*agent.speed,
+    speed:agent.speed,steering:0,lean:0})},agent.begin=0;
   people.routes=[path];
-  let t=0,last,step=0;
+  let t=0,last,step=0,turn=0;
   const show=(x,z,dt)=>{
     t+=dt;people.lastX=x;people.lastZ=z;
     camera.position.set(x,1.63,z);camera.lookAt(home,1,43+t*agent.speed);
     people.update(camera,t,dt,1);
     const actor=people.active.get(agent),seen=actor?.mesh.visible;
-    const now=seen&&{x:actor.mesh.position.x,
+    const now=seen&&{x:actor.mesh.position.x,yaw:actor.mesh.rotation.y,
       pose:[actor.mesh.position,actor.mesh.quaternion,...Object.values(actor.matrices)].flatMap(v=>v.toArray())};
-    if(now&&last)step=Math.max(step,Math.abs(now.x-last.x));
+    if(now&&last){step=Math.max(step,Math.abs(now.x-last.x));turn=Math.max(turn,Math.abs(now.yaw-last.yaw))}
     return last=now
   };
-  const x=home-.25,z=51;
+  const x=home-.25,z=agent.ride?75:51;
   while(!(Math.abs(agent.slide)>.45)){show(x,z,1/60);assert(t<9,'never stepped aside')}
   const held=last;
   if(photo)for(const [a,b] of [[x,z],[x,z+2],[x,z+5],[x,z+8],[x-20,z+30],[x+9,z],[x+1.6,z-3],[x,z+far]]){
     const now=show(a,b,0);
     if(now)now.pose.forEach((v,i)=>assert(Math.abs(v-held.pose[i])<1e-9,'moved while time stood still'))
   }
-  step=0;
+  step=turn=0;
   for(let i=0;i<150;i++)show(x,z+far,1/60);
-  return {step,agent,left:last&&Math.abs(last.x-home)}
+  return {step,turn,agent,left:last&&Math.abs(last.x-home)}
 }
 for(const far of [9,20,40])for(const photo of [true,false]){
-  const {step,left}=pass(far,photo);
+  const {step,left}=pass({},far,photo);
   assert(step<.03,'jumped back by '+step+' m');
   assert(left<1e-6,'stayed beside the path')
 }
+// A cyclist holds the bars still too, and does not twist when time goes on.
+for(const far of [0,20,40]){
+  const {step,turn,left}=pass({ride:true,lane:.9,speed:4.58,start:43},far);
+  assert(step<.03&&left<1e-6,'cyclist jumped back');
+  assert(turn<.04,'cyclist turned by '+turn+' in one frame')
+}
 // Someone you left far behind is on the path when you return.
-assert.equal(pass(150).agent.slide,0);
+assert.equal(pass({},150).agent.slide,0);
