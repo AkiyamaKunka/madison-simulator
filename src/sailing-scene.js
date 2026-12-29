@@ -9,6 +9,7 @@ export function updateSailing(game,still){
       game.sailboat.root.visible=false;
       game.sailWake.reset(weather.wake)
     }
+    if(state.mode==='kayak')makeRoom(game.lake,state,game.time,camera);
     return
   }
   if(!game.sailboat){

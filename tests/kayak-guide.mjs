@@ -13,6 +13,7 @@ import {Street} from '../src/street.js';
 import {Lake} from '../src/lake.js';
 import {Player} from '../src/player.js';
 import {Guide} from '../src/guide.js';
+import {updateSailing} from '../src/sailing-scene.js';
 import {openLane} from '../src/fishing-water.js';
 
 const loader=registerHooks({load(url,context,next){
@@ -184,6 +185,44 @@ function alongside(){
   assert(most<2.5,'changing boats moved the visitor '+most.toFixed(1)+' m');
   player.notice=()=>{}
 }
+// Hold W and steer at every sloop under way for a minute. They give way, but
+// a kayak can't push one onto a pier, the shore or another boat.
+function chase(boost){
+  const camera={position:{x:0,y:1,z:0}};
+  const game={state,player,lake,camera,time:100,weather:{},settings:{}};
+  let most=0,passes=0;
+  for(const v of lake.fleet)if(v.open&&Math.hypot(v.x,v.z)<420)for(const side of boost?[0,3.1]:[1.6,4.7]){
+    const q=v.boat.position;
+    const aground=()=>{
+      for(let u=-.36;u<=.361;u+=.12){
+        const x=q.x+u*v.L*Math.cos(v.boat.rotation.y),z=q.z-u*v.L*Math.sin(v.boat.rotation.y);
+        if(w.collideWater(x,z,.172*v.L)||hull(x,z)<.172*v.L)return true
+      }
+    };
+    Object.assign(camera.position,{x:v.x,z:v.z});
+    lake.update(game.time,camera);
+    const x=q.x+38*Math.sin(side),z=q.z-38*Math.cos(side);
+    if(w.collideWater(x,z)||hull(x,z)<1)continue;
+    here(x,z);
+    player.keys.add('KeyW');if(boost)player.keys.add('ShiftLeft');
+    for(let i=0;i<3600;i++){
+      const e=wrap(Math.atan2(q.x-state.x,state.z-q.z)-state.yaw*RAD);
+      player.keys.delete('KeyA');player.keys.delete('KeyD');
+      if(Math.abs(e)>.05)player.keys.add(e>0?'KeyD':'KeyA');
+      player.tick(1/60);game.time+=1/60;
+      Object.assign(camera.position,{x:state.x,z:state.z});
+      lake.update(game.time,camera);
+      const X=q.x,Z=q.z,before=i%20||aground();
+      updateSailing(game,false);
+      most=Math.max(most,dist(X,Z,q.x,q.z));
+      if(!before&&aground())assert.fail('a kayak drove a sloop aground at '+[q.x,q.z])
+    }
+    passes++
+  }
+  player.stop();
+  assert(passes>10&&most>4&&most<12,'a sloop went '+most.toFixed(1)+' m off course');
+  return most
+}
 const open=[[47.4,-4.78],[145,-70],[-100,-115],[-1002,-276],[-430,-1200],
   [-1220,-1400],[-1850,-1280],[-2020,-715],[-2600,-1736],[-3170,-1502]];
 const slips=[[-54.08,-25.49],[-5.24,-9.83],[-147.25,-82.43],[-37.77,-22.08]];
@@ -191,6 +230,7 @@ assert.equal(PLACES.length,17);
 for(const summer of [false,true]){
   layout(summer);
   alongside();
+  console.log('Chased, most off course (m)',[false,true].map(boost=>+chase(boost).toFixed(1)));
   const timing=[];
   const starts=PLACES.map((p,i)=>{
     state.mode='walk';
