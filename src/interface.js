@@ -146,8 +146,9 @@ function pauseRow(name,action,image){
   return `<button class="pause-item" data-do="${action}">${icon(image)}${name}${icon('ChevronRight',17)}</button>`
 }
 export const worldPrivacy='Nearby players see your nickname, character, location, activity and anything you hold. Campus chat is public. Keep personal details private.';
-export function page(key,{origin,settings,audio,touch,area,character,race}){
+export function page(key,{origin,settings,audio,touch,area,character,race,flock}){
   switch(key){
+    case 'flock':return [flock.hunt.complete?'Flock reunited':'Find the flock',flock.info()];
     case 'regatta':return [race.run.course.name,race.info()];
     case 'market':return ['Food & shops','<section id="market"></section>'];
     case 'chat':return ['Campus chat','<section id="world-chat"></section>'];
@@ -190,6 +191,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race}){
       <button class="primary" data-do="close">Done</button>`];
     case 'pause':return ['Paused',`<p class="pauseloc">${icon('MapPin',17)}<span></span></p>
       <button class="primary" data-do="resume">${icon('Play',18)}Resume</button>
+      ${flock?.hunt?pauseRow('Find the flock · '+flock.hunt.count+'/7','flock','Bird'):''}
       ${race?.run?pauseRow(race.run.course.name,'regatta','Sailboat'):''}
       ${pauseRow('Activities','activities','Compass')}
       ${pauseRow('Campus map','map','Map')}
