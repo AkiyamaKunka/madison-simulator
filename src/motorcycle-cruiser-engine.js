@@ -159,7 +159,8 @@ function boards(m,level){
   both(s=>{
     const ring=(k,h)=>plan.map(([x,z])=>{const X=.311+(x-.311)*k,Z=.182+(z-.182)*(1-(1-k)*.4);return [s*X,top(Z)+h,Z]});
     loftRings(m,level>1?[ring(.955,-.016),ring(1,-.011),ring(1,.003),ring(.965,.0060)]:[ring(1,-.012),ring(.98,.005)],polished,chrome,.6);
-    if(level)loftRings(m,level>1?[ring(.90,.0050),ring(.885,.0120)]:[ring(.90,.0110)],0x1d1d1f,rubber,.5,1);
+    if(level>1)loftRings(m,[ring(.90,.0050),ring(.885,.0120)],0x1d1d1f,rubber,.5,1);
+    else if(level)shell(m,ring(.90,.0110),[plan.map((_,i)=>i)],0x1d1d1f,rubber,{about:[s*.31,-1,.18]});
     if(level>1)for(let i=0;i<6;i++){const x=.268+.0158*i,z=[.050,.056,.068,.086,.112,.150][i],e=[.325,.324,.318,.308,.292,.262][i];const f=(a,q)=>[s*(x+a),top(q)+.0128,q];shell(m,[f(-.0032,z),f(.0032,z),f(.0032,e),f(-.0032,e)],[[0,1,2,3]],0x38383b,rubber,{about:[s*x,-1,z]})}
     if(!level)return;
     // Black brackets come up from the frame.

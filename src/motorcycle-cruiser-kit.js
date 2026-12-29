@@ -45,7 +45,7 @@ export function solid(m,outline,x0,x1,color,id,{bevel=0,lean=0}={}){
     const [a,b,c]=f.map(i=>small[i]),up=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])>0;
     faces.push(turn(up?f:[...f].reverse()).map(i=>i+top))
   }
-  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(turn([k+i,k+i+n,k+j+n,k+j]))}
+  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(s>0?[k+i,k+i+n,k+j+n,k+j]:[k+j,k+j+n,k+i+n,k+i])}
   const mid=ring.reduce((a,p)=>a+p[1]/n,0);
   shell(m,layers.flatMap(([r,x],i)=>r.map(([z,y])=>[i?x-s*lean*(y-mid):x,y,z])),faces,color,id,{crease:.4})
 }
