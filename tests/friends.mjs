@@ -231,19 +231,23 @@ for(const mode of ['walk','bike','recumbent','kayak']){
   }
 }
 // The blade in the water moves aft to drive ahead and forward to back up.
+// Heading 0 points the bow to -z.
 for(const forward of [4.2,-1.89]){
+  const boat={mode:'kayak',x:35.4,y:0,yaw:0,forward,side:0,paused:false};
   let sweep=0,last=null;
   for(let i=0;i<240;i++){
+    boat.z=-160-forward*i/60;
     company.begin();
-    company.draw(peers[0],{mode:'kayak',x:35.4,z:-160-forward*i/60,y:0,yaw:0,forward,side:0,paused:false},Infinity,i/60,1/60,8,1);
+    company.draw(peers[0],boat,Infinity,i/60,1/60,8,1);
     company.end();
-    const {paddle}=company.records.get(peers[0].id).parts;
-    const tips=[-1.05,1.05].map(x=>new T.Vector3(x,0,0).applyMatrix4(paddle.matrix));
-    const wet=+(tips[1].y<tips[0].y);
-    if(last&&Math.abs(tips[0].y-tips[1].y)>.35)sweep+=tips[wet].z-last[wet].z;
-    last=tips
+    const {paddle,root}=company.records.get(peers[0].id).parts;
+    root.updateMatrixWorld(true);
+    const tips=[-1.05,1.05].map(x=>new T.Vector3(x,0,0).applyMatrix4(paddle.matrixWorld));
+    const wet=+(tips[1].y<tips[0].y),aft=tips.map(p=>p.z-boat.z);
+    if(last&&Math.abs(tips[0].y-tips[1].y)>.35)sweep+=aft[wet]-last[wet];
+    last=aft
   }
-  assert(sweep*forward<-1,'friend at '+forward+' m/s paddles the wrong way')
+  assert(sweep*forward>1,'friend at '+forward+' m/s paddles the wrong way')
 }
 assert.equal(game.life.people.active.size,0);
 for(const p of peers){
