@@ -177,4 +177,10 @@ for(const [i,v,from,to] of [[0,7.35,-5,5],[1,.875,-4,0],[11,-3.63,-7.5,7.5]])
     const p=on(halls[i],u,v);
     assert(!world.collide(...p,.385),'crossing blocked at '+p)
   }
+// The Union's landing is a paved slab, not a step. The feet stay on it to
+// both ends.
+for(let u=-5.75;u<5.76;u+=.1){
+  const y=world.floor(...on(halls[11],u,-3.63));
+  assert(Math.abs(y-5.201)<.01,'feet at '+y.toFixed(2)+' m on the Union landing')
+}
 console.log({buildings:world.buildings.length,triangles});
