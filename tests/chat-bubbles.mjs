@@ -89,8 +89,9 @@ async function exercise(touch){
       say(3,'Meet by the water?','Mei');
     });
     // The clock above is simulated, so two of its frames can pass before the
-    // browser draws. The bubble is placed only when it does.
-    await bubble.waitFor();
+    // browser draws. The bubble is placed only when it does, and goes after
+    // 6.8 seconds. If none comes, the check below names the window's size.
+    await bubble.waitFor({timeout:6000}).catch(()=>{});
     await checkIcon();
     const issues=await page.evaluate(()=>{
       const box=s=>document.querySelector(s)?.getBoundingClientRect();
