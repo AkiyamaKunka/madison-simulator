@@ -25,6 +25,9 @@ import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
 import {SailingPanel} from './sailing-panel.js';
+import {DronePanel} from './drone-panel.js';
+import {defaultCharacter,isCharacter} from './characters.js';
+import {markCharacter} from './character-panel.js';
 import {Guide} from './guide.js';
 import {Atlas} from './atlas.js';
 import {resolveDestination} from './destinations.js';
@@ -64,11 +67,13 @@ const settings={
   summerPiers:invitedPiers(location)??usualPiers,
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
-  quality:requestQuality.get(link.get('quality'))??savedQuality
+  quality:requestQuality.get(link.get('quality'))??savedQuality,
+  character:isCharacter(stored.character)?stored.character:undefined
 };
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 const MODES=['walk','bike','recumbent','kayak','sail'];
+const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','Enter','Slash']);
 const isWheeled=m=>m==='bike'||m==='recumbent';
 // Only a venue explicitly named in this public link selects a room view.
 let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
@@ -91,10 +96,11 @@ function persist(changed){
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
-let game,player,atlas,guide,friends,helm,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
+let game,player,atlas,guide,friends,helm,pilot,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let pool,race;
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
 const active=()=>view==='game'||view==='photo';
+const flying=()=>!!game?.drone?.flying;
 const flash=$('#toast'),hint=$('#hint');
 function toast(text,duration=2450,symbol=''){
   clearTimeout(toastTimer);flash.textContent=text;
@@ -230,7 +236,7 @@ function screen(to,{unavailable=false}={}){
   action('options').hidden=to!=='title';action('pause').hidden=to!=='game';
   document.body.classList.toggle('playing',to!=='title');
   if(to==='title'){
-    race?.stop();
+    endFlight();race?.stop();
     if(!unavailable)clearLaunchHints();
     counters?.servings.pack();game?.fishing?.stow();indoors?.leave();friends?.leave();
     launchChoices(unavailable);audio.mode('title');return
@@ -238,7 +244,7 @@ function screen(to,{unavailable=false}={}){
   lastTick=lastDraw=performance.now();lastInfo=0;
   audio.mode('game');
   canvas.focus({preventScroll:true});
-  if(to==='game'){race?.resume();telemetry(true)}
+  if(to==='game'){if(!flying())race?.resume();telemetry(true)}
   if(!queued)queued=requestAnimationFrame(update)
 }
 async function prepare(startsInside=!!initialVisit){
@@ -266,14 +272,19 @@ async function prepare(startsInside=!!initialVisit){
       helm=new SailingPanel({hud,player,guide,game,activity,active,
         focus:()=>canvas.focus({preventScroll:true}),dock:()=>mode('walk')});
       game.fishing=new Fishing(game,{view:()=>view,guide,activity,physics,travel,mode,unlock});
+      pilot=new DronePanel({hud,player,activity:()=>{takeOver();activity()}});
       $('#map-thumb').prepend(atlas.mini);
       indoors=new Indoors({game,hud,state,audio,atlas,friends,counters,guide});
       friends.roomName=id=>findSite(id)?.name;
       friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
-      enableLook(canvas,player,{
+      const lens={
+        turnView:(dx,dy)=>(flying()?game.drone:player).turnView(dx,dy),
+        set goal(point){player.goal=point}
+      };
+      enableLook(canvas,lens,{
         active,photo:()=>zoom,activity,
         moveTo:(x,y)=>{
-          if(view==='game'&&!game.fishing.busy){
+          if(view==='game'&&!flying()&&!game.fishing.busy){
             const goal=player.moveToPoint(game.camera,x,y);
             if(goal&&race.run)race.run.aimThrough(goal)
           }
@@ -315,7 +326,7 @@ async function changeSunlight(select){
 async function enter(site,i=-1,peer,others){
   if(!site||view==='loading')return false;
   const starting=view==='title';
-  dismiss(true);stop();view='loading';
+  dismiss(true);stop();endFlight();view='loading';
   loading.querySelector('strong').textContent=site.name;loading.hidden=false;
   loading.style.setProperty('--progress',.23);
   let arrived=false;
@@ -384,7 +395,7 @@ async function travel(destination=origin,to,activity){
   const seating=activity?.seat||launch&&state.mode==='walk'&&initialSeat;
   const cast=activity?.cast||launch&&initialCast;
   if(!launch)clearLaunchHints();
-  dismiss(true);stop();audio.init();view='loading';
+  dismiss(true);stop();endFlight();audio.init();view='loading';
   loading.querySelector('strong').textContent=destination.name;
   loading.hidden=false;await frame();await frame();
   try{
@@ -434,11 +445,59 @@ async function travel(destination=origin,to,activity){
     screen('title');popup('error',err.message||String(err))
   }finally{loading.hidden=true;loading.style.removeProperty('--progress')}
 }
+// Closer than this, the visitor's surroundings are still loaded on landing.
+const STILL_LOADED=60;
+function endFlight(){
+  if(!flying())return;
+  game.drone.land();game.cutView();pilot.show(false)
+}
+function launch(){
+  if(view!=='game'||flying())return;
+  if(game.interior){toast('Step outside to launch the drone',2300,'DoorOpen');return}
+  cancelGuide();game.fishing.stow();counters.servings.pack();
+  // The boat waits for its pilot, so the race clock does too.
+  race.suspend();
+  player.stop();state.speed=0;hintOff();
+  game.launchDrone();pilot.show(true);telemetry();
+  toast(isTouch?'Stick to fly · Swipe to look · Tap the drone to land':'WASD to fly · E / Q up and down · Shift faster · U to land',5200,'Drone')
+}
+function takeOver(){
+  if(view!=='game'||!game.drone.homing)return;
+  game.drone.takeOver();pilot.returning(false)
+}
+function retrieve(){
+  if(view!=='game')return;
+  if(settings.reduce||game.drone.homing)return land();
+  game.drone.returnHome();pilot.returning(true);
+  toast(isTouch?'Returning · Use the stick to take over · Tap again to skip':'Returning · WASD to take over · U to skip',2600,'Drone')
+}
+async function land(){
+  if(view!=='game'||!flying())return;
+  const {drone}=game,far=dist(drone.x,drone.z,state.x,state.z)>STILL_LOADED;
+  // Even a nearby landing can yield while the ground detail reloads.
+  // Keep input and the render loop paused until priming has finished.
+  stop();pilot.show(false);view='loading';
+  if(far){
+    loading.querySelector('strong').textContent='Landing';
+    loading.style.setProperty('--progress',.1);loading.hidden=false;
+    await frame()
+  }
+  try{await game.landDrone(part=>loading.style.setProperty('--progress',.1+.9*part))}
+  finally{
+    if(far){loading.hidden=true;loading.style.removeProperty('--progress')}
+    screen('game')
+  }
+}
 function openMap(){
   if(view==='map'){atlas.close();return}
   if(view!=='game'&&view!=='pause')return;
   dismiss(true);stop();view='map';
   atlas.open(game.interior?{...state,...indoors.outside()}:state)
+}
+function jump(){
+  if(view!=='game'||flying()||game.fishing.busy)return;
+  physics(performance.now());
+  activity();player.jump()
 }
 function assistanceUI(){
   const b=$('[data-do="follow"]');
@@ -474,10 +533,10 @@ function target(p){
   $('#nav').hidden=!p;
   if(p)toast((endTrial?'Course ended · Route to ':'Follow the route to ')+p.name,3000,'Navigation')
 }
-function areaName(nearest,distance){
+function areaName(nearest,distance,{x,z,mode}=state){
   if(distance<Math.max(39,nearest.radius*1.51))return nearest.name;
-  const {x,z}=state,w=game.world;
-  if(isAfloat(state.mode)||w.deck(x,z))return 'Lake Mendota';
+  const w=game.world;
+  if(isAfloat(mode)||w.deck(x,z)||mode==='drone'&&w.onWater(x,z))return 'Lake Mendota';
   let best=24,name='';
   for(const r of w.roadsGrid.get(x,z)){
     if(!r[3]||r[0]===7)continue;
@@ -491,7 +550,16 @@ function areaName(nearest,distance){
   if(x>-340&&x<-92&&z>70&&z<310)return 'Bascom Hill';
   return 'Madison, Wisconsin'
 }
+function flightTelemetry(){
+  const {drone}=game,at={...state,x:drone.x,z:drone.z,yaw:drone.yaw,mode:'drone',speed:0,target:null};
+  const nearest=PLACES.reduce((a,b)=>dist(at.x,at.z,a.x,a.z)<=dist(at.x,at.z,b.x,b.z)?a:b);
+  area=areaName(nearest,dist(at.x,at.z,nearest.x,nearest.z),at);
+  $('#area').textContent=area;
+  $('#ribbon').style.transform='translateX('+(-2.4*drone.yaw)+'px)';
+  pilot.update(drone);atlas.draw(at);audio.update({...at,mode:'walk'},player.sail)
+}
 function telemetry(start=false){
+  if(flying())return flightTelemetry();
   game.fishing.refresh(start);
   const {x,z,visited}=state;
   let nearest=null,best=Infinity;
@@ -536,6 +604,15 @@ function telemetry(start=false){
 }
 function physics(now){
   if(!active())return;
+  if(flying()){
+    const {drone}=game,homing=drone.homing;
+    // Leave the return paused while a photo is framed.
+    if(!homing||view==='game')drone.tick(Math.min(.38,(now-lastTick)/1000));
+    lastTick=now;
+    if(homing&&!drone.homing)pilot.returning(false);
+    if(drone.homing?.done&&view==='game')land();
+    return
+  }
   // Keep the angler at the original bank or kayak while framing a catch.
   // Turning the camera still works. Walking away would discard the catch.
   if(view==='photo'&&game.fishing.line.phase==='landed'){lastTick=now;return}
@@ -563,20 +640,20 @@ function update(){
   physics(now);
   if(!active())return;
   if(now-lastInfo>65){
-    if(view==='game')telemetry();else audio.update(state,player.sail);
+    if(view==='game')telemetry();else if(!flying())audio.update(state,player.sail);
     lastInfo=now
   }
   // Environment and reflection changes must be visible on the first frame
   // on resume, even if the idle renderer is currently throttled.
-  const still=game.software&&view==='game'&&!game.force&&!game.snack?.busy&&!zoomDirty&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02;
+  const still=game.software&&view==='game'&&!game.force&&!game.snack?.busy&&!zoomDirty&&game.handling<=0&&!player.keys.size&&!player.goal&&player.speed<.02&&!player.airborne&&!(flying()&&game.drone.moving);
   if(game.frames&&!game.frames.ready(now,still)){
     queued=requestAnimationFrame(update);
     return
   }
   if(view==='photo'){
     const rayChanged=photoSession.field!==game.rays.generation;
-    const pose=state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state;
-    const mode=photoSession.next(now,pose,player.eye,game.force||zoomDirty||rayChanged,game.software);
+    const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state;
+    const mode=photoSession.next(now,pose,flying()?game.drone.y:player.eye,game.force||zoomDirty||rayChanged,game.software);
     photoSession.field=game.rays.generation;
     if(mode){
       lastDraw=now;zoomDirty=false;
@@ -587,7 +664,7 @@ function update(){
     lastDraw=now;zoomDirty=false;
     game.render(Math.min(ms*.001,.48));
     game.frames?.submit(now);
-    atlas.projectLabels(game.camera,state,!game.interior)
+    atlas.projectLabels(game.camera,flying()?{...state,x:game.drone.x,z:game.drone.z,target:null}:state,!game.interior)
   }
   queued=requestAnimationFrame(update)
 }
@@ -608,7 +685,7 @@ function popup(name,error){
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error,race},!!previous);
+  showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race},!!previous);
   if(name==='friends')friends?.mount();
   if(name==='chat')friends.chat.mount();
   if(name==='options')rayOptions()
@@ -653,7 +730,7 @@ function changeFocus(){
 function setZoom(value){
   zoomDirty=zoomDirty||zoom!==Number(value);
   zoom=Math.max(1,Math.min(Number($('#zoom').max),Number(value)));
-  if(state.mode==='sail')player.sail.lens(zoom);
+  if(state.mode==='sail'&&!flying())player.sail.lens(zoom);
   $('#zoom').value=zoom;$('#camera-bar output').textContent=zoom.toFixed(1)+'×'
 }
 async function save(){
@@ -691,6 +768,11 @@ async function full(){
 }
 
 
+function pickCharacter(id){
+  settings.character=id;persist();
+  markCharacter(panel,id);
+  if(game?.ready)game.force=true
+}
 function dispatch(what){
   if(view==='loading')return;
   if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
@@ -717,7 +799,7 @@ function dispatch(what){
     case 'wave':friends?.wave();break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
     case 'home':dismiss(true);stop();screen('title');break;
-    case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
+    case 'character':case 'help':case 'activities':case 'locations':case 'about':case 'options':case 'pause':popup(what);break;
     case 'touch':case 'keyboard':
       touch=what==='touch';showPage('help',{touch},!!previous);break;
     case 'piers':
@@ -740,6 +822,8 @@ function dispatch(what){
     case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':mode(what);break;
     case 'map':openMap();break;
     case 'photo':photo();break;
+    case 'jump':jump();break;
+    case 'drone':if(flying())retrieve();else launch();break;
     case 'net':
       if(view==='photo'&&!$('#net-button').hidden){
         game.fishing.photoCatch=!game.fishing.photoCatch;
@@ -760,6 +844,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(b?.dataset.do)dispatch(b.dataset.do);
   if(b?.dataset.outing)startActivity(b.dataset.outing);
+  if(b?.dataset.character)pickCharacter(b.dataset.character);
   if(b?.dataset.start){
     clearLaunchHints();
     origin=place(b.dataset.start);$('#origin').textContent=origin.name;
@@ -810,17 +895,25 @@ window.addEventListener('keydown',e=>{
   if(key==='Slash'&&!e.shiftKey&&!e.repeat&&view==='game'&&friends?.chat){
     e.preventDefault();dispatch('chat');return
   }
-  if(game?.fishing?.key(e))return;
+  if(flying()&&view==='game'&&!motionKeys.has(key)&&!FLIGHT_KEYS.has(key)&&e.key!=='?')return;
+  if(!flying()&&game?.fishing?.key(e))return;
   if((key==='Enter'||key==='Space')&&e.target.closest('button,a[href]'))return;
-  if(view==='game'&&counters.servings.key&&(key==='Space'||key==='KeyK')){
+  if(view==='game'&&!flying()&&counters.servings.key&&(key==='Space'||key==='KeyK')){
     e.preventDefault();
     if(!e.repeat)dispatch(key==='Space'?'taste':'pack');
     return
   }
-  const sailing=active()&&state.mode==='sail';
+  if(view==='game'&&!flying()&&state.mode==='walk'&&key==='Space'){
+    e.preventDefault();if(!e.repeat)jump();return
+  }
+  const sailing=active()&&!flying()&&state.mode==='sail';
   if(active()&&(motionKeys.has(key)||sailing&&(key==='KeyZ'||key==='KeyX'))){
     e.preventDefault();
-    if(!e.repeat){physics(performance.now());if(active()){player.keys.add(key);activity()}}
+    if(!e.repeat){
+      takeOver();
+      physics(performance.now());
+      if(active()){player.keys.add(key);activity()}
+    }
     return
   }
   if(e.repeat)return;
@@ -847,8 +940,7 @@ window.addEventListener('keydown',e=>{
   if(view==='title'){
     if(['Enter','KeyW','Space','ArrowUp'].includes(key)){e.preventDefault();travel()}
   }else if(view==='game'){
-    if(key==='Enter'){e.preventDefault();doorway()}
-    if(key==='KeyU'&&!e.repeat)dispatch('pool');
+    if(key==='Enter'&&!flying()){e.preventDefault();doorway()}
     if(key==='KeyO')dispatch('market');
     if(key==='KeyX'&&!e.repeat)dispatch('sit');
     if(key==='KeyI')counters.show(counters.here,true);
@@ -856,6 +948,7 @@ window.addEventListener('keydown',e=>{
     if(key==='KeyY')dispatch('wave');
     if(key==='KeyG')assist();
     if(key==='KeyM')openMap();
+    if(key==='KeyU'&&!e.repeat)dispatch(!flying()&&indoors.nearTable()?'pool':'drone');
     if(key==='KeyR'&&isWheeled(state.mode))audio.ring()
   }
 });
