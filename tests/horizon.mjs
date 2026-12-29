@@ -55,6 +55,7 @@ for(const mesh of [horizon,water]){
 const {attributes:{position:p,tile,normal},index}=horizon.geometry;
 assert(index.count/3<45000);
 const bank=new Set(),surveyed=new Set(world.trees.map(t=>t[0].toFixed(1)+','+t[1].toFixed(1)));
+const south=new Map();
 let shoreCount=0,trees=0,ridges=0,wets=0,buildings=0;
 const key=(x,z)=>x.toFixed(1)+','+z.toFixed(1);
 for(let i=0;i<p.count;i++){
@@ -64,6 +65,7 @@ for(let i=0;i<p.count;i++){
     assert.equal(r%2,0);assert.equal(c%2,0);
     const h=data[r*213+c];
     if(h===255){assert(y<0);wets++}
+    else if(z===1280&&x>=-3584&&x<=768)south.set(x,y); // meets the ground, see below
     else if(y>6){assert(y>=h&&y<115);ridges++}
   }else if(kind===1&&y<0){
     bank.add(key(x,z));shoreCount++;
@@ -78,6 +80,29 @@ for(let i=0;i<p.count;i++){
 const path=world.shore[0];
 for(let i=0;i<path.length;i+=2)assert(bank.has(key(path[i],path[i+1])),'missing shore vertex '+i/2);
 assert(ridges>8500&&wets>1600&&trees/4>2450&&buildings>5000&&shoreCount>1500);
+
+// On the south edge of the map the backdrop stays under the detailed ground.
+// It used to rise through the last 100 m of South Park Street. The shader sinks
+// the row before the edge near the camera. Above the lake nothing is left out.
+assert.match(horizon.material.vertexShader,/p\.y=mix\(-3\.,p\.y,reveal\)/);
+assert.equal(south.size,35);
+for(const y of south.values())assert(y>0,'gap behind the south edge');
+let sloping=0;
+for(let i=0;i<index.count;i+=3){
+  const t=[0,1,2].map(j=>index.getX(i+j)).map(k=>[p.getX(k),p.getZ(k),tile.getX(k)]);
+  if(t.some(([x,z,kind])=>kind||z<1152||z>1280||x<-3584||x>768))continue;
+  const [a,b,c]=t.map(([x,z])=>[x,z===1280?south.get(x):-3,z]);
+  const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);
+  const left=Math.min(a[0],b[0],c[0]);
+  sloping++;
+  for(let x=left;x<=left+128;x+=2)for(let z=1152;z<=1280;z+=2){
+    const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d;
+    const v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d;
+    if(u<0||v<0||u+v>1)continue;
+    assert(u*a[1]+v*b[1]+(1-u-v)*c[1]<world.altitude(x,z)-.05,'hill on the ground at '+[x,z]);
+  }
+}
+assert.equal(sloping,68);
 
 // The wooded 128 m backdrop used to cover the State Street windows and
 // the foot of the Capitol. Check the actual triangles, including when

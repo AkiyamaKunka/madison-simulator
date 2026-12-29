@@ -67,6 +67,10 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(select([file]).browser,'optics ray-shaders')
 });
 
+test('the far shore and skyline run their own check',()=>{
+  includes(select(['src/horizon.js']).node,'horizon landmarks')
+});
+
 test('the flock, map and HUD run the relevant hunt checks',()=>{
   for(const path of ['src/flamingo-model.js','src/flamingo.css','src/atlas.js','tests/flamingo-live.mjs']){
     const plan=select([path]);

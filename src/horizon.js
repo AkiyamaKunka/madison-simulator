@@ -34,10 +34,21 @@ function dem(raw,x,z){
 }
 
 const up=[0,1,0];
+// One row of the relief lies right on the south edge of the map. The shader
+// sinks the row before it to -3 m, so the slope between them runs under the
+// last streets. Stay below the lowest ground on either side of the point.
+function southEdge(world,x){
+  const [x0,,x1,z1]=world.bounds;
+  let h=Infinity;
+  for(let a=Math.max(x0,x-128);a<=Math.min(x1,x+128);a+=4)for(let s=4;s<=128;s+=4)
+    h=Math.min(h,(world.altitude(a,z1-128+s)+3)*128/s-3);
+  return Math.max(.1,h-.3);
+}
 // Inland relief is sampled at 128 m. Preserve part of each neighboring
 // 64 m summit so small ridges survive decimation without exaggerating the
 // vertical scale. The wet cells dip below the separate bank at the shore.
-function hills(b,raw,rng,east){
+function hills(b,world,rng){
+  const {backdrop:raw,east}=world,[x0,,x1,z1]=world.bounds;
   const width=(cols+1)/2;
   for(let j=0;j<rows;j+=2)for(let i=0;i<cols;i+=2){
     const k=i+j*cols,x=left+step*i,z=top+step*j;
@@ -55,6 +66,7 @@ function hills(b,raw,rng,east){
     // Sink only the six ridge samples under the approach. Keep consuming
     // the same random numbers for the rest of the coastline and hills.
     if(east&&z>=128&&z<=384&&x>=1024&&x<=1280)h=x===1280?raw[k]:6;
+    if(z===z1&&x>=x0&&x<=x1&&raw[k]!==water)h=southEdge(world,x);
     const color=shade(rng()>.45?0x636244:0x555f43,.77+rng()*.26);
     const a=b.tile.length;
     b.v([x,h,z],up,color,x,z,0);
@@ -431,7 +443,7 @@ void main(){
 
 export function horizonGeometry(world){
   const b=new Batch(),rng=random(4937);
-  hills(b,world.backdrop,rng,world.east);
+  hills(b,world,rng);
   if(world.east)capitolApproach(b,world.henryField);
   bank(b,world,rng);
   const faces=rooftops(b,world,random(984));
