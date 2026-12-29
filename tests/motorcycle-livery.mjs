@@ -15,13 +15,13 @@ void main(){
   vec2 q=frame.xy+gl_FragCoord.x*frame.zw+gl_FragCoord.y*more.xy;
   pixel=vec4(livery(more.w>.5?vec3(.106,.106,.114):vec3(.41,.82,.26),vec3(more.z*.16,q.y,q.x)),1.);
 }`;
-// Where each word lies: middle on the left and on the right and direction as [z,y], then width of a letter and height.
-const words={flank:{middles:[[.427,.6335],[.427,.6335]],way:[.942,.335],size:[.042,.042],slant:.2,pan:0},
-  pan:{middles:[[.238,.2185],[.220,.2255]],way:[.932,.363],size:[.061,.030],slant:.12,pan:1}};
+// Where each word lies: its middle as z,y and the width of a letter, left and right, then direction, height and slant.
+const words={flank:{places:[[.427,.6335,.042],[.427,.6335,.042]],way:[.942,.335],h:.042,slant:.2,pan:0},
+  pan:{places:[[.238,.2185,.061],[.230,.2216,.054]],way:[.932,.363],h:.030,slant:.12,pan:1}};
 const jobs=[];
-for(const [name,{middles,way:[a,b],size:[w,h],slant,pan}] of Object.entries(words))for(const side of [1,-1]){
+for(const [name,{places,way:[a,b],h,slant,pan}] of Object.entries(words))for(const side of [1,-1]){
   // Along the word as a viewer beside the machine reads it: to the rear on the left.
-  const s=side,[z,y]=middles[s>0?0:1],right=[-s*a*w/100,s*b*w/100],up=[b*h/100-s*slant*a*w/100,a*h/100+s*slant*b*w/100];
+  const s=side,[z,y,w]=places[s>0?0:1],right=[-s*a*w/100,s*b*w/100],up=[b*h/100-s*slant*a*w/100,a*h/100+s*slant*b*w/100];
   jobs.push({name,side,pan,w:264,h:100,right,up,corner:[z-132*right[0]-50*up[0],y-132*right[1]-50*up[1]]})
 }
 for(const side of [1,-1])jobs.push({name:'all',side,pan:0,w:W,h:H,right:[1.7/W,0],up:[0,1.02/H],corner:[-.85,.05]});

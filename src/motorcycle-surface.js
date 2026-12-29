@@ -78,7 +78,9 @@ vec3 livery(vec3 b,vec3 p){
     vec3 s=under(vec3(.2863,.279,.264),h,w);
     c=mix(b,pearl,field*(1.-s.x));
     c=mix(c,gold,(s.y-s.z)*past(q,px,vec3(.19,-1.,-.2525)));
-    vec2 k=word(q,p.x>0.?vec2(.238,.2185):vec2(.220,.2255),vec2(.932,.363),p.x)/vec2(.061,.030);
+    // On the right the word lies further back and is narrower, clear of the fairing.
+    vec3 at=p.x>0.?vec3(.238,.2185,.061):vec3(.230,.2216,.054);
+    vec2 k=word(q,at.xy,vec2(.932,.363),p.x)/vec2(at.z,.030);
     c=mix(c,ebony,letters(vec2(k.x-.12*k.y+1.32,k.y+.5),reach(vec2(.363,.932),px)/.030));
   }else if(x>.045&&q.x>-.22&&q.x<.16&&q.y>.69){ // foot of the tank and the cover under it
     float h=q.y+.225*q.x,w=reach(vec2(.225,1.),px);
