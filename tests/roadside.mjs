@@ -7,6 +7,7 @@ import {Roadside} from '../src/roadside.js';
 import {buildGround} from '../src/ground.js';
 import {lanes} from '../src/road-controls.js';
 import {oneWay} from '../src/oneway.js';
+import {overpasses,upperLevel} from '../src/overpasses.js';
 import {Campus,closest,dist,RAD,inPolygon} from '../src/geo.js';
 import {Street} from '../src/street.js';
 import {Player} from '../src/player.js';
@@ -162,6 +163,26 @@ for(const [kind,,,,p] of world.roads){
       assert.notEqual(world.collide(x,z,.35),'railing','blocked sidewalk at '+[x,z]);
     }
   }
+}
+// Curbs run out before a bridge deck instead of lying on it. Look along every edge.
+for(const {x,z,l,style} of overpasses){
+  if(style!=='divided'&&style!=='street')continue;
+  do street.update(x,z,2);while(street.jobs.length);
+  const lying=[];
+  let near=0;
+  for(const {geometry:{index:{array:order},attributes:{position:p}}} of street.group.children)
+    for(let k=0;k<order.length;k++){
+      const [a,b]=[order[k],order[k%3===2?k-2:k+1]].map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);
+      if(dist(a[0],a[2],x,z)>l+2)continue;
+      for(let t=0;t<1;t+=.125){
+        const [u,y,v]=a.map((c,i)=>c+(b[i]-c)*t),deck=upperLevel(u,v);
+        if(deck===null||Math.abs(y-deck)>.5)continue;
+        near++;
+        if(y>deck+.005)lying.push([u,v]);
+      }
+    }
+  assert(near>100);
+  assert.equal(lying.length,0,'curb on the bridge at '+lying[0]);
 }
 const bars=[...street.bars.cells.values()].flat();
 const byControl=(x,z,r)=>bars.filter(p=>Math.hypot(p.x-x,p.z-z)<=r);
