@@ -23,7 +23,7 @@ export const eye={y:1.49,z:.04};
 export const paint=1,plastic=2,metal=3,rubber=4,steel=5,lamp=6,brake=7,amber=8,vinyl=9,fins=10,
   disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19;
 export const lime=0x60be28,slate=0x4b4a4e;
-export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x8d7048;
+export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x86735a;
 
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const flip=p=>[-p[0],p[1],p[2]];
@@ -241,7 +241,8 @@ const signed=ring=>ring.reduce((a,p,i)=>{const q=ring[(i+1)%ring.length];return 
 // One panel on each side of the bike, cut out of a smooth depth x=depth(z,y).
 // Its normals come from that depth, so highlights run evenly whatever the
 // triangles. Close by, edges are rounded by `round` and fold inward by `fold`.
-export function sheet(m,outline,depth,level,color,id,{holes=[],step=.06,round=.004,fold=.012,only=0,uv,dark=.8}={}){
+// A `flat` one needs no points inside.
+export function sheet(m,outline,depth,level,color,id,{holes=[],step=.06,round=.004,fold=.012,only=0,uv,dark=.8,flat=false}={}){
   const by=[.012,.004,.0004][level],rings=[outline,...holes].map((ring,k)=>trim(signed(ring)>0===!k?ring:[...ring].reverse(),by,level>1?step:9));
   if(level<2)round=fold=0;
   // Where the edge faces, and how far the flat part keeps away from it.
@@ -250,7 +251,7 @@ export function sheet(m,outline,depth,level,color,id,{holes=[],step=.06,round=.0
     const [u,v]=way.length?way.reduce(([a,b],[c,d])=>[a+c,b+d],[0,0]):[0,0],l=Math.hypot(u,v)||1,k=way.length>1?round/Math.max(.45,l/2):0;
     return {out:[u/l,v/l],flat:[p[0]-u/l*k,p[1]-v/l*k],free:way.length>0}
   }));
-  const cut=edges.map(e=>e.map(p=>p.flat)),{pts,faces}=level>1?mesh2(cut,step):{pts:cut.flat(),
+  const cut=edges.map(e=>e.map(p=>p.flat)),{pts,faces}=level>1&&!flat?mesh2(cut,step):{pts:cut.flat(),
     faces:T.ShapeUtils.triangulateShape(...[cut[0],cut.slice(1)].map((r,i)=>i?r.map(h=>h.map(p=>new T.Vector2(...p))):r.map(p=>new T.Vector2(...p))))};
   const h=.0015,dye=rgb(color),shadow=shade(color,dark);
   for(const s of only?[only]:[1,-1]){
