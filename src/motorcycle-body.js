@@ -297,7 +297,8 @@ function forks(m,level){
     // Bright tubes slide in thick dark legs.
     rod(m,at(.962),at(.590),.0205,0xd2d5d6,steel,n,.0205,false);
     rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
-    if(level)shell(m,Array.from({length:level>1?10:6},(_,i,a=i*TAU/(level>1?10:6))=>[s*.119,.438+.029*Math.sin(a),.688+.029*Math.cos(a)]),[level>1?[0,1,2,3,4,5,6,7,8,9]:[0,1,2,3,4,5]],0xc8702a,shellPaint,{about:[0,.438,.688]});
+    const ring=[0,6,16][level];
+    if(level)shell(m,Array.from({length:ring},(_,i,a=i*TAU/ring)=>[s*.119,.438+.029*Math.sin(a),.688+.029*Math.cos(a)]),[Array.from({length:ring},(_,i)=>i)],0xc8702a,shellPaint,{about:[0,.438,.688]});
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);
     block(m,[s*.090,.304,.562],[.050,.118,.052],-.20,0x202124,metal,cut(.012));

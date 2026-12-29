@@ -74,11 +74,11 @@ vec3 livery(vec3 b,vec3 p){
   float seam=max(gap(p.zy,vec2(.122,.980),vec2(.216,.913)),gap(p.zy,vec2(.216,.913),vec2(.178,.868)));
   if(b.g<.3){ // the pan under the engine: white in front
     float h=q.y+.38*q.x,w=reach(vec2(.38,1.),px);
-    float field=past(q,px,vec3(-.5235,-.852,-.3471))*past(q,px,vec3(-.8174,-.576,-.4008))*max(past(q,px,vec3(.436,-1.,-.1955)),past(q,px,vec3(-.1253,-1.,-.271)));
+    float field=past(q,px,vec3(-.5235,-.852,-.3471))*past(q,px,vec3(-.977,-.215,-.3855))*max(past(q,px,vec3(.436,-1.,-.1955)),past(q,px,vec3(-.1253,-1.,-.271)));
     vec3 s=under(vec3(.2863,.279,.264),h,w);
     c=mix(b,pearl,field*(1.-s.x));
     c=mix(c,gold,(s.y-s.z)*past(q,px,vec3(.19,-1.,-.2525)));
-    vec2 k=word(q,vec2(.238,.2185),vec2(.932,.363),p.x)/vec2(.061,.030);
+    vec2 k=word(q,p.x>0.?vec2(.238,.2185):vec2(.220,.2255),vec2(.932,.363),p.x)/vec2(.061,.030);
     c=mix(c,ebony,letters(vec2(k.x-.12*k.y+1.32,k.y+.5),reach(vec2(.363,.932),px)/.030));
   }else if(x>.045&&q.x>-.22&&q.x<.16&&q.y>.69){ // foot of the tank and the cover under it
     float h=q.y+.225*q.x,w=reach(vec2(.225,1.),px);
@@ -90,9 +90,9 @@ vec3 livery(vec3 b,vec3 p){
     c=mix(b,c,max(past(q,px,vec3(-.3744,1.,.783)),cover)*past(q,px,vec3(.876,.482,.225)));
   }else if(x>.045&&q.x<-.53&&q.y>.84){ // a fan of lines on the tail
     float far=max(q.x+.8,.02),h=(q.y-.942)/far,w=reach(vec2(h,-1.),px)/far;
-    vec3 s=under(vec3(-.300,-.318,-.353),h,w),t=under(vec3(-.367,-.400,-.415),h,w);
+    vec3 s=under(vec3(-.300,-.314,-.372),h,w),t=under(vec3(-.386,-.426,-.440),h,w);
     c=b+(ebony-b)*s.x+(pearl-ebony)*(s.y-s.z)+(yellow-ebony)*(t.x-t.y)+(pearl-ebony)*t.z;
-    c=mix(b,mix(c,b,under(vec3(-.455),h,w).x),past(q,px,vec3(0.,1.,.8675)));
+    c=mix(b,mix(c,b,under(vec3(-.465),h,w).x),past(q,px,vec3(0.,1.,.8675)));
   }else if(x>.09){
     if(q.x>.1&&q.y<.42){ // lower tip of the fairing
       vec3 s=under(vec3(.357,.330,-1.),q.y+.387*(q.x-.27),reach(vec2(.387,1.),px));
@@ -110,9 +110,9 @@ vec3 livery(vec3 b,vec3 p){
       c=mix(c,ebony,max(letters(vec2(k.x-.2*k.y+1.32,k.y+.5),e/.042),figures(vec2(n.x-.2*n.y+3.3,n.y+.5),e/.0115)));
     }else if(q.x>.53&&q.y>.80){ // beside the clear screen, along the upper edge
       float d=q.x-.538,k=(.8-q.x)*4.,h=q.y-.937+(.0996+1.864*d)*d,w=reach(vec2(.0996+3.728*d,1.),px);
-      float one=.9043-.5315*(q.x-.565),two=.8645-.34*(q.x-.63);
+      float one=.9043-.4454*(q.x-.565),two=.8740-.396*(q.x-.63);
       c=stripes(b,yellow,under(vec3(-.007,-.0125,-.0215)*k,h,w),vec3(under(vec3(-.0255*k),h,w).x,0.,0.));
-      vec3 t=under(vec3(0.,-.0075,-1.),q.y-max(one,two),reach(vec2(one>two?.5315:.34,1.),px));
+      vec3 t=under(vec3(0.,-.0075,-1.),q.y-max(one,two),reach(vec2(one>two?.4454:.396,1.),px));
       c=mix(b,mix(mix(c,ebony,t.x),b,t.y),past(q,px,vec3(.848,.53,.9584)));
     }
   }
@@ -149,10 +149,10 @@ void main(){
     coat=.055;spec=.5;power=190.;
     if(id==1&&!lining)b=livery(b,vL);
     if(id==14||id==20){coat=.045;spec=.30;power=46.;}
-    if(id==20){ // a thin lime line near the edge of the rim, in two broken arcs
+    if(id==20){ // a thin lime line near the edge of the rim, in two arcs that begin with two dashes
       float turn_=uv.x*2.,e=max(fwidth(turn_),.0005),a=fract(turn_)+(uv.y-.214)*2.4,w=max(fwidth(uv.y),.0002);
-      float arc=clamp((a-.03)/e+.5,0.,1.)-clamp((a-.075)/e+.5,0.,1.)+clamp((a-.088)/e+.5,0.,1.)-clamp((a-.50)/e+.5,0.,1.);
-      b=mix(b,${glsl(lime)},arc*(clamp((uv.y-.2112)/w+.5,0.,1.)-clamp((uv.y-.2168)/w+.5,0.,1.)));
+      vec3 on=clamp((a-vec3(.020,.050,.080))/e+.5,0.,1.)-clamp((a-vec3(.042,.072,.50))/e+.5,0.,1.);
+      b=mix(b,${glsl(lime)},(on.x+on.y+on.z)*(clamp((uv.y-.2112)/w+.5,0.,1.)-clamp((uv.y-.2168)/w+.5,0.,1.)));
     }
     if(id==19){
       // The opening for the eyes. The shield is drawn on its own.
