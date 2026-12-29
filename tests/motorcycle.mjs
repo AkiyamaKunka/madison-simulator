@@ -185,7 +185,8 @@ function breadth(y,z){
     // The paint runs on from the nose to the arch over the vent.
     for(const [z,y] of [[.544,.746],[.5665,.757],[.589,.767]])near(2*side(z,y).x*s,(side(z+.003,y+.006).x+side(z-.003,y-.006).x)*s,.0016,'no groove in the side paint');
     for(const [z,y] of [[.200,.610],[.190,.600],[.180,.590]])assert(side(z,y).id!==shellPaint,'nothing gray in the vent');
-    assert(side(.70,.570).id!==paint,'a dark slot in the mudguard');
+    // The opening in the mudguard: a point in front, 18 mm high behind.
+    for(const [z,y] of [[.706,.577],[.690,.573],[.680,.585],[.660,.585],[.660,.572],[.652,.579]])assert.equal(side(z,y).id,plastic,'a dark opening in the mudguard at '+z);
     for(const [z,y,what] of [[-.20,.650,'above the side cover'],[-.25,.660,'above the side cover'],[.18,.38,'past the engine'],[.20,.34,'past the engine'],[.02,.56,'past the engine']])assert(side(z,y)?.x*s>0,'no hole '+what);
     assert(side(.165,.840,far),'no sky under the tank from afar');
     // Where the parts meet: one closed line under the tank, a whole reflector beside the fork.
