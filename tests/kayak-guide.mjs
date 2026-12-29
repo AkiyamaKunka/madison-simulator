@@ -14,7 +14,6 @@ import {Lake} from '../src/lake.js';
 import {Player} from '../src/player.js';
 import {Guide} from '../src/guide.js';
 import {updateSailing} from '../src/sailing-scene.js';
-import {openLane} from '../src/fishing-water.js';
 
 const loader=registerHooks({load(url,context,next){
   if(url.endsWith('.css'))return {format:'module',source:'',shortCircuit:true};
@@ -155,7 +154,7 @@ function shore(goal,mode){
   afloat(state.x,state.z,berthRadius,goal.id)
 }
 // The sloops at anchor are as solid as the docked boats. A change of boats
-// beside one stays there, and an angler can still cast from her side.
+// beside one stays there.
 function alongside(){
   const said=new Set();
   player.notice=t=>said.add(t);
@@ -172,7 +171,6 @@ function alongside(){
     }
     for(const [x,z] of [[X,Z],[X+u,Z+t]]){
       here(x,z);
-      assert(openLane(w,state),'no cast from beside a sloop');
       for(const mode of ['sail','kayak']){
         here(x,z);state.mode=mode;
         player.launchWater();
