@@ -232,6 +232,19 @@ async function share(){
   await miss(a,{balance:9000});
   await a.keyboard.press('i');assert.match(await a.innerText('.market-head'),/\$90\.00/);
   await a.keyboard.press('Escape');
+  // The 21+ question goes away when the other tab finishes the beer.
+  const beer='brats/flight';
+  await miss(b,{bag:{[beer]:1}});
+  await a.keyboard.press('i');await a.click('[data-product="'+beer+'"] [data-buy=use]');
+  await a.waitForSelector('.market-confirm');
+  await miss(b,{bag:{}});await a.waitForSelector('.market-empty');
+  assert.equal(await a.locator('.market-confirm').count(),0);
+  await a.keyboard.press('Escape');
+  // The catch log opens with the fish the other tab landed.
+  await b.evaluate(()=>localStorage.setItem('mendota.fishing.v1','{"entries":{"perch":{"mm":200,"count":3}}}'));
+  await a.keyboard.press('j');await a.click('[data-section=log]');
+  assert.match(await a.innerText('.log-totals'),/3 landed/);
+  await a.keyboard.press('Escape');
   await miss(a,{balance:4000});
   // Both tabs find the same landmark. It pays once.
   for(const page of [a,b]){
