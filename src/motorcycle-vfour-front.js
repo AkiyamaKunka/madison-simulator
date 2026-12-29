@@ -172,7 +172,8 @@ export function fairing(m,level=2){
   // Black between the paint and the glass, below and above.
   if(level>1){
     panel([lamps.slice(1),[[.027,.765,.840],[.033,.744,.833],[.064,.7385,.814],[.099,.7435,.786],[.129,.7515,.763],[.159,.761,.738]]],0x101113,plastic,[.10,.60,.70],{across:1,along:1});
-    panel([cap[0].slice(1,5),[0,2,3,5].map(i=>lens[i][0])],0x101113,plastic,[.12,.95,.72],{across:1,along:1})
+    // It reaches a little under the paint, so no light comes through to the rider.
+    panel([[[.027,.773,.841],[.096,.807,.795],[.156,.825,.756],[.196,.835,.722],[.215,.839,.704],[.243,.846,.677]],[[.016,.757,.843],[.092,.795,.793],[.152,.813,.753],[.193,.823,.716],[.211,.822,.701],[.240,.830,.676]]],0x101113,plastic,[.12,.95,.72],{across:1,along:1})
   }
   // Dark inside of the nose under the screen, a raised rib in the middle.
   if(level){
