@@ -47,11 +47,12 @@ import {lutherId} from './luther-site.js';
 import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
 import {gorhamModels} from './henry-gorham.js';
+import {fuguExterior} from './fugu-exterior.js';
 
 const streetLandmarks=new Map([
   [lutherId,luther],
   ...northModels,...gorhamModels,[1059739111,olive],
-  [880849781,ovation],[425416196,globe],
+  [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
   [102744378,frances],[102737839,gritty],
   [39201161,lathrop],[39015616,mcardle],[49982700,kohl],[-18849422,elvehjem],
   [37749302,hasler],[37749299,waterScience],
