@@ -45,6 +45,10 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   assert.ok(!plan.film&&!plan.world&&!plan.portable);
   for(const file of ['src/main.js','src/runtime.js','index.html','vite.config.js','package-lock.json'])
     assert.ok(select([file]).portable,file);
+  // A paddled route depends on the lake chart, the guide, the map and the boat.
+  for(const file of ['src/water-access.js','src/water-route.js','src/guide.js','src/atlas.js','src/player.js','src/sailing-traffic.js','src/lake.js'])
+    includes(select([file]).node,'kayak-guide');
+  for(const file of ['src/kayak.js','src/mesh.js','src/character-limbs.js'])includes(select([file]).node,'paddler');
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');
