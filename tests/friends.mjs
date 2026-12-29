@@ -230,6 +230,21 @@ for(const mode of ['walk','bike','recumbent','kayak']){
     company.end()
   }
 }
+// The blade in the water moves aft to drive ahead and forward to back up.
+for(const forward of [4.2,-1.89]){
+  let sweep=0,last=null;
+  for(let i=0;i<240;i++){
+    company.begin();
+    company.draw(peers[0],{mode:'kayak',x:35.4,z:-160-forward*i/60,y:0,yaw:0,forward,side:0,paused:false},Infinity,i/60,1/60,8,1);
+    company.end();
+    const {paddle}=company.records.get(peers[0].id).parts;
+    const tips=[-1.05,1.05].map(x=>new T.Vector3(x,0,0).applyMatrix4(paddle.matrix));
+    const wet=+(tips[1].y<tips[0].y);
+    if(last&&Math.abs(tips[0].y-tips[1].y)>.35)sweep+=tips[wet].z-last[wet].z;
+    last=tips
+  }
+  assert(sweep*forward<-1,'friend at '+forward+' m/s paddles the wrong way')
+}
 assert.equal(game.life.people.active.size,0);
 for(const p of peers){
   company.hide(p.id);
