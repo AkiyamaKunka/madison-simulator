@@ -1,8 +1,8 @@
 // Measures and drawing helpers shared by the motorcycle seen from outside
 // (motorcycle.js) and the view from its seat (motorcycle-cockpit.js). Metres,
 // origin on the ground midway between the axles, +z forward, +y up, +x the
-// rider's left, the same axes as room-vehicles.js. The machine is an original,
-// unbranded design. Only its size is typical of a midweight twin.
+// rider's left, the same axes as room-vehicles.js. Shape and size follow photos
+// and the data sheet of a 2027 Kawasaki Ninja 650, without its lettering.
 import * as T from 'three';
 import {Batch,rgb,shade,vec,plus,unit,cross} from './mesh.js';
 import {PI,TAU,clamp} from './geo.js';
@@ -23,7 +23,7 @@ export const eye={y:1.49,z:.04};
 export const paint=1,plastic=2,metal=3,rubber=4,steel=5,lamp=6,brake=7,amber=8,vinyl=9,fins=10,
   disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19;
 export const lime=0x60be28,slate=0x4b4a4e;
-export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x86735a;
+export const red=0xb5121b,white=0xe9e7e1,charcoal=0x37383c,black=0x222326,cast=0x34363a,bright=0xb9bcbd,pipe=0x8d7048;
 
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const flip=p=>[-p[0],p[1],p[2]];
