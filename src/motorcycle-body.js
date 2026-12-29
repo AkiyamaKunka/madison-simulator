@@ -232,6 +232,8 @@ function engine(m,level){
   });
   // Cast side of the frame: a spar and a brace that meet at the pivot.
   if(level)sheet(m,[[-.048,.566],[-.066,.590],[-.092,.590],[-.182,.497],[-.200,.446],[-.189,.394],[-.168,.374],[-.125,.374],[-.112,.396],[-.1185,.438],[-.116,.482],[-.070,.540]],()=>.158,level,0x2b2c2f,shellPaint,{holes:level?[[[-.106,.522],[-.166,.476],[-.180,.440],[-.146,.432],[-.138,.477]]]:[],step:.2,round:.003,fold:.028,flat:true});
+  // Far away the inside is one dark plate, so that no sky shows through.
+  if(!level)shell(m,[[0,.860,.360],[0,.860,.080],[0,.450,.100],[0,.550,.450]],[[0,1,2,3]],0x141516,plastic,{about:[-1,.7,.2]});
   // Dark cover between the frame and the seat.
   sheet(m,[[-.080,.618],[-.130,.645],[-.200,.668],[-.275,.680],[-.350,.674],[-.352,.622],[-.205,.500],[-.170,.512]],(z,y)=>.142-.06*Math.max(0,-.2-z),level,0x3a3a3d,plastic,{step:.12,fold:.03});
   block(m,[0,.560,-.215],[.220,.150,.200],0,0x161718,plastic);
@@ -286,7 +288,7 @@ function engine(m,level){
   rod(m,[.004,.1595,.158],[0,.168,-.041],.0265,pipe,steel,[5,8,16][level],.0265,level<2);
   // The dark step between the two shells of the muffler, on the outside.
   if(level>1){
-    const step=[[-.143,.178,.2085,-.0818,.0778,.0476],[-.186,.229,.2205,-.0845,.0815,.0478],[-.240,.2555,.2335,-.088,.085,.048],[-.297,.293,.2525,-.0943,.0857,.0523]];
+    const step=[[-.143,.178,.2085,-.0818,.0778,.0476],[-.186,.229,.2205,-.0845,.0815,.0478],[-.240,.2555,.2335,-.088,.085,.048],[-.297,.2835,.2525,-.0943,.0857,.0523]];
     const wall=(y,[,,c,x,a,b])=>x-a*(1-Math.min(1,Math.abs(y-c)/b)**4)**.25-.0030;
     shell(m,...net(step.map(p=>[-.0022,.0022].map(d=>[wall(p[1]+d,p),p[1]+d,p[0]]))),0x17181a,plastic,{about:[0,.23,-.22]})
   }
