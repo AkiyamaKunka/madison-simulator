@@ -17,7 +17,15 @@ try{
     return {view:tour.view(),t:g.time,draw:g.frame,wait:g.stream.jobs.length,
       x:s.x,z:s.z,yaw:s.yaw,w:g.canvas.width,h:g.canvas.height,gl:g.renderer.getContext().getError()}
   });
-  await page.waitForFunction(()=>tour.game.stream.jobs.length===0);
+  // With a graphics card, photo mode draws eight more frames to smooth the
+  // picture. Wait until nothing has been drawn or loaded for half a second.
+  await page.waitForFunction(()=>{
+    const {frame,frames,stream}=tour.game,w=window;
+    if(w.heldFrame!==frame||frames?.pending||stream.jobs.length){
+      w.heldFrame=frame;w.heldSince=performance.now();w.heldPolls=0
+    }
+    return ++w.heldPolls>10&&performance.now()-w.heldSince>500
+  });
   const a=await snapshot();
   const b=await snapshot();
   assert.deepEqual(b,a);assert.equal(a.gl,0);

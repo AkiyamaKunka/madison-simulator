@@ -88,7 +88,9 @@ async function exercise(touch){
       say(4,'I’m at the red chairs.','Sam');
       say(3,'Meet by the water?','Mei');
     });
-    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    // The clock above is simulated, so two of its frames can pass before the
+    // browser draws. The bubble is placed only when it does.
+    await bubble.waitFor();
     await checkIcon();
     const issues=await page.evaluate(()=>{
       const box=s=>document.querySelector(s)?.getBoundingClientRect();
