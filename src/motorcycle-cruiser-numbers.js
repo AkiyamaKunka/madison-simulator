@@ -5,7 +5,7 @@ import {RAD} from './geo.js';
 
 export const numbers={
   id:'cruiser',name:'Harley-Davidson Fat Boy',note:'Dark red and chrome · V-twin',
-  color:'#5a2022',
+  color:'#4a1c1c',
   // The sheet says 2.365 m and 1.12 m. On its own photos the machine is 2.29 m
   // from tire to tire, and its mirrors reach 1.165 m. The seat is with a rider.
   size:{length:2.288,width:.972,height:1.165,wheelbase:1.652,seat:.658,rake:30*RAD,lock:30*RAD},
@@ -18,13 +18,13 @@ export const numbers={
   // It passes under the resting finger and then swings out to its ball end.
   lever:[[.264,1.0425,.282],[.3048,1.0326,.2625],[.3606,1.0142,.2377],[.4201,.9955,.2080],[.470,.9880,.2010]],
   mirrorsOnBars:true,
-  eye:{y:1.48,z:-.20},
-  pose:{hips:[0,.775,-.44],lean:.20,
-    foot:[.300,.372,.150],toe:[-.16,.16],knee:.20,
+  eye:{y:1.50,z:-.205},
+  pose:{hips:[0,.775,-.41],lean:.20,
+    foot:[.300,.3535,.150],toe:[-.18,.16],knee:.27,
     rest:[.335,.083,-.02],kneeRest:.30,
-    hand:[.332,1.040,.098],arm:.42},
-  elbow:[.40,.905,-.150],shoulder:[.26,1.20,-.48],
-  view:{y:1.39,z:-.34,down:[13,17],back:.42,pivot:.28,end:[.80,-.40],shade:[.70,.92]},
+    hand:[.350,1.066,.096],arm:.42},
+  elbow:[.40,.905,-.150],shoulder:[.26,1.21,-.45],
+  view:{y:1.41,z:-.345,down:[13,17],back:.42,pivot:.28,end:[.80,-.40],shade:[.70,.92]},
   // Lower x,y,z, upper x,y,z, half width, half length. Rider included.
   shadow:[[0,.16,-.04,0,.66,.06,.20,.36],[0,.70,.06,0,.90,.17,.18,.18],[0,.56,-.60,0,.78,-.62,.15,.30],
     [0,.60,.88,0,.64,.80,.09,.18],[0,.62,.62,0,.96,.46,.17,.07],[0,.60,-.20,0,1.36,-.38,.27,.13],

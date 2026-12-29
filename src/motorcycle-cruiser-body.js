@@ -1,8 +1,8 @@
 // Geometry of the chrome cruiser seen from outside, at three levels of detail:
 // solid disc wheels with fat tires, full round fenders, a dropped seat and the
 // big twin in plain sight. It has no windscreen. Axes: motorcycle-cruiser-numbers.js.
-import {Shape,rod,paint,plastic,rubber,shellPaint,vinyl,disc,plate,brake,lamp} from './motorcycle-shape.js';
-import {turned,lens,bolt,tire,loftRings,solid,block,wheels,joints,shell,sweep,both,net,whole,plus,TAU,
+import {Shape,rod,paint,plastic,rubber,shellPaint,vinyl,disc,plate,brake} from './motorcycle-shape.js';
+import {turned,lens,bolt,tire,solid,block,wheels,joints,shell,sweep,both,net,whole,TAU,
   chrome,polished,brushed,machined,oxblood,hide} from './motorcycle-cruiser-kit.js';
 import {tank,shellLamp,fork,handlebars,mirrors,clocks,thin} from './motorcycle-cruiser-front.js';
 import {engine} from './motorcycle-cruiser-engine.js';
@@ -23,7 +23,7 @@ function wheel(m,own,level){
   const side=[[.2410,rim-.001],[.2185,rim],[.2130,rim*.62]].slice(0,level+1);
   turned(m,[0,y,z],[1,0,0],[...side,...side.map(([r,x])=>[r,-x]).reverse()],n,machined,chrome);
   const at=(q,a,x=0)=>[x,y+q*Math.sin(a),z+q*Math.cos(a)],faces=(a,b)=>Array.from({length:4},(_,j)=>[a+j,a+(j+1)%4,b+(j+1)%4,b+j]);
-  turned(m,[0,y,z],[1,0,0],level>1?face:face.filter((_,i)=>level?i%2||!i:i%3===0),[9,14,23][level],brushed,chrome);
+  turned(m,[0,y,z],[1,0,0],level>1?face:level?face.filter((_,i)=>i%2===0):[0,.4,.7,1].map(t=>face[Math.round(t*(face.length-1))]),[9,14,23][level],brushed,chrome);
   for(let i=0;i<11;i++){
     const a=(i+(own==='front'?.25:.75))*TAU/11,ring=(q,t,x0,x1)=>[[x0,-t],[x1,-t],[x1,t],[x0,t]].map(([x,e])=>at(q,a+e/q,x));
     const rows=[ring(face.find(([r])=>r>.162)[0]-.001,.0085,middle-depth,middle+depth),ring(.196,.0042,(middle-depth+web[0])/2,(middle+depth+web[1])/2),ring(.2150,.0105,...web)].filter((_,i)=>level>1||i!==1);
@@ -115,8 +115,8 @@ function seats(m,level){
 function tail(m,level){
   const fine=level>1,round=[4,6,12][level];
   both(s=>{
-    solid(m,[[-.425,.556],[-.532,.605],[-.576,.628],[-.598,.638],[-.622,.6420],[-.700,.6425],[-.797,.640],[-.935,.635],[-.948,.627],[-.935,.602],[-.798,.597],[-.642,.5945],[-.610,.586],[-.532,.548],[-.480,.518]],s*.132,s*.1525,polished,chrome,{bevel:.004,lean:.2});
-    solid(m,[[-.360,.557],[-.367,.569],[-.392,.570],[-.491,.526],[-.496,.512],[-.488,.498],[-.472,.492],[-.456,.498],[-.376,.538]],s*.148,s*.1640,polished,chrome,{bevel:.004,lean:.2});
+    solid(m,[[-.425,.556],[-.532,.605],[-.576,.628],[-.598,.638],[-.622,.6420],[-.700,.6425],[-.797,.640],[-.935,.635],[-.948,.627],[-.935,.602],[-.798,.597],[-.642,.5945],[-.610,.586],[-.532,.548],[-.480,.518]],s*.132,s*.1525,brushed,chrome,{bevel:.004,lean:.2});
+    solid(m,[[-.360,.557],[-.367,.569],[-.392,.570],[-.491,.526],[-.496,.512],[-.488,.498],[-.472,.492],[-.456,.498],[-.376,.538]],s*.148,s*.1640,brushed,chrome,{bevel:.004,lean:.2});
     if(level)solid(m,[[-.675,.6250],[-.681,.6305],[-.806,.6305],[-.812,.6250],[-.812,.6135],[-.806,.6080],[-.681,.6080],[-.675,.6135]],s*.1520,s*.1565,0xb01a18,brake,{lean:.2});
     if(fine)for(const [z,y,x] of [[-.650,.6190,.1525],[-.866,.6185,.1525],[-.382,.5565,.1625],[-.4755,.5095,.1625]])bolt(m,[s*(x+.0015),y,z],[s,0,0],.0085,8,0x9a9fa2,chrome);
     // Bullet lamp: turn signal, tail lamp and stop lamp in one.
@@ -133,7 +133,7 @@ function tail(m,level){
 }
 // Belt guards on the left, and the calipers
 function guards(m,level){
-  solid(m,[[-.474,.395],[-.499,.448],[-.576,.450],[-.632,.457],[-.765,.4685],[-.826,.4705],[-.880,.464],[-.925,.446],[-.918,.434],[-.872,.450],[-.826,.4560],[-.765,.452],[-.700,.432],[-.636,.4165],[-.576,.408]],.124,.164,polished,chrome,{lean:.2});
+  solid(m,[[-.474,.395],[-.499,.448],[-.576,.450],[-.632,.457],[-.765,.4685],[-.826,.4705],[-.880,.464],[-.925,.446],[-.918,.434],[-.872,.450],[-.826,.4560],[-.765,.452],[-.700,.432],[-.636,.4165],[-.576,.408]],.124,.164,brushed,chrome,{lean:.2});
   solid(m,[[-.432,.193],[-.446,.213],[-.457,.248],[-.643,.226],[-.705,.256],[-.723,.233],[-.754,.197],[-.752,.179],[-.621,.186],[-.510,.197]],.140,.158,0x2b2c2e,plastic);
   solid(m,[[.739,.392],[.708,.408],[.663,.403],[.652,.375],[.652,.280],[.666,.268],[.691,.280],[.711,.308],[.722,.353],[.741,.375]],.082,.135,0x131315,shellPaint,{bevel:.007});
   if(level<2)return;

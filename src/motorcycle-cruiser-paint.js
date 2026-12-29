@@ -1,5 +1,5 @@
 // Paint and lamps of the chrome cruiser, drawn for this game: thin red lines
-// on dark red metallic, a round silver ornament with three bars on each side
+// on dark red metallic, a round silver ornament with four bars on each side
 // of the tank, and lamps that shine as rings. p is the place on the machine.
 export const paint=`
 float ownLine(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
@@ -29,8 +29,9 @@ vec3 livery(vec3 b,vec3 p){
   // The ornament. Everything is worked out before the branch, for even edges.
   const vec3 silver=vec3(.82,.83,.84),ink=vec3(.045,.045,.05);
   vec2 q=p.zy-vec2(.208,.7885);
-  float r=length(q),s=-q.x,t=(q.y+.030-.055*s)/(.052-.235*s),wave=abs(fract(t*4.)-.5)*2.;
-  float bar=within(s,.026,.160)*within(t,0.,1.)*within(wave,-1.,.70);
+  float r=length(q),s=-q.x,low=-.0275+.03*s,t=(q.y-low)/(.0300-.225*s-low),wave=abs(fract(t*4.)-.5)*2.;
+  // The lower a bar, the earlier it ends.
+  float bar=within(s,.026,.108+.016*floor(clamp(t,0.,.99)*4.))*within(t,0.,1.)*within(wave,-1.,.74);
   float all=within(r,-1.,.0370),ring=within(r,.0235,.0325);
   if(x>.13&&s<.2&&s>-.1&&p.y<.84){
     b=mix(b,silver,bar);

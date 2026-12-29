@@ -1,7 +1,7 @@
 // The big twin of the chrome cruiser with everything round it: covers, pipes,
 // frame and floorboards. Two cylinders lean 22.5 degrees to the front and back.
 import {rod,plastic,rubber,shellPaint,fins,metal} from './motorcycle-shape.js';
-import {turned,bolt,loftRings,rounder,solid,pillow,block,shell,sweep,both,vec,plus,unit,TAU,
+import {turned,bolt,loftRings,rounder,solid,pillow,block,shell,sweep,both,unit,TAU,
   chrome,polished,brushed,frame} from './motorcycle-cruiser-kit.js';
 
 const satin=0xc6cacb;
@@ -10,24 +10,19 @@ const satin=0xc6cacb;
 const crank=[.26,.074],c=Math.cos(Math.PI/8),s_=Math.sin(Math.PI/8);
 const at=(k,x,u,d)=>[x,crank[0]-u*s_+d*c,crank[1]+k*(u*c+d*s_)];
 const eight=(x0,x1,u0,u1,i,q)=>{const x=(x0+x1)/2,u=(u0+u1)/2,w=(x1-x0)/2-i,h=(u1-u0)/2-i;return [[w-q,h],[w,h-q],[w,q-h],[w-q,-h],[q-w,-h],[-w,q-h],[-w,h-q],[q-w,h]].map(([a,b])=>[x+a,u+b])};
-const slab=(m,k,x,[u0,u1],[d0,d1],color,id,{cut=.012,top=.012,slope=0}={})=>{
-  const ring=(d,i)=>eight(-x,x,u0,u1,i,cut).map(([a,u])=>at(k,a,u,d+slope*(u-u0)));
-  loftRings(m,m.loose?[ring(d0,0),ring(d1,top*.7)]:[ring(d0,0),ring(d1-top,0),ring(d1,top)],color,id,.95,1)
-};
 // How far the fins reach away from the other cylinder and toward it.
-const reach=[[.150,.050,-.056],[.172,.062,-.061],[.190,.086,-.063],[.212,.097,-.064],[.345,.108,-.070]];
+const reach=[[.150,.050,-.056],[.172,.062,-.061],[.190,.086,-.063],[.212,.097,-.064],[.369,.109,-.076]];
 const fin=d=>{const i=Math.max(1,reach.findIndex(r=>r[0]>=d)),[a,b]=[reach[i-1],reach[i]],t=(d-a[0])/(b[0]-a[0]);return [a[2]+(b[2]-a[2])*t,a[1]+(b[1]-a[1])*t]};
 function cylinder(m,k,level){
-  const many=[0,4,13][level],ring=(d,inset)=>{const [a,b]=fin(d);return eight(-.082,.082,a,b,inset,.022).map(([x,u])=>at(k,x,u,d))};
+  const many=[0,5,14][level],ring=(d,inset)=>{const [a,b]=fin(d);return eight(-.082,.082,a,b,inset,.022).map(([x,u])=>at(k,x,u,d))};
   // A black core with thin bright-edged fins.
-  loftRings(m,level?[ring(.150,.012),ring(.190,.020),ring(.345,.018)]:[ring(.150,.006),ring(.205,0),ring(.345,0)],level?0x0e0e10:0x4a4c4e,plastic,.5);
+  loftRings(m,level?[ring(.150,.012),ring(.190,.020),ring(.369,.018)]:[ring(.150,.006),ring(.205,0),ring(.369,0)],level?0x0e0e10:0x4a4c4e,plastic,.5);
   for(let i=0;i<many;i++){
-    const d=.176+i*(.164/(many-1)),t=level>1?.0021:.0032,n=8,a=ring(d-t,0),b=ring(d+t,0),faces=Array.from({length:n},(_,j)=>[j,(j+1)%n,n+(j+1)%n,n+j]);
+    const d=.176+i*(.183/(many-1)),t=level>1?.0021:.0032,n=8,a=ring(d-t,0),b=ring(d+t,0),faces=Array.from({length:n},(_,j)=>[j,(j+1)%n,n+(j+1)%n,n+j]);
     shell(m,[...a,...b],faces,satin,chrome,{crease:1,about:at(k,0,.01,d)});
     // The upper face reaches in to the core. Nobody sees the lower one.
     if(level>1)shell(m,[...b,...ring(d+t,.020)],faces,0x1e1f21,plastic,{about:at(k,0,.01,d-.3)})
   }
-  slab(m,k,.090,[-.090,.103],[.347,.369],0x1f2023,metal,{top:.002});
   // Chrome head cover: a rounded lid with a boxy end. Rows: place along it,
   // half width, height of the lid.
   const lid=[[-.104,.080,.388],[-.096,.088,.401],[-.050,.088,.420],[.034,.088,.424],[.041,.094,.428],[.098,.094,.417],[.108,.088,.408]].filter((_,i)=>level>1||[0,2,4,6].includes(i));
@@ -56,7 +51,7 @@ function covers(m,level){
   // Crankcase, gearbox and what fills the middle.
   block(m,[0,.305,.075],[.225,.215,.215],0,0x18191b,metal);
   block(m,[-.005,.330,-.150],[.250,.200,.300],0,0x161719,metal);
-  block(m,[0,.545,.074],[.120,.200,.105],0,0x0e0f10,plastic);
+  block(m,[0,.520,.074],[.120,.250,.105],0,0x0e0f10,plastic);
   if(level)block(m,[.020,.250,.215],[.170,.150,.110],.15,0x131416,plastic);
   // Coils between the cylinders on the left.
   block(m,[.100,.588,.078],[.034,.066,.098],0,0x202124,plastic);
@@ -79,17 +74,29 @@ function covers(m,level){
     if(level)block(m,[-.134,k>0?.409:.410,k>0?.127:.041],[.050,.026,.060],k>0?-.28:.30,polished,chrome,.005);
     rod(m,k>0?[-.146,.408,.141]:[-.146,.408,.024],k>0?[-.118,.600,.222]:[-.118,.565,-.056],.0110,polished,chrome,[3,5,7][level],.0110,false)
   }
-  // Air cleaner: a black body, the chrome shield on it and a round insert.
-  pillow(m,rounder(m,[[-.072,.547],[-.058,.584],[-.030,.622],[.024,.644],[.085,.656],[.169,.653],[.247,.634],[.228,.564],[.181,.488],[.150,.462],[.097,.448],[.048,.449],[.014,.466],[-.022,.501],[-.058,.524]]),-.120,[[0,-.212],[.008,-.219]],0x1a1b1d,plastic);
+  // Air cleaner: a black body, the chrome shield on it and a round insert. Its
+  // front stands out farther than its back, so it shows its face to the rear.
+  const from=m.tile.length;
+  pillow(m,rounder(m,[[-.072,.547],[-.058,.584],[-.030,.622],[.024,.644],[.085,.656],[.169,.653],[.247,.634],[.228,.564],[.181,.488],[.150,.462],[.097,.448],[.048,.449],[.014,.466],[-.022,.501],[-.058,.524]]),-.100,[[0,-.211],[.008,-.218]],0x1a1b1d,plastic);
   const shield=[[-.0595,.549],[-.045,.576],[-.018,.609],[.026,.630],[.085,.6415],[.148,.6385],[.214,.628],[.206,.592],[.198,.561],[.178,.524],[.156,.494],[.115,.4865],[.075,.4870],[.033,.4970],[-.008,.5130],[-.043,.5310]];
   pillow(m,rounder(m,shield),-.205,[[.001,-.238],[.005,-.2465],[.012,-.2510],[.021,-.2530]],polished,chrome,.10);
   const badge=[-.2545,.5615,.0855],to=[-1,.10,0];
   turned(m,badge,to,[[.0600,-.008],[.0590,.0035],[.0550,.0055],[.0515,.0035]],n,polished,chrome);
   turned(m,badge,to,[[.0520,.0030],[.0495,.0045],[0,.0052]],n,0x141517,shellPaint);
-  if(level<2)return;
-  turned(m,badge,to,[[.0085,.004],[.0080,.0072],[0,.0076]],8,satin,chrome);
-  // The mesh of the intake looks forward.
-  shell(m,[[-.158,.619,.2495],[-.226,.619,.2495],[-.226,.512,.2070],[-.158,.512,.2070]],[[0,1,2,3]],0x3a3c3f,fins,{about:[-.19,.56,0]})
+  if(level>1){
+    turned(m,badge,to,[[.0085,.004],[.0080,.0072],[0,.0076]],8,satin,chrome);
+    // The mesh of the intake looks forward.
+    shell(m,[[-.146,.619,.2495],[-.206,.619,.2495],[-.206,.512,.2070],[-.146,.512,.2070]],[[0,1,2,3]],0x3a3c3f,fins,{about:[-.17,.56,0]})
+  }
+  splay(m,from,.25,.085,.033)
+}
+// Everything drawn since `from` moves out by `out` and by `k` for each metre
+// forward of z0. Normals follow.
+function splay(m,from,k,z0,out){
+  for(let i=3*from;i<m.pos.length;i+=3){
+    m.pos[i]+=out-k*(m.pos[i+2]-z0);
+    const [x,y,z]=unit([m.ns[i],m.ns[i+1],m.ns[i+2]+k*m.ns[i]]);m.ns[i]=x;m.ns[i+1]=y;m.ns[i+2]=z
+  }
 }
 // ---- Two pipes and two long mufflers, one above the other on the right
 export function exhaust(m,level){
@@ -140,7 +147,7 @@ export function chassis(m,level){
   if(level>1){for(let i=0;i<7;i++)block(m,[-.066+.022*i,.172,.336],[.0065,.060,.022],-.10,0x232427,plastic);
     both(s=>sweep(m,[[s*.040,.800,.395],[s*.052,.735,.372],[s*.066,.660,.356],[s*.088,.470,.322]],.0078,0x141416,rubber,4,3))}
   // Steering head and the lower yoke.
-  tube([0,.930,stemAt(.930)],[0,.700,stemAt(.700)],.033,0x161618,plastic);
+  tube([0,.930,stemAt(.930)],[0,.700,stemAt(.700)],.025,0x161618,plastic);
   block(m,[0,.728,.535],[.235,.026,.070],-.53,0x1d1e20,plastic);
   if(level)block(m,[0,.770,.365],[.070,.130,.110],-.2,0x141416,plastic);
   boards(m,level)

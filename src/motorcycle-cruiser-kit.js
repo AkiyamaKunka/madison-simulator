@@ -2,7 +2,7 @@
 import {ShapeUtils,Vector2} from 'three';
 import {TAU} from './geo.js';
 import {rgb,vec,plus,unit,cross} from './mesh.js';
-import {shell,block as box,sweep,both,curve,net,whole,steel,metal,lamp} from './motorcycle-shape.js';
+import {shell,block as box,sweep,both,curve,net,whole,steel,lamp} from './motorcycle-shape.js';
 import {numbers} from './motorcycle-cruiser-numbers.js';
 
 export const {wheels,size,grips}=numbers;
@@ -11,7 +11,7 @@ export const chrome=21;
 // Moving groups, as in motorcycle-body.js.
 export const joints={body:0,front:1,rear:2};
 // Tints. Chrome this bright is polished, a darker one is brushed (see chrome.glsl).
-export const polished=0xecf0f3,brushed=0xc4c6c5,machined=0xcacccb,oxblood=0x4a1c1c,ink=0x16171a,coal=0x242528,frame=0x1b1b1d,hide=0x262628;
+export const polished=0xecf0f3,brushed=0xc4c6c5,machined=0xcacccb,oxblood=0x4a1c1c,ink=0x16171a,frame=0x1b1b1d,hide=0x262628;
 
 const lean=Math.tan(size.rake),foot=wheels.front.z+numbers.trail;
 export const stem=y=>foot-lean*y;
@@ -125,4 +125,4 @@ export function tire(m,{y,z,r},half,n,color=0x26262a,id=18){
   turned(m,[0,y,z],[1,0,0],rows,n,color,id);
   for(let i=from;i<m.tile.length;i++)m.uv[2*i+1]/=r
 }
-export {shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,metal};
+export {shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU};
