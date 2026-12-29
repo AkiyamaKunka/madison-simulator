@@ -52,6 +52,14 @@ These frames come from the live WebGL game. The links open the corresponding sta
 | --- | --- |
 | ![Glazed corner and deeply recessed entrance of Irving and Dorothy Levy Hall](docs/screenshots/levy.jpg) | ![Columns beneath the cantilevered floors at the east entrance to Morgridge Hall](docs/screenshots/morgridge.jpg) |
 
+## Find the flock
+
+[Start on Bascom Hill](https://odysa.github.io/madverse/?start=bascom&hunt=flamingos) or choose **Activities → Find the flock**. Seven pink lawn flamingos are hiding between the hill and the lake. Walk or ride up to a bird, then tap it or press **C**. Each discovery returns 48 flamingos to the lawn.
+
+Read a clue by tapping the pink counter. **Need a hint? → Show route** marks the next stop. Follow the line yourself or use **G** to go there automatically. You can find the birds in any order. The hunt saves each find in your browser and **Hunt again** lets you replay without erasing your collection. See the whole hill after the seventh find, or leave the hunt from the pause menu.
+
+The [Wisconsin Alumni Association](https://www.uwalumni.com/news/flamingos-1979/) recalls how student pranksters filled Bascom Hill with pink flamingos in fall 1979. The clues, hiding places, models and flock of 336 are original to this game. Progress is personal, even in a shared room.
+
 ## Sail Lake Mendota
 
 [Launch near the Terrace](https://odysa.github.io/madverse/?start=terrace&mode=sail&light=afternoon) in a twelve-foot dinghy inspired by the Hoofer Sailing Club’s Badger Tech. Press **W** once or tap **Set sail**. Steer with **A** and **D** or the touch stick. Press **C** to see the boat from outside. **Space** stops the boat.
@@ -82,6 +90,10 @@ Start with a rod on [the Lakeside Steps](https://odysa.github.io/madverse/?start
 - When **Strike!** appears, release and press again. Ease off in the red and reel in the green. Tap the camera beside a landed fish or press **P** to take a photo before release. Toggle **Catch** with **N** to frame just the lake.
 - Press **L** or tap the lure to change tackle or check personal bests. Press **J** again to put the rod away.
 
+For three short challenges, choose **Mendota Fishing Trip** in Activities or tap the lure and open **Trip**. [Start at Goodspeed Family Pier](https://odysa.github.io/madverse/?trip=mendota) and get a bite on the spoon. [Cast at Willow Creek](https://odysa.github.io/madverse/?trip=willow) and set a hook on the surface popper. [Fish the drop-off near Picnic Point](https://odysa.github.io/madverse/?trip=point) and wait for the jig to touch bottom before you land and release a fish on that cast. Each stop sets up the rod and gives you cues. Tap **Next** or press **Space** to continue.
+
+Completed stops are saved in this browser when storage is available. You can replay any stop or choose **Free fishing here** to get your usual lure back. The shallows and fishing tactics draw on [UW’s Willow Creek Delta guide](https://lakeshorepreserve.wisc.edu/visit/places/willow-creek-delta/) and the [Wisconsin DNR’s yellow perch guide](https://dnr.wisconsin.gov/topic/fishing/species/yperch.html). Locations, depths and fish behavior are game estimates.
+
 The [fishing guide](docs/fishing.md) covers the six lures, seven species and local catch log. Friends can see the rod and line. Your records stay on your device.
 
 ## Stop for a bite
@@ -94,7 +106,7 @@ Press **O** or choose **Food, shops & bag** in the pause menu. Browse 22 stops, 
 
 You start with $65 in play money and earn $5 at each new landmark. At a counter, add items with **+**, choose **Buy**, then open **Bag** and choose **Hold**. You can refill a low balance for free. Beer requires a 21+ character. Your bag and balance stay in this browser. No orders or payments go to the businesses.
 
-On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite or sip. The dots count down as you go. Press **K** or tap the bag icon to put it away. Press **I** to pick up where you left off. Picking up a rod, a bike, a recumbent, a kayak or a sailboat also puts your order away. Friends see your movements. Contents of your bag and first-person hands stay local.
+On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite or sip. The dots count down as you go. Press **K** or tap the bag icon to put it away. Press **I** to pick up where you left off. Picking up a rod, a bike, a recumbent, a kayak or a sailboat also puts your order away. On servers with activity support, other players can see the item in your hand and when you take a bite or sip. The rest of your bag stays private.
 
 | [Take a Box Combo to the Terrace](https://odysa.github.io/madverse/?start=canes&mode=walk) | [Carry a Colectivo latte up Bascom Hill](https://odysa.github.io/madverse/?start=colectivo&mode=walk) |
 | --- | --- |
@@ -170,6 +182,8 @@ The opening screen shows **Not available** when the [public world server](#host-
 | --- | --- |
 | ![Play solo and disabled Play online with Not available](docs/screenshots/online-unavailable.jpg) | ![Play solo and enabled Play online](docs/screenshots/play-online.jpg) |
 
+Tap the hand or press **N** to open **Gestures**. From a standstill on foot, choose **Side step**, **Twist** or **Hands up**. Use **Y** for a quick wave. If a player close by waves or starts dancing, tap **Wave back** or **Join dance**, or press **N** to respond. Move or tap **Stop** to finish early. In a narrow aisle the camera stays in first person. Solo players can preview gestures. On older servers that only support waves, the menu marks dances as local previews.
+
 The roster shows the total online and up to 100 other players within 185 m, either outdoors or in the same interior. A group of 20 can gather at one landmark. People at the exact same point share an avatar and a count until they move apart. If someone stands on a dock hidden by your pier settings, the map keeps their pin and the roster shows **Different pier layout**. If more than 100 players are nearby, the closest take priority. Walk up to someone and press **Y** to wave. Choose **Go offline** to disconnect. Nearby players can see your nickname, character, position, activity, travel mode, pause state, waves and what you’re holding. Public play uses the server only. Progress, traffic, sunlight and pedestrians stay local.
 
 When both players and the server support it, take out an order with **I** and a nearby friend can see it in your hand. Press **Space** to take a bite or a sip. Press **K** to put it away. Friends see the kind of food or drink and the gesture. Your bag, balance, purchase history and age confirmation stay on your device. Different flavors can share a model.
@@ -231,9 +245,11 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Brake / ring bike bell | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
+| Gestures, respond or stop | N |
 | Food and shops / open bag | O / I |
 | Eat or drink / put away | Space / K |
 | Go inside or step out / sit down or stand up | Enter / X |
+| Hunt clue / collect a nearby flamingo | C during the hunt, on foot or on a cycle |
 | Play pool / aim / power / shoot | U by a table / ← → / ↑ ↓ / Space |
 | Fish / tackle & log / cast, reel or strike | J / L / Space |
 | Launch or land a drone | U. Fly with W / A / S / D, turn with ← / →, tilt with Page Up / Page Down, go up or down with E / Q and hold Shift to go faster. |
@@ -393,6 +409,8 @@ The first check validates building geometry at all three detail levels. The port
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
 Run `URL=http://127.0.0.1:5174/ node tests/activities.mjs` with Vite to check the Activities grid across phone and desktop sizes. Use `node tests/activities-live.mjs` or `MOBILE=1 node tests/activities-live.mjs` to play through all 12 choices in a single session. Set `CHROME` to your Chromium binary if needed. Activity previews use screenshots from the game and menu illustrations. Run `node scripts/activities.mjs` with FFmpeg to rebuild them.
+
+Run `node tests/flamingo-hunt.mjs`, `node tests/flamingo-flock.mjs`, `node tests/flamingo-map.mjs` and `node tests/flamingo-trail.mjs` for progress, rendering, map markers and the seven approaches. With Vite running, use `node tests/flamingo-layout.mjs`, `node tests/flamingo-live.mjs` and `MOBILE=1 node tests/flamingo-live.mjs` for the journal and full trail. The live test advances the guide between frames.
 
 Run `node --test tests/pool-sim.mjs tests/pool-opponent.mjs` for billiards physics, shot planning and rules. With the same Vite server, use `node tests/pool-view.mjs` for rendering, `node tests/pool-layout.mjs` for controls, and `node tests/pool-live.mjs` for the indoor visit, practice rack, opponent, fouls, two-player turns and exit. Use `MOBILE=1` for touch input. After packaging, run `POOL=1 npm run test:portable` to play a shot offline.
 

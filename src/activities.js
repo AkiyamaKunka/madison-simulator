@@ -1,6 +1,9 @@
 // Each card resolves through the same campus pin used by shared links.
 // A click should enter play in the current session, including in a room.
 export const activities=[
+  ['Campus traditions',[
+    {id:'flock',name:'Find the flock',hint:'7 flamingos · Start at Bascom Hill',start:'bascom',hunt:true}
+  ]],
   ['Lake Mendota',[
     {id:'dinghy',name:'Set sail',hint:'Memorial Union docks',start:'terrace',mode:'sail'},
     {id:'pike',name:'Go fishing',hint:'Goodspeed Family Pier',start:'mendota',cast:true},
@@ -8,6 +11,7 @@ export const activities=[
   ]],
   ['Games',[
     {id:'pool',name:'Play pool',hint:'Der Stiftskeller · Eight-ball',start:'stiftskeller',inside:'union',pool:true},
+    {id:'angler',name:'Mendota Fishing Trip',hint:'Three stops · Pier & kayak',start:'mendota',cast:true,trip:'mendota'},
     {id:'sprint',name:'Terrace Sprint',hint:'Sailing · 5 gates · 269 m',start:'terrace',mode:'sail',race:'terrace'},
     {id:'reach',name:'West Reach',hint:'Sailing · 8 gates · 532 m',start:'terrace',mode:'sail',race:'reach'}
   ]],

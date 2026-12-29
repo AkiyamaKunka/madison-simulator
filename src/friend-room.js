@@ -106,13 +106,19 @@ export class FriendRoom{
   }
   wave(){
     this.greeting=(this.greeting+1)%256;
+    this.gesture()
+  }
+  gesture(){
     this.send();
-    // The Wave button also closes the room panel. Post before that draws
-    // the first full scene again on a software renderer.
-    if(!this.pending&&performance.now()-this.lastPost>=160){
-      clearTimeout(this.timer);
-      this.sync()
-    }else this.schedule(0)
+    // Commit before drawing a full scene on a software GPU. A timer
+    // queued behind it could miss the entire gesture.
+    this.gestureQueued=true;
+    if(this.pending)return;
+    // A user may reply the instant a poll brings in a friend's wave.
+    // Limit bursts of gestures independently from ordinary location polls.
+    if(performance.now()-(this.lastGesture??-Infinity)<160)return this.schedule(0);
+    clearTimeout(this.timer);
+    return this.sync()
   }
   links(snapshot){
     const now=performance.now(),seen=new Set();
@@ -178,6 +184,8 @@ export class FriendRoom{
   async sync(){
     if(this.closed||this.pending)return;
     this.lastPost=performance.now();
+    if(this.gestureQueued)this.lastGesture=this.lastPost;
+    this.gestureQueued=false;
     const controller=this.pending=new AbortController();
     let timer=setTimeout(()=>{
       // A blocked main thread can queue both this timeout and an already
@@ -210,9 +218,7 @@ export class FriendRoom{
       const n=this.peers.size;
       const motion=snapshot.members.some(m=>active(m[3]));
       const interval=document.hidden?7000:this.outgoing.length?0:!n?1240:this.fast===n?2650:motion?275:580;
-      // A wave sent while this request was in flight belongs to the
-      // following snapshot. Post it as soon as the service allows.
-      delay=this.greeting!==frame[9]?0:Math.max(0,interval-(performance.now()-this.lastPost))
+      delay=Math.max(0,interval-(performance.now()-this.lastPost))
     }catch{
       if(this.closed)return;
       this.status='reconnecting';this.attempts++;
@@ -223,7 +229,11 @@ export class FriendRoom{
       }
     }finally{
       clearTimeout(timer);this.pending=null;
-      if(!this.closed){this.schedule(delay);this.change(this)}
+      if(!this.closed){
+        if(this.gestureQueued&&this.status==='live')this.gesture();
+        else this.schedule(delay);
+        this.change(this)
+      }
     }
   }
   end(status){

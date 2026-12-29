@@ -50,6 +50,17 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   assert.ok(!trees.portable&&!trees.world&&!trees.film)
 });
 
+test('the flock, map and HUD run the relevant hunt checks',()=>{
+  for(const path of ['src/flamingo-model.js','src/flamingo.css','src/atlas.js','tests/flamingo-live.mjs']){
+    const plan=select([path]);
+    includes(plan.node,'flamingo-hunt flamingo-flock flamingo-map flamingo-trail');
+    includes(plan.browser,'flamingo-layout');
+    assert.ok(!plan.world&&!plan.film&&!plan.portable)
+  }
+  includes(select(['src/hud.css']).browser,'flamingo-layout');
+  assert.ok(select(['public/art/activities/flock.webp']).portable)
+});
+
 test('each configured check can run alone; output comes from the allowlist',()=>{
   for(const kind of ['node','browser'])for(const name of full[kind].split(' ')){
     assert.match(name,/^[\w-]+$/);
