@@ -24,7 +24,7 @@ const suites={
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
   alumni:{node:'alumni-steps'},
-  roads:{node:'roadside roadside-signals stops life-traffic'},
+  roads:{node:'roadside roadside-signals stops life-traffic henry'},
   shaders:{browser:'ray-shaders'},
   optics:{browser:'optics'},
   indoors:{node:'dining-doors indoor indoor-stairs running snack-life',browser:'indoor-layout'},

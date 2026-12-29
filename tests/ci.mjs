@@ -48,6 +48,9 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // The list, placement and shader of the stop signs share one check.
   for(const file of ['src/stops.js','scripts/stops.mjs','src/street.js','src/life-enamel.js'])
     includes(select([file]).node,'stops');
+  // The State and Henry block has its own street widths, curbs and routes.
+  for(const file of ['src/henry.json','src/henry.js','public/world/henry.gz','src/roadside.js','tests/henry.mjs'])
+    includes(select([file]).node,'henry');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);
