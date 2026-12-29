@@ -2,6 +2,7 @@ import * as T from 'three';
 import {material,common} from './light.js';
 import {clamp} from './geo.js';
 import {waterline,stepRun,deckLevel,lowerFlight,lowerStart,topOfStairs} from './waterfront.js';
+import {back,front,span} from './street-station.js';
 
 // Project the articulated pose into a single soft-edged silhouette on the
 // path. One texture update and one draw cover the crowd, with no need to
@@ -397,6 +398,8 @@ export class StreetShadows{
           if(!o.rental)spot(o,x,-.344,.161,.175,-.112,.449)
         }
         for(const {x,z,a} of o.wheels||[])spot({x,z,a},0,0,.096,.194,-.18,.52)
+      }else if(o.kind==='bus_shelter'){
+        for(const x of [-span,span])for(const z of [back,front])spot(o,x,z,.24,.24,-.291,.447)
       }else{
         const radius=o.kind==='mall-pot'?.698:o.kind==='waste_basket'?.531:o.kind==='street_lamp'||o.kind==='mall-light'?.419:.195;
         spot(o,0,0,radius,radius,-.291,.447,radius>.32?2:1)

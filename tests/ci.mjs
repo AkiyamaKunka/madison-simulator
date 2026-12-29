@@ -60,6 +60,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);
+  // One file draws the shadows under people and under street furniture.
+  includes(select(['src/life-shadows.js']).node,'roadside visitor-cast');
   // The shading passes are checked on level ground.
   for(const file of ['src/optics.js','src/local-light.js'])
     includes(select([file]).browser,'optics ray-shaders')
