@@ -2,7 +2,7 @@
  * Optional offline solve for the two baked daylight conditions.
  * See docs/college-visit.md for tools. Nothing here ships with the scene.
  */
-import {cpp,preview,serialize} from './rathskeller-bake.mjs';
+import {cpp,preview,serialize,flags} from './rathskeller-bake.mjs';
 import {collegeModel} from '../src/college-model.js';
 import {mat} from '../src/college-frame.js';
 import {fileURLToPath} from 'node:url';
@@ -133,7 +133,7 @@ export function generate({folder,samples=448,inspect=false,write=false}){
   writeFileSync(join(work,'scene.f32'),serialize(panes(room)));
   writeFileSync(join(work,'solve.cpp'),source());
   const i=env.EMBREE_INCLUDE;
-  cmd(env.CXX||'c++',['-O3','-march=native','-std=c++17','-fopenmp',...(i?['-I'+resolve(i)]:[]),
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -std=c++17 -fopenmp'),...(i?['-I'+resolve(i)]:[]),
     'solve.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','solve']);
   cmd(join(work,'solve'),[String(samples),...(inspect?['inspect']:[])]);
   function webp(src,file,size,q){

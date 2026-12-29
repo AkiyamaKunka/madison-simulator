@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-import {serialize,cpp,preview} from './rathskeller-bake.mjs';
+import {serialize,cpp,preview,flags} from './rathskeller-bake.mjs';
 import {roomModel} from '../src/redgym-room.js';
 
 const neighbours=String.raw`
@@ -98,7 +98,7 @@ export function bake({folder,samples=384,inspect=false,write=false,include}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),source());
-  cmd(env.CXX||'c++',['-O3','-march=native','-fopenmp','-std=c++17',...(include?['-I'+resolve(include)]:[]),
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -fopenmp -std=c++17'),...(include?['-I'+resolve(include)]:[]),
     'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   // R and G contain independent direct shadows at both solar bearings.

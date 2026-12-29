@@ -53,12 +53,14 @@ Pass any of these names after the visual test's `--render` flag. The `--toggle` 
 
 ## Rebuilding the five local textures
 
-The WebP files in `public/inside/rath-*` ship with the game. These commands are only for changes to surfaces, room construction or light placement. They run offline with ImageMagick 7. The print step also uses Inkscape, Fontconfig, DejaVu and [Pirata One](https://github.com/google/fonts/tree/main/ofl/pirataone). Point `RATH_FONTS` at a local directory containing `PirataOne-Regular.ttf` if it is not installed globally. The light baker uses a C++17 compiler with OpenMP, Embree 4 development headers and the Embree library. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` for a nonstandard toolchain.
+The WebP files in `public/inside/rath-*` ship with the game. These commands are only for changes to surfaces, room construction or light placement. They run offline with ImageMagick 7. The print step also uses Inkscape, Fontconfig, DejaVu and [Pirata One](https://github.com/google/fonts/tree/main/ofl/pirataone). Point `RATH_FONTS` at a local directory containing `PirataOne-Regular.ttf` if it is not installed globally. The light baker uses a C++17 compiler with OpenMP, Embree 4 development headers and the Embree library. Set `CXX`, `EMBREE_INCLUDE` and `EMBREE_LIBRARY` for a nonstandard toolchain. `CXXFLAGS` replaces the usual compiler flags.
 
 ```sh
 node tests/rathskeller-tiles.mjs --write
 node tests/rathskeller-art.mjs --write
 SAMPLES=256 OMP_NUM_THREADS=1 node tests/rathskeller-bake.mjs --write --inspect
 ```
+
+On a Mac, Apple's compiler refuses `-fopenmp`. Set your own flags and the light baker runs on one thread. With Embree from Homebrew on Apple silicon, put `CXXFLAGS="-O3 -std=c++17" EMBREE_INCLUDE=/opt/homebrew/include EMBREE_LIBRARY=/opt/homebrew/lib/libembree4.dylib` in front of the last command. A full bake on a Mac is still untested, so compare the new sheets with the old ones before you keep them.
 
 The bake emits one chart per lit face, direct lighting from 242 sources, two diffuse bounces, visibility at the two sun positions and a sky fraction. The first set of indirect rays also captures short-range occlusion under the chairs and mouldings. Six reflection probes share the same scene. `--inspect` adds small diffuse-only pinhole renders in the temporary output directory. The two other generators also accept `--inspect` to produce a private copy. Packing is deterministic. After changing geometry, inspect the result and refresh the chart size and coordinate checksum in `tests/rathskeller.mjs` together with the light, sunlight and probe sheets.

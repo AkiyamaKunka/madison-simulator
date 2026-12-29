@@ -57,6 +57,9 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(select([file]).node,'henry');
   // Friends indoors wear the same clothes as outdoors.
   includes(select(['src/indoor-visitors.js']).node,'friends indoor');
+  // The three rooms share one light solver and its compiler flags.
+  for(const name of ['rathskeller-bake','redgym-bake','redgym-rays','college-bake','college-sight'])
+    includes(select(['tests/'+name+'.mjs']).node,'bake-flags');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');
   assert.ok(!trees.portable&&!trees.world&&!trees.film);

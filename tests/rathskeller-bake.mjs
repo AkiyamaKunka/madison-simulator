@@ -11,6 +11,10 @@ import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {roomModel} from '../src/rathskeller-room.js';
 
+// CXXFLAGS replaces a command's usual flags. Apple's compiler refuses
+// -fopenmp. Without it the solver runs on one thread.
+export const flags=usual=>(process.env.CXXFLAGS?.trim()||usual).split(/\s+/);
+
 export function serialize(m){
   const faces=m.pages.reduce((a,p)=>a+p.faces.length/5,0);
   const out=new Float32Array(4+m.lamps.length*11+faces*31);
@@ -460,7 +464,7 @@ export function bake({folder,samples=256,inspect=false,write=false,include}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),'#define INN_CONTACT\n'+cpp+preview);
-  cmd(env.CXX||'c++',['-O3','-march=native','-fopenmp','-std=c++17',...(include?['-I'+resolve(include)]:[]),
+  cmd(env.CXX||'c++',[...flags('-O3 -march=native -fopenmp -std=c++17'),...(include?['-I'+resolve(include)]:[]),
     'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   const magick=env.MAGICK||'magick';
