@@ -1,9 +1,9 @@
 // Clear screen, bars, mirrors and dash of the white sport motorcycle, for the
 // view from outside and from its seat. Level 0 is the cheapest, 2 is for a
 // machine close by and 3 for the parts right under the rider's eyes.
-import {shell,whole,loft,solid,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
+import {shell,whole,loft,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
 import {racer} from './motorcycle-racer-numbers.js';
-import {skin,middle,dial,coal} from './motorcycle-racer-fairing.js';
+import {skin,middle,slab,dial,coal} from './motorcycle-racer-fairing.js';
 
 const {rake,wheel}={rake:racer.size.rake,wheel:racer.wheels.front},tall=Math.cos(rake),slant=Math.sin(rake);
 // The steering line at a height, and the fork legs just ahead of it.
@@ -13,18 +13,18 @@ const up=[0,tall,-slant];
 // Rows from the point between the cowls up to the round top. The last two
 // columns spread into the ears that rest on the cowl.
 const pane=[
-  [[0,.868,.786],[.014,.873,.781],[.028,.882,.772],[.041,.892,.762],[.050,.899,.753],[.053,.902,.749],[.055,.904,.746]],
+  [[0,.868,.786],[.014,.873,.781],[.028,.882,.772],[.041,.892,.762],[.050,.899,.753],[.053,.898,.747],[.055,.897,.742]],
   [[0,.908,.768],[.028,.911,.762],[.054,.920,.744],[.075,.931,.720],[.090,.940,.699],[.094,.943,.692],[.097,.945,.687]],
   [[0,.955,.738],[.032,.956,.731],[.061,.960,.712],[.082,.966,.688],[.095,.973,.664],[.098,.976,.656],[.100,.979,.648]],
   [[0,1.010,.699],[.036,1.010,.690],[.067,1.010,.668],[.089,1.011,.638],[.102,1.014,.606],[.105,1.017,.594],[.107,1.020,.582]],
   [[0,1.058,.661],[.040,1.057,.650],[.074,1.053,.624],[.097,1.050,.588],[.112,1.051,.546],[.135,1.049,.525],[.157,1.044,.505]],
   [[0,1.104,.622],[.043,1.101,.609],[.079,1.093,.579],[.104,1.082,.536],[.122,1.074,.486],[.155,1.066,.450],[.196,1.048,.424]],
   [[0,1.150,.582],[.043,1.146,.567],[.079,1.134,.534],[.105,1.118,.490],[.126,1.100,.438],[.164,1.076,.398],[.211,1.030,.366]],
-  [[0,1.186,.545],[.040,1.181,.530],[.073,1.167,.500],[.098,1.147,.468],[.119,1.123,.432],[.139,1.097,.407],[.163,1.075,.383]],
+  [[0,1.186,.545],[.040,1.181,.530],[.073,1.167,.500],[.098,1.147,.468],[.119,1.123,.432],[.140,1.099,.405],[.168,1.070,.384]],
   [[0,1.205,.512],[.034,1.200,.503],[.062,1.185,.485],[.088,1.163,.464],[.110,1.138,.444],[.124,1.118,.430],[.135,1.099,.414]]];
 export function screen(m,level=2){
   const rows=whole(level?pane:pane.filter((_,i)=>i%2===0)),a=level>1?2:1,n=(rows[0].length-1)*a+1,long=(rows.length-1)*a;
-  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across:a,along:a,crease:1.4,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
+  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across:a,along:a,crease:1,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
 }
 
 // The upper yoke, a flat plate square to the steering line: [x,z] all round.
@@ -33,7 +33,7 @@ const plate=(x,z,h)=>[x,.955+.437*(z-.42)+h*tall,z-h*slant];
 // `levers` collects [first vertex, last, side] of each lever, for the seat view.
 export function handlebars(m,level=2,levers){
   const n=[4,6,12,24][level],cut=v=>level>1?v:0;
-  if(level>1)solid(m,yoke.map(([x,z])=>[z,x]),-.014,.014,0x1d1e21,metal,{bevel:.004,crease:.45,place:([h,x,z])=>plate(x,z,h)});
+  if(level>1)slab(m,yoke,-.014,.014,0x1d1e21,metal,{bevel:.004,crease:.45,place:([h,z,x])=>plate(x,z,h)});
   else block(m,plate(0,.430,0),[.262,.026,.080],-.41,0x1d1e21,metal);
   if(level>1){
     dial(m,plate(0,.415,.014),up,[[.021,0],[.021,.010],[.017,.013],[.010,.013],[.009,.008],[0,.008]],6,0xc6c8ca,steel);
@@ -111,5 +111,6 @@ export function clocks(m,level=2){
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
   shell(m,corners.map(([a,b])=>on(a*w,b*h-.004,.0006)),[[0,1,2,3]],0x6f8794,visor,{about:on(0,0,-.1),uv:(p,i)=>[.5-corners[i][0]/2,.5+corners[i][1]/2]});
   // Its hood, dark in the foot of the screen.
-  middle(m,[[[0,1.032,.632],[.060,1.028,.630],[.092,1.004,.616]],[[0,1.034,.652],[.058,1.028,.648],[.090,1.000,.632]],[[0,.980,.700],[.055,.972,.692],[.086,.940,.672]]],coal,plastic,[0,.92,.60],{crease:.9})
+  const hood=[[[0,1.032,.632],[.060,1.028,.630],[.092,1.004,.616]],[[0,1.034,.652],[.058,1.028,.648],[.090,1.000,.632]],[[0,.980,.700],[.055,.972,.692],[.086,.940,.672]],[[0,.876,.721],[.030,.876,.720],[.052,.880,.712]]];
+  for(const z of level>1?[.60,1]:[.60])middle(m,hood,coal,plastic,[0,.92,z],{crease:.9})
 }

@@ -48,10 +48,8 @@ float ownWord(vec2 q){
 }
 // How much of a pixel lies inside, for a distance d and a pixel of width e.
 float ownIn(float d,float e){return 1.-smoothstep(-e,e,d);}
-float ownGap(vec2 q,vec2 a,vec2 b,float e){
-  vec2 w=q-a,l=b-a;float d=length(w-l*clamp(dot(w,l)/dot(l,l),0.,1.));
-  return ownIn(d-.0009,max(e,.0004))*min(1.,.0024/max(e,.0004));
-}
+float ownLine(vec2 q,vec2 a,vec2 b){vec2 w=q-a,l=b-a;return length(w-l*clamp(dot(w,l)/dot(l,l),0.,1.));}
+float ownGap(vec2 q,vec2 a,vec2 b,float e){return ownIn(ownLine(q,a,b)-.0009,max(e,.0004))*min(1.,.0024/max(e,.0004));}
 vec3 livery(vec3 b,vec3 p){
   // The size of a pixel comes first, so that the rest can stay behind branches.
   float e=clamp(.35*(length(dFdx(p))+length(dFdy(p))),.0002,.02),x=abs(p.x);
@@ -84,6 +82,14 @@ vec3 livery(vec3 b,vec3 p){
   if(p.z>.12&&p.z<.62&&p.y>.60&&p.y<.7295&&x>.20){
     b=mix(b,left?hot:mid,ownIn(ownStripe(p.zy),e));
     b=mix(b,deep,ownIn(ownBand(p.zy),e));
+  }
+  if(!left&&p.z>.29&&p.z<.49&&p.y<.66&&p.y>.56&&x>.20){
+    // Three gills, wider than a line and bent at their lower end.
+    vec2 q=p.zy;
+    float d=min(min(ownLine(q,vec2(.3135,.6440),vec2(.3570,.5970)),ownLine(q,vec2(.3570,.5970),vec2(.3510,.5780))),
+      min(min(ownLine(q,vec2(.3705,.6410),vec2(.4020,.6060)),ownLine(q,vec2(.4020,.6060),vec2(.3970,.5925))),ownLine(q,vec2(.4290,.6340),vec2(.4590,.6145))));
+    b=mix(b,vec3(.72,.72,.74),ownIn(d-.0085,e));
+    b=mix(b,vec3(.012),ownIn(d-.0058,e));
   }
   if(!left&&p.z>.33&&p.z<.51&&p.y<.60&&p.y>.49){
     // Small letters under the gills, falling toward the front.

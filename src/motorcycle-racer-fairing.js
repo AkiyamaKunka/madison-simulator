@@ -4,21 +4,51 @@
 // measured in side and front photos. A third value in a [z,y] outline marks a
 // seam with the next panel. Axes and sizes: motorcycle-racer-numbers.js.
 import {shell,net,whole,sheet,bend,both,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
-import {vec,cross} from './mesh.js';
+import * as T from 'three';
+import {vec,cross,unit,rgb} from './mesh.js';
 import {TAU} from './geo.js';
 
 export const white=0xf0f0f3,sky=0x4a98dc,blue=0x2f6fc2,navy=0x13205a,red=0xd0342a,silver=0x9c999a,matte=0x25262a,coal=0x141517,pads=0x2c2c2f;
 
-// ---- Panels from rows of points. They face away from a point inside.
-export function skin(m,rows,color,id,about,{across=1,along=1,crease=1,...more}={}){
+// ---- Panels from rows of points. They face away from a point inside, and
+// every twisted cell is cut along the diagonal that folds it less.
+const fold=(p,[a,b,c,d])=>{const n=cross(vec(p[a],p[b]),vec(p[a],p[c])),q=cross(vec(p[a],p[c]),vec(p[a],p[d]));return (n[0]*q[0]+n[1]*q[1]+n[2]*q[2])/(Math.hypot(...n)*Math.hypot(...q)||1)};
+export function skin(m,rows,color,id,about,{across=1,along=1,crease=1,uv,...more}={}){
   const [p,f]=net(rows,across,along);let out=0;
   for(const [a,b,c,d] of f){const n=cross(vec(p[a],p[c]),vec(p[b],p[d])),q=vec(about,p[a]);out+=n[0]*q[0]+n[1]*q[1]+n[2]*q[2]}
-  shell(m,p,out<0?f.map(q=>[...q].reverse()):f,color,id,{crease,...more})
+  const cut=f.map(([a,b,c,d])=>fold(p,[a,b,c,d])<fold(p,[b,c,d,a])-.001?[b,c,d,a]:[a,b,c,d]);
+  const faces=out<0?cut.map(([a,b,c,d])=>[a,d,c,b]):cut;
+  if(crease<1.05)return shell(m,p,faces,color,id,{crease,uv,...more});
+  // Large round panels have no edges: one normal for each point.
+  const normals=p.map(()=>[0,0,0]),dye=rgb(color),first=m.tile.length;
+  for(const f of faces){
+    const n=cross(vec(p[f[0]],p[f[2]]),vec(p[f[1]],p[f[3]]));
+    for(const i of f)for(let k=0;k<3;k++)normals[i][k]+=n[k]
+  }
+  p.forEach((q,i)=>{const [u,v]=uv?uv(q,i):[q[2],q[1]];m.v(q,unit(normals[i]),dye,u,v,id)});
+  for(const [a,b,c,d] of faces)m.idx.push(first+a,first+b,first+c,first+a,first+c,first+d)
 }
 const turned=(s,rows)=>rows.map(r=>r.map(([x,y,z])=>[s*x,y,z]));
 // On both sides, where `color` may differ from left to right, or once across the middle.
 export const pair=(m,rows,color,id,[x,y,z],more)=>both(s=>skin(m,turned(s,rows),typeof color==='function'?color(s):color,id,[s*x,y,z],more));
 export const middle=(m,rows,color,id,about,more)=>skin(m,whole(rows),color,id,about,more);
+// A plate cut along an outline [z,y], from x0 out to x1 with a beveled edge.
+// Like `solid`, but its rim faces outward too.
+export function slab(m,outline,x0,x1,color,id,{bevel=0,crease=.4,place=p=>p}={}){
+  const area=outline.reduce((a,p,i)=>{const q=outline[(i+1)%outline.length];return a+p[0]*q[1]-q[0]*p[1]},0),ring=area>0?outline:[...outline].reverse(),n=ring.length,s=Math.sign(x1-x0);
+  const edge=(p,q)=>{const a=q[0]-p[0],b=q[1]-p[1],l=Math.hypot(a,b);return [b/l,-a/l]};
+  const small=bevel?ring.map((p,i)=>{
+    const a=edge(ring[(i+n-1)%n],p),b=edge(p,ring[(i+1)%n]),k=bevel/Math.max(.35,1+a[0]*b[0]+a[1]*b[1]);
+    return [p[0]-(a[0]+b[0])*k,p[1]-(a[1]+b[1])*k]
+  }):ring;
+  const layers=[[ring,x0],...(bevel?[[ring,x1-s*bevel]]:[]),[small,x1]],top=(layers.length-1)*n,faces=[],turn=f=>s>0?f:[...f].reverse();
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
+    const [p,q,r]=[ring[a],ring[b],ring[c]],f=(q[0]-p[0])*(r[1]-p[1])-(r[0]-p[0])*(q[1]-p[1])>0?[c,b,a]:[a,b,c];
+    faces.push(turn(f).map(i=>i+top),turn([...f].reverse()))
+  }
+  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(turn([k+i,k+i+n,k+j+n,k+j]))}
+  shell(m,layers.flatMap(([r,x])=>r.map(([z,y])=>place([x,y,z]))),faces,color,id,{crease})
+}
 // Every other row and column for a machine far away.
 export const thin=(rows,level,cols=false)=>{
   const some=r=>r.filter((_,i)=>i%2===0||i===r.length-1);
@@ -72,9 +102,8 @@ const seamed=line=>line.map(([z,y])=>[z,y,1]);
 const shoulder=[[.721,.722],[.694,.769],[.654,.785],[.573,.813],[.530,.796],[.473,.759],[.423,.757],[.276,.717],[.185,.697],[.046,.686],[-.045,.664],[-.059,.659],[-.057,.652],...seamed(crest).reverse(),[.620,.726],[.685,.722]];
 const band=[[.610,.709],...seamed(crest),[-.030,.642],[.047,.622],[.162,.629],[.213,.649],...seamed(foot.slice(1,6)).reverse()];
 const tooth=[...seamed(foot.slice(0,6)),[.366,.626],[.323,.583],[.264,.556],[.268,.545],[.278,.536],[.339,.498],[.372,.474],[.382,.471],[.400,.476],[.492,.530],[.578,.580]];
-// On the right that panel reaches farther back and has three gills.
+// On the right that panel reaches farther back. Its three gills are paint.
 const gilled=[...seamed(foot.slice(0,6)),[.268,.650],[.2975,.621],[.3165,.584],[.286,.556],[.280,.545],[.284,.535],[.339,.498],[.372,.474],[.382,.471],[.400,.476],[.492,.530],[.578,.580]];
-const gills=[[[.308,.641],[.319,.647],[.364,.598],[.3565,.576],[.345,.580],[.351,.597]],[[.365,.638],[.376,.644],[.409,.607],[.403,.591],[.391,.594],[.396,.607]],[[.424,.631],[.434,.637],[.464,.618],[.455,.611]]];
 // Wings: outer front, outer rear, inner rear and inner front edge of a closed
 // loop, from the chin out to the tip and back under it to the fairing.
 const wing=[
@@ -87,7 +116,7 @@ const wing=[
   [[.292,.590,.724],[.285,.612,.618],[.269,.614,.618],[.272,.584,.714]],
   [[.276,.553,.666],[.273,.590,.584],[.257,.602,.586],[.258,.566,.660]],
   [[.267,.537,.642],[.262,.582,.574],[.247,.608,.578],[.248,.557,.645]],
-  [[.208,.566,.642],[.229,.586,.576],[.227,.612,.578],[.208,.574,.645]]];
+  [[.212,.566,.640],[.226,.586,.570],[.221,.612,.572],[.206,.578,.643]]];
 const wall=[
   [[.135,.684,.800],[.165,.698,.720],[.198,.701,.650],[.2135,.7065,.612]],
   [[.160,.650,.765],[.180,.655,.705],[.204,.660,.625],[.2205,.660,.552]],
@@ -103,7 +132,7 @@ const lens=[
   [[.173,.771,.696],[.168,.757,.702],[.160,.738,.704]]];
 // The dark wedge between the side panel and the rider's hands.
 const wedge=[
-  [[.254,.821,.572],[.236,.829,.556],[.205,.834,.540],[.150,.832,.530]],
+  [[.218,.800,.604],[.214,.818,.592],[.200,.832,.560],[.150,.832,.540]],
   [[.243,.797,.530],[.226,.820,.515],[.196,.835,.500],[.140,.840,.480]],
   [[.247,.760,.473],[.224,.796,.460],[.187,.826,.445],[.135,.840,.430]],
   [[.246,.758,.423],[.220,.791,.410],[.180,.818,.395],[.140,.838,.380]],
@@ -113,6 +142,8 @@ const wedge=[
 export function fairing(m,level=2){
   const fine=level>1?2:1,big={across:fine,along:fine};
   pair(m,thin(cowl,level,true),white,paint,[0,.86,.45],{...big,crease:1.1});
+  // Its dark inside, seen through the screen.
+  if(level)pair(m,cowl.map((r,j)=>(level>1?[0,2,5,7]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?.012:0)])),coal,plastic,[.5,1.2,1.2]);
   middle(m,thin(chin,level),silver,shellPaint,[0,.74,.70],{across:fine,along:1,crease:.8});
   // The air slot: gray cheeks, a dark floor and two slats across it.
   pair(m,walls,silver,shellPaint,[.2,.80,.70],{crease:.5});
@@ -122,26 +153,27 @@ export function fairing(m,level=2){
   pair(m,lens.map(r=>r.map(([x,y,z],j)=>[x,y+[.014,0,-.012][j],z-.012])),0x0b0c0e,plastic,[.08,.74,.60]);
   pair(m,lens,0xdfe5ea,lamp,[.08,.74,.60],{...big,crease:2,uv:(p,i)=>{const n=2*fine+1;return [Math.floor(i/n)/(4*fine),1-i%n/(2*fine)]}});
   // Side panels.
-  sheet(m,shoulder,above,level,white,paint,{fold:.016,step:.07});
-  sheet(m,band,between,level,white,paint,{fold:.018,step:.05});
-  sheet(m,tooth,below,level,white,paint,{only:1,fold:.022,step:.05});
-  sheet(m,gilled,below,level,white,paint,{only:-1,holes:level?gills:[],fold:.022,step:.05});
-  if(level)sheet(m,[[.45,.65],[.45,.57],[.33,.55],[.30,.60],[.29,.65]],(z,y)=>below(z,y)-.024,level,0x0b0b0c,plastic,{only:-1,step:.3,fold:0,round:0,flat:true});
+  sheet(m,shoulder,above,level,white,paint,{fold:.016,step:.09});
+  sheet(m,band,between,level,white,paint,{fold:.018,step:.06});
+  sheet(m,tooth,below,level,white,paint,{only:1,fold:.022,step:.06});
+  sheet(m,gilled,below,level,white,paint,{only:-1,fold:.022,step:.06});
   pair(m,ledge,white,paint,[.10,.60,.60],{crease:.7});
   // The wings with their colored lining, light blue on the left, red on the right.
   const part=(a,b,rows=wing)=>rows.map(r=>[r[a],r[b]]),lined=s=>s>0?blue:red,mid=[.235,.620,.70];
   const loop=level?wing:wing.filter((_,i)=>![0,5,8].includes(i));
   pair(m,part(0,1,loop),white,paint,mid,{crease:.75});
-  if(level)pair(m,part(2,1,loop),white,paint,[.235,.62,.80],{crease:.75});
   if(level){
     pair(m,part(3,0,loop.slice(0,-1)),white,paint,[.235,.62,.50],{crease:.75});
-    pair(m,part(3,0,loop.slice(-2)),lined,paint,[.235,.62,.50])
+    pair(m,part(3,0,loop.slice(-2)),lined,paint,[.235,.62,.50]);
+    pair(m,part(2,1,loop.slice(0,-1)),white,paint,[.235,.62,.80],{crease:.75});
+    pair(m,part(2,1,loop.slice(-2)),lined,paint,[.235,.62,.80])
   }
   both(s=>skin(m,turned(s,part(3,2,loop.slice(1))),lined(s),paint,[s*.70,.95,.65],{crease:.75}));
   pair(m,wall,lined,paint,[.05,.63,.60],{crease:1});
   pair(m,wedge,matte,plastic,[.05,.60,.30],{across:1,along:fine});
   // Inside of the nose, seen past the forks and through the screen.
-  middle(m,[[[0,.686,.852],[.092,.688,.808],[.140,.690,.780]],[[0,.700,.70],[.10,.695,.70],[.185,.640,.66]],[[0,.720,.50],[.12,.715,.50],[.200,.700,.50]]],0x0e0f10,plastic,[0,.95,.65])
+  const floor=[[[0,.686,.852],[.092,.688,.808],[.140,.690,.780]],[[0,.700,.70],[.10,.695,.70],[.185,.640,.66]],[[0,.720,.50],[.12,.715,.50],[.200,.700,.50]]];
+  for(const y of level?[.95,.40]:[.95])middle(m,floor,coal,plastic,[0,y,.65])
 }
 
 // ---- Tank, left half, rows from front to back, columns from the ridge down
