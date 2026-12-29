@@ -54,10 +54,11 @@ try{
       window.demo=type=>{
         game.player={chair:type==='chair'||type==='patio'?{at:{}}:null};
         game.outdoorChairs={id:0,grid:{get(){return [{}]}}};
-        const interior=type==='counter'||type==='chair';
+        const ride=type==='elevator',interior=type==='counter'||type==='chair'||ride;
         Object.assign(state,room.entries[0],{foot:room.floor});
         game.interior=interior?{...room,entry:0,exits:room.entries,
-          counters:[{...state,id:'rathskeller'}],floorplan:{draw(){}}}:null;
+          counters:ride?[]:[{...state,id:'rathskeller'}],floorplan:{draw(){}},
+          elevators:ride?[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2'}]:null}:null;
         hud.classList.toggle('inside',interior);
         if(type==='door')Object.assign(state,room.entries[3]);
         fish.hidden=type!=='door'&&type!=='patio';
@@ -76,7 +77,7 @@ try{
     }
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
-      for(const type of ['pair','door','counter','chair','patio']){
+      for(const type of ['pair','door','counter','chair','patio','elevator']){
         const problems=await page.evaluate(async ([type,meal])=>{
           window.demo(type);
           await document.fonts.ready;
@@ -85,7 +86,7 @@ try{
           const overlaps=(a,b)=>a.width&&b.width&&a.left+.2<b.right&&a.right>b.left+.2&&a.bottom>b.top+.2&&a.top+.2<b.bottom;
           for(let i=0;i<(meal?4:2);i++){
             const id=controls[i],el=get(id),a=el.getBoundingClientRect();
-            if(!a.width&&(id==='.market-visit'&&type==='door'||id==='#door'&&type==='patio'))continue;
+            if(!a.width&&(id==='.market-visit'&&(type==='door'||type==='elevator')||id==='#door'&&type==='patio'))continue;
             if(!a.width||a.left<-.2||a.top<-.2||a.right>innerWidth+.2||a.bottom>innerHeight+.2)issues.push(id+' clipped');
             if(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)?.closest('button')!==el)issues.push(id+' not clickable');
             for(const name of controls.slice(i+1)){
@@ -93,11 +94,13 @@ try{
               if(overlaps(a,b))issues.push(id+' overlaps '+name);
             }
           }
+          const text=get('#door span');
+          if(type==='elevator'&&(text.textContent!=='Elevator to floor 2'||text.scrollWidth>text.clientWidth))issues.push('elevator label cut off');
           return issues
         },[type,meal]);
         if(touch&&width===390){
           let calls=await page.evaluate(()=>window.nTap);
-          for(const sel of type==='door'?['#door']:type==='patio'?['#chair']:type==='chair'?['#chair','#door']:['.market-visit','#door']){
+          for(const sel of type==='door'||type==='elevator'?['#door']:type==='patio'?['#chair']:type==='chair'?['#chair','#door']:['.market-visit','#door']){
             await page.locator(sel).tap({timeout:5000});
             const num=await page.evaluate(()=>window.nTap);
             if(num===calls)problems.push(sel+' tap missed');
@@ -114,4 +117,4 @@ try{
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);
 assert.deepEqual(bad,[]);
-console.log(10*sizes.length,meal?'meal and interior HUD checks passed.':'interior HUD checks passed.');
+console.log(12*sizes.length,meal?'meal and interior HUD checks passed.':'interior HUD checks passed.');
