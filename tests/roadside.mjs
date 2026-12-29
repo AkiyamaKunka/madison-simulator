@@ -333,16 +333,19 @@ assert(!world.onLawn(37.5,636.6));
 for(const [x,z] of [[19.9,622.5],[19.4,650.5]])for(let i=0;i<35;i+=.4)
   assert(!world.collide(x+i,z+.02*i,.34),'blocked Sellery walk');
 // The shadows on the floor of a bus shelter lie under its posts. Nothing stands in the middle.
+// The front posts are in the gutter. Its concrete must not hide their shadow.
 for(const frame of [westFrame,eastFrame]){
   const {contact,tiles}=furniture;
   contact.update(new Map([[0,{lod:0,items:tiles.get(frame.x,frame.z)}]]));
-  const dark=(u,v)=>{
-    const [x,z]=atStop(frame,u,v);
-    ray.set(new T.Vector3(x,world.floor(x,z)+1,z),new T.Vector3(0,-1,0));
-    return ray.intersectObject(contact.mesh,false).filter(({uv})=>uv.length()<.1).length
-  };
   contact.mesh.geometry.setAttribute('uv',contact.mesh.geometry.attributes.spot);
-  assert.equal(dark(0,0),0,'shadow without a post in the shelter at '+[frame.x,frame.z]);
+  do street.update(frame.x,frame.z,2);while(street.jobs.length);
+  const dark=(u,v,r)=>{
+    const [x,z]=atStop(frame,u,v),y=world.floor(x,z)+1;
+    ray.set(new T.Vector3(x,y,z),new T.Vector3(0,-1,0));
+    const curb=ray.intersectObjects(street.group.children,false)[0]?.distance??2;
+    return ray.intersectObject(contact.mesh,false).filter(({uv,distance})=>uv.length()<r&&distance<curb).length
+  };
+  assert.equal(dark(0,0,.8),0,'shadow without a post in the shelter at '+[frame.x,frame.z]);
   for(const u of [-span,span])for(const v of [back,front])
-    assert.equal(dark(u,v),1,'no shadow under a post of the shelter at '+[frame.x,frame.z]);
+    assert.equal(dark(u,v+.15,.8),1,'no shadow at the foot of a post in the shelter at '+[frame.x,frame.z]);
 }
