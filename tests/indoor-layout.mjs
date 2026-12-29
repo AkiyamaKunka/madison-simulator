@@ -60,9 +60,9 @@ try{
         Object.assign(state,room.entries[0],{foot:room.floor});
         if(pool)Object.assign(state,findSite('union','stiftskeller').arrival);
         game.interior=interior?{...room,entry:0,exits:room.entries,
-          counters:ride?[]:[{...state,id:'rathskeller'}],floorplan:ride?plan:{draw(){}},
-          elevators:ride?[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2',arrive:{name:'Second floor'}}]:null}:null;
+          counters:[{...state,id:'rathskeller'}],floorplan:type==='counter'?plan:{draw(){}}}:null;
         hud.classList.toggle('inside',interior);
+        if(ride)Object.assign(game.interior,{counters:[],elevators:[{...room.entries[0],y:room.floor,to:2,label:'Elevator to floor 2',arrive:{name:'Second floor'}}]});
         if(type==='door')Object.assign(state,room.entries[3]);
         fish.hidden=type!=='door'&&type!=='patio';
         counters.update();indoors.update();
@@ -87,6 +87,8 @@ try{
           const issues=[],get=q=>document.querySelector(q);
           const controls=[...(meal?['#serving [data-do="taste"]','#serving [data-do="pack"]']:[]),'#door',type==='chair'||type==='patio'?'#chair':'.market-visit',...(type==='pool'?['#pool-near']:[]),'#hud .modes','.shortcuts','#go-fishing','#stick','#map-thumb','#tools','#run-button','#jump-button'];
           const overlaps=(a,b)=>a.width&&b.width&&a.left+.2<b.right&&a.right>b.left+.2&&a.bottom>b.top+.2&&a.top+.2<b.bottom;
+          const text=get('#door span');
+          if(type==='elevator'&&(text.textContent!=='Elevator to floor 2'||text.scrollWidth>text.clientWidth))issues.push('elevator label cut off');
           for(let i=0;i<(meal?4:2)+(type==='pool'?1:0);i++){
             const id=controls[i],el=get(id),a=el.getBoundingClientRect();
             if(!a.width&&(id==='.market-visit'&&(type==='door'||type==='elevator')||id==='#door'&&type==='patio'))continue;
@@ -97,9 +99,7 @@ try{
               if(overlaps(a,b))issues.push(id+' overlaps '+name);
             }
           }
-          const text=get('#door span');
-          if(type==='elevator'){
-            if(text.textContent!=='Elevator to floor 2'||text.scrollWidth>text.clientWidth)issues.push('elevator label cut off');
+          if(type==='counter'){
             // The dark label with the floor stays clear of the map's button.
             const map=get('#map-thumb .indoor-mini'),w=map.width,button=get('#visited').getBoundingClientRect();
             const px=map.getContext('2d').getImageData(Math.round(w*.42),0,1,w).data;
