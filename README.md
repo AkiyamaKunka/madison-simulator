@@ -446,9 +446,9 @@ node tests/street-guard.mjs
 node tests/motorcycle.mjs
 node tests/motorcycle-cockpit.mjs
 node tests/motorcycle-mirrors.mjs
-node tests/motorcycle-livery.mjs
 node tests/motorcycle-sound.mjs
 npx playwright install chromium
+node tests/motorcycle-livery.mjs
 npm run test:portable
 ```
 
