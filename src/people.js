@@ -681,8 +681,12 @@ function yieldSpace(pt,agent,x,z,clearance,dt){
   else if(!agent.passSide)agent.passSide=offset+from<0?-1:1;
   const delta=agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t);
   let slide=mix(from,delta,clamp(dt*(agent.ride?14:8)));
+  // After a photo or Travel you may stand right in front of them. They step
+  // aside at a quick walk then, until this pass is over.
+  agent.calm=!dt||agent.calm&&Math.abs(delta-from)>.01;
   // Return at a walking pace, even if you left at once.
-  if(Math.abs(delta)<Math.abs(from))slide=from+clamp(slide-from,-1.2*dt,1.2*dt);
+  const pace=Math.abs(delta)<Math.abs(from)?1.2:agent.calm?2:99;
+  slide=from+clamp(slide-from,-pace*dt,pace*dt);
   // Constrain an evasive step as well as normal walking. Never step over
   // a chair or a wall to reach an otherwise clear patch of floor.
   let a=pt.x-dz*slide,b=pt.z+dx*slide;
