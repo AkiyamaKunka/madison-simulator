@@ -8,7 +8,7 @@ import {MotorcycleMirrors,mirrorVertex} from '../src/motorcycle-mirrors.js';
 import {eye,mirror} from '../src/motorcycle-shape.js';
 
 const V=(...p)=>new T.Vector3(...p),RAD=Math.PI/180;
-const u={haze:{value:.0006},highQuality:{value:2},rayHeader:{value:new T.Vector4(1,2,3,4)}};
+const u={haze:{value:.0006},outsideVP:{value:new T.Matrix4().makeRotationY(1)},highQuality:{value:2},rayHeader:{value:new T.Vector4(1,2,3,4)}};
 const hasMirror={value:1},light={u},image={samples:4,texture:{type:T.HalfFloatType}};
 const material=()=>new T.ShaderMaterial({uniforms:{}}),scene=new T.Scene();
 const box=(name,x,z,size=2,parent=scene)=>{
@@ -31,7 +31,7 @@ const renderer={autoClear:true,domElement:new EventTarget(),getContext:()=>gl,cl
   compile(s){for(const {material:m} of s.children){const p={program:{},isReady:()=>p.ready,getUniforms(){used.push(p)}};programs.set(m,p)}},
   render(s,cam){
     if(now===home){main++;return}
-    shots.push({target:now,names:s.children.map(o=>o.name),children:[...s.children],high:u.highQuality.value,rays:u.rayHeader.value.x,water:hasMirror.value,at:cam.position.clone(),
+    shots.push({target:now,names:s.children.map(o=>o.name),children:[...s.children],high:u.highQuality.value,rays:u.rayHeader.value.x,far:u.outsideVP.value,water:hasMirror.value,at:cam.position.clone(),
       see:new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),
       cars:traffic.flow.units.map(v=>v.mesh?.visible),shown:s.children.every(o=>o.visible),hooks:[...people.active.values()].map(a=>a.mesh.material.onBeforeRender)})
   }};
@@ -116,10 +116,14 @@ for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().
   shots.length=0;step(144,{dt:1/144});assert(shots.length<=42&&shots.length>30,shots.length+' at 144 frames a second');
   shots.length=0;step(20,{dt:1/30});assert.equal(shots.length,10,'at 30 frames a second')
 }
-// Nothing is left changed. The pass itself does without reflections and rays.
+// Nothing is left changed. The pass itself does without reflections and rays,
+// and its far walls lie a little deeper in the sun, not in stripes of shadow.
 {
+  const far=u.outsideVP.value;
   await fresh();step(4);
-  for(const s of shots){assert(s.high<2);assert.equal(s.rays,0);assert.equal(s.water,0)}
+  for(const s of shots){assert(s.high<2);assert.equal(s.rays,0);assert.equal(s.water,0)
+    const at=V(3,4,5).applyMatrix4(far),deep=V(3,4,5).applyMatrix4(s.far);assert(deep.z<at.z-.001&&deep.z>at.z-.01&&deep.x===at.x&&deep.y===at.y)}
+  assert.equal(u.outsideVP.value,far);
   assert.deepEqual([u.highQuality.value,u.rayHeader.value.x,hasMirror.value],[2,1,1]);assert.equal(now,home);
   assert(renderer.autoClear&&scene.children.every(o=>o.parent===scene))
 }

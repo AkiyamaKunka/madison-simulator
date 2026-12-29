@@ -20,6 +20,9 @@ import {RAD,clamp,mix} from './geo.js';
 const radius=1.2,range=400,width=256,height=128;
 // Frames and seconds between two pictures, so each glass gets every fourth frame.
 const frames=2,pause=.024;
+// How much farther from the sun a far wall must be to lie in shadow here, 1.4 m
+// in the depth of the coarse shadow map.
+const deeper=.004;
 // Bytes of new geometry sent to the graphics card for one picture.
 const load=1e6;
 // One gray dot for pictures that the main view has not needed yet.
@@ -69,7 +72,7 @@ export class MotorcycleMirrors{
     this.u={glass:{value:new V(0,0,1/radius)},aim:{value:new T.Vector2()},rearLeft:{value:null},rearRight:{value:null},
       rearView:{value:[new T.Matrix4(),new T.Matrix4()]},rearShown:{value:new T.Vector2()},
       meter:game?.optics?.u.exposure??{value:1}};
-    this.pose=new T.Matrix4();this.slope=this.lift=this.count=this.wait=this.clock=0;
+    this.pose=new T.Matrix4();this.sunward=new T.Matrix4();this.slope=this.lift=this.count=this.wait=this.clock=0;
     this.shots=[1,-1].map((side,i)=>({side,i,name:i?'rearRight':'rearLeft',at:new V(),view:new T.Matrix4(),done:false,age:0}));
     this.forget=()=>{for(const shot of this.shots)shot.done=false;this.u.rearShown.value.set(0,0)}
   }
@@ -183,6 +186,9 @@ export class MotorcycleMirrors{
       const target=this.targets[shot.i];
       // No reflections, and the softer of the plain shadows.
       lend(u.highQuality,'value',1);lend(u.rayHeader.value,'x',0);
+      // Far walls that the sun only grazes carry fine stripes of their own
+      // shadow. In a small picture those turn into waves.
+      lend(u.outsideVP,'value',this.sunward.makeTranslation(0,0,-deeper).multiply(u.outsideVP.value));
       if(weather?.waterUniforms)lend(weather.waterUniforms.hasMirror,'value',0);
       this.cars(lend);this.people(lend);
       renderer.setRenderTarget(target);
