@@ -280,19 +280,23 @@ export class MotorcycleMirrors{
     return ready
   }
   // The first use of a shader waits for the graphics card. Let that happen
-  // between two frames.
+  // between two frames. Browsers complain when a shader goes while they work on
+  // it, as with someone who walks away. So it counts as used until it is ready,
+  // and one that nobody else needs by then stays for the next mesh like it.
   ask(program){
     const {asked,met}=this,idle=!asked.size;
-    asked.add(program);
+    if(asked.has(program))return;
+    asked.add(program);program.usedTimes++;
     const work=()=>{
       const end=performance.now()+2;
       for(const p of asked){
-        // Gone again with its mesh?
-        if(p.program){if(!p.isReady())continue;p.getUniforms();met.add(p)}
-        asked.delete(p);
+        // Neither yes nor no from a lost graphics card.
+        const ready=p.isReady();if(ready===false)continue;
+        if(ready&&this.asked===asked){p.getUniforms();met.add(p)}
+        asked.delete(p);if(p.usedTimes>1)p.usedTimes--;
         if(performance.now()>end)break
       }
-      if(asked.size&&this.asked===asked)later(work)
+      if(asked.size)later(work)
     };
     if(idle)later(work)
   }

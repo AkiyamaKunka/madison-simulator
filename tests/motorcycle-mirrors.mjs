@@ -34,7 +34,7 @@ const shots=[],home={},gl={lost:false,isContextLost(){return this.lost}};let mai
 const renderer={autoClear:true,domElement:new EventTarget(),getContext:()=>gl,clearDepth(){},
   getRenderTarget:()=>now,setRenderTarget(t){now=t},
   properties:{get:o=>o.isTexture?{__version:o.sent}:{currentProgram:programs?programs.get(o):known}},
-  compile(s){for(const {material:m} of s.children){const p={program:{},isReady:()=>p.ready,getUniforms(){used.push(p)}};programs.set(m,p)}},
+  compile(s){for(const {material:m} of s.children){const p={program:{},usedTimes:1,ready:false,isReady:()=>p.ready,getUniforms(){used.push(p)}};programs.set(m,p)}},
   render(s,cam){
     if(now===home){main++;return}
     shots.push({target:now,names:s.children.map(o=>o.name),children:[...s.children],high:u.highQuality.value,rays:u.rayHeader.value.x,far:u.outsideVP.value,water:hasMirror.value,at:cam.position.clone(),
@@ -190,8 +190,15 @@ for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().
   programs=new Map();mirrors.rest();shots.length=0;step(12);
   assert(shots.length&&shots.every(s=>!s.names.length)&&shown.x===0,'drawn before the shader was ready');
   await idle();step(8);assert(!used.length&&shown.x===0);
-  for(const p of programs.values())p.ready=true;
-  await idle();assert(used.length>0);const seen=[],draw=renderer.render;
+  // Its mesh may go meanwhile, or the rider gets off. The shader stays until it is ready, no longer.
+  const passer=box('Person',-3,12,1.8);step(8);const his=programs.get(passer.material),its=programs.get(wall.material);
+  passer.removeFromParent();his.usedTimes--;await idle();assert.equal(his.usedTimes,1,'a shader goes while the browser works on it');assert.equal(its.usedTimes,2);
+  mirrors.rest();for(const p of programs.values())p.ready=true;
+  await idle();assert(!used.length);assert.deepEqual([his.usedTimes,its.usedTimes],[1,1],'a shader is held too long');
+  step(8);await idle();assert(used.length>0);assert.equal(its.usedTimes,1);
+  // A lost graphics card never says that a shader is ready.
+  const other=box('Person',-3,12,1.8);step(8);const last=programs.get(other.material);last.ready=null;used.length=0;
+  await idle();assert(!used.includes(last)&&last.usedTimes===1,'waits for a lost graphics card');other.removeFromParent();const seen=[],draw=renderer.render;
   renderer.render=(s,c)=>{if(now!==home&&s.children.includes(wall))seen.push(wall.material.uniforms.map.value);draw(s,c)};
   step(8);assert(seen.length&&seen.every(t=>t.image.width===1));assert.equal(wall.material.uniforms.map.value,map);
   map.sent=map.version;seen.length=0;step(8);assert(seen.length&&seen.every(t=>t===map));
