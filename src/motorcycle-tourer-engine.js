@@ -96,6 +96,8 @@ export function exhaust(m,level=2){
     if(level)lines.forEach((l,i)=>sweep(m,l.map(([z,y],k)=>[s*(k?.246-.004*i:.225),y,z+(k<4?d:0)]),fine?.0200:.0195,polished,chrome,fine?6:3,fine?7:4));
     const ring=([z,b,t,x])=>{const h=t-b;return [[x-.10,t-.12*h,z],[x-.055,t,z],[x-.012,t-.08*h,z],[x,t-.30*h,z],[x-.002,b+.30*h,z],[x-.026,b,z],[x-.10,b+.05*h,z]].map(([a,y,c])=>[s*a,y,c])};
     hull(m,(fine?shield:thin(shield,level?[0,2,4,6,8]:[0,3,5,8])).map(ring),polished,chrome,{only:1,along:fine?2:1,crease:.62});
+    // Dark filling between the pipes and the middle, so the road stays hidden.
+    if(level)hull(m,thin(shield,fine?[1,2,4,5,6]:[1,4,6]).map(([z,b,t,x])=>[[s*.12,b+.03,z],[s*.12,t+.02,z],[s*(x-.07),t-.03,z],[s*(x-.07),b+.03,z]]),dark,plastic,{only:1});
     // Mufflers end in a slanted mouth.
     const six=[[.158,.362],[.292,.365],[.3265,.349],[.3325,.332],[.286,.249],[.164,.249]],far=y=>-1.176-(y-.249)*.80;
     const end=(k,dz)=>six.map(([x,y])=>{const X=.247+(x-.247)*k,Y=.309+(y-.309)*k;return [s*X,Y,far(Y)+dz]});
