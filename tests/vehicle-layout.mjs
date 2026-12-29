@@ -29,9 +29,10 @@ try{
     await target.waitForSelector('#where svg');
     await target.evaluate(async()=>{
       await document.fonts.ready;
-      // The game adds the Fish button after loading.
-      const {TackleUI}=await import('/src/fishing-ui.js');
-      new TackleUI({}).entry.hidden=false
+      // The game adds the Fish button and the round map after loading.
+      const {TackleUI}=await import('/src/fishing-ui.js'),map=document.createElement('canvas');
+      new TackleUI({}).entry.hidden=false;
+      map.className='atlas-mini';document.querySelector('#map-thumb').prepend(map)
     });
     for(const mode of ['title','hud']){
       const report=await target.evaluate(({mode,w,h,modes})=>{
@@ -65,6 +66,10 @@ try{
           for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k);
           for(const b of document.querySelectorAll('.shortcuts button'))
             if(b.scrollWidth>b.clientWidth+1)problems.push((b.id||b.dataset.do)+' label spills');
+          // An empty stretch below the map would catch drags meant for the view.
+          const map=document.querySelector('#map-thumb');
+          const filled=[...map.children].reduce((sum,el)=>sum+el.getBoundingClientRect().height,0);
+          if(map.offsetHeight>filled+2)problems.push('stretched map');
           const strip=bounds('#compass'),ribbon=document.querySelector('#ribbon');
           if(strip.width)for(const yaw of [0,359]){
             ribbon.style.transform='translateX('+(-2.4*yaw)+'px)';

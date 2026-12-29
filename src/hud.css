@@ -179,8 +179,7 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   body.playing{--atlas-diameter:84px;--btm:max(12px,env(safe-area-inset-bottom))}
   .location img{width:27px}
   .location strong{font-size:16px}
-  #map-thumb{top:calc(var(--top) + 50px)}
-  #hud:not(.bike,.flying,.fishing,.sail) #map-thumb{bottom:auto}
+  #map-thumb{top:calc(var(--top) + 50px);bottom:auto}
   #stick{width:95px;height:95px}
   #hint{bottom:calc(var(--btm) + 62px)}
   #compass{height:40px}
