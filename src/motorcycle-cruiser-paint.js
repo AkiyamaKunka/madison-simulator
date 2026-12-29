@@ -1,6 +1,6 @@
 // Paint and lamps of the chrome cruiser, drawn for this game: thin red lines
-// on dark red metallic, a round silver ornament with four bars on each side
-// of the tank, and lamps that shine as rings. p is the place on the machine.
+// on dark red metallic, one slim silver spear on each side of the tank, and
+// lamps that shine as rings. p is the place on the machine.
 export const paint=`
 float ownLine(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
 // Seen from the side the lines are drawn in z and y. Where one runs straight up,
@@ -25,50 +25,45 @@ vec3 livery(vec3 b,vec3 p){
   float x=abs(p.x),d=ownStripe(p.zy,x);
   float e=max(fwidth(d),.0003);
   // A line thinner than a pixel becomes paler, not wider.
-  b=mix(b,vec3(.66,.13,.11),(1.-smoothstep(.0011,.0011+e,d))*min(1.,.0030/e)*.9);
-  // The ornament. Everything is worked out before the branch, for even edges.
-  const vec3 silver=vec3(.82,.83,.84),ink=vec3(.045,.045,.05);
-  vec2 q=p.zy-vec2(.208,.7885);
-  float r=length(q),s=-q.x,low=-.0275+.03*s,t=(q.y-low)/(.0300-.225*s-low),wave=abs(fract(t*4.)-.5)*2.;
-  // The lower a bar, the earlier it ends.
-  float bar=within(s,.026,.108+.016*floor(clamp(t,0.,.99)*4.))*within(t,0.,1.)*within(wave,-1.,.74);
-  float all=within(r,-1.,.0370),ring=within(r,.0235,.0325);
-  if(x>.13&&s<.2&&s>-.1&&p.y<.84){
-    b=mix(b,silver,bar);
-    b=mix(b,mix(silver,ink,ring),all);
-  }
+  b=mix(b,vec3(.62,.15,.12),(1.-smoothstep(.0010,.0010+e,d))*min(1.,.0028/e)*.8);
+  // A spear with its point to the rear. Everything is worked out before the
+  // branch, for even edges.
+  vec2 q=p.zy-vec2(.268,.7945),way=vec2(-.9966,-.0825);
+  float s=dot(q,way)/.246,v=dot(q,vec2(way.y,-way.x)),t=clamp(s,.0,1.);
+  float spear=within(abs(v)-.0092*min(sqrt(t/.20),(1.-t)/.80),-1.,0.)*within(s,.004,1.),upper=within(v,-1.,0.);
+  // Two facets that meet in a ridge.
+  if(x>.12&&p.y<.84)b=mix(b,mix(vec3(.50,.505,.51),vec3(.86,.865,.87),upper),spear);
   return b;
 }
 // The colour, and how much it shines by itself.
 vec4 lamp(vec3 b,vec2 uv,vec3 p){
   vec2 q=uv*2.-1.;float r=length(q);
   if(p.z<0.){
-    // Clear glass in a ring of red light.
-    float ring=within(r,.70,.93),cells=.5+.5*sin(q.x*23.)*sin(q.y*23.);
-    vec3 c=mix(vec3(.16,.13,.13),vec3(.40,.35,.35),cells*(1.-r));
-    c=mix(c,vec3(.95,.11,.07),ring);
-    return vec4(mix(c,vec3(.03),within(r,.93,9.)),.15+.75*ring);
+    // Clear glass, a narrow ring of red light under it.
+    float ring=within(r,.62,.78),cells=.5+.5*cos(r*30.);
+    vec3 c=mix(vec3(.70,.66,.66),vec3(.80,.77,.77),cells);
+    c=mix(c,vec3(.92,.13,.09),ring);
+    return vec4(mix(c,vec3(.03),within(r,.95,9.)),.30+.50*ring);
   }
   if(abs(p.x)>.2){
-    float ring=within(r,.66,.90),spokes=.5+.5*sin(atan(q.y,q.x)*12.);
+    float ring=within(r,.72,.90),spokes=.5+.5*sin(atan(q.y,q.x)*12.);
     vec3 c=mix(vec3(.42,.43,.45),vec3(.80,.81,.83),spokes*smoothstep(.15,.6,r));
-    c=mix(c,vec3(1.,.76,.40),ring);
+    c=mix(c,vec3(1.,.93,.80),ring);
     return vec4(mix(c,vec3(.05),within(r,.92,9.)),.20+.6*ring);
   }
   // The big lamp: a ring of light with a tab on each side, black inside it and
   // an upright oval lens with a bright bar.
   vec2 a=abs(q);
-  float ring=within(r,.83,.94),tab=within(a.x,.60,.86)*within(a.y,-1.,.085-.10*(.86-a.x));
+  float ring=within(r,.765,.840),tab=within(a.x,.58,.79)*within(a.y,-1.,.085-.10*(.79-a.x));
   float shine=max(ring,tab),oval=length(q/vec2(.475,.615)),inside=within(oval,-1.,1.);
-  vec3 c=mix(vec3(.030,.031,.034),vec3(.11,.115,.12),within(r,.70,.80)+within(oval,1.,1.09));
+  vec3 c=mix(vec3(.030,.031,.034),vec3(.12,.122,.125),within(r,.86,.965)+within(oval,1.,1.09));
   float cut=.5+.5*sin(q.x*30.)*sin(q.y*24.+1.);
-  vec3 glass=mix(vec3(.42,.45,.49),vec3(.97,.98,1.),smoothstep(1.15,.10,length((q-vec2(0.,.24))/vec2(.44,.36))));
-  glass=mix(glass,vec3(.80,.85,.92),smoothstep(1.,.2,length((q+vec2(0.,.27))/vec2(.38,.26)))*.8);
-  glass*=.80+.24*cut;
-  // Two round projectors behind the glass, a chrome bar between them.
-  glass=mix(glass,vec3(.10,.11,.13),.8*within(length(q-vec2(0.,.25)),.115,.145)+.8*within(length(q+vec2(0.,.27)),.10,.13));
-  float bar=within(a.y,-1.,.050+.05*a.x);
-  glass=mix(glass,mix(vec3(.25,.27,.30),vec3(.95,.97,.98),smoothstep(-.06,.05,q.y)),bar);
+  vec3 glass=mix(vec3(.50,.51,.52),vec3(.98,.98,.98),smoothstep(1.15,.10,length((q-vec2(0.,.24))/vec2(.44,.36))));
+  glass=mix(glass,vec3(.86,.87,.88),smoothstep(1.,.2,length((q+vec2(0.,.27))/vec2(.38,.26)))*.8);
+  glass*=.93+.09*cut;
+  // A chrome bar with a round hub across the middle.
+  float bar=max(within(a.y,-1.,.040+.05*a.x),within(r,-1.,.115));
+  glass=mix(glass,mix(vec3(.30,.305,.31),vec3(.95,.955,.96),smoothstep(-.08,.07,q.y)),bar);
   c=mix(c,glass,inside);
   c=mix(c,vec3(1.,1.,.98),shine);
   c=mix(c,vec3(.05),within(r,.965,9.));

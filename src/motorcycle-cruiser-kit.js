@@ -11,7 +11,7 @@ export const chrome=21;
 // Moving groups, as in motorcycle-body.js.
 export const joints={body:0,front:1,rear:2};
 // Tints. Chrome this bright is polished, a darker one is brushed (see chrome.glsl).
-export const polished=0xecf0f3,brushed=0xc4c6c5,machined=0xcacccb,oxblood=0x4a1c1c,ink=0x16171a,frame=0x1b1b1d,hide=0x262628;
+export const polished=0xf0f0ef,brushed=0xc5c6c5,machined=0xcbcccb,oxblood=0x3f1b1a,ink=0x16171a,frame=0x1b1b1d,hide=0x363638;
 
 const lean=Math.tan(size.rake),foot=wheels.front.z+numbers.trail;
 export const stem=y=>foot-lean*y;
@@ -106,6 +106,12 @@ export function bolt(m,at,out,r,n=6,color=0xc9cdcf,id=steel){
   const up=unit(out),x=unit(cross(up,Math.abs(up[1])>.9?[0,0,1]:[0,1,0])),z=cross(x,up),at_=i=>plus(plus(at,x,r*Math.cos(i*TAU/n)),z,r*Math.sin(i*TAU/n));
   shell(m,Array.from({length:n},(_,i)=>at_(i)),[Array.from({length:n},(_,i)=>i)],color,id,{about:plus(at,up,-1)})
 }
+// Outline of a bar with round ends in [z,y]: middle, half length, half width
+// and the way it points, as an angle from +z up.
+export const capsule=([z,y],long,wide,turn,k=3)=>[0,1].flatMap(e=>Array.from({length:k+1},(_,i)=>{
+  const a=Math.PI*(e+i/k-.5),u=(e?-1:1)*(long-wide)+wide*Math.cos(a),v=wide*Math.sin(a),c=Math.cos(turn),s=Math.sin(turn);
+  return [z+u*c-v*s,y+u*s+v*c]
+}));
 // Outline of a rectangle with round corners: half width, half height, corner.
 export const oblong=([w,h,c],[ox,oy]=[0,0])=>[[w-c,h],[w-c*.29,h-c*.29],[w,h-c],[w,c-h],[w-c*.29,c*.29-h],[w-c,-h],[c-w,-h],[c*.29-w,c*.29-h],[-w,c-h],[-w,h-c],[c*.29-w,h-c*.29],[c-w,h]].map(([a,b])=>[a+ox,b+oy]);
 

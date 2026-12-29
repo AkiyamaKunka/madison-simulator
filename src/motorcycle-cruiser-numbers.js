@@ -5,7 +5,7 @@ import {RAD} from './geo.js';
 
 export const numbers={
   id:'cruiser',name:'Harley-Davidson Fat Boy',note:'Dark red and chrome · V-twin',
-  color:'#4a1c1c',
+  color:'#3f1b1a',
   // The sheet says 2.365 m and 1.12 m. On its own photos the machine is 2.29 m
   // from tire to tire, and its mirrors reach 1.165 m. The seat is with a rider.
   size:{length:2.288,width:.972,height:1.165,wheelbase:1.652,seat:.658,rake:30*RAD,lock:30*RAD},
