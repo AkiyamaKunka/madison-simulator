@@ -501,10 +501,11 @@ function pose(actor,entry,w,time){
   const neck=landmark(actor,0,style,breath);
   let glance=aside*(ride?.109:idle?.19:entry.path.lakeside?.349:.264);
   if(ride)glance+=actor.steering*(turning ? .773 : .31);
-  if(walk&&entry.d<18){
-    // Look into the next bend before the shoulders turn.
+  if(walk){
+    // Look into the next bend before the shoulders turn. The distance must not
+    // matter, or heads would turn when a photo is taken from farther away.
     const p=lanePoint(entry.path,entry.agent,travel+1.26);
-    glance+=.191*clamp((18-entry.d)*.227)*(p.dx*entry.dz-p.dz*entry.dx)
+    glance+=.191*(p.dx*entry.dz-p.dz*entry.dx)
   }
   const turnHead=glance+(idle?.053:.083)*Math.sin(.63*seconds)+.032*Math.sin(1.71*seconds);
   const attention=idle?(style===4?-.059:.093)+.018*Math.sin(1.61*seconds)+mood.nod+.114*Math.abs(aside)
@@ -673,9 +674,19 @@ function yieldSpace(pt,agent,x,z,clearance,dt){
   const along=(x-pt.x)*dx+(z-pt.z)*dz;
   const length=agent.ride?5:3.4;
   const t=clamp((length-Math.abs(along))/(length-.69));
-  if(!agent.passSide)agent.passSide=offset<0?-1:1;
+  const from=agent.slide||0;
+  // Choose a side anew after the pass, and after a photo: in photo mode
+  // dt is 0 and you can walk around them.
+  if(!dt||Math.hypot(offset,along)>=6)agent.passSide=0;
+  else if(!agent.passSide)agent.passSide=offset+from<0?-1:1;
   const delta=agent.passSide*clamp(1.04-agent.passSide*offset,0,1.095)*t*t*(3-2*t);
-  let slide=mix(agent.slide||0,delta,clamp(dt*(agent.ride?14:8)));
+  let slide=mix(from,delta,clamp(dt*(agent.ride?14:8)));
+  // After a photo or Travel you may stand right in front of them. They step
+  // aside at a quick walk then, until this pass is over.
+  agent.calm=!dt||agent.calm&&Math.abs(delta-from)>.01;
+  // Return at a walking pace, even if you left at once.
+  const pace=Math.abs(delta)<Math.abs(from)?1.2:agent.calm?2:99;
+  slide=from+clamp(slide-from,-pace*dt,pace*dt);
   // Constrain an evasive step as well as normal walking. Never step over
   // a chair or a wall to reach an otherwise clear patch of floor.
   let a=pt.x-dz*slide,b=pt.z+dx*slide;
@@ -685,7 +696,7 @@ function yieldSpace(pt,agent,x,z,clearance,dt){
   if(Math.abs(slide)>.009){
     pt.x=a;pt.z=b;
     // Look into the turn when starting or ending the pass.
-    const tangent=(slide-(agent.slide||0))/Math.max(.01,dt*agent.speed);
+    const tangent=(slide-from)/Math.max(.01,dt*agent.speed);
     pt.steer=Math.atan(tangent)*.32;
     pt.lateralSpeed=tangent*agent.speed;
     agent.slide=slide
@@ -817,7 +828,7 @@ export class People{
       let d=dist(x,z,pt.x,pt.z);
       const reach=agent.seated?Math.min(range,quality===0?32:44):range;
       if(d>reach)continue;
-      if(d<6&&!agent.idle){
+      if((d<6||agent.slide)&&!agent.idle){
         yieldSpace(pt,agent,x,z,this.clearance,dt);
         d=dist(x,z,pt.x,pt.z)
       }else agent.slide=agent.passSide=0;
@@ -890,6 +901,9 @@ export class People{
         const turn=clamp(side*1.73,-.344,.344),prev=actor.walk.bearing;
         const angle=mix(prev,turn,clamp(dt*11));
         actor.walk.bearing=side=Math.abs(angle)<.001?0:angle
+      }else if(agent.ride){
+        // Cyclists turn as gradually, and not at all while time stands still.
+        actor.veer=side=mix(actor.veer||0,side,clamp(dt*11))
       }
       actor.steering=agent.ride?entry.steering-side*.447:0;
       mesh.rotation.set(agent.ride?-Math.atan(grade):0,Math.atan2(dx,dz)-side,
@@ -906,7 +920,7 @@ export class People{
         if(Math.abs(time-actor.lastSeen)>1.9){
           this.group.remove(actor.mesh);
           actor.shader.dispose();actor.visitor?.shader.dispose();
-          this.active.delete(agent)
+          this.active.delete(agent);agent.slide=0
         }
       }
       actor.seen=false
