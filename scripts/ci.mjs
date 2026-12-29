@@ -18,7 +18,7 @@ const suites={
   travel:{node:'jump drone characters riding-speeds guide kayak-guide launch-touch sound-recovery',
     browser:'launch-pad-dom vehicle-layout'},
   rides:{node:'recumbent-fit paddler',browser:'recumbent kayak'},
-  layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout'},
+  layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs'},
   entry:{node:'asset-recovery',browser:'release-recovery madverse'},
   campus:{node:'arrival arrival-worker multipart roof-coverage quay terrace-level terrace-botany terrace-sculpture landmarks armory-exterior armory-shadow armory-ray ray-budget landmark-shadow jump drone',
     browser:'ray-shaders facade-fallback auto-quality'},

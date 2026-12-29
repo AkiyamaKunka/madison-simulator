@@ -73,6 +73,11 @@ test('the flock, map and HUD run the relevant hunt checks',()=>{
   assert.ok(select(['public/art/activities/flock.webp']).portable)
 });
 
+test('every file behind the shared save runs the two-tab checks',()=>{
+  for(const path of ['src/main.js','src/pocket.js','src/counters.js','src/servings.js','tests/counters-ui.mjs'])
+    includes(select([path]).browser,'madverse two-tabs')
+});
+
 test('each configured check can run alone; output comes from the allowlist',()=>{
   for(const kind of ['node','browser'])for(const name of full[kind].split(' ')){
     assert.match(name,/^[\w-]+$/);
