@@ -15,7 +15,7 @@ import {boxes} from '../src/motorcycle-shadow.js';
 import {WRIST} from '../src/drone-controller.js';
 import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
 import {handlebars,mirrors,nose,screen} from '../src/motorcycle-front.js';
-import {Shape,mirror,size,wheels,grips,gripRadius,pegs,pegRadius,eye} from '../src/motorcycle-shape.js';
+import {Shape,metal,mirror,size,wheels,grips,gripRadius,pegs,pegRadius,eye} from '../src/motorcycle-shape.js';
 
 const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
 const body=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
@@ -98,6 +98,13 @@ for(const level of [0,1,2])for(const j of [joints.front,joints.rear])near(extent
       assert(height(.90,1)<.45*height(0,.6),where+' is not pointed at its arm');
       const box=new T.Box3().setFromPoints(glass.map(p)),same=(shapes[s+1]??=box);
       assert(box.min.distanceTo(same.min)<.006&&box.max.distanceTo(same.max)<.006,where+' has another shape');
+      // The arm ends inside the shell, so that no open end shows from the front.
+      const arm=ids.filter(i=>m.tile[i]===metal&&s*p(i).x>0),reach=Math.max(...arm.map(i=>s*p(i).x)),around=[];
+      for(let i=0;i<m.idx.length;i+=3)if(m.tile[m.idx[i]]!==metal)around.push([0,1,2].map(k=>p(m.idx[i+k])));
+      for(const i of arm.filter(i=>s*p(i).x>reach-.012))for(const way of [[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]]){
+        const sight=new T.Ray(p(i),new V(...way));
+        assert(around.some(t=>sight.intersectTriangle(...t,false,spot)),where+' has an open end on its arm')
+      }
       // Its foot goes into the fairing right beside the screen, ahead of the bars.
       const mine=ids.filter(i=>s*p(i).x>0),foot=mine.reduce((a,b)=>p(b).y<p(a).y?b:a),base=p(foot),ray=new T.Ray(new V(),new V(0,-1,0));
       let top=-1;

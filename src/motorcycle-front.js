@@ -223,8 +223,8 @@ export function handlebars(m,level=2,levers){
 // The rider's left mirror as the rider sees it: outward and up from the middle
 // of the glass, and how far each corner is rounded. A flat top, a blunt point
 // at the arm and a low point halfway back out.
-const kite=[[.081,.0515,.009],[.001,.0514,.009],[-.083,-.0083,.011],[-.0785,-.0325,.012],[.023,-.046,.009],[.062,-.030,.010]];
-export const mirrorAt=[.385,1.068,.585];
+const kite=[[.081,.0515,.009],[.001,.0514,.009],[-.0850,-.0010,.015],[-.0800,-.0300,.015],[.023,-.046,.009],[.062,-.030,.010]];
+export const mirrorAt=[.385,1.071,.585];
 // It looks 19 degrees inward and 13 up. Offsets: outward, up and away from the rider.
 const [cy,sy,cp,sp]=[19,13].flatMap(a=>[Math.cos(a*TAU/360),Math.sin(a*TAU/360)]);
 const onMirror=(s,a,b,d)=>[s*(mirrorAt[0]+a*cy+b*sy*sp+d*sy*cp),mirrorAt[1]+b*cp-d*sp,mirrorAt[2]-a*sy+b*cy*sp+d*cy*cp];
@@ -249,7 +249,7 @@ export function mirrors(m,level=2){
     const at=([a,b],d)=>onMirror(s,a,b,d),behind=onMirror(s,0,0,.02),n=6*k;
     // An even bezel, then a shell of flat faces. Its ridge runs from the arm to the outer tip.
     const rings=(fine?[[.0050,.0014],[.0038,0],...(level>2?[[.0012,0]]:[]),[0,.0016],[0,.0085]]:[[.0050,0],[0,.0060]]).map(([i,d])=>rim(i,k).map(p=>at(p,d)));
-    const points=[...rings.flat(),at([.030,.004],.046),at([-.066,-.020],.037)],last=(rings.length-1)*n,faces=[];
+    const points=[...rings.flat(),at([.034,.006],.052),at([-.066,-.020],.040)],last=(rings.length-1)*n,faces=[];
     for(let j=0;j<last;j+=n)for(let i=0;i<n;i++){const o=(i+1)%n;faces.push([j+i,j+o,j+n+o,j+n+i])}
     const apex=i=>last+n+(i>=2*k&&i<4*k?1:0);
     for(let i=0;i<n;i++){const o=(i+1)%n,[a,b]=[apex(i),apex(o)];faces.push([last+i,last+o,b]);if(a!==b)faces.push([last+i,b,a])}
@@ -258,15 +258,20 @@ export function mirrors(m,level=2){
     const glass=rim(.0050,k),[left,right,base,top]=[0,1].flatMap(e=>[Math.min,Math.max].map(f=>f(...glass.map(p=>p[e]))));
     shell(m,glass.map(p=>at(p,fine?.0014:0)),[glass.map((_,i)=>i)],0xb9c6cf,mirror,{about:behind,
       uv:(_,i)=>[s>0?(right-glass[i][0])/(right-left):(glass[i][0]-left)/(right-left),(glass[i][1]-base)/(top-base)]});
-    // The straight arm, flat and thicker toward its foot, and its swivel.
-    const [a,b]=[[.172,.936,.632],[.303,1.030,.636]],way=unit(vec(a,b)),rise=[-way[1],way[0],0],sides=[3,4,8,12][level];
+    // The straight arm: flat, thickest near its foot, and flared where it runs into the shell.
+    const [a,b]=[[.1712,.947,.630],[.292,1.0252,.636]],way=unit(vec(a,b)),rise=[-way[1],way[0],0],sides=[3,4,8,10][level];
     const cut=(t,h,d)=>Array.from({length:sides},(_,i)=>{const e=TAU*(i+.5)/sides,p=plus(plus(a,vec(a,b),t),rise,h*Math.cos(e));return [s*p[0],p[1],p[2]+d*Math.sin(e)]});
-    loft(m,fine?[cut(-.02,.0062,.0070),cut(.11,.0112,.0090),cut(.32,.0102,.0084),cut(.66,.0078,.0070),cut(.90,.0070,.0066),cut(1.03,.0108,.0105)]:[...(level?[]:[cut(0,.0095,.0075).map(([x,y,z])=>[x,y-.065,z])]),cut(0,.0095,.0075),cut(1.05,.0070,.0060)],
+    // Its end lies inside the shell.
+    const tip=cut(1.40,.0050,.0050).map(([x,y,z])=>[x,y-.004,z-.020]);
+    loft(m,fine?[cut(-.02,.0062,.0095),cut(.10,.0076,.0120),cut(.27,.0088,.0122),cut(.66,.0079,.0096),cut(.93,.0066,.0074),cut(1.06,.0088,.0088),cut(1.14,.0140,.0125),cut(1.24,.0118,.0115),tip]:[...(level?[]:[cut(0,.0095,.0095).map(([x,y,z])=>[x,y-.060,z-.030])]),cut(0,.0095,.0110),tip],
       0x2a2929,metal,{caps:false,crease:1.3});
     if(!level)return;
-    if(fine)rod(m,[s*.300,1.0275,.636],[s*.320,1.041,.628],.0118,0x1b1a1a,plastic,level>2?14:6,.0140,false);
-    // The boss at its foot comes in two parts, and reaches down into the fairing.
-    dial(m,[s*.165,.952,.628],[0,1,-.08],level>2?[[.0132,-.064],[.0132,-.0170],[.0118,-.0158],[.0118,-.0142],[.0132,-.0130],[.0132,-.0020],[.0115,0],[0,0]]:fine?[[.0132,-.064],[.0132,-.0170],[.0118,-.0150],[.0132,-.0130],[.0132,0],[0,0]]:[[.0132,-.064],[.0132,0],[0,0]],level>2?18:fine?8:4,0x1f1e1e,plastic)
+    // Its foot is a short round boss in two parts, leaning forward with the fairing it stands in.
+    dial(m,[s*.165,.957,.630],[0,.81,.58],level>2?[[.0090,-.050],[.0090,-.0318],[.0118,-.0318],[.0130,-.0306],[.0130,-.0168],[.0118,-.0156],[.0118,-.0142],[.0130,-.0130],[.0130,-.0016],[.0114,0],[0,0]]:fine?[[.0130,-.048],[.0130,-.0168],[.0118,-.0149],[.0130,-.0130],[.0130,0],[0,0]]:[[.0130,-.048],[.0130,0],[0,0]],level>2?16:fine?8:4,0x1f1e1e,plastic);
+    if(!fine)return;
+    // A lug ahead of it, bolted down through the edge of the screen.
+    rod(m,[s*.163,.922,.608],[s*.147,.914,.655],.0085,0x1f1e1e,plastic,6,.0075,false);
+    dial(m,[s*.147,.923,.655],[0,.86,.51],[[.0090,-.016],[.0090,0],[.0050,.0004],[.0044,-.003],[0,-.003]],8,0x1f1e1e,plastic)
   })
 }
 // The display faces the rider from the bottom of a deep cowl: its centre, its
