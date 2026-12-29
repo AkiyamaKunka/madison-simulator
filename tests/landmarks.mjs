@@ -9,7 +9,7 @@ import {LETTERS,STAIR,ENAMEL} from '../src/landmark-surfaces.js';
 import {halls} from '../src/hall-steps.js';
 import {letterBlend,letterVertex} from '../src/landmark-letters.js';
 import {objVert} from '../src/light.js';
-import {CustomBlending,NoBlending} from 'three';
+import {CustomBlending,DoubleSide,MeshBasicMaterial,NoBlending,Raycaster,Vector3} from 'three';
 
 // Partitions share attributes but have independent indices and alternate
 // on one material. An inscription in a neighbor must not enable blending.
@@ -233,5 +233,23 @@ for(let lod=0;lod<3;lod++){
 for(let u=-5.75;u<5.76;u+=.1){
   const y=world.floor(...on(halls[11],u,-3.63));
   assert(Math.abs(y-5.201)<.01,'feet at '+y.toFixed(2)+' m on the Union landing')
+}
+// Look at Camp Randall from the street at both ends. The brick and the white
+// band above it face the viewer, and only one of them is drawn at any height.
+for(let lod=0;lod<3;lod++){
+  const batch=new Batch(),ray=new Raycaster();
+  building(batch,world.buildings.find(b=>b[0]===-21128419),world,lod);
+  const mesh=batch.mesh(new MeshBasicMaterial({side:DoubleSide}));
+  for(const [n,z,way] of [[16,638,1],[14,903,-1]])for(let i=0;i<n;i++){
+    if(way<0&&i>1&&i<12)continue; // the south club
+    for(const y of [25.1,25.6,26]){
+      const x=-1032+78*((i+.5)*2/n-1);
+      ray.set(new Vector3(x,y,z),new Vector3(0,0,way));
+      const [wall,behind]=ray.intersectObject(mesh,false),at='Camp Randall at '+[x,y,lod];
+      assert(wall.face.normal.z*way<0,at+' faces the field');
+      assert(!behind||behind.distance-wall.distance>.05,at+' is drawn twice')
+    }
+  }
+  mesh.geometry.dispose()
 }
 console.log({buildings:world.buildings.length,triangles});
