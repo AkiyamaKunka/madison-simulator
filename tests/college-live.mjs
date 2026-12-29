@@ -48,7 +48,7 @@ const points=Object.fromEntries(Object.entries(views).map(([k,p])=>[k,{
 const above=Object.fromEntries(upstairs.map(([name,...data])=>[name,data]));
 Object.assign(above,{
   elevator:[-20.1,18.4,186,0],pods:[-23.4,9.3,112,-9],eggs:[-40.6,9.2,292,-10],study:[-27.6,49.6,172,-1],
-  court:[-27.5,44.4,63,-3],row:[-26.6,34.5,8,-4],ring:[-36.2,34.4,122,-9],low:[-30.2,6.2,8,-9,64,1.2],
+  court:[-27.5,44.4,63,-3],row:[-26.6,34.5,8,-4],ring:[-35.4,29.6,153,-9],low:[-30.2,6.2,8,-9,64,1.2],
   tiles:[-31.2,19.6,320,38],shelf:[-40.6,45.4,196,-6]
 });
 for(const [k,p] of Object.entries(above))
