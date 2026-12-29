@@ -10,7 +10,7 @@
 // from the camera. Three draws: everything solid, the sleeves, the clear screen.
 import * as T from 'three';
 import {Shape,block,rod,grips,mirror,plastic,steel} from './motorcycle-shape.js';
-import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,dial} from './motorcycle-front.js';
+import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,dial,mirrorAt} from './motorcycle-front.js';
 import {livery} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
@@ -121,7 +121,7 @@ void main(){
   p=mix(p,bars*p,go.x);n=mix(n,mat3(bars)*n,go.x);
   part=rig.x;
   // Slightly convex mirrors, turned to suit the rider's eyes.
-  if(part==47.)n=vec3(sign(p.x)*(aim.x+.20*(uv.x-.5)),aim.y+.10*(uv.y-.5),-1.);
+  if(part==47.)n=vec3(sign(p.x)*aim.x+.20*(.5-uv.x),aim.y+.10*(uv.y-.5),-1.);
 #else
   part=0.;
 #endif
@@ -166,15 +166,15 @@ vec3 behind(vec3 r,float sh){
   vec3 wood=mix(vec3(.17,.19,.10),vec3(.55,.33,.12),smoothstep(.38,.66,.55*crown+.45*leaf.g));
   wood*=(.42+.9*leaf.r)*smoothstep(-.05,.05,r.y)*(.62+.38*sh);
   float ridge=.05+.17*crown+.05*(leaf.g-.5);
-  if(r.y>-.012)return mix(wood,air,smoothstep(ridge-.012,ridge+.012,r.y));
-  vec2 step_=r.xz*(1.12/-r.y);
+  // Widths of lines are taken before the early way out, they are undefined after it.
+  vec2 step_=r.xz*(1.12/max(.012,-r.y)),g=rider.xz+step_;
   float side=dot(step_,direction),far=clamp(length(step_)/70.,0.,1.);
-  vec2 g=rider.xz+step_;
+  float along=dot(g,vec2(-direction.y,direction.x))/7.3,wide=max(.03,1.6*fwidth(along)),px=max(.02,fwidth(side));
+  if(r.y>-.012)return mix(wood,air,smoothstep(ridge-.012,ridge+.012,r.y));
   vec3 grit=tex(31.,g*.31).rgb;
-  float along=dot(g,vec2(-direction.y,direction.x))/7.3,wide=max(.03,1.6*fwidth(along));
   float seam=(1.-smoothstep(.0,wide,abs(fract(along)-.5)))*(.03/wide);
   vec3 lane=vec3(.31,.31,.32)*(.80+.34*grit.g)*(1.-.75*seam)*(.55+.45*sh);
-  float px=max(.02,fwidth(side)),edge=abs(side+1.2)-4.6;
+  float edge=abs(side+1.2)-4.6;
   lane=mix(lane,vec3(.52,.51,.48)*(.6+.4*sh),smoothstep(-px,px,edge));
   vec3 verge=mix(vec3(.21,.23,.13),vec3(.43,.35,.17),grit.r)*(.6+.4*sh);
   vec3 c=mix(lane,verge,smoothstep(.45-px,.45+px,edge));
@@ -404,6 +404,6 @@ export class MotorcycleCockpit{
 // dash and hands stay in the picture next to a clear view of the road.
 const view={y:1.40,z:-.10};
 // The middle of the left mirror and the way from there down the street.
-const glassAt=new V(.366,1.06,.583),behind=new V(.10,-.03,-1).normalize(),sight=new V();
+const glassAt=new V(...mirrorAt),behind=new V(.10,-.03,-1).normalize(),sight=new V();
 const turn=new T.Quaternion(),limb=[new V(),new V(),new V()],mirrored=([x,y,z])=>new V(-x,y,z);
 const lever=mirrored(hinge),leverAxis=mirrored(above),palm=mirrored(centre),palmAxis=mirrored(along);

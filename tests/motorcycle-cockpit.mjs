@@ -120,6 +120,16 @@ const depth=p=>-p.applyMatrix4(solid.matrixWorld).applyMatrix4(seat.cam.matrixWo
 const inside=p=>depth(p.clone())>seat.cam.near&&(p=project(p),Math.abs(p.x)<1&&Math.abs(p.y)<1);
 const dash=of(machine+visor),glassy=of(machine+mirror),hood=ids.filter(i=>tile(i)===machine+plastic&&P(i).y>1&&Math.abs(P(i).x)<.13&&P(i).z>.52);
 assert.equal(dash.length,4);assert(hood.length>20);
+// The mirrors stand on the fairing: glass, shell and arm stay where they are when the bars turn.
+{
+  const faces=solid.geometry.index.array,parent=ids.slice(),root=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i};
+  const spots=new Map(),join=(a,b)=>{parent[root(a)]=root(b)};
+  for(const i of ids)if(tile(i)>=machine){const k=[...P(i)].map(x=>Math.round(x*2e4)).join();spots.has(k)?join(i,spots.get(k)):spots.set(k,i)}
+  for(let i=0;i<faces.length;i+=3){join(faces[i],faces[i+1]);join(faces[i],faces[i+2])}
+  const whole=new Set(glassy.map(root)),mounted=ids.filter(i=>whole.has(root(i))||tile(i)>=machine&&Math.abs(P(i).x)>.30&&P(i).z>.50);
+  assert(mounted.length>glassy.length+400,'only '+mounted.length+' points of the mirrors');
+  assert(mounted.every(i=>follows(i)===0&&squeezed(i)===0),'the mirrors turn with the bars');
+}
 const share=list=>list.filter(i=>inside(P(i))).length/list.length;
 const lineAt=d=>V(0,0,-d).project(world).y;
 const sizes=[[320,912],[375,812],[393,852],[540,720],[768,1024],[800,800],[1024,768],[1280,720],[812,375],[2200,850],[3440,1440]];
@@ -140,7 +150,7 @@ for(const [w,h] of sizes){
     // Both mirrors look back down the street, with the horizon across them.
     for(const s of [1,-1]){
       const rays=glassy.filter(i=>s*P(i).x>0).map(i=>P(i).applyMatrix4(solid.matrixWorld).reflect(
-        V(s*(u.aim.value.x+.2*(uv.getX(i)-.5)),u.aim.value.y+.1*(uv.getY(i)-.5),-1).normalize().transformDirection(solid.matrixWorld)).normalize());
+        V(s*u.aim.value.x+.2*(.5-uv.getX(i)),u.aim.value.y+.1*(uv.getY(i)-.5),-1).normalize().transformDirection(solid.matrixWorld)).normalize());
       assert(rays.every(r=>r.z>.8)&&rays.some(r=>r.y>.03)&&rays.some(r=>r.y<-.06),'no street in the mirrors, '+at)
     }
   }
