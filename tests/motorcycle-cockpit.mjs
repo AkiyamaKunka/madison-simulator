@@ -166,7 +166,7 @@ for(const [w,h] of sizes){
   let wide=0,closed=0;
   for(const {id} of CHARACTERS){
     seat.wear(id);
-    assert.deepEqual(drawn(),[solid,glass,arms.mesh]);assert.equal(arms.id,id);
+    assert.deepEqual(drawn(),[solid,glass,arms.mesh]);assert.equal(arms.id,id);assert(arms.visitor.shader.defines.RACER,'sleeves of the jacket');
     assert(!arms.visitor.shader.transparent&&triangles[0]+triangles[1]+arms.mesh.geometry.index.count/3<17000);
     seat.hands(0,0,0);
     if(!closed){

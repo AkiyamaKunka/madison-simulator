@@ -153,7 +153,8 @@ assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell
   const shell=Array.from({length:index.count/3},(_,i)=>[0,1,2].map(k=>new V().fromBufferAttribute(attributes.position,index.getX(3*i+k))));
   for(const character of CHARACTERS){
     const actor=ride(character),{geometry,joints:bones}=actor.source,before=geometry.attributes.position.array.slice();
-    hat.wear(actor);
+    assert(!actor.visitor.shader.defines.RACER);hat.wear(actor);
+    assert(actor.visitor.shader.defines.RACER&&!ride(character).visitor.shader.defines.RACER,'only the rider wears the jacket');
     assert(bike.moves[joints.head].equals(actor.matrices.head));
     const back=actor.matrices.head.clone().invert();
     for(const i of parts(actor,2)){
