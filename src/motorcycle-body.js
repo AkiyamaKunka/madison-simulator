@@ -137,7 +137,7 @@ function bodywork(m,level){
   sheet(m,arch,lean,level,lime,paint,{fold:.022});
   sheet(m,belly,flank,level,lime,paint,{fold:.024});
   // Flush turn signals in its leading edge.
-  sheet(m,lampSide,(z,y)=>flank(z,y)+.006,level,0x8d8a88,amber,{step:.05,fold:.010,round:.006});
+  sheet(m,lampSide,(z,y)=>flank(z,y)+.006,level,0x5d5f62,amber,{step:.05,fold:.010,round:.006});
   // Dark behind the vent, the notch under it and the front edge.
   if(level)sheet(m,[[.650,.660],[.590,.600],[.500,.535],[.400,.450],[.345,.370],[.300,.400],[.240,.425],[.150,.435],[.100,.500],[.110,.560],[.180,.655],[.300,.710],[.500,.705]],(z,y)=>flank(z,y)-.036,level,0x0b0b0c,plastic,{step:.2,fold:0,round:0});
   // Black strip down the front edge, then the belly pan.

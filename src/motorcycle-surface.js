@@ -180,8 +180,8 @@ void main(){
       b=mix(mix(vec3(.30,.31,.33),vec3(.68,.70,.73),clear*(.75+.25*fold)),vec3(.86,.05,.04)*(.80+.20*fold),core);glow=.12+.6*core;
     }else glow=.25;
     spec=.5;power=120.;coat=.08;
-  }else if(id==8){ // turn signals: smoked glass over amber
-    b=mix(b,vec3(.74,.42,.16),.16);glow=.08;spec=.6;power=170.;coat=.10;
+  }else if(id==8){ // turn signals: clear behind, smoked in the fairing
+    b=mix(b,vec3(.74,.42,.16),.14*step(.6,b.g));glow=.08;spec=.6;power=170.;coat=.10;
   }else if(id==15){coat=.90;spec=.9;power=400.;b=vec3(.10,.115,.125);}
   else if(id==17){coat=.07;spec=.7;power=240.;}
   else if(id==16){
