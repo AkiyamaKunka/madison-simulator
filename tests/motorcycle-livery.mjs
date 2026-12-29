@@ -46,8 +46,8 @@ try{
   },{fragment,jobs,W,H});
 
   // K, R and T on five heights, from top to bottom. A mirrored word fails.
-  const letters=['##..####.#####','##..#..#...#..','#...####...#..','##..###....#..','##..#..#...#..'];
-  const across=[.12,.36,.40,.70].flatMap((x,k)=>k===2?[]:[x]).concat(.86,[.12,.36,.40,.68].map(x=>.92+x),1.80,[.06,.20,.40,.60,.74].map(x=>1.84+x));
+  const letters=['#.#.####.#####','##..#..#...#..','#...####...#..','##..###....#..','#.#.#..#...#..'];
+  const across=[.12,.36,.60,.86].concat([.12,.36,.40,.68].map(x=>.92+x),1.80,[.06,.20,.40,.60,.74].map(x=>1.84+x));
   const all={};
   jobs.forEach(({name,side,w,h},i)=>{
     const picture=pictures[i],at=(x,y)=>picture.slice(4*(y*w+x),4*(y*w+x)+3);

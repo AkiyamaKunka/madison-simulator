@@ -43,7 +43,7 @@ float box(vec2 p,vec2 a,vec2 b){vec2 d=abs(p-(a+b)*.5)-(b-a)*.5;return max(d.x,d
 float letters(vec2 q,float e){
   float i=clamp(floor(q.x/.92),0.,2.),d;
   vec2 c=vec2(q.x-i*.92,q.y);
-  if(i<.5)d=min(box(c,vec2(0.),vec2(.24,1.)),max((abs(c.x-.14-.96*abs(c.y-.5))-.16)*.72,abs(c.y-.5)-.5));
+  if(i<.5)d=min(box(c,vec2(0.),vec2(.24,1.)),max((abs(c.x-.17-.96*abs(c.y-.5))-.145)*.72,abs(c.y-.5)-.5));
   else if(i<1.5){
     float bowl=max(max(box(c,vec2(0.,.38),vec2(.78,1.)),(c.x+abs(c.y-.69)-.95)*.7),-box(c,vec2(.24,.59),vec2(.54,.80)));
     d=min(min(box(c,vec2(0.),vec2(.24,1.)),bowl),max((abs(c.x-.66+.62*c.y)-.15)*.85,abs(c.y-.25)-.25));
