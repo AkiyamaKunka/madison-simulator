@@ -17,6 +17,8 @@ float ownName(vec2 q,float e){
   d=max(d-.088,abs(q.y-.5)-.5);
   return 1.-smoothstep(-.7*e,.7*e,d);
 }
+// A dark pointed opening, q from its middle.
+float ownSlot(vec2 q,vec2 r,float e){q.x-=q.y;vec2 d=abs(q)-r;return 1.-smoothstep(-.7*e,.7*e,max(max(d.x,d.y),(abs(q.x)+abs(q.y)-.86*r.x-.3*r.y)*.7));}
 vec3 livery(vec3 b,vec3 p){
   const vec3 ownWhite=vec3(.93,.935,.94);
   vec3 u=dFdx(p),v=dFdy(p),m=max(abs(u)+abs(v),vec3(1e-5));
@@ -26,15 +28,19 @@ vec3 livery(vec3 b,vec3 p){
     vec2 q=vec2(x,p.y)-vec2(.172,.961);
     float bent=max(dot(q,vec2(.834,.552)),dot(q,vec2(.958,-.287)));
     white=ownLine(bent,mix(.0036,.0066,smoothstep(.84,.97,p.y)),max(m.x,m.y)*.8)*smoothstep(.832,.834,p.y);
-  }else if(p.z<-.50&&p.y>.912){
-    // Up the front edge of the tail's wall, then back along its top.
-    float bend=.055*exp((p.z+.607)/.035),e=max(m.y,m.z);
-    float wall=dot(p.zy-vec2(-.558,.962),vec2(-.827,-.562)),top=(x-.033-bend)/sqrt(1.+bend*bend*816.);
-    white=p.y<1.022?ownLine(wall,.0072,e):ownLine(top,.0046,max(m.x,m.z*bend*29.));
-  }else if(p.z<-.066&&p.z>-.236&&p.y>.756&&x>.12){
+  }else if(p.z<-.50&&p.y>.835){
+    // Up the front edge of the tail's wall, round a bend, then back along its top.
+    float e=max(m.x,max(m.y,m.z)),wall=dot(p.zy-vec2(-.558,.962),vec2(-.827,-.562)),top=(x-.053-.17*(p.z+.605))*.88;
+    float mixed=max(.024-abs(wall-top),0.)/.024;
+    if(p.y>.912)white=ownLine(min(wall,top)-mixed*mixed*.006,mix(.0085,.0032,smoothstep(.96,1.045,p.y)),e);
+    seam=ownSlot(vec2(x-.112,p.y-.858),vec2(.017,.0045),e);
+  }else if(p.z<-.066&&p.z>-.26&&p.y>.72&&x>.12){
     // A thin arrow below the seat that points ahead.
-    float d=min(ownStroke(p.zy,vec2(-.071,.765),vec2(-.146,.803)),ownStroke(p.zy,vec2(-.071,.765),vec2(-.233,.776)));
-    white=ownLine(d,.0015,max(m.y,m.z));
+    float e=max(m.y,m.z);
+    white=max(ownLine(ownStroke(p.zy,vec2(-.071,.765),vec2(-.146,.803)),.0014,e),ownLine(ownStroke(p.zy,vec2(-.071,.765),vec2(-.236,.777)),.0022,e));
+    // Below it a dark opening, long and pointed toward the front.
+    vec2 q=p.zy-vec2(-.246,.757);
+    seam=1.-smoothstep(-.7*e,.7*e,max(max(dot(q-vec2(.071,-.008),vec2(.139,.990)),-q.x),max(dot(q+vec2(0.,.0045),vec2(-.480,-.877)),dot(q-vec2(.032,-.0175),vec2(.237,-.972)))));
   }else if(x>.10&&p.z>.10&&p.z<.62){
     float e=max(m.y,m.z);
     // Letters climb toward the back on both sides.
