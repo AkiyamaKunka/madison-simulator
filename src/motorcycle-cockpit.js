@@ -267,10 +267,13 @@ void main(){
   float rim=1.-smoothstep(.0032-px,.0032+px,line),bevel=1.-smoothstep(.006,.016,line);
   vec3 c=mix(around(r,sh,.35),vec3(.90,.94,.95),.72*rim);
   c+=glare()*sh*.6*pow(a,220.);
-  float alpha=.030+.30*film+.10*bevel+.55*rim+.5*sh*pow(a,220.);
+  float alpha=.060+.30*film+.20*bevel+.55*rim+.5*sh*pow(a,220.);
   // The cut edge of the sheet: polished and bright behind, dark in front.
-  // Where it is thinner than a pixel, one dark line of even width stands for it.
+  // Where it is thinner than a pixel, one dark line of even width stands for
+  // it, with the polished bevel as a light one inside.
   float small=smoothstep(.0009,.0015,px),drawn=small*(1.-smoothstep(px,1.8*px,line));
+  float inner=small*(1.-smoothstep(2.4*px,3.4*px,line));
+  c=mix(c,vec3(.86,.90,.92)*(.55+.45*sh),inner);alpha=mix(alpha,.42,inner);
   c=mix(c,vec3(.17,.20,.21),.9*drawn);alpha=mix(alpha,.72,drawn);
   if(vUv.y<0.){
     float dark=max(smoothstep(.16,.18,-vUv.y),smoothstep(.03,.07,fwidth(vUv.y)));

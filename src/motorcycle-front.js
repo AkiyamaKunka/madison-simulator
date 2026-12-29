@@ -99,10 +99,10 @@ export function dial(m,at,axis,rows,n,color,id){
 // ears over the legs beside the clocks.
 const arch=[
   [[0,1.140,.497],[.050,1.130,.494],[.106,1.104,.487],[.158,1.080,.477]],
-  [[0,1.104,.533],[.052,1.094,.529],[.102,1.070,.520],[.134,1.049,.517]],
-  [[0,1.048,.592],[.058,1.039,.584],[.110,1.010,.566],[.141,.986,.569]],
-  [[0,.985,.660],[.062,.978,.650],[.118,.955,.622],[.151,.946,.592]],
-  [[0,.936,.735],[.066,.931,.725],[.128,.915,.690],[.180,.908,.580]]];
+  [[0,1.104,.533],[.052,1.094,.529],[.102,1.070,.520],[.135,1.047,.519]],
+  [[0,1.048,.592],[.058,1.039,.584],[.110,1.010,.566],[.1475,.989,.563]],
+  [[0,.985,.660],[.062,.978,.650],[.118,.955,.622],[.1550,.949,.587]],
+  [[0,.936,.735],[.066,.931,.725],[.128,.915,.690],[.1835,.910,.580]]];
 export function screen(m,level=2){
   const fine=level>1,[a,b]=fine?[3,2]:[1,1],rows=whole(fine?arch:arch.filter((_,i)=>i!==1));
   const [points,faces]=net(rows,a,b),n=6*a+1,long=(rows.length-1)*b,look={crease:1.4,about:[0,.95,.4]};
@@ -285,9 +285,9 @@ export function clocks(m,level=2){
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]],round=half=>[...half,...[...half].reverse().map(([x,...r])=>[-x,...r])],back=on(0,0,-.10);
   const ring=(half,d)=>round(half).map(([x,v,e=d])=>on(x,v,e));
   // Bands between closed outlines of equally many points.
-  const bands=(rings,color,id,crease,way)=>{
+  const bands=(rings,color,id,crease,way,tone)=>{
     const n=rings[0].length;
-    shell(m,rings.flat(),rings.slice(1).flatMap((_,j)=>rings[0].map((_,i)=>{const o=(i+1)%n,q=[j*n+i,j*n+o,j*n+n+o,j*n+n+i];return way?q:q.reverse()})),color,id,{crease})
+    shell(m,rings.flat(),rings.slice(1).flatMap((_,j)=>rings[0].map((_,i)=>{const o=(i+1)%n,q=[j*n+i,j*n+o,j*n+n+o,j*n+n+i];return way?q:q.reverse()})),color,id,{crease,tone})
   };
   shell(m,corners.map(([a,b])=>on(a*w,b*h,-.0008)),[[0,1,2,3]],0x9fc4d4,visor,{about:back,uv:(p,i)=>[.5-corners[i][0]/2,.5+corners[i][1]/2]});
   // The eight-sided frame, with a button in each lower corner.
@@ -298,11 +298,17 @@ export function clocks(m,level=2){
   });
   // The cowl is an open bowl round the display: its outside down to the nose,
   // the lip, and two steps inside. From the seat its outside cannot be seen.
-  const lip=[[0,1.0605,.555],[.041,1.0565,.556],[.074,1.041,.560],[.111,1.010,.562],[.121,.972,.545],[.101,.938,.522],[.072,.918,.500],[0,.918,.500]];
+  const lip=[[0,1.0618,.555],[.036,1.0605,.555],[.078,1.0450,.558],[.115,1.0145,.562],[.122,.973,.547],[.101,.938,.522],[.072,.918,.500],[0,.918,.500]];
   const inner=lip.map(([x,y,z])=>[x*.97,y-.0035,z-.0010]),low=[[0,.945,.690],[.050,.940,.685],[.092,.928,.665],[.135,.925,.620],[.150,.910,.580],[.115,.885,.545],[.066,.875,.505],[0,.875,.505]];
   const skirt=[[0,1.036,.585],[.043,1.031,.584],[.079,1.012,.582],[.117,.985,.576],[.127,.950,.557],[.106,.912,.532],[.074,.892,.505],[0,.892,.505]];
-  const step=[[0,.069,.014],[.047,.068,.012],[.071,.060,.006],[.098,.039,-.008],[.103,.002,-.018],[.092,-.037,-.022],[.070,-.062,-.016],[0,-.062,-.013]];
+  const step=[[0,.070,.014],[.047,.069,.012],[.071,.061,.006],[.100,.041,-.006],[.104,.002,-.014],[.094,-.038,-.018],[.071,-.063,-.014],[0,-.063,-.012]];
   const floor=[[0,.050,-.010],[.044,.050,-.010],[.062,.049,-.011],[.083,.036,-.016],[.083,-.028,-.026],[.077,-.041,-.028],[.067,-.050,-.026],[0,-.050,-.022]];
   const loop=half=>[...half,...half.slice(1,-1).reverse().map(([x,...r])=>[-x,...r])],flat=half=>loop(half).map(p=>on(...p));
-  bands([...(level<3?[loop(low)]:[]),...(level===2?[loop(skirt)]:[]),loop(lip),...(fine?[loop(inner)]:[]),flat(step),...(fine?[flat(floor)]:[])],0x242323,plastic,.42,true)
+  // The step is a post with a flat face round three sides of the display. It
+  // catches the light, as the lip does. Under the hood and behind it is dark.
+  const post=[[0,.066,.010],[.047,.065,.008],[.067,.056,.005],[.091,.035,-.007],[.094,.002,-.015],[.085,-.033,-.019],[.064,-.056,-.015],[0,-.055,-.013]];
+  const rows=[level<3&&[loop(low)],level===2&&[loop(skirt)],[loop(lip),1.7],fine&&[loop(inner),.9],[flat(step),.55,.55,.8,1.75],level>2&&[flat(post),.5,.5,.8,1.75],fine&&[flat(floor),.5]].filter(Boolean);
+  // Each row's light from the top down, the last number for all that follow.
+  const light=(_,i)=>{const [,...t]=rows[Math.floor(i/14)],k=i%14;return t[Math.min(k<8?k:14-k,t.length-1)]??1};
+  bands(rows.map(r=>r[0]),0x242323,plastic,.42,true,light)
 }
