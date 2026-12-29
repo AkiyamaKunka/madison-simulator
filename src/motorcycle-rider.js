@@ -11,6 +11,7 @@ import * as T from 'three';
 import {helmet,shield,joints} from './motorcycle-body.js';
 import {grips,pegs} from './motorcycle-shape.js';
 import {reachTarget,shoulderPoint} from './people.js';
+import {race} from './life-visitor-material.js';
 
 const V=T.Vector3;
 const hips=new V(0,.828,-.330),lean=.48;
@@ -84,6 +85,7 @@ export class Helmet{
     bike.root.add(this.shell,this.shield)
   }
   wear(actor){
+    race(actor.visitor?.shader);
     this.bike.moves[joints.head].copy(actor.matrices.head);
     actor.mesh.geometry=underHelmet(actor.mesh.geometry,actor.source?.joints)
   }

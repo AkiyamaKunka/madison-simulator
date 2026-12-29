@@ -1,7 +1,7 @@
 // The motorcycle from outside and its rider: true sizes, cheap far away, and
 // every contact where it belongs, measured on the meshes the game draws.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {position,parts} from './visitor-skin.mjs';
@@ -22,6 +22,10 @@ const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, n
 const body=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
 const visitors=decodeVisitors(body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength));
 const light={solid:new T.ShaderMaterial(),u:{},sun:new V(.654,.602,.458),visitors};
+
+// The decor has plain letters of our own, no name or logo of a maker.
+for(const name of readdirSync(new URL('../src/',import.meta.url)))if(/^motorcycle/.test(name))
+  assert.doesNotMatch(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'),/kawasaki|ninja|racing\s*team/i,'a brand name in '+name);
 
 // ---- Meshes
 const triangles={};
@@ -176,7 +180,7 @@ function breadth(y,z){
   for(const s of [1,-1]){
     for(const [x,y] of [[.07,.765],[.14,.785]])assert.equal(seen([s*x,y,3],[0,0,-1]).id,lamp,'two slanting lamps');
     const side=(z,y,mesh)=>seen([s*2,y,z],[-s,0,0],mesh);
-    for(const [z,y,what] of [[.45,.62,'side fairing'],[.30,.28,'point at the belly'],[0,.90,'tank'],[-.60,.86,'tail'],[.68,.45,'mudguard leg']])assert(side(z,y).id===paint&&side(z,y).green,'green '+what);
+    for(const [z,y,what] of [[.45,.62,'side fairing'],[.30,.28,'point at the belly'],[0,.90,'tank'],[-.60,.86,'tail'],[.68,.50,'mudguard leg']])assert(side(z,y).id===paint&&side(z,y).green,'green '+what);
     for(const [z,y,what] of [[.12,.75,'upper panel'],[.10,.22,'belly pan'],[-.12,.45,'engine']])assert(!side(z,y).green,'dark '+what);
     // The paint runs on from the nose to the arch over the vent.
     for(const [z,y] of [[.544,.746],[.5665,.757],[.589,.767]])near(2*side(z,y).x*s,(side(z+.003,y+.006).x+side(z-.003,y-.006).x)*s,.0016,'no groove in the side paint');
@@ -228,7 +232,8 @@ assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell
   const shell=Array.from({length:index.count/3},(_,i)=>[0,1,2].map(k=>new V().fromBufferAttribute(attributes.position,index.getX(3*i+k))));
   for(const character of CHARACTERS){
     const actor=ride(character),{geometry,joints:bones}=actor.source,before=geometry.attributes.position.array.slice();
-    hat.wear(actor);
+    assert(!actor.visitor.shader.defines.RACER);hat.wear(actor);
+    assert(actor.visitor.shader.defines.RACER&&!ride(character).visitor.shader.defines.RACER,'only the rider wears the jacket');
     assert(bike.moves[joints.head].equals(actor.matrices.head));
     const back=actor.matrices.head.clone().invert();
     for(const i of parts(actor,2)){

@@ -6,7 +6,7 @@
 import * as T from 'three';
 import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,
   wheels,fork,stem,pegs,pegRadius,paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
-  shellPaint,clear,tread,crown,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
+  shellPaint,clear,tread,crown,rim,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
 import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks} from './motorcycle-front.js';
 import {TAU} from './geo.js';
 
@@ -18,7 +18,7 @@ function wheel(m,hub,level){
   const {y,z,r,w}=hub,own=hub===front,n=[14,24,44][level],R=.2205,W=w-.012;
   const crownLine=[[-.8,.735],[-.98,.82],[-.99,.89],[-.80,.955],[-.42,.992],[0,1],[.42,.992],[.80,.955],[.99,.89],[.98,.82],[.8,.735]];
   spun(m,0,y,z,1,(level>1?crownLine:crownLine.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?R:k*r]),n,0x232325,tread);
-  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,shellPaint);
+  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,rim);
   // Five slim spokes. Two legs leave the hub and meet on the way to the rim,
   // where each spoke spreads again.
   const arm=own?.020:.026,lead=own?.3:.52;
@@ -33,9 +33,11 @@ function wheel(m,hub,level){
   }
   if(level)spun(m,0,y,z,1,[[-.062,.012],[-.062,.031],[-.045,.036],[.045,.036],[.062,.031],[.062,.012]],level>1?16:8,0x1f2023,metal);
   const rotor=(x,outer,inner,s)=>{
-    const k=[8,16,40][level];
+    const k=[8,16,44][level],from=m.tile.length;
     spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
     if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
+    // Every other corner of the rim lies further in, which makes it wavy.
+    if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
     if(level)for(let i=0;i<(level>1?5:3);i++){
       // A dark carrier with a slim gap round it. Bright buttons bridge the gap.
       const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);
@@ -146,7 +148,7 @@ function bodywork(m,level){
   if(level)sheet(m,[[.650,.660],[.590,.600],[.500,.535],[.400,.450],[.345,.370],[.300,.400],[.240,.425],[.150,.435],[.100,.500],[.110,.560],[.180,.655],[.300,.710],[.500,.705]],(z,y)=>flank(z,y)-.036,level,0x0b0b0c,plastic,{step:.2,fold:0,round:0});
   // Black strip down the front edge, then the belly pan.
   panel([[[.160,.388,.342],[.120,.358,.371]],[[.146,.300,.342],[.100,.300,.374]],[[.118,.186,.353],[.076,.202,.384]],[[.104,.156,.352],[.066,.156,.384]]],0x1b1b1d,plastic,[.10,.30,.10],{along:1,across:1});
-  sheet(m,pan,keel,level,0x1b1b1d,plastic,{step:.12,fold:0});
+  sheet(m,pan,keel,level,0x1b1b1d,paint,{step:.12,fold:0});
   middle([[[0,.156,.386],[.066,.157,.386]],[[0,.150,.300],[.107,.165,.300]],[[0,.160,.120],[.128,.184,.120]],[[0,.190,-.030],[.136,.204,-.030]],[[0,.214,-.049],[.145,.214,-.049]],[[0,.250,.004],[.163,.247,.002]]],0x161618,plastic,[0,.6,.2],{along:1,across:1});
   sheet(m,strip,hip,level,lime,paint,{fold:.022});
   // The gap between the tank and that strip.
@@ -241,6 +243,12 @@ function engine(m,level){
   // Footrest hangers, pegs and the folded pegs for a passenger.
   both(s=>{
     solid(m,[[-.118,.372],[-.176,.452],[-.290,.476],[-.318,.452],[-.262,.334],[-.232,.288],[-.196,.292],[-.130,.330]],s*.134,s*.148,0x232427,metal,{bevel:cut(.004)});
+    // White heel guards.
+    const edge=[[-.231,.414],[-.202,.431],[-.210,.452],[-.303,.474],[-.349,.467],[-.315,.417],[-.303,.373],[-.243,.366],[-.221,.380]].filter((_,i)=>level||[1,3,4,6].includes(i)),k=edge.length;
+    // The first point lies in a notch. Both sides fan out from it.
+    if(s>0){edge.push(edge.shift());edge.reverse()}
+    shell(m,[.153,.145].slice(0,level>1?2:1).flatMap(x=>edge.map(([z,y])=>[s*x,y,z])),[edge.map((_,i)=>i),...(level>1?edge.map((_,i)=>[i,(i+1)%k,(i+1)%k+k,i+k]):[])],0xe6e7ea,shellPaint,{crease:.4,about:[s*.12,.42,-.268]});
+    if(level>1)shell(m,[[-.274,.433],[-.276,.439],[-.306,.450],[-.303,.442]].map(([z,y])=>[s*.1535,y,z]),[[0,1,2,3]],0x1a1a1c,shellPaint,{about:[0,.44,-.29]});
     const [a,b]=pegs.map(([x,y,z])=>[s*x,y,z]);
     if(level>1)rod(m,[s*.146,.301,-.232],a,.011,bright,steel,8);
     rod(m,a,b,pegRadius,0x2b2c2f,rubber,[4,6,10][level]);
@@ -315,10 +323,11 @@ function forks(m,level){
   block(m,[0,.795,stem(.795)+.014],[.262,.040,.080],-.42,0x1f2023,metal,cut(.01));
   both(s=>{
     const x=s*.1035,at=y=>[x,y,fork(y)];
-    rod(m,at(.962),at(.500),.0262,0x1a1b1d,shellPaint,n,.0262,false);
-    if(level>1)rod(m,at(.505),at(.456),.0290,0x1a1b1d,metal,n);
-    rod(m,at(.470),at(.372),.0186,0xd2d5d6,steel,n,.0186,false);
-    rod(m,at(.392),at(.300),.0255,0x232427,metal,n,.029);
+    // Bright tubes slide in thick dark legs.
+    rod(m,at(.962),at(.590),.0205,0xd2d5d6,steel,n,.0205,false);
+    rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
+    const ring=[0,6,16][level];
+    if(level)shell(m,Array.from({length:ring},(_,i,a=i*TAU/ring)=>[s*.119,.438+.029*Math.sin(a),.688+.029*Math.cos(a)]),[Array.from({length:ring},(_,i)=>i)],0xc8702a,shellPaint,{about:[0,.438,.688]});
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);
     block(m,[s*.090,.304,.562],[.050,.118,.052],-.20,0x202124,metal,cut(.012));

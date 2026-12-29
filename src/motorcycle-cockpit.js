@@ -14,6 +14,7 @@ import {steering,about,tank,nose,clocks,mirrors,handlebars,screen} from './motor
 import {livery} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
+import {race} from './life-visitor-material.js';
 import {clothSwatch,textiles} from './cockpit-fabric.js';
 import {Dash} from './motorcycle-dash.js';
 import {Engine} from './motorcycle-engine.js';
@@ -315,6 +316,7 @@ export class MotorcycleCockpit{
   }
   wear(id){
     if(!this.arms.wear(id))return;
+    race(this.arms.visitor.shader);
     // No haze between the eyes and one's own sleeves, wherever the ride goes.
     this.arms.visitor.shader.uniforms.haze={value:0};
     this.bike.add(this.arms.mesh);this.uniforms.dressed.value.set(...forearm).multiplyScalar(.025)
