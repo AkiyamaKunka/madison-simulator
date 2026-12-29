@@ -380,8 +380,8 @@ function curb(w,x,z,p){
   }
 }
 
-// Room for a stop sign: off roads, bike paths and walks, 1.9 m from anything else
-// and in view of a driver at a, b. That driver may still be inside a garage.
+// Room for a stop sign: off roads, bike paths and walks, 1.9 m from anything else, with no
+// trunk or building in front of it for a driver at a, b, who may still be inside a garage.
 function roomForSign(w,tiles,x,z,a,b){
   // The bus lanes of State Street are wider than its mapped width.
   if(onStateMall(x,z)&&Math.abs(z-streetCenter(x))<4)return false;
