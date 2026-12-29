@@ -13,7 +13,7 @@ import {grips,pegs} from './motorcycle-shape.js';
 import {reachTarget,shoulderPoint} from './people.js';
 
 const V=T.Vector3;
-const hips=new V(0,.838,-.352),lean=.53;
+const hips=new V(0,.828,-.330),lean=.48;
 const target=new V(),axis=new V(),palm=new V(),side=new V(),up=new V();
 const mix=T.MathUtils.lerp;
 
