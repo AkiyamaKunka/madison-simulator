@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-import {serialize,cpp,preview} from './rathskeller-bake.mjs';
+import {serialize,compile,cpp,preview} from './rathskeller-bake.mjs';
 import {roomModel} from '../src/redgym-room.js';
 
 const neighbours=String.raw`
@@ -82,14 +82,14 @@ export function source(){
     [/\/\/ Follow a small solar disk[\s\S]+?(?=void tangent)/,neighbours],
     ['if(p.x<13.91f||p.z>-5.f)return 0;',''],
     ['if((d.x<0&&p.x>26.f)||(d.x>0&&p.x<48.f))return 0;',''],
-    ['daylight(ray)*(p.x<11.f?1.46f:1.f)','daylight(ray)*(p.z> -7.79f?1.91f:1.369f)'],
+    ['skyColor(ray)*(p.x<11.f?1.46f:1.f)','skyColor(ray)*(p.z> -7.79f?1.91f:1.369f)'],
     ['(f.kind==4||f.kind==31)?1.57f:1.012f','(f.kind==6||f.kind==19||f.kind==31)?1.639f:1.077f'],
     [/const V probes\[\]=[\s\S]+?;/,'const V probes[]='+array(probeCenters)+';'],
     [/  \/\/ A diffuse-only pinhole[\s\S]+?const float views\[\]\[6\]=[\s\S]+?;/,'  const float views[][6]='+array(eyes)+';']
   ])text=edit(text,pattern,replacement);
   return '#define INN_CONTACT\n'+text
 }
-export function bake({folder,samples=384,inspect=false,write=false,include}){
+export function bake({folder,samples=384,inspect=false,write=false}){
   const {env}=process;
   const work=resolve(folder);
   mkdirSync(work,{recursive:true});
@@ -98,8 +98,7 @@ export function bake({folder,samples=384,inspect=false,write=false,include}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),source());
-  cmd(env.CXX||'c++',['-O3','-march=native','-fopenmp','-std=c++17',...(include?['-I'+resolve(include)]:[]),
-    'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
+  compile(cmd,'light.cpp','bake');
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   // R and G contain independent direct shadows at both solar bearings.
   // A normal YUV WebP exchanges chroma between neighbouring chart pixels,
@@ -131,7 +130,7 @@ if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){
   if(process.argv.includes('--write')||process.argv.includes('--inspect')){
     const folder=process.env.REDGYM_OUT||mkdtempSync(join(tmpdir(),'redgym-light-'));
     if(process.argv.includes('--write'))mkdirSync('public/inside',{recursive:true});
-    bake({folder,samples:Number(process.env.SAMPLES||384),include:process.env.EMBREE_INCLUDE,
+    bake({folder,samples:Number(process.env.SAMPLES||384),
       inspect:process.argv.includes('--inspect'),write:process.argv.includes('--write')})
   }else console.log('Use --write to regenerate the armory light textures.')
 }

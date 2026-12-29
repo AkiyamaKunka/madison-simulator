@@ -11,6 +11,15 @@ import {join,resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {roomModel} from '../src/rathskeller-room.js';
 
+// Compile a solver. CXX, CXXFLAGS and EMBREE_LIBRARY replace the compiler,
+// its flags and the library. Without -fopenmp, as with Apple's compiler,
+// the same program runs on one thread.
+export function compile(run,file,out,flags='-O3 -march=native -std=c++17 -fopenmp'){
+  const {CXX,CXXFLAGS=flags,EMBREE_INCLUDE:include,EMBREE_LIBRARY}=process.env;
+  run(CXX||'c++',[...CXXFLAGS.split(/\s+/).filter(Boolean),...(include?['-I'+resolve(include)]:[]),
+    file,EMBREE_LIBRARY||'-lembree4','-o',out])
+}
+
 export function serialize(m){
   const faces=m.pages.reduce((a,p)=>a+p.faces.length/5,0);
   const out=new Float32Array(4+m.lamps.length*11+faces*31);
@@ -41,12 +50,12 @@ export const cpp=String.raw`
 #include <embree4/rtcore.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
-#include <omp.h>
 
 using namespace std;
 constexpr float PI=3.14159265359f,TAU=2*PI;
@@ -151,7 +160,7 @@ V lookup(const Hit &h,const vector<V> &field){
   const int y=min(int(f.height),int(t*f.height+.5f));
   return field[indexAt(f,x,y)];
 }
-V daylight(V dir){
+V skyColor(V dir){
   // A blue sky over a brighter terrace. Direct sun is added at run time.
   float sky=sat((dir.y+.25f)*1.56f);
   return V{3.41f,3.16f,2.71f}*(1-sky)+V{5.62f,7.28f,9.31f}*sky;
@@ -263,7 +272,7 @@ void soften(vector<V> &field,float strength){
   }
 }
 void pass(int bounce){
-  const double start=omp_get_wtime();
+  const auto start=chrono::steady_clock::now();
   const int n=bounce==2?max(6,samples/3):samples;
   auto &out=bounce==0?direct:bounce==1?scatter:total;
   out.assign(width*height,V{0,0,0});
@@ -322,7 +331,7 @@ void pass(int bounce){
         #endif
         if(faces[h.id].window()){
           if(bounce==1){
-            V incoming=daylight(ray)*(p.x<11.f?1.46f:1.f);
+            V incoming=skyColor(ray)*(p.x<11.f?1.46f:1.f);
             gathered+=incoming;
             sky+=incoming.y709();
           }
@@ -349,7 +358,7 @@ void pass(int bounce){
   if(bounce==1)soften(sunlight,.594f);
   if(bounce==1)soften(out,1.167f);
   if(bounce==2)soften(out,1.385f);
-  fprintf(stderr,"Pass %d in %.1fs\n",bounce,omp_get_wtime()-start);
+  fprintf(stderr,"Pass %d in %.1fs\n",bounce,chrono::duration<double>(chrono::steady_clock::now()-start).count());
 }
 `;
 
@@ -364,7 +373,7 @@ void triplet(FILE *fp,V value,float scale){
 V trace(V p,V d){
   Hit h=cast(p,d,3);
   if(h.id<0)return {.032f,.026f,.024f};
-  if(faces[h.id].window())return daylight(d);
+  if(faces[h.id].window())return skyColor(d);
   if(faces[h.id].luminous())return emissive(h.id);
   return lookup(h,total)*tint[h.id];
 }
@@ -450,7 +459,7 @@ int main(int argc,char **argv){
 }
 `;
 
-export function bake({folder,samples=256,inspect=false,write=false,include}){
+export function bake({folder,samples=256,inspect=false,write=false}){
   const {env}=process;
   const work=resolve(folder);
   mkdirSync(work,{recursive:true});
@@ -459,8 +468,7 @@ export function bake({folder,samples=256,inspect=false,write=false,include}){
   const m=roomModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(m));
   writeFileSync(join(work,'light.cpp'),'#define INN_CONTACT\n'+cpp+preview);
-  cmd(env.CXX||'c++',['-O3','-march=native','-fopenmp','-std=c++17',...(include?['-I'+resolve(include)]:[]),
-    'light.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','bake']);
+  compile(cmd,'light.cpp','bake');
   cmd(join(work,'bake'),[String(samples),...(inspect?['inspect']:[])]);
   const magick=env.MAGICK||'magick';
   const encode=(key,name,size,quality)=>{
@@ -477,7 +485,7 @@ if(resolve(process.argv[1]||'.')===fileURLToPath(import.meta.url)){
   if(process.argv.includes('--write')||process.argv.includes('--inspect')){
     const folder=process.env.RATH_OUT||mkdtempSync('/tmp/mendota-rath-');
     if(process.argv.includes('--write'))mkdirSync('public/inside',{recursive:true});
-    bake({folder,samples:Number(process.env.SAMPLES||256),include:process.env.EMBREE_INCLUDE,
+    bake({folder,samples:Number(process.env.SAMPLES||256),
       inspect:process.argv.includes('--inspect'),write:process.argv.includes('--write')})
   }else console.log('Use --write to regenerate the interior light textures.')
 }

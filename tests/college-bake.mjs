@@ -2,7 +2,7 @@
  * Optional offline solve for the two baked daylight conditions.
  * See docs/college-visit.md for tools. Nothing here ships with the scene.
  */
-import {cpp,preview,serialize} from './rathskeller-bake.mjs';
+import {cpp,preview,serialize,compile} from './rathskeller-bake.mjs';
 import {collegeModel} from '../src/college-model.js';
 import {mat} from '../src/college-frame.js';
 import {fileURLToPath} from 'node:url';
@@ -79,8 +79,8 @@ function transport(){
     .replace('-.016f,b=elevation','-.0187f,b=elevation')
     .replace('if((d.x<0&&p.x>26.f)||(d.x>0&&p.x<48.f))return 0;',
       'if((d.x<0&&p.x> -32.f)||(d.x>0&&p.x<34.f&&p.z<55.f&&!(abs(p.x)<5.f&&p.z>27.f)))return 0;')
-    .replace('daylight(ray)*(p.x<11.f?1.46f:1.f)',
-      'daylight(ray)*(p.z<15.f?1.12f:(p.x<12.f&&p.x>-15.f)?.47f:.81f)')
+    .replace('skyColor(ray)*(p.x<11.f?1.46f:1.f)',
+      'skyColor(ray)*(p.z<15.f?1.12f:(p.x<12.f&&p.x>-15.f)?.47f:.81f)')
     .replace('k==24?2.35f','k==24?6.45f')
     .replace('if(w<3||h<2||f.window()', 'if(w<3||f.window()')
     .replace('ok+=visible(p,aim,.969f);',`if(l.p.y>3.16f){
@@ -123,20 +123,18 @@ export function source(){
     'const float views[][6]={' + tuples(positions) + '};')
 }
 
-export function generate({folder,samples=448,inspect=false,write=false}){
+export function generate({folder,samples=448,inspect=false,write=false,
+  room=collegeModel(true),program=source(),stem='hcw-'}){
   const {env}=process,work=resolve(folder);
   mkdirSync(work,{recursive:true});
   const cmd=(name,args)=>execFileSync(name,args,{cwd:work,stdio:'inherit',
     env:{...env,OMP_NUM_THREADS:env.OMP_NUM_THREADS||'1',MAGICK_THREAD_LIMIT:'1'}});
-  const room=collegeModel(true);
   writeFileSync(join(work,'scene.f32'),serialize(panes(room)));
-  writeFileSync(join(work,'solve.cpp'),source());
-  const i=env.EMBREE_INCLUDE;
-  cmd(env.CXX||'c++',['-O3','-march=native','-std=c++17','-fopenmp',...(i?['-I'+resolve(i)]:[]),
-    'solve.cpp',env.EMBREE_LIBRARY||'-lembree4','-o','solve']);
+  writeFileSync(join(work,'solve.cpp'),program);
+  compile(cmd,'solve.cpp','solve');
   cmd(join(work,'solve'),[String(samples),...(inspect?['inspect']:[])]);
   function webp(src,file,size,q){
-    const name='hcw-'+file+'.webp';
+    const name=stem+file+'.webp';
     const packed=file==='sun';
     if(packed){
       // Morning, late and sky exposure have independent boundaries.
