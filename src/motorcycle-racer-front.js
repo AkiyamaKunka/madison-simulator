@@ -102,7 +102,7 @@ export function mirrors(m,level=2){
     if(level){
       const low=level>1?[line[13],line[12],line[11],line[10],line[9]]:[rim[6],rim[5],rim[4]];
       const rise=level>1?[[.16,.0255],[.60,.043],[.84,.0475]]:[[.16,.026],[.80,.045]];
-      skin(m,low.map((p,i)=>rise.map(([k,d],j)=>{const q=i===low.length-1?.80:i?1:.75;return at(p,j?rise[0][0]+(k-rise[0][0])*q:k,j?rise[0][1]+(d-rise[0][1])*q:d,.0028)})),0xc3c8cb,amber,[s*.34,1.12,.44])
+      skin(m,low.map((p,i)=>rise.map(([k,d],j)=>{const q=i===low.length-1?.80:i?1:.75;return at(p,j?rise[0][0]+(k-rise[0][0])*q:k,j?rise[0][1]+(d-rise[0][1])*q:d,.0043)})),0xc3c8cb,amber,[s*.34,1.12,.44])
     }
     // A flat blade on a long foot, twisted out of the cowl.
     const e=[-.41,.22,-.885],q=[.55,-.71,-.43],six=[[1,0],[.5,1],[-.5,1],[-1,0],[-.5,-1],[.5,-1]].filter((_,i)=>level>1||i%3!==1);

@@ -139,7 +139,7 @@ function bodywork(m,level){
   // The floor of the belly, open toward the front for the radiator.
   const keel=[[[0,.146,.432],[.066,.159,.433]],[[0,.140,.330],[.080,.155,.330]],[[0,.142,.241],[.090,.152,.241]],[[0,.170,.180],[.128,.200,.186]],[[0,.200,.095],[.158,.250,.095]]];
   for(const y of level?[.6,-.6]:[.6])middle(m,keel,matte,plastic,[0,y,.25],{crease:.8});
-  for(const z of level>1?[.1,.9]:level?[.1]:[])pair(m,[[[.226,.555,.500],[.120,.560,.470]],[[.208,.490,.439],[.150,.500,.430]],[[.172,.373,.401],[.130,.373,.395]],[[.116,.252,.411],[.085,.252,.400]],[[.066,.160,.433],[.040,.162,.420]]],coal,plastic,[.15,.40,z]);
+  for(const z of level>1?[.1,.9]:level?[.1]:[])pair(m,[[[.2225,.555,.499],[.120,.560,.470]],[[.208,.490,.439],[.150,.500,.430]],[[.172,.373,.401],[.130,.373,.395]],[[.116,.252,.411],[.085,.252,.400]],[[.066,.160,.433],[.040,.162,.420]]],coal,plastic,[.15,.40,z]);
   middle(m,thin(saddle,level),0x1d1d1f,vinyl,[0,.70,-.35],{across:fine,along:fine,crease:1.2});
   middle(m,level>1?hump:hump.filter((_,i)=>(level?[0,1,3,4,5,7,8]:[0,1,3,4,7]).includes(i)),white,paint,[0,.90,-.68],{across:1,crease:.6});
   // That cover is as thick as a finger where it hangs over the black tail.

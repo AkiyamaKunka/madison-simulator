@@ -125,10 +125,10 @@ const sill=[[[.256,.557,.690],[.252,.590,.604]],[[.188,.598,.652],[.225,.613,.52
 const sole=[[[.256,.557,.690],[.263,.547,.668],[.241,.571,.562]],[[.200,.592,.652],[.205,.576,.646],[.232,.580,.565]]];
 const lip=[[[.252,.590,.604],[.265,.585,.598],[.241,.571,.562]],[[.230,.612,.527],[.2365,.6085,.530],[.2345,.583,.553]]];
 const wall=[
-  [[.143,.708,.716],[.172,.701,.684],[.201,.694,.648],[.2130,.7075,.6215]],
-  [[.150,.650,.705],[.176,.653,.682],[.202,.658,.636],[.2205,.658,.5735]],
-  [[.158,.624,.684],[.184,.626,.660],[.208,.631,.615],[.2250,.634,.5410]],
-  [[.168,.596,.660],[.192,.598,.634],[.213,.602,.592],[.2270,.6085,.527]]];
+  [[.143,.716,.716],[.172,.715,.684],[.197,.711,.646],[.2125,.712,.6215],[.2040,.716,.590]],
+  [[.150,.650,.705],[.176,.653,.682],[.202,.658,.636],[.2205,.658,.5735],[.2090,.658,.543]],
+  [[.158,.624,.684],[.184,.626,.660],[.208,.631,.615],[.2250,.634,.5410],[.2130,.634,.512]],
+  [[.168,.596,.660],[.192,.598,.634],[.213,.602,.592],[.2270,.6085,.527],[.2150,.598,.497]]];
 const ledge=[[[.142,.7215,.721],[.142,.7215,.721]],[[.172,.722,.685],[.186,.712,.677]],[[.191,.724,.650],[.2055,.7065,.645]],[[.205,.726,.620],[.215,.709,.620]],[[.222,.7275,.582],[.226,.720,.578]],[[.236,.729,.548],[.236,.729,.548]]];
 // Lens, inner end first, from its upper to its lower edge.
 const lens=[
@@ -160,7 +160,7 @@ export function fairing(m,level=2){
   // Its dark inside, seen through the screen.
   if(level)pair(m,cowl.map((r,j)=>(level>1?[0,2,5,7]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?j<2?.026:.012:0)])),coal,plastic,[.5,1.2,1.2]);
   // A black tray behind nose and lamps, for eyes that look in from the seat.
-  if(level)middle(m,(level>1?tray:[tray[0],tray[2]]).map(r=>r.filter((_,i)=>level>1||i%2===0)),coal,plastic,[0,.70,1.0]);
+  if(level)middle(m,level>1?tray:[tray[0],tray[2]].map(r=>[0,2,4].map(i=>[r[i][0]*.93,r[i][1],r[i][2]-r[i][0]*.1])),coal,plastic,[0,.70,1.0]);
   middle(m,thin(chin,level),silver,shellPaint,[0,.74,.70],{across:fine,along:1,crease:.8});
   // The air slot: gray cheeks, a dark floor and two slats across it.
   pair(m,walls,silver,shellPaint,[.2,.80,.70],{crease:.5});
@@ -188,7 +188,8 @@ export function fairing(m,level=2){
     pair(m,sill,lined,shellPaint,[.23,.40,.64]);
     pair(m,sole,white,shellPaint,[.23,.90,.60],{crease:.7})
   }
-  pair(m,wall,lined,shellPaint,[.05,.63,.60],{crease:1});
+  // Its last points tuck in behind the side panel.
+  pair(m,level>1?wall:wall.map(r=>r.filter((_,i)=>i!==3)),lined,shellPaint,[.05,.63,.60],{crease:1});
   pair(m,thin(wedge,level),matte,plastic,[.05,.60,.30],{across:1,along:fine});
   // Inside of the nose, seen past the forks and through the screen.
   const floor=[[[0,.686,.852],[.092,.688,.808],[.128,.694,.772]],[[0,.700,.70],[.10,.698,.70],[.146,.696,.694]],[[0,.720,.50],[.12,.715,.50],[.200,.704,.50]]];
