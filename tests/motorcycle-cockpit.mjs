@@ -159,7 +159,7 @@ for(const [w,h] of sizes){
 // The dash is large enough to read: a digit of the speed, in points.
 {
   view(1280,720,{speed:11.2});
-  const tall=Math.abs(project(P(dash[0])).y-project(P(dash[2])).y)*360*.42;
+  const tall=Math.abs(project(P(dash[0])).y-project(P(dash[2])).y)*360*.377;
   assert(tall>18,'digits are '+tall+' px tall')
 }
 // The chosen character's own sleeves, once the characters have loaded.

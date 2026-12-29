@@ -232,13 +232,13 @@ void main(){
     vec2 q=abs(uv-.5);
     c*=1.-.35*smoothstep(.43,.50,max(q.x,q.y));
   }else if(id==17.){
-    // The rev bar rises to the right and turns red at ten thousand.
+    // The rev bar turns red at ten thousand.
     vec2 q=vec2(uv.x*512.,(1.-uv.y)*296.);
     c=texture2D(dash,uv).rgb;
-    float k=(q.x-24.)/368.*13.,rise=mix(17.,46.,smoothstep(0.,7.5,k));
+    float k=(q.x-62.)/388.*13.;
     float slot=abs(fract(k*3.)-.5)*2.,edge=max(.04,fwidth(k*3.));
     float cell=(1.-smoothstep(.80-edge,.80+edge,slot))*step(0.,k)*step(k,13.);
-    cell*=smoothstep(66.-rise-1.,66.-rise+1.,q.y)*(1.-smoothstep(65.,67.,q.y));
+    cell*=smoothstep(9.,11.,q.y)*(1.-smoothstep(29.,31.,q.y));
     float on=step(floor(k*3.)/3.,revs-.17);
     vec3 cool=mix(vec3(.62,.72,.80),vec3(.95,.70,.26),smoothstep(6.5,9.,k)),hot=vec3(.93,.20,.16);
     vec3 bar=k<9.98?mix(cool*.17,cool,on):mix(hot*.30,hot,on);
@@ -391,7 +391,7 @@ export class MotorcycleCockpit{
     this.arms.heading(yaw,cam.position);
     const mph=speed/.44704;
     if(Math.abs(mph-this.mph)>.6)this.mph=Math.round(mph);
-    this.dash.show({mph:this.mph,gear:engine.gear,limit:Math.round(values.limit||0)});
+    this.dash.show({mph:this.mph,gear:engine.gear,limit:Math.round(values.limit||0),trip:Math.floor(distance/160.9344)/10});
     const wipe=renderer.autoClear;renderer.autoClear=false;
     renderer.clearDepth();renderer.render(this.scene,this.cam);renderer.autoClear=wipe
   }

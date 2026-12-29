@@ -220,15 +220,35 @@ export function mirrors(m,level=2){
     dial(m,[s*.165,.952,.628],[0,1,-.08],level>2?[[.0132,-.064],[.0132,-.0170],[.0118,-.0158],[.0118,-.0142],[.0132,-.0130],[.0132,-.0020],[.0115,0],[0,0]]:fine?[[.0132,-.064],[.0132,-.0170],[.0118,-.0150],[.0132,-.0130],[.0132,0],[0,0]]:[[.0132,-.064],[.0132,0],[0,0]],level>2?18:fine?8:4,0x1f1e1e,plastic)
   })
 }
-// The display faces the rider from under a small hood: its centre, its
+// The display faces the rider from the bottom of a deep cowl: its centre, its
 // upward direction and half its size.
-export const display={at:[0,.997,.498],up:[0,.783,.623],w:.078,h:.045};
+export const display={at:[0,.974,.535],up:[0,.783,.623],w:.078,h:.045};
+// Right halves of the outlines round the display, from the top to the bottom.
+const frame=[[.066,.054],[.087,.038],[.087,-.030],[.081,-.043],[.070,-.054],[.034,-.054]],opening=[[.064,.0445],[.0775,.033],[.0775,-.025],[.0715,-.0325],[.044,-.0325],[.034,-.0445]];
 export function clocks(m,level=2){
-  const {at:[,y,z],up:[,c,k],w,h}=display,on=(x,v,d=0)=>[x,y+c*v+k*d,z+k*v-c*d];
-  block(m,on(0,0,-.019),[2*w+.028,2*h+.026,.030],Math.atan2(k,c),0x17181a,plastic,level?.008:0);
-  if(!level)return;
-  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
-  shell(m,corners.map(([a,b])=>on(a*w,b*h,-.0032)),[[0,1,2,3]],0x9fc4d4,visor,{about:on(0,0,-.1),uv:(p,i)=>[.5-corners[i][0]/2,.5+corners[i][1]/2]});
-  shell(m,...net(whole([[[0,1.061,.546],[.062,1.056,.544],[.107,1.033,.538],[.121,.985,.533]],[[0,1.050,.588],[.060,1.043,.586],[.112,1.014,.578],[.133,.960,.568]],
-    [[0,.990,.650],[.06,.982,.642],[.112,.958,.618],[.140,.930,.590]]]),level>1?2:1,1),0x1a1b1d,plastic,{crease:1,about:[0,.95,.56]})
+  const {at:[,y,z],up:[,c,k],w,h}=display,on=(x,v,d=0)=>[x,y+c*v+k*d,z+k*v-c*d],fine=level>1;
+  if(!level)return block(m,on(0,0,-.019),[2*w+.028,2*h+.026,.030],Math.atan2(k,c),0x17181a,plastic);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]],round=half=>[...half,...[...half].reverse().map(([x,...r])=>[-x,...r])],back=on(0,0,-.10);
+  const ring=(half,d)=>round(half).map(([x,v,e=d])=>on(x,v,e));
+  // Bands between closed outlines of equally many points.
+  const bands=(rings,color,id,crease,way)=>{
+    const n=rings[0].length;
+    shell(m,rings.flat(),rings.slice(1).flatMap((_,j)=>rings[0].map((_,i)=>{const o=(i+1)%n,q=[j*n+i,j*n+o,j*n+n+o,j*n+n+i];return way?q:q.reverse()})),color,id,{crease})
+  };
+  shell(m,corners.map(([a,b])=>on(a*w,b*h,-.0008)),[[0,1,2,3]],0x9fc4d4,visor,{about:back,uv:(p,i)=>[.5-corners[i][0]/2,.5+corners[i][1]/2]});
+  // The eight-sided frame, with a button in each lower corner.
+  bands([ring(frame,-.028),ring(frame,.0035),...(fine?[ring(frame.map(([x,v])=>[x*.985,v*.975]),.0050)]:[]),ring(opening,fine?.0050:.0035),...(level>2?[ring(opening,-.0008)]:[])],0x302f2f,plastic,.4,true);
+  if(level>2)both(s=>{
+    const p=[[.0765,-.0365],[.0475,-.0365],[.0395,-.0500],[.0680,-.0500]],mid=[.058,-.043],at=(q,d)=>q.map(([x,v])=>on(s*x,v,d)),slim=p.map(q=>q.map((v,i)=>v+(mid[i]-v)*.10));
+    shell(m,[...at(p,.0048),...at(p,.0066),...at(slim,.0074)],[...[0,4].flatMap(j=>[0,1,2,3].map(i=>[j+i,j+(i+1)%4,j+4+(i+1)%4,j+4+i])),[8,9,10,11]],0x272626,plastic,{crease:.4,about:on(s*.058,-.043,-.05)})
+  });
+  // The cowl is an open bowl round the display: its outside down to the nose,
+  // the lip, and two steps inside. From the seat its outside cannot be seen.
+  const lip=[[0,1.0605,.555],[.041,1.0565,.556],[.074,1.041,.560],[.111,1.010,.562],[.121,.972,.545],[.101,.938,.522],[.072,.918,.500],[0,.918,.500]];
+  const inner=lip.map(([x,y,z])=>[x*.97,y-.0035,z-.0010]),low=[[0,.945,.690],[.050,.940,.685],[.092,.928,.665],[.135,.925,.620],[.150,.910,.580],[.115,.885,.545],[.066,.875,.505],[0,.875,.505]];
+  const skirt=[[0,1.036,.585],[.043,1.031,.584],[.079,1.012,.582],[.117,.985,.576],[.127,.950,.557],[.106,.912,.532],[.074,.892,.505],[0,.892,.505]];
+  const step=[[0,.069,.014],[.047,.068,.012],[.071,.060,.006],[.098,.039,-.008],[.103,.002,-.018],[.092,-.037,-.022],[.070,-.062,-.016],[0,-.062,-.013]];
+  const floor=[[0,.050,-.010],[.044,.050,-.010],[.062,.049,-.011],[.083,.036,-.016],[.083,-.028,-.026],[.077,-.041,-.028],[.067,-.050,-.026],[0,-.050,-.022]];
+  const loop=half=>[...half,...half.slice(1,-1).reverse().map(([x,...r])=>[-x,...r])],flat=half=>loop(half).map(p=>on(...p));
+  bands([...(level<3?[loop(low)]:[]),...(level===2?[loop(skirt)]:[]),loop(lip),...(fine?[loop(inner)]:[]),flat(step),...(fine?[flat(floor)]:[])],0x242323,plastic,.42,true)
 }
