@@ -10,7 +10,7 @@
 // from the camera. Three draws: everything solid, the sleeves, the clear screen.
 import * as T from 'three';
 import {Shape,block,rod,grips,mirror,plastic,steel} from './motorcycle-shape.js';
-import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,dial,mirrorAt} from './motorcycle-front.js';
+import {steering,about,tank,nose,clocks,mirrors,handlebars,screen,mirrorAt} from './motorcycle-front.js';
 import {livery} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
@@ -52,15 +52,7 @@ export function seatMesh(){
     block(m,[0,.957,.311],[.007,.030,.026],-.42,0x1a1b1d,plastic,.003);
     rod(m,[0,.940,.317],[0,.951,.313],.0095,0xb9bcbd,steel,12)
   });
-  part(()=>{
-    handlebars(m,3,levers);
-    // Switches within reach of the thumbs, the red one stops the engine.
-    dial(m,[.186,1.0125,.3125],[-.25,.35,-1],[[.0085,0],[.0085,.004],[.007,.0055],[0,.0055]],14,0x3a3c41,plastic);
-    block(m,[.196,1.0215,.3185],[.018,.009,.010],-.9,0x4a4d52,plastic,.0025);
-    block(m,[.207,.9905,.3065],[.012,.013,.008],-.2,0x34363b,plastic,.0025);
-    dial(m,[-.188,.9975,.3105],[.25,.15,-1],[[.0075,0],[.0075,.0035],[.006,.005],[0,.005]],14,0x35373c,plastic);
-    block(m,[-.194,1.0175,.3160],[.020,.013,.010],-.7,0xa51d1b,plastic,.0025)
-  },1);
+  part(()=>handlebars(m,3,levers),1);
   for(const s of [1,-1]){
     const from=m.tile.length;
     const [bent,top]=[elbow,shoulder].map(([x,y,z])=>[s*x,y,z]);
@@ -202,13 +194,15 @@ void main(){
     n=surfaceNormal(vPosition,n,grain.g,.00030);
     albedo*=.86+.28*grain.r;
   }else if(id==4.){
-    // The grip: raised diamonds between two plain collars.
-    float a=uv.x*22.,b=uv.y*17.;
-    vec2 d=abs(fract(vec2(a+b,a-b))-.5);
-    float fade=1.-smoothstep(.18,.62,max(fwidth(a),fwidth(b)));
-    float knob=smoothstep(.10,.30,min(d.x,d.y))*smoothstep(.03,.07,uv.y)*(1.-smoothstep(.93,.97,uv.y));
+    // The grip: a slotted collar, then four pads cut apart at a slant, each
+    // with a few short slots along it.
+    float a=uv.x*6.2832,k=(uv.y-.15)/.215+.13*sin(a+1.),pad=floor(k);
+    float slot=smoothstep(.10,.16,abs(fract(uv.x*16.)-.5)),dash=smoothstep(.05,.10,abs(fract(uv.x*7.+.5*pad)-.5));
+    dash=max(dash,smoothstep(.22,.26,abs(fract(k)-.5)));
+    float collar=1.-step(.13,uv.y),fade=1.-smoothstep(.012,.05,max(fwidth(uv.y),.3*fwidth(uv.x)));
+    float knob=mix(dash*smoothstep(.02,.07,abs(fract(k+.5)-.5)),slot,collar);
     n=surfaceNormal(vPosition,n,knob*fade,.0011);
-    albedo*=.74+.42*mix(.5,knob,fade);
+    albedo*=.55+.55*mix(.85,knob,fade);
     // Darker where the palm closes round it.
     ao=1.-.45*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,.98,uv.y));
   }else if(id==5.||id==3.||id==14.){
@@ -247,6 +241,8 @@ void main(){
   }else if(id==5.){
     c=mix(c,albedo*(.05+around(r,sh,.45)*1.08),.70)+shine*(sh*(.10*pow(a,17.)+.55*pow(a,190.))+.08*fres);
   }else if(id==3.||id==14.){
+    // Bright castings have a satin polish, black ones only a sheen.
+    c=mix(c,albedo*(.16+around(r,sh,1.)),.62*smoothstep(.35,.65,albedo.g));
     c+=around(r,sh,.7)*(.055+.18*fres)+shine*sh*(.16*pow(a,60.)+.05*pow(a,12.));
   }else if(id==4.){
     c+=vec3(.8,.85,.95)*.05*fres+shine*sh*.04*pow(a,10.);

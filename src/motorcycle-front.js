@@ -3,7 +3,7 @@
 // Each function draws into a Shape. Level 0 is the cheapest, 2 is for a machine
 // close by and 3 for the parts right under the rider's eyes.
 import * as T from 'three';
-import {shell,net,whole,loft,solid,block,both,rod,sweep,size,fork,stem,grips,gripRadius,curve,
+import {shell,net,whole,loft,solid,block,both,rod,sweep,size,fork,stem,grips,gripRadius,
   paint,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,red,charcoal,black,bright} from './motorcycle-shape.js';
 import {vec,unit,cross,plus} from './mesh.js';
 import {TAU,clamp} from './geo.js';
@@ -120,57 +120,106 @@ const half=[[-.036,0],[-.034,.020],[-.024,.036],[-.008,.053],[-.001,.074],[-.000
 const yoke=[...half,...half.slice(1,-1).reverse().map(([d,x])=>[d,-x])].map(([d,x])=>[-d,x]);
 const [tall,slant]=[Math.cos(size.rake),Math.sin(size.rake)];
 // A point of the steering head: up the stem, sideways and ahead of it.
-const head=(h,x,d)=>[x,.946+h*tall+d*slant,stem(.946)-h*slant+d*tall];
+const head=(h,x,d)=>[x,.940+h*tall+d*slant,stem(.940)-h*slant+d*tall];
+// A point beside a tube: outward along it, up from it and back toward the
+// rider. The bar bends a little under the switches, so it has two of them.
+const beside=(at,out)=>{
+  const over=unit(plus([0,1,0],out,-out[1])),aft=cross(over,out);
+  return (s,u,v=0,w=0)=>at.map((c,i)=>(c+out[i]*u+over[i]*v+aft[i]*w)*(i?1:s))
+};
+const [near,far]=grips,out=unit(vec(near,far)),onGrip=beside(near,out);
+const bent=[.2239,.9969,.3193],inward=unit(vec([.096,1.006,.385],bent)),onBar=beside(bent,inward);
+// The switch housing in cross-section, as [up, back], from its front top edge round to the front.
+const pod=[[.032,-.016],[.033,.006],[.014,.030],[-.018,.034],[-.040,.024],[-.043,-.004],[-.028,-.024],[.012,-.027]];
+// A key on the housing. It lies between two points [up, back] of a face and
+// from u0 to u1 along the bar, h high, with its top drawn in by `slim`.
+function key(m,s,[u0,u1],[a,b],h,color,id=plastic,{slim=.0012,cut=.0022,from=0}={}){
+  const l=Math.hypot(b[0]-a[0],b[1]-a[1]),t=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[-t[1],t[0]],sign=n[0]*(a[0]+b[0])+n[1]*(a[1]+b[1])<0?-1:1;
+  const ring=(i,d)=>{
+    const p=u0+i,q=u1-i,e=i,f=l-i,c=cut;
+    return (c?[[p+c,e],[q-c,e],[q,e+c],[q,f-c],[q-c,f],[p+c,f],[p,f-c],[p,e+c]]:[[p,e],[q,e],[q,f],[p,f]]).map(([u,k])=>onBar(s,u,a[0]+t[0]*k+sign*n[0]*d,a[1]+t[1]*k+sign*n[1]*d))
+  };
+  const rings=[ring(0,from-.001),ring(0,from+h-Math.min(h,slim)),ring(slim,from+h)],k=rings[0].length;
+  shell(m,rings.flat(),[...[0,1].flatMap(j=>rings[0].map((_,i)=>{const o=(i+1)%k;return [j*k+i,j*k+o,(j+1)*k+o,(j+1)*k+i]})),rings[2].map((_,i)=>2*k+i)],color,id,
+    {crease:.5,about:onBar(s,(u0+u1)/2,0,0)})
+}
 
 // `levers` collects [first vertex, last, side] of each lever, for the seat view.
 export function handlebars(m,level=2,levers){
-  const n=[4,6,12,24][level],cut=v=>level>1?v:0,up=[0,tall,-slant];
+  const n=[4,6,10,18][level],up=[0,tall,-slant],close=level>2,fine=level>1;
   // Turned edges that only the rider is close enough to see.
-  const fine=(rows,...keep)=>level>2?rows:keep.map(i=>rows[i]);
-  if(level>1)solid(m,yoke,-.012,.012,0x3b3d42,metal,{bevel:.004,crease:.45,place:([h,x,d])=>head(h,x,-d)});
-  else block(m,head(0,0,.014),[.250,.024,.074],-.42,0x3b3d42,metal);
-  if(level)dial(m,head(.012,0,0),up,[[.019,0],[.019,.009],[.0165,.0115],[.009,.0115],[.0085,.007],[0,.007]].slice(level>1?0:2),6,bright,metal);
-  if(level>2){
-    dial(m,head(.012,0,0),up,[[.0255,0],[.0255,.002],[.018,.0025]],n,0x8f9294,metal);
-    // Lightening pockets and the bolts that pinch the fork legs.
-    both(s=>{
-      dial(m,head(.0121,s*.052,.020),up,[[.0125,0],[.0105,.0002],[0,.0002]],18,0x0c0d0e,plastic);
-      dial(m,head(0,s*.1285,.0085),[s*.62,-.30,-.72],[[.0062,0],[.0062,.006],[.0036,.006],[.0034,.003],[0,.003]],10,0x9c9fa1,metal)
-    })
-  }
+  const some=(rows,...keep)=>close?rows:keep.map(i=>rows[i]);
+  if(fine)solid(m,yoke,-.012,.012,0x2c2b2b,metal,{bevel:.003,crease:.45,place:([h,x,d])=>head(h,x,-d)});
+  else block(m,head(0,0,.014),[.250,.024,.074],-.42,0x2c2b2b,metal);
+  // The bright steering nut on a black washer.
+  if(close)dial(m,head(.012,0,0),up,[[.0245,0],[.0245,.0022],[.0232,.0032],[.0160,.0032]],24,0x151618,metal);
+  if(level)dial(m,head(.012,0,0),up,some([[.0178,.003],[.0178,.0062],[.0164,.0078],[.0076,.0078],[.0066,.0060]],1,2,4),close?24:n,bright,steel);
+  if(fine)dial(m,head(.012,0,0),up,[[.0067,.0060],[.0045,.0072],[0,.0072]].slice(close?0:1),close?12:6,0x111214,plastic);
   both(s=>{
-    const x=s*.1035;
-    // Clip-ons: a clamp round each fork leg and a short bar rising from it.
-    rod(m,[x,.955,fork(.955)],[x,.990,fork(.990)],.031,0x2c2d31,metal,n);
-    if(level>1)dial(m,[x,.990,fork(.990)],up,fine([[.0215,0],[.0215,.0055],[.0195,.0075],[.0135,.0075],[.0135,.0125],[.0115,.014],[.0045,.014],[.0042,.011],[0,.011]],1,3,5,8),level>2?28:n,0x8e1a22,shellPaint);
-    sweep(m,[[x,.976,fork(.976)-.010],[s*.150,.999,.358],[s*.205,1.0015,.330],[s*.232,.995,.315]],.0125,black,shellPaint,level>1?8:3,level>2?14:n);
-    const [a,b]=grips.map(([p,q,r])=>[s*p,q,r]);
-    rod(m,a,b,gripRadius,0x1c1c1e,rubber,level>1?14:n);
-    // End weight with a turned groove.
-    if(level>1)dial(m,b,[s*.853,-.2,-.477],fine([[.0162,0],[.0162,.014],[.0140,.0155],[.0140,.0185],[.0162,.020],[.0162,.031],[.0135,.0365],[.0070,.0365],[.0062,.033],[0,.033]],0,5,6,9),level>2?20:n,0x55575c,metal);
-    else rod(m,b,[s*.366,.964,.240],.0162,0x55575c,metal,n);
-    if(level>1)rod(m,[s*.220,.998,.3215],[s*.231,.9955,.3155],.0225,0x1c1c1e,rubber,level>2?20:n);
-    block(m,[s*.193,1.004,.336],[.058,.050,.046],-.25,0x1f2023,plastic,cut(.009));
+    const away=out.map((v,i)=>i?v:s*v),into=inward.map((v,i)=>i?-v:-s*v);
+    // A black cap on each fork leg.
+    if(level)dial(m,head(.012,s*.1035,.0345),up,some([[.0190,0],[.0190,.0045],[.0172,.0062],[.0100,.0062],[.0088,.0036],[0,.0036]],0,2,5),fine?n:5,0x1b1c1e,metal);
+    // The riser: a cast arm on the yoke that carries the clamp of the bar.
+    if(level){
+      const top=[[-.140,-.002,.012],[-.102,-.002,.012],[-.102,-.004,-.012],[-.140,-.004,-.012]].map(p=>onBar(s,...p));
+      const foot=(h,k=0)=>[[.024+k,-.024+k],[.090-k,-.012+k],[.090-k,.015],[.030+k,.018]].map(([x,d])=>head(h,s*x,d));
+      loft(m,[foot(.008),...(fine?[foot(.024),foot(.028,.004)]:[]),top],0x282727,plastic,{caps:false,crease:.3})
+    }
+    rod(m,onBar(s,-.144),onBar(s,-.090),.0168,0x252424,metal,n,.0168,!close);
+    // The end of the tube is turned bright.
+    if(close)dial(m,onBar(s,-.144),into,[[.0168,-.0035],[.0171,-.0030],[.0171,0],[.0150,.0018],[.0120,.0018],[0,.0010]],n,0xd2d5d6,steel);
+    if(level)rod(m,onBar(s,-.092),onBar(s,-.062),fine?.0195:.014,0x17181a,shellPaint,n,fine?.0195:.014,fine);
+    else rod(m,onBar(s,-.092),onGrip(s,.001),.012,0x17181a,metal,3,.012,false);
+    // The switch housing runs into the grip with a round neck.
+    const cross=close?pod.flatMap((p,i)=>[pod[(i+7)%8],pod[(i+1)%8]].map(q=>p.map((v,j)=>v+(q[j]-v)*.0035/Math.hypot(q[0]-p[0],q[1]-p[1])))):level?pod:pod.filter((_,i)=>i%2),slab=(u,k=1,on=onBar)=>cross.map(([v,w])=>on(s,u,v*k-.004*(1-k),w*k));
+    loft(m,fine?[slab(-.068,.90),slab(-.065),slab(-.0125,1,onGrip),slab(-.0080,.90,onGrip)]:[slab(-.068),slab(-.0080,1,onGrip)],0x272626,plastic,{crease:.45});
+    const [a,b]=[near,far].map(([p,q,r])=>[s*p,q,r]);
+    if(fine)rod(m,onGrip(s,-.0095),onGrip(s,.0075),.0245,0x1b1c1e,rubber,n,.0200);
+    rod(m,a,b,gripRadius,0x1c1c1e,rubber,fine?n+(close?2:0):n,gripRadius,!close);
+    // The metal end weight, with a neck where the grip ends.
+    if(fine)dial(m,b,away,some([[.0188,-.004],[.0188,.0010],[.0158,.0030],[.0148,.0110],[.0168,.0135],[.0176,.0170],[.0176,.0285],[.0150,.0365],[.0070,.0365],[.0060,.034],[0,.034]],1,3,5,6,7,10),n,0x232222,metal);
+    else rod(m,b,[s*.366,.964,.240],.0170,0x232222,metal,n);
     if(!level)return;
     // Lever with a ball end, and its perch.
-    block(m,[s*.170,1.004,.366],[.030,.026,.048],-.2,0x2a2b2e,metal,cut(.005));
-    const from=m.tile.length;
-    sweep(m,[[s*.166,1.003,.383],[s*.200,.997,.383],[s*.260,.985,.365],[s*.325,.9735,.337]],t=>.0072-.0012*t,bright,metal,level>1?9:4,level>2?10:level>1?8:3);
-    if(level>1)m.oval(s*.330,.9728,.335,.0092,.0092,.0092,bright,level>2?14:9,level>2?9:6,metal);
-    levers?.push([from,m.tile.length,s])
+    block(m,[s*.178,1.008,.370],[.040,.028,.044],-.2,0x1f1e1e,metal,fine?.005:0);
+    const first=m.tile.length;
+    sweep(m,[[s*.166,1.003,.383],[s*.200,.997,.383],[s*.260,.985,.365],[s*.325,.9735,.337]],t=>.0072-.0012*t,bright,metal,fine?9:4,close?10:fine?7:3);
+    if(close)rod(m,[s*.324,.9737,.3374],[s*.335,.9716,.3322],.0060,bright,metal,8,.0060,false);
+    if(fine)m.oval(s*(close?.337:.332),close?.9713:.9725,close?.3312:.334,.0092,.0092,.0092,bright,close?14:8,close?9:5,metal);
+    levers?.push([first,m.tile.length,s]);
+    if(!fine)return;
+    dial(m,[s*.189,s>0?1.0205:1.0145,.383],[0,1,-.25],some([[.0112,-.004],[.0112,.0040],[.0098,.0056],[0,.0056]],1,3),close?16:8,bright,metal);
+    // The bolt of the bar's clamp.
+    if(close)dial(m,onBar(s,-.0775,.0115,.0150),[0,.60,-.80],[[.0050,-.002],[.0050,.0035],[.0030,.0035],[.0028,.001],[0,.001]],10,0x55585b,metal)
   });
-  // Brake fluid on the right, clutch cable on the left.
-  rod(m,[-.143,1.018,.382],[-.143,1.046,.377],.0245,0x4a4a45,plastic,n);
-  if(level>1){
-    dial(m,[-.143,1.044,.3774],[0,1,-.17],fine([[.0262,0],[.0262,.007],[.0240,.009],[.0175,.009],[.0165,.0078],[0,.0078]],0,1,5),n,0x1a1b1d,plastic);
-    block(m,[-.178,1.028,.340],[.020,.014,.018],-.2,0xb62a21,plastic,.004);
-    const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,level>2?16:8,level>2?7:5);
-    hose([[.150,1.002,.386],[.105,.985,.425],[.060,.930,.430],[.055,.850,.420]],.0045);
-    hose([[-.140,1.012,.392],[-.085,.985,.440],[-.060,.920,.440],[-.070,.840,.430]],.0045);
-    // Wiring from the switches down to the steering head.
-    if(level>2)both(s=>hose([[s*.186,.982,.340],[s*.158,.958,.330],[s*.118,.922,.335],[s*.080,.880,.365]],.0036))
-  }
+  // Brake fluid in a box ahead of the right switches.
+  const lid=(v,i)=>[[-.045,-.012],[-.033,-.024],[.034,-.024],[.046,-.010],[.046,.014],[.036,.024],[-.036,.024],[-.045,.014]].filter((_,j)=>level||j%2)
+    .map(([u,w])=>onBar(-1,-.103+u*(1-i/.046),v,-.017+w*(1-i/.024)));
+  loft(m,fine?[lid(.016,.005),lid(.034,.0015),lid(.0345,0),lid(.044,0),lid(.048,.004)]:level?[lid(.016,.003),lid(.046,0)]:[lid(.016,0),lid(.046,0)],0x201f1f,plastic,{crease:.4});
+  if(!fine)return;
+  const [slope,rear,low]=[[pod[1],pod[2]],[pod[2],pod[3]],[pod[3],pod[4]]],on=([a,b],p,q)=>[p,q].map(t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  key(m,-1,[-.046,-.029],on(slope,.30,1.02),.005,0xb5201c,plastic,{cut:close?.0022:0});
+  const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,close?14:6,close?6:4);
+  hose([[.163,1.004,.392],[.128,1.002,.412],[.090,.980,.432],[.070,.900,.440]],.0042);
+  hose([onBar(-1,-.110,.016,-.034),[-.085,.985,.440],[-.070,.920,.445],[-.075,.840,.430]],.0045);
+  if(!close)return;
+  // Left: dimmer, menu rocker on a raised pad, signals, horn and hazard. Right: the starter.
+  key(m,1,[-.027,-.011],on(slope,.30,1.0),.0035,0x101113,shellPaint);
+  key(m,1,[-.0615,-.031],on(slope,.02,1.0),.0040,0x2a2929,plastic,{slim:.002});
+  key(m,1,[-.054,-.0385],on(slope,.12,.94),.0022,0x74777b,plastic,{from:.004});
+  key(m,1,[-.0508,-.0417],on(slope,.40,.66),.0022,0x0f1012,shellPaint,{from:.0058});
+  key(m,1,[-.050,-.016],on(rear,.28,.62),.0004,0x0b0b0c,plastic,{slim:.0001});
+  key(m,1,[-.038,-.028],on(rear,.20,.70),.0055,0x18191b,shellPaint);
+  key(m,1,[-.026,-.008],on(low,-.12,.50),.0045,0x101113,shellPaint);
+  key(m,1,[-.060,-.047],on(low,-.12,.45),.0040,0x101113,shellPaint);
+  key(m,1,[-.0567,-.0503],on(low,.04,.26),.0008,0xc3261f,plastic,{cut:0,slim:.0004,from:.004});
+  key(m,-1,[-.032,-.012],on(low,-.12,.42),.0040,0x101113,shellPaint);
+  key(m,-1,[-.0253,-.0187],on(low,.02,.26),.0006,0x9a9da0,plastic,{slim:.0003,from:.004});
+  // The clutch cable's adjuster and the wiring down to the steering head.
+  rod(m,[.147,1.005,.402],[.133,1.003,.410],.0078,0x3a3c40,metal,12);
+  both(s=>hose([onBar(s,-.045,-.040,-.006),[s*.150,.955,.345],[s*.118,.922,.345],[s*.080,.880,.365]],.0036))
 }
+
 // The rider's left mirror as the rider sees it: outward and up from the middle
 // of the glass, and how far each corner is rounded. A flat top, a blunt point
 // at the arm and a low point halfway back out.
