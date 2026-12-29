@@ -128,7 +128,7 @@ export function chassis(m,level){
     tube([s*.0625,.690,.3855],[s*.104,.180,.294],.0175);
     // It bends forward at the top and runs back to the neck.
     if(level)sweep(m,[[s*.0632,.682,.3840],[s*.0595,.750,.3990],[s*.0520,.795,.3930],[s*.036,.815,.3540]],.0172,frame,shellPaint,level>1?5:3,level>1?6:4);
-    sweep(m,[[.106,.198,.302],[.115,.158,.286],[.120,.144,.215],[.121,.143,.080],[.121,.143,-.285],[.121,.166,-.368],[.121,.222,-.420],[.121,.330,-.445],[.121,.497,-.445]].map(([x,y,z])=>[s*x,y,z]),.0165,frame,shellPaint,[5,6,11][level],[3,4,6][level]);
+    sweep(m,[[.106,.198,.302],[.115,.158,.286],[.120,.144,.215],[.121,.143,.080],[.121,.143,-.285],[.121,.166,-.368],[.121,.222,-.420],[.121,.330,-.445],[.121,.497,-.445]].map(([x,y,z])=>[s*x,y,z]),.0165,frame,shellPaint,[4,6,11][level],[3,4,6][level]);
     if(level)tube([s*.150,.590,-.190],[s*.150,.505,-.430],.0150);
     const x=s>0?.180:-.148;
     tube([x,.505,-.480],[x,.345,-.805],.0170);if(level)tube([x,.273,-.545],[x,.292,-.805],.0145);
@@ -162,15 +162,15 @@ export function chassis(m,level){
     both(s=>sweep(m,[[s*.040,.800,.395],[s*.052,.735,.372],[s*.066,.660,.356],[s*.088,.470,.322]],.0078,0x141416,rubber,4,3))}
   // Steering head and the lower yoke.
   // Behind the covers the stem does not show from the side.
-  tube([0,.915,.4480],[0,.720,.5500],.018,0x161618,plastic);
+  tube([0,.915,.4550],[0,.7385,.5570],.018,0x161618,plastic);
   block(m,[0,.7385,.557],[.200,.014,.046],-.53,brushed,chrome);
   // The cast neck that joins it to the frame.
-  if(level)neck(m,level)
+  neck(m,level);
   boards(m,level)
 }
 // The neck of the frame: thick at the stem, slim at the tank, with a bolt.
 function neck(m,level){
-  const side=(x,k)=>[[.452,.860],[.425,.876],[.375,.872],[.338,.866],[.318,.846],[.316,.800],[.338,.772],[.380,.760],[.430,.742],[.494,.772]].map(([z,y])=>[x,.815+(y-.815)*k,.385+(z-.385)*k]);
+  const side=(x,k)=>[[.452,.860],[.425,.876],[.375,.872],[.338,.866],[.318,.846],[.316,.800],[.338,.772],[.380,.760],[.430,.742],[.494,.772]].filter((_,i)=>level||[0,4,6,9].includes(i)).map(([z,y])=>[x,.815+(y-.815)*k,.385+(z-.385)*k]);
   loftRings(m,level>1?[side(-.040,.82),side(-.030,1),side(.030,1),side(.040,.82)]:[side(-.036,1),side(.036,1)],0x232427,shellPaint,.7);
   if(level>1)for(const s of [1,-1])turned(m,[s*.036,.846,.352],[s,0,0],[[.0125,0],[.0115,.008],[0,.009]],8,0xb9bdc0,chrome)
 }
