@@ -1,0 +1,67 @@
+// Drawing helpers and colors of the red touring motorcycle. The general ones
+// are in motorcycle-shape.js. Axes: meters, +z forward, +y up, +x the rider's left.
+import * as T from 'three';
+import {shell,net,whole,loft,flow,both} from './motorcycle-shape.js';
+import {TAU} from './geo.js';
+
+// Moving groups, one transform each in the vertex shader. Bright chrome is a
+// surface of its own.
+export const joints={body:0,front:1,rear:2,head:3},chrome=21;
+export const candy=0x960b1c,silver=0xb0aeab,polished=0xc9ccd0,strip=0xc2c2c2,coal=0x2b2c2e,shadow=0x131416,
+  gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,piping=0xa8a8a8,dark=0x0c0c0d;
+
+const cross=(a,b,c)=>{
+  const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
+};
+// Rows of points become one panel, on both sides or, with `mid`, across the
+// middle from half a row. Columns run from the middle outward. `about` is a
+// point behind it. With `uv`, u runs along the rows and v along the columns.
+export function skin(m,rows,color,id,{across=1,along=1,crease=.55,mid=false,only=0,about=[0,.62,0],uv=false,tone}={}){
+  if(mid){rows=whole(rows);if(Array.isArray(across))across=[...across].reverse().concat(across)}
+  for(const s of mid?[1]:only?[only]:[1,-1]){
+    const [points,faces]=net(rows.map(r=>r.map(([x,y,z])=>[s*x,y,z])),across,along);
+    let out=0;
+    for(const [a,b,c,d] of faces){
+      const p=points[a],n=cross(p,points[b],points[c]),k=cross(p,points[c],points[d]);
+      out+=(n[0]+k[0])*(p[0]-s*about[0])+(n[1]+k[1])*(p[1]-about[1])+(n[2]+k[2])*(p[2]-about[2])
+    }
+    const wide=faces[0][3],long=points.length/wide;
+    shell(m,points,out<0?faces.map(f=>[...f].reverse()):faces,color,id,{crease,tone,
+      uv:uv?(p,i)=>[Math.floor(i/wide)/(long-1),i%wide/(wide-1)]:undefined})
+  }
+}
+// Closed rings of points, drawn on both sides, rounded between them.
+export function hull(m,rings,color,id,{along=1,crease=.5,caps=true,only=0,tone}={}){
+  const lines=along>1?rings[0].map((_,j)=>flow(rings.map(r=>r[j]),along)):null;
+  const dense=lines?lines[0].map((_,i)=>lines.map(l=>l[i])):rings;
+  for(const s of only?[only]:[1,-1])loft(m,dense.map(r=>r.map(([x,y,z])=>[s*x,y,z])),color,id,{crease,caps,tone})
+}
+// The same from open rings, for a box whose inner side nobody sees.
+export function crate(m,rings,color,id,{crease=.42,caps=true}={}){
+  const n=rings[0].length,last=n*(rings.length-1);
+  for(const s of [1,-1]){
+    const [points,faces]=net(rings.map(r=>r.map(([x,y,z])=>[s*x,y,z])));
+    if(caps){const end=k=>Array.from({length:n},(_,i)=>k+i);faces.push(end(0),end(last))}
+    const inside=[0,1,2].map(k=>points.reduce((t,p)=>t+p[k],0)/points.length);
+    shell(m,points,faces,color,id,{crease,about:[inside[0]-s*.05,inside[1],inside[2]]})
+  }
+}
+// Leave out rows or columns far away.
+export const thin=(list,keep)=>keep.map(i=>list.at(i));
+// A round part along any direction. Rows are [radius, height].
+export function knob(m,at,axis,rows,n,color,id){
+  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0);
+  if(Math.abs(up.x)>.9)x.set(0,0,1);
+  const z=x.clone().cross(up).normalize();x.copy(up).cross(z);
+  const points=[],faces=[],lift=(h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
+  for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(h,r*Math.cos(a),r*Math.sin(a)))}
+  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;const a=(j-1)*n,c=j*n;faces.push(rows[j][0]?[a+i,a+b,c+b,c+i]:[a+i,a+b,c+i])}
+  shell(m,points,faces,color,id,{crease:.5,about:lift(-.2,0,0)})
+}
+// A flat face with corners given in order, turned toward `way`.
+export function face(m,points,way,color,id,uv){
+  const [x,y,z]=points[0];
+  shell(m,points,[points.map((_,i)=>i)],color,id,{about:[x-way[0],y-way[1],z-way[2]],uv})
+}
+export {both};
