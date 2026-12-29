@@ -88,7 +88,7 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 
 The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
 
-It is an original sport bike without a brand. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show an imagined street, so cars do not appear in them. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
+It is an original sport bike without a brand. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
 
 ## Go fishing
 
@@ -442,6 +442,7 @@ node tests/ride-traffic.mjs
 node tests/street-guard.mjs
 node tests/motorcycle.mjs
 node tests/motorcycle-cockpit.mjs
+node tests/motorcycle-mirrors.mjs
 node tests/motorcycle-sound.mjs
 npx playwright install chromium
 npm run test:portable

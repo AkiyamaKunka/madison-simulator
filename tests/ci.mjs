@@ -39,7 +39,7 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(plan.node,'rooms friends room-profiles')
   }
   for(const file of ['src/motorcycle-seat.js','src/cockpit-gloves.js','src/character-limbs.js'])
-    includes(select([file]).node,'motorcycle motorcycle-cockpit motorcycle-sound');
+    includes(select([file]).node,'motorcycle motorcycle-cockpit motorcycle-mirrors motorcycle-sound');
   const plan=select(['src/travel-speeds.js','src/world-chat.js','src/hud.css','tests/jump.mjs']);
   includes(plan.node,'jump guide riding-speeds player-profile');
   includes(plan.browser,'launch-pad-dom vehicle-layout recumbent kayak chat-bubbles');
