@@ -40,11 +40,13 @@ export class Buses{
     }catch(e){this.failed=true;console.warn('No buses: '+e.message)}
   }
   update(camera,time,dt,q,actors,walker=camera.position){
-    this.step(time,dt,actors,walker);this.draw(camera,q)
+    // whoever rides a bus has moved it already, ahead of the camera
+    if(!dt||this.time!==time)this.step(time,dt,actors,walker);
+    this.draw(camera,q)
   }
   /** Moves the buses. walker: where the visitor is, if not at the camera. */
   step(time,dt,actors,walker){
-    const {clock,traffic}=this;clock.tick(dt);
+    const {clock,traffic}=this;clock.tick(dt);this.time=time;
     const {second}=clock,jump=clock.jumped&&second!==this.second;this.second=second;
     // Lamps, cars and buses all read the same clock.
     tuneSignals(second-time);
@@ -196,7 +198,7 @@ export class Buses{
     for(const b of this.near){
       // Nobody sees a bus from the inside, or one at the end of its line.
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
-      for(const o of b.boxes)for(const p of [camera.position,this.last]){
+      if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
         const u=p.x-o.x,v=p.z-o.z;
         const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
         fade=Math.min(fade,clamp((out-.08)*2.76))

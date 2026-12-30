@@ -89,11 +89,18 @@ export class Bus{
     }
     return FREE
   }
-  /** Someone in the way, or about to step into it. */
+  /** Is this place inside the bus? */
+  holds({x,z},room=0){
+    return this.boxes.some(o=>{
+      const u=x-o.x,v=z-o.z;
+      return Math.abs(u*o.dx+v*o.dz)<o.half+room&&Math.abs(v*o.dx-u*o.dz)<o.width+room
+    })
+  }
+  /** Someone in the way, or about to step into it. Not who is in the bus. */
   meets(p){
     const reach=6+this.speed*this.speed/(2*SLOWER);
     if(Math.abs(p.x-this.fx)>reach+8||Math.abs(p.z-this.fz)>reach+8||
-      Math.abs(p.y-this.y)>4.5)return;
+      Math.abs(p.y-this.y)>4.5||this.holds(p))return;
     const room=this.width+p.radius,far=Math.min(END,BEHIND+Math.ceil(reach/2)+2);
     let d=this.reach(p.x,p.z,room+.25,far);
     // Where they will be when the bus comes past, or while it still does:

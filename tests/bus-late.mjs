@@ -149,7 +149,15 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   while(bus()?.door!==1)run(DT);
   bus().hold=true;run(90);
   assert.ok(bus().speed===0&&bus().door===1&&Math.abs(bus().s-leg.s[i])<.1,'did not wait');
-  bus().hold=false;run(9);assert.ok(bus().speed>0&&bus().door===0&&bus().late>20)
+  bus().hold=false;run(9);assert.ok(bus().speed>0&&bus().door===0&&bus().late>20);
+  // Nobody who sits in it is in its way, and it moves once in a frame.
+  fleet.draw=()=>{};
+  for(let k=0;k<400&&bus();k++){
+    const b=bus(),{x,z,s}=b,seat={...eyes(x,z),vx:0};time+=DT;
+    fleet.step(time,DT,nobody,seat);const {s:next}=b;
+    fleet.update({position:seat},time,DT,1,nobody);
+    assert.ok(b.why!=='person'&&b.s===next,'stops for its own passenger '+s)
+  }
 }
 
 // ---- pause, and a clock that jumps: hidden tab, or back from indoors
