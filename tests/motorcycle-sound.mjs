@@ -162,8 +162,14 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   const still=steady({rpm:idle}),wide=steady({rpm:limiter*.96,load:1,gear:2}),half=steady({rpm:limiter/2,load:.1});
   const l=levels[bike.id]={idle:heard(still),half:heard(half),full:heard(wide)};
   near(l.full-l.idle,rise[bike.id],6,'dB between idle and wide open');
-  // The mixer turns it down to .87. Beside the lake there is room for .5.
-  assert(top(wide)*.87<.5,'peak '+top(wide));assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
+  // Trees reach a peak of .354 and the lake .29, and the mixer turns all down to .87. That leaves
+  // room for .5, also in a storm of wind at the highest speed.
+  const storm=steady({rpm:limiter*.96,load:1,gear:2,speed:90});
+  for(const q of [wide,storm])assert((top(q)+.354+.29)*.87<1,'peak '+top(q));
+  // Up there the wind covers most of the engine.
+  const air=start(),blow=hear(air,2,()=>{if(air.sound.nodes?.body)air.sound.nodes.body.gain.value=0;return {rpm:limiter*.96,load:1,gear:2,speed:90}});
+  if(bike.voice.quick)assert(heard(blow.subarray(38400))>heard(storm)-3,'the engine drowns the wind at 200 mph');
+assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
 }
 // ---- In step
 // All loops run from one moment on, driven by one signal, so two neighbors never drift apart.
@@ -216,6 +222,12 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   const loud=snap(before.subarray(24000));sound.made=made;
   const both=hear(r,.6,{speed:8,throttle:.6});
   assert(rms(both.subarray(-9600))>.002&&snap(both)<Math.max(3*loud,2*snap(both.subarray(-9600))),'the change from the plain sound clicks');
+  // The starter turns for the first second, so it may not wait for the loops. It is made first.
+  const early=start(),turn=early.sound;turn.made=null;turn.prepare();clearTimeout(turn.later);
+  let n=0;while(!turn.noises.starter){turn.push(0);n++}
+  assert(n<.02*pieces,`the starter comes after ${n} pieces`);
+  assert(rms(hear(early,.5,{rpm:260,running:false}).subarray(9600))>.002,'the starter waits for the loops');
+  turn.leave();
   // The engine as it is today has only gear, revs and load. The rest is worked out.
   hear(r,2,t=>({speed:t*9,throttle:1}));assert(r.sound.engine.gear>1)
 }

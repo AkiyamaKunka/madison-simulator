@@ -101,12 +101,13 @@ function* exhaust(bike,rpm,cycles,n,open,dice){
         const rise=(v.rise[0]*degree+v.rise[1]*rate/1000)*(1+vary*dice.uneven());
         push(q,start,rise,a*body);push(air,start,rise*1.3,a*body);
         push(q,start,v.snap*rate/1000,a*snap);
-        swell(q,start,235*degree,a*slow*.35);swell(air,start,235*degree,a*slow*.25)
+        swell(q,start,235*degree,a*slow*.35);swell(air,start,235*degree,a*slow*.25);
+        if(c%9===8)yield
       }
       yield
     }
     // Gas that rushes out is rough, and only while it rushes.
-    for(let i=0,low=0;i<n;i++){low+=.3*(dice.next()-low);q[i]+=air[i]*low*rush*2}
+    for(let i=0,low=0;i<n;i++){if(i%piece===0)yield;low+=.3*(dice.next()-low);q[i]+=air[i]*low*rush*2}
     yield;
     yield* pipe(q,2*(length+.03)/(20.05*Math.sqrt(700)*hot)*rate,v.back,.55);
     // What the ear gets from an outlet is the change of the flow.
@@ -119,9 +120,11 @@ function* exhaust(bike,rpm,cycles,n,open,dice){
 function* intake(bike,rpm,cycles,n,dice){
   const {voice:v,sound:{fire}}=bike,{length,air,rush}=v.intake,long=n/cycles,degree=long/720,r=rpm/v.limiter;
   const q=new Float32Array(n),flow=new Float32Array(n);
-  for(const [when,strength] of fire)for(let c=0;c<cycles;c++)swell(flow,(c+when+.47)*long+.6*degree*dice.uneven(),235*degree,(.6+.4*strength)*(1+.03*dice.uneven()));
-  yield;
-  for(let i=0,last=0;i<n;i++){const w=dice.next();q[i]=flow[i]*(1+rush*(.4+.6*r)*(w-.7*last));last=w}
+  for(const [when,strength] of fire){
+    for(let c=0;c<cycles;c++)swell(flow,(c+when+.47)*long+.6*degree*dice.uneven(),235*degree,(.6+.4*strength)*(1+.03*dice.uneven()));
+    yield
+  }
+  for(let i=0,last=0;i<n;i++){if(i%piece===0)yield;const w=dice.next();q[i]=flow[i]*(1+rush*(.4+.6*r)*(w-.7*last));last=w}
   yield* pipe(q,2*length/345*rate,.62,.4);
   let was=q[n-1];for(let i=0;i<n;i++){const y=q[i];q[i]=y-was;was=y}
   yield* pass(filter('high',45,.7),q);
@@ -138,12 +141,13 @@ function* metal(bike,rpm,cycles,n,dice){
     for(let k=0,e=size;k<length*4;k++,e*=1-1/length){hits[i]+=e*dice.next();if(++i===n)i=0}
   };
   for(let c=0;c<cycles;c++)for(const [when] of fire){
+    if(c%9===0)yield;
     hit((c+when+.51)*long,tick*(1+.5*dice.uneven()));hit((c+when+.82)*long,tick*(.8+.5*dice.uneven()));
     hit((c+when+.012)*long,tick*.7*(1+.4*dice.uneven()),30)
   }
   yield;
   for(const [hz,gain] of ring)yield* pass(filter('band',hz,9),hits,q,gain);
-  for(let i=0,low=0;i<n;i++){low+=.35*(dice.next()-low);q[i]+=.12*hits[i]+rustle*low*(.6+.4*Math.sin(TAU*2*cycles*i/n))}
+  for(let i=0,low=0;i<n;i++){if(i%piece===0)yield;low+=.35*(dice.next()-low);q[i]+=.12*hits[i]+rustle*low*(.6+.4*Math.sin(TAU*2*cycles*i/n))}
   yield;
   for(const [order,gain] of whine){
     // Never above what the loop can hold.
@@ -159,7 +163,7 @@ function* metal(bike,rpm,cycles,n,dice){
 // The plates of a dry clutch, loose while it is open: each push of the engine throws them about.
 function* plates(bike,rpm,cycles,n,dice){
   const {sound:{fire}}=bike,long=n/cycles,hits=new Float32Array(n),q=new Float32Array(n);
-  for(let c=0;c<cycles;c++)for(const [when] of fire)for(let k=2+Math.floor(2.5*(1+dice.next()));k>0;k--){
+  for(let c=0;c<cycles;c++,yield)for(const [when] of fire)for(let k=2+Math.floor(2.5*(1+dice.next()));k>0;k--){
     let i=Math.round((c+when+.06+.07*Math.abs(dice.uneven())+.012*k)*long)%n;
     for(let m=0,e=(.5+.5*Math.abs(dice.uneven()));m<18;m++,e*=.8){hits[i]+=e*dice.next();if(++i===n)i=0}
   }

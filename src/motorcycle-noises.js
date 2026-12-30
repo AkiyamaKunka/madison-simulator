@@ -1,7 +1,8 @@
 // The short and the steady noises around the engine loops of motorcycle-loops.js: a pop in the
 // exhaust, the clunk of the gearbox, the starter, the chain, and slow unrest.
 //   const work=makeNoises(bike,room);   // a generator like makeLoops(), the same room()
-// It ends with {pops,clunk,starter,chain,signals}, each one room() of samples.
+// It ends with {pops,clunk,starter,chain,signals}, each one room() of samples. An object given as
+// the third gets each of them as soon as it is there, the starter first.
 import {TAU,clamp} from './geo.js';
 import {rate,piece,chance,filter,pass,pipe,push,outside,loudness,heat} from './motorcycle-loops.js';
 
@@ -30,7 +31,8 @@ function* clunk({voice:{clunk:{heavy,bright}}},room){
   const n=Math.round(.17*rate),b=room(1,n),q=b.getChannelData(0),dice=chance(41);
   for(const [at,size] of [[.002,.6],[.024,1],[.041,.35]])for(const [hz,ms,gain] of [[118,26,1],[236,18,.9],[415,13,.7],[1240,7,.35*bright],[2650,5,.22*bright],[4300,3,.12*bright]]){
     const w=TAU*hz/heavy/rate,fall=Math.exp(-1000/ms/rate/Math.sqrt(heavy)),turn=dice.next();
-    for(let i=Math.round(at*rate),k=0,e=size*gain;i<n;i++,k++,e*=fall)q[i]+=e*Math.sin(w*k)*Math.min(1,k/20+.1*turn)
+    for(let i=Math.round(at*rate),k=0,e=size*gain;i<n;i++,k++,e*=fall)q[i]+=e*Math.sin(w*k)*Math.min(1,k/20+.1*turn);
+    yield
   }
   for(let i=0;i<n;i++)q[i]*=Math.min(1,(n-i)/900);
   fit(q,1);yield;
@@ -95,8 +97,8 @@ function* signals({voice:{limit}},room){
   }
   return b
 }
-export function* makeNoises(bike,room){
-  const made={starter:yield* starter(bike,room)};
+export function* makeNoises(bike,room,made={}){
+  made.starter=yield* starter(bike,room);
   made.signals=yield* signals(bike,room);made.pops=yield* pops(bike,room);made.clunk=yield* clunk(bike,room);
   made.chain=yield* chain(bike,room);
   return made

@@ -12,7 +12,7 @@
 // in small pieces after the first update. Until then motorcycle-hum.js plays.
 // Read from the engine: rpm, gear, load, clutch, cut, limiting, running, speed, flap.
 import {clamp,mix} from './geo.js';
-import {makeLoops,flapOf,rate} from './motorcycle-loops.js';
+import {makeLoops,flapOf,ease,rate} from './motorcycle-loops.js';
 import {makeNoises,popLong,chainAt} from './motorcycle-noises.js';
 import {Hum} from './motorcycle-hum.js';
 
@@ -20,16 +20,17 @@ const slice=4; // ms of work at a time
 const loud=db=>10**(db/20);
 // Steady noise for air and road, one for each ear, the same on every start.
 function hush(ctx){
-  const n=ctx.sampleRate*2,buffer=ctx.createBuffer(2,n,ctx.sampleRate);
+  const n=42000,buffer=ctx.createBuffer(2,n,24000);
   let seed=77031;
   for(const ear of [0,1]){
     const q=buffer.getChannelData(ear);
-    for(let i=0;i<n;i++){seed=Math.imul(seed^seed>>>15,2246822519)+i|0;q[i]=(seed>>>0)/2147483648-1}
+    for(let i=0;i<n;i++){seed=Math.imul(seed^seed>>>15,2246822519)+i|0;q[i]=(seed>>>0)/3037000500-.7071}
   }
   return buffer
 }
-// Leaves everything alone up to a peak of .4 and never lets more than .6 through.
-const guard=Float32Array.from({length:1025},(_,i)=>{const x=i/512-1,a=Math.abs(x);return a<.4?x:Math.sign(x)*(.4+.2*Math.tanh((a-.4)/.2))});
+// Leaves everything alone up to a peak of .36 and never lets more than .5 through. That is the
+// room which the loudest trees and the lake leave.
+const guard=Float32Array.from({length:1025},(_,i)=>{const x=i/512-1,a=Math.abs(x);return a<.36?x:Math.sign(x)*(.36+.14*Math.tanh((a-.36)/.14))});
 // How much of each loop, with neighbors that are half alike.
 export function blend(steps,rpm){
   const last=steps.length-1;let k=0;
@@ -44,7 +45,7 @@ export const layers=(load,ear)=>({
 });
 
 export class MotorcycleSound{
-  constructor(audio,engine,bike){Object.assign(this,{audio,engine,bike,nodes:null,made:null,work:null,beep:0})}
+  constructor(audio,engine,bike){Object.assign(this,{audio,engine,bike,nodes:null,made:null,work:null,noises:null,beep:0})}
   // The same conditions under which the rest of the game may be heard.
   get audible(){
     const a=this.audio;
@@ -54,10 +55,10 @@ export class MotorcycleSound{
   prepare(){
     if(this.made||this.work||this.left)return;
     const {bike,audio:{ctx}}=this,room=(channels,n,fs=rate)=>ctx.createBuffer(channels,n,fs);
-    const made={};
+    const noises=this.noises={};
     this.work=(function*(){
-      made.noises=yield* makeNoises(bike,room);made.steps=(yield* makeLoops(bike,{room})).steps;
-      return made
+      yield* makeNoises(bike,room,noises);
+      return {noises,steps:(yield* makeLoops(bike,{room})).steps}
     })();
     this.pump()
   }
@@ -118,8 +119,10 @@ export class MotorcycleSound{
     n.crank=node('Gain',{gain:1});
     n.revs=node('Gain',{gain:this.engine.rpm},n.crank);n.wander=node('Gain',{gain:0},n.crank);
     n.unrest=node('Gain',{gain:0},n.exhaust.gain);n.bite=node('Gain',{gain:0},n.exhaust.gain);
+    n.gust=node('Gain',{gain:0},n.wind.gain);n.squall=node('Gain',{gain:0},n.gale.gain);
     const signals=node('ChannelSplitter');
     signals.connect(n.revs,0);signals.connect(n.wander,1);signals.connect(n.unrest,1);signals.connect(n.bite,2);
+    signals.connect(n.gust,1);signals.connect(n.squall,1);
     const turning=[loop(noises.signals,signals)];
     n.steps=steps.map(({buffer,rpm})=>{
       const share=node('Gain',{gain:0},split),s=loop(buffer,share),turn=node('Gain',{gain:1/rpm},s.playbackRate);
@@ -143,10 +146,10 @@ export class MotorcycleSound{
   }
   starter(on){
     const {nodes:n}=this,now=n.ctx.currentTime;
-    if(on===!!n.starter)return;
+    if(on===!!n.starter||!(this.made??this).noises?.starter)return;
     if(on){
       const g=n.ctx.createGain(),s=n.ctx.createBufferSource();
-      s.buffer=this.made.noises.starter;s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,now,.012);
+      s.buffer=(this.made??this).noises.starter;s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,now,.012);
       // It comes up to speed.
       s.playbackRate.value=.45;s.playbackRate.setTargetAtTime(1,now,.05);
       s.connect(g);g.connect(n.away);s.start(now);n.starter=[s,g];n.sources.push(s);n.made.push(s,g)
@@ -162,14 +165,15 @@ export class MotorcycleSound{
     const {nodes:n,bike,made}=this,{voice:v}=bike,now=n.ctx.currentTime,{ear}=values;
     const {rpm,load=0,gear=0,clutch=gear?1:0,cut=0,limiting=false,running=true,flap=flapOf(bike,rpm)}=e,speed=Math.abs(e.speed??values.speed??0);
     // Only what changes is sent on. The first number counts at once, while nothing is heard yet.
-    const go=(p,v,ease=.02)=>{
+    const go=(p,v,time=.02)=>{
       const was=n.set.get(p);if(was===v)return;
-      n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,now,ease)
+      n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,now,time)
     };
     const at=layers(load,ear);
-    go(n.away.gain,at.far,.1);
+    go(n.away.gain,ear?at.far:mix(1,.5,ease(36,80,speed)),.1);
+    this.starter(!running);
     if(made){
-      const first=!n.crank;this.loops();this.starter(!running);
+      const first=!n.crank;this.loops();
       if(n.quiet)go(n.quiet.gain,0,.05);
       go(n.body.gain,running?1:0,first?.05:running?.03:.02);
       go(n.revs.gain,rpm);go(n.wander.gain,rpm*mix(.007,.0015,clamp(rpm/v.limiter*2-.2)));
@@ -189,11 +193,12 @@ export class MotorcycleSound{
     }else{
       this.hum();n.hum.follow(e,go);go(n.quiet.gain,running?1:0,.05)
     }
-    // Wind grows by 10 dB from one speed to its double, the part around the edges of the helmet faster.
-    const pace=speed/27,quiet=ear?0:v.screen;
-    go(n.wind.gain,.052*quiet*pace**1.66,.2);go(n.air.frequency,Math.min(1100,300+380*pace),.2);
-    go(n.gale.gain,.012*quiet*pace**2.1,.2);
-    go(n.tires.gain,.011*Math.min(pace,2.4)**1.2*(ear?at.far*1.6:1),.12);
+    // Wind grows by about 10 dB from one speed to its double. Real wind grows faster still, and at
+    // the end it covers most of the engine.
+    const pace=speed/27,open=ear?0:v.screen,wind=.15*open*pace**1.45,gale=.062*open*pace**1.6;
+    go(n.wind.gain,wind,.2);go(n.air.frequency,Math.min(1200,330+260*pace),.2);go(n.gale.gain,gale,.2);
+    if(n.gust){go(n.gust.gain,.3*wind,.2);go(n.squall.gain,.35*gale,.2)}
+    go(n.tires.gain,.02*Math.min(pace,2.4)**1.2*(ear?at.far*1.6:1),.12);
     // Fade out by itself if the next update never comes.
     const {gain}=n.out;
     gain.cancelScheduledValues(now);
@@ -236,7 +241,7 @@ export class MotorcycleSound{
   // Another motorcycle was chosen. Its loops take the place of these.
   leave(){
     this.stop();clearTimeout(this.later);
-    this.made=this.work=null;this.left=true
+    this.made=this.work=this.noises=null;this.left=true
   }
   // Two steady tones, one short friendly beep.
   horn(){
