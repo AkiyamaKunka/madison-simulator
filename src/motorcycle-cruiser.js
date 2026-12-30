@@ -39,9 +39,10 @@ export const cruiser=motorcycle({
   // Overall ratios of the real gearbox, shifting where its maker advises: 15,
   // 25, 35, 45 and 55 mph. Heavy flywheels, so the clutch lifts the revs little.
   engine:{idle:850,redline:5600,slip:600,ratios:[9.311,6.454,4.793,3.882,3.307,2.790],shift:[24,40,56,70,86]},
-  // Two cylinders on one crank pin fire 315 and 405 degrees apart.
-  sound:{fire:[[0,1],[.4375,.85]],width:40,floor:14,peaks:[[75,.9,6],[180,1.1,4],[120,1.1,3]],
-    open:[220,.07,1300],drive:[.5,.4],clip:1.4,hiss:[350,.10,.0020,.006],level:[.032,.015,.007],horn:[370,440]},
+  // Two cylinders on one crank pin fire 315 and 405 degrees apart: a slow, uneven
+  // beat, deep through two long mufflers.
+  sound:{fire:[[0,1],[.4375,.85]],width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],
+    open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.10,.0020,.006],level:[.037,.017,.007],horn:[370,440]},
   // The floorboards scrape early.
   ride:{lean:[28,31],quick:8,pull:[4.2,6],brake:7.4}
 });
