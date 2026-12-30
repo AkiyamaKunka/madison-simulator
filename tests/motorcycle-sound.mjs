@@ -4,26 +4,14 @@
 import assert from 'node:assert/strict';
 import {Engine} from '../src/motorcycle-engine.js';
 import {MotorcycleSound,blend} from '../src/motorcycle-sound.js';
-import {filter,pass} from '../src/motorcycle-loops.js';
 import {earOf} from '../src/motorcycle-seat.js';
 import {SoundCard} from './sound-card.mjs';
+import {TONES,judge,judgeAlso,loudness,measure} from './motorcycle-tones.mjs';
 import {each,chosen} from './motorcycles.mjs';
 
 const mph=.44704,near=(a,b,e,text)=>assert(Math.abs(a-b)<=e,`${text}: ${a}, not ${b}`);
-const db=v=>20*Math.log10(v+1e-12);
-// The beat of each engine at a town speed. Order k is k beats in two turns of the crank, in dB
-// below the strongest. strong ones reach -12, weak ones stay that far below, a hole is that
-// much lower than its neighbors. idle and full are the loudest a place on the seat should get.
-const beats={
-  sport:{rpm:4000,strong:[4],between:{2:[-55,-6],6:[-55,-4]},limp:[1,3,5,7]},
-  tourer:{rpm:2100,strong:[6],weak:9,between:{5:[-28,-9],7:[-28,-9]}},
-  vfour:{rpm:4000,strong:[2,3,7],hole:4},
-  racer:{rpm:4000,strong:[4],weak:8,between:{2:[-20,-8]}},
-  cruiser:{rpm:2000,strong:[2,3,4],hole:8}
-};
 // From quiet to loud when standing, as published, and how much louder wide open is than idle.
 const order=['tourer','sport','cruiser','racer','vfour'];
-const rise={tourer:15,sport:20,cruiser:16,racer:22,vfour:24};
 // An engine that does what the test says. The real one has the same fields.
 class Stand{
   constructor(bike){this.rest={rpm:bike.engine.idle,load:0,gear:0,clutch:1,cut:0,limiting:false,running:true,speed:0};this.update()}
@@ -43,16 +31,6 @@ const hear=({sound,ctx},seconds,values,each)=>join(Array.from({length:Math.round
 }));
 const rms=q=>Math.sqrt(q.reduce((s,v)=>s+v*v,0)/q.length);
 const top=q=>q.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
-// Strength of the first orders in dB below the strongest.
-function orders(q,rpm){
-  const hz=rpm/120,n=Math.floor(Math.floor(q.length*hz/48000)*48000/hz);
-  const all=Array.from({length:16},(_,k)=>{
-    let re=0,im=0;const w=2*Math.PI*(k+1)*hz/48000;
-    for(let i=0;i<n;i++){const x=q[i]*(1-Math.cos(2*Math.PI*i/n));re+=x*Math.cos(w*i);im+=x*Math.sin(w*i)}
-    return db(Math.hypot(re,im)/n)
-  }),most=Math.max(...all);
-  return all.map(v=>Math.round(v-most))
-}
 // A click is a jump from one sample to the next that the engine itself never makes. Returns the
 // largest one, after taking away what the ear would not call a click: everything below 5 kHz.
 function snap(q){
@@ -64,9 +42,6 @@ function snap(q){
   const calm=Float32Array.from({length:4800},(_,i)=>.3*Math.sin(i*.05)),cut=calm.map((v,i)=>i<2415?v:0);
   assert(snap(cut)>100*snap(calm),'the test does not find a click')
 }
-// How loud the ear finds it, in dB: the usual A curve.
-const curve=[['high',20.6,.5],['high',281.9,.333],['low',12194,.5]].map(([kind,hz,q])=>filter(kind,hz,q,0,48000));
-function heard(q){const x=q.slice();for(const f of curve)for(const _ of pass(f,x));return db(rms(x))+2}
 const levels={};
 
 await each(bike=>{
@@ -140,28 +115,26 @@ for(let rpm=idle*.8;rpm<limiter*1.05;rpm*=1.013){
 const start=(engine=new Stand(bike))=>{const r=begin(bike,engine,false);r.sound.made=made;return r};
 const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(19200);
 
-// ---- The beat
+// ---- The tone
 // Before, the pulses of one wave were compared with the numbers they came from. Now what comes
-// out of the loudspeaker is compared with what recordings show.
+// out of the loudspeaker is compared with what recordings show, see motorcycle-tones.mjs.
 {
-  const {rpm,strong,weak,hole,between={},limp}=beats[bike.id],q=steady({rpm,load:.3,gear:2,speed:0}),o=orders(q,rpm),text=' in '+o.join(' ');
-  for(const k of strong)assert(o[k-1]>=-12,`order ${k} is too weak${text}`);
-  if(weak)assert(Math.max(...o.filter((_,i)=>(i+1)%strong[0]))<=-weak,'the beat is uneven'+text);
-  if(hole)assert((o[hole-2]+o[hole])/2-o[hole-1]>=8,`order ${hole} should be missing${text}`);
-  for(const [k,[low,high]] of Object.entries(between))assert(o[k-1]>=low&&o[k-1]<=high,`order ${k}${text}`);
-  if(limp)assert(limp.some(k=>o[k-1]>=-14),'it does not limp'+text);
-  // No turn of the engine is like the one before, and yet they are of one kind.
-  const long=Math.round(48000*120/rpm);let like=0,n=0;
-  for(let a=0;a+2*long<q.length;a+=long,n++){let xy=0,xx=0,yy=0;for(let i=a;i<a+long;i++){xy+=q[i]*q[i+long];xx+=q[i]**2;yy+=q[i+long]**2}like+=xy/Math.sqrt(xx*yy)}
-  assert(like/n>.5&&like/n<.995,'one turn is like the next to '+like/n)
+  const missed=[];
+  for(const state of ['idle','town','full']){
+    const {rpm,load}=TONES[bike.id][state],r=judge(bike.id,state,measure(steady({rpm,load,gear:state==='idle'?0:2,clutch:state==='idle'?0:1},2.02),rpm));
+    assert.deepEqual(r.beat,[],'not the beat of its engine');missed.push(...r.tone.map(t=>state+' '+t))
+  }
+  // One of 27. The pictures these numbers come from are no better.
+  assert(missed.length<2,missed.join('; '));
+  for(const at of TONES[bike.id].also??[])assert.deepEqual(judgeAlso(at,measure(steady({rpm:at.rpm,load:at.load,gear:2}),at.rpm)),[])
 }
 // ---- Loudness
 // Before, none could be more than a quarter louder than the lime one. The real ones differ by 19 dB
 // when standing. The game keeps their order, over all motorcycles below, and squeezes the rest.
 {
   const still=steady({rpm:idle}),wide=steady({rpm:limiter*.96,load:1,gear:2}),half=steady({rpm:limiter/2,load:.1});
-  const l=levels[bike.id]={idle:heard(still),half:heard(half),full:heard(wide)};
-  near(l.full-l.idle,rise[bike.id],6,'dB between idle and wide open');
+  const l=levels[bike.id]={idle:loudness(still),half:loudness(half),full:loudness(wide)};
+  near(l.full-l.idle,TONES[bike.id].louder,6,'dB between idle and wide open');
   // Trees reach a peak of .354 and the lake .29, and the mixer turns all down to .87. That leaves
   // room for .5, also in a storm of wind at the highest speed.
   const storm=steady({rpm:limiter*.96,load:1,gear:2,speed:90});
@@ -169,11 +142,20 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   // Up there the wind covers most of the engine.
   const only=(...off)=>{
     const r=start(),q=hear(r,2,()=>{if(r.sound.nodes?.crank)for(const n of off)r.sound.nodes[n].gain.value=0;return {rpm:limiter*.96,load:1,gear:2,speed:85}});
-    return heard(q.subarray(38400))
+    return loudness(q.subarray(38400))
   };
   const air=only('body'),engine=only('wind','gust','gale','squall','tires');
   assert(air>engine+2,`wind of ${air} and an engine of ${engine} dB at 190 mph`);
-assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
+  assert(l.idle>-48&&l.full<-19,JSON.stringify(l));
+  // Up through the revs it grows evenly, without a hole or a boom where two loops meet or a pipe
+  // rings. More throttle is louder everywhere, wide open by far.
+  const places=13,sweep=load=>Array.from({length:places},(_,i)=>loudness(steady({rpm:idle*(limiter/idle)**(i/(places-1)),load,gear:2},.5)));
+  const [shut,part,open]=[0,.4,1].map(sweep);
+  for(let i=0;i<places;i++){
+    assert(open[i]>shut[i]+2.5&&part[i]>shut[i]-.3&&open[i]>part[i]+1,`throttle at place ${i}: ${shut[i]}, ${part[i]}, ${open[i]} dB`);
+    if(i&&i<places-1)near(open[i],(open[i-1]+open[i+1])/2,2.5,'loudness on the way up, place '+i)
+  }
+  assert(open.at(-1)>open[0]+9)
 }
 // ---- In step
 // All loops run from one moment on, driven by one signal, so two neighbors never drift apart.
