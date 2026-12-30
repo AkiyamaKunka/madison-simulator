@@ -13,7 +13,8 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider,helmet,shield} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {WRIST} from '../src/drone-controller.js';
-import {joints,Shape,solid} from '../src/motorcycle-shape.js';
+import {joints,Shape,solid,shell} from '../src/motorcycle-shape.js';
+import {vec,unit,plus,cross} from '../src/mesh.js';
 import {chosen,each} from './motorcycles.mjs';
 
 const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
@@ -37,6 +38,37 @@ for(const side of [1,-1]){
     const out=a.dot(b.cross(c));assert(out>-1e-12,'a face of the plate looks inward');volume+=out/6
   }
   near(volume,.001,1e-6,'the plate')
+}
+// shell() is written for speed. Here is the same in plain words: a corner takes the
+// normals of the faces round it that meet at less than the crease, by their size,
+// and faces that end up with almost the same normal share it.
+{
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],plain=(points,faces,crease,about)=>{
+    const area=f=>f.reduce((n,a,i)=>plus(n,cross(points[a],points[f[(i+1)%f.length]])),[0,0,0]);
+    const all=faces.map(f=>dot(area(f),vec(about,points[f[0]]))<0?[...f].reverse():f),sizes=all.map(area),pos=[],ns=[],idx=[],made=new Map();
+    all.forEach((f,k)=>{
+      if(Math.hypot(...sizes[k])<1e-10)return;
+      const ids=f.map(i=>{
+        const n=unit(all.reduce((s,g,j)=>g.includes(i)&&dot(unit(sizes[j]),unit(sizes[k]))>Math.cos(crease)?plus(s,sizes[j]):s,[0,0,0])),key=i+':'+n.map(v=>Math.round(v*60)+0);
+        if(!made.has(key)){made.set(key,pos.length/3);pos.push(...points[i]);ns.push(...n)}
+        return made.get(key)
+      });
+      for(let i=2;i<ids.length;i++)idx.push(ids[0],ids[i-1],ids[i])
+    });
+    return {pos,ns,idx}
+  };
+  for(const crease of [.2,.62,1.4]){
+    // A dented bowl with a fold in it and a face without any size.
+    const points=[],faces=[[5,5,6,6]],m=new Shape();
+    for(let i=0;i<9;i++)for(let j=0;j<12;j++){
+      points.push([.3*Math.cos(j*.5236)*Math.sin(.2+i*.3),.3*Math.cos(.2+i*.3)+(j>5?.02:0),(.3+.02*Math.sin(7*i+3*j))*Math.sin(j*.5236)*Math.sin(.2+i*.3)]);
+      if(i){const k=i*12+j,l=i*12+(j+1)%12;faces.push((i+j)%3?[k,l,l-12,k-12]:[k-12,l-12,l,k])}
+    }
+    shell(m,points,faces,0x808080,3,{crease,about:[0,-.05,0]});
+    const {pos,ns,idx}=plain(points,faces,crease,[0,-.05,0]);
+    assert.deepEqual(m.idx,idx,'other triangles at a crease of '+crease);assert.equal(m.pos.length,pos.length);assert.equal(m.tile.length*3,m.col.length);
+    for(let i=0;i<pos.length;i++){near(m.pos[i],pos[i],1e-9,'a corner');near(m.ns[i],ns[i],1e-9,'a normal')}
+  }
 }
 
 await each(async(bike,model)=>{

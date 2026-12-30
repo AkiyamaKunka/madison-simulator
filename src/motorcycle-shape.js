@@ -33,10 +33,11 @@ export class Shape extends Batch{
   }
   // Tints, surfaces and joints fit in bytes. Positions keep full precision.
   build(){
-    const g=this.geometry(),n=this.tile.length,joint=new Uint8Array(n);
+    const g=this.geometry(),n=this.tile.length,joint=new Uint8Array(n),tint=new Uint8Array(3*n),{col}=this;
+    for(let i=0;i<3*n;i++)tint[i]=Math.round(clamp(col[i])*255);
     for(const [a,b,k] of this.joints)joint.fill(k,a,b);
-    g.setAttribute('tint',new T.BufferAttribute(Uint8Array.from(this.col,c=>Math.round(clamp(c)*255)),3,true));
-    g.setAttribute('tile',new T.BufferAttribute(Uint8Array.from(this.tile),1));
+    g.setAttribute('tint',new T.BufferAttribute(tint,3,true));
+    g.setAttribute('tile',new T.BufferAttribute(new Uint8Array(this.tile),1));
     g.setAttribute('joint',new T.BufferAttribute(joint,1));
     return g
   }
@@ -58,21 +59,27 @@ export function shell(m,points,faces,color,id,{crease=.62,tone,uv,about}={}){
     if(dot(area[k],vec(about,points[f[0]]))>=0)return f;
     area[k]=area[k].map(v=>-v);return [...f].reverse()
   });
-  const facing=area.map(unit),around=points.map(()=>[]),limit=Math.cos(crease),made=new Map(),dye=rgb(color);
+  // Runs for every corner of every face while somebody waits for the machine, so
+  // it adds up numbers instead of lists.
+  const facing=area.map(unit),around=points.map(()=>[]),limit=Math.cos(crease),made=points.map(()=>[]),dye=rgb(color);
   faces.forEach((f,k)=>{for(const i of f)around[i].push(k)});
   faces.forEach((f,k)=>{
-    if(Math.hypot(...area[k])<1e-10)return;
+    const [p,q,r]=area[k],[a,b,c]=facing[k];
+    if(p*p+q*q+r*r<1e-20)return;
     const ids=f.map(i=>{
-      let n=[0,0,0];
-      for(const j of around[i])if(dot(facing[j],facing[k])>limit)n=plus(n,area[j]);
-      n=unit(n);
-      const key=i+':'+n.map(v=>Math.round(v*60));
-      if(!made.has(key)){
-        const p=points[i],[u,v]=uv?uv(p,i):[p[2],p[1]];
-        made.set(key,m.tile.length);
-        m.v(p,n,tone?dye.map(c=>c*tone(p,i)):dye,u,v,id)
+      let x=0,y=0,z=0;
+      for(const j of around[i]){
+        const g=facing[j];
+        if(g[0]*a+g[1]*b+g[2]*c>limit){const n=area[j];x+=n[0];y+=n[1];z+=n[2]}
       }
-      return made.get(key)
+      const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
+      // One corner for all faces that see almost the same normal here.
+      const X=Math.round(x*60),Y=Math.round(y*60),Z=Math.round(z*60),own=made[i];
+      for(const o of own)if(o[0]===X&&o[1]===Y&&o[2]===Z)return o[3];
+      const at=m.tile.length,[u,v]=uv?uv(points[i],i):[points[i][2],points[i][1]];
+      own.push([X,Y,Z,at]);
+      m.v(points[i],[x,y,z],tone?dye.map(c=>c*tone(points[i],i)):dye,u,v,id);
+      return at
     });
     for(let i=2;i<ids.length;i++)m.idx.push(ids[0],ids[i-1],ids[i])
   })
@@ -166,7 +173,11 @@ export function bend(marks){
     }
   }
   const w=A.map((r,i)=>r[N]/r[i]);
-  return (z,y)=>marks.reduce((s,[a,b],i)=>s+w[i]*U(z-a,y-b),w[n]+w[n+1]*z+w[n+2]*y)
+  return (z,y)=>{
+    let s=w[n]+w[n+1]*z+w[n+2]*y;
+    for(let i=0;i<n;i++)s+=w[i]*U(z-marks[i][0],y-marks[i][1]);
+    return s
+  }
 }
 const inside=(ring,u,v)=>{
   let odd=false;
