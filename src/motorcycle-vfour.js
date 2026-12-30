@@ -39,11 +39,11 @@ export const vfour=motorcycle({
   sound:{
     fire:[[0,1],[.125,.96],[.4028,.93],[.5278,.97]],range:{idle:1500,limiter:16000},
     cylinder:{volume:2.49e-4,squeeze:14,valve:6e-4,opens:125,shuts:392},
-    gas:[600,1100],push:[2.24,6.8],vary:[.202,.0507],rush:[.0493,.00609],steep:.468,gain:.0129,
+    gas:[600,1100],push:[2.24,6.8],vary:[.202,.0507],rush:[.0493,.00609],steep:.468,gain:.0126,
     pipes:[[1,'f',.493,.04],[2,'r',.467,.04],[3,'f',.493,.04],[4,'r',.467,.04],['f','x',.2,.052],
       ['r','x',.28,.052],['x','y',.204,.232,2760],['y','',.195,.06],['x','y',.26,.0192,5520]],
     intake:{length:.23,wide:.056,box:90,ring:2,level:.192},
-    metal:{level:1.32,grow:1.03,knock:1,fade:.002,teeth:30,whine:.132,rings:[[750,3,.437],[1500,5,1],[3100,4,.8],[5200,4,.6]]},
+    metal:{level:1.32,grow:1.03,knock:1,fade:.002,teeth:30,whine:.0446,rings:[[750,3,.437],[1500,5,1],[3100,4,.8],[5200,4,.6]]},
     tone:[['lowshelf',170,.7,-5.14],['peaking',300,.8,-1.43],['peaking',640,.8,13.2],['peaking',1700,.7,-6.35],['highshelf',4200,.7,5.08]],
     flap:{from:3000,to:5500,at:500,cut:5.01},
     starter:{rpm:300,whine:900,rough:.4,thump:.4,level:.07},bark:{start:.25,shift:.35},

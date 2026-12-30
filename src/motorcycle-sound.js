@@ -69,10 +69,10 @@ function motor({ctx,node},{sound:q},bank,to){
   // The limiter drops cylinders some twelve times a second.
   const skip=node('Gain',{gain:0},all.gain),beat=node('Oscillator',{frequency:q.limiter.hz},skip);
   beat.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(8),Float32Array.from([0,1,0,.3,0,.12,0,.04])));
-  const loops=bank.loops.map(({rpm,buffer})=>{
+  const loops=bank.loops.map(({rpm,buffer,gains:loud})=>{
     const sides=ctx.createChannelSplitter(2),gains=[0,1].map(i=>{const g=node('Gain',{gain:0},all);sides.connect(g,i);return g});
     node.keep(sides);
-    return {rpm,gains,now:[0,0],source:node('BufferSource',{buffer,loop:true},sides)}
+    return {rpm,loud,gains,now:[0,0],source:node('BufferSource',{buffer,loop:true},sides)}
   });
   const low=loops[0].rpm,step=Math.log(loops.at(-1).rpm/low)/(STEPS-1);
   return {
@@ -84,7 +84,7 @@ function motor({ctx,node},{sound:q},bank,to){
         go(l.source.playbackRate,rpm/l.rpm,t,.02);
         const near=(k===i?1-u:k===i+1?u:0)**.75;
         l.gains.forEach((g,side)=>{
-          const v=near*(side?wide:1-wide);
+          const v=l.loud[side]*near*(side?wide:1-wide);
           if(v!==l.now[side]){l.now[side]=v;go(g.gain,v,t,.025)}
         })
       });

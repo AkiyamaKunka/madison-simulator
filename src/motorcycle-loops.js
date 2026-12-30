@@ -2,6 +2,7 @@
 //   const bank=new LoopBank(bike.sound,ctx);
 //   bank.start();      // works whenever the browser has nothing better to do
 //   bank.ready         // true once everything is there
+//   bank.loops         // [{rpm,buffer,gains}], gains for the left and the right channel
 //   bank.dispose();    // another motorcycle was chosen
 // Loops: 17 speeds of the engine with a shut throttle in the left channel and a
 // wide open one in the right. Shots are short sounds that play once.
@@ -10,8 +11,9 @@ import {EngineLoop,RATE,dice,strokes,biquad} from './motorcycle-pipes.js';
 
 export const STEPS=17;
 // A real engine is some 30 to 40 dB louder at full throttle than at idle. The game
-// keeps half of that, and about half of the 19 dB between the motorcycles.
-const SQUEEZE=.5;
+// keeps half of that, and about half of the 19 dB between the motorcycles. Where the
+// pipes ring at some revs, a quarter is left. A shut throttle is always softer.
+const SQUEEZE=.5,RING=.25,SHUT=3;
 // Close enough to the A curve of a sound level meter.
 const ear=[biquad('highpass',107,0),biquad('highpass',600,-9),biquad('lowpass',12000,0)];
 
@@ -36,10 +38,42 @@ function* engine(q,set,pace){
   const loop=new EngineLoop(q,set);
   yield;
   while(!loop.run(pace.count))yield pace;
-  const {out}=loop,gain=q.gain*(yield* level(out))**(SQUEEZE-1);
-  for(let k=0;k<out.length;k++)out[k]*=gain;
+  // Bring it near 1 for a buffer. gains() decides how loud it is played.
+  const {out}=loop,size=yield* level(out);
+  for(let k=0;k<out.length;k++)out[k]*=.1/size;
   yield;
-  return loop
+  return {out,rpm:loop.rpm,late:loop.late,cycles:set.cycles,level:20*Math.log10(size)}
+}
+// Two loops that sound together must not cancel each other, so each begins at the place
+// of the crank where it is most like the one before, both throttles by the same step.
+// The two turns of a cycle have 256 places.
+const PLACES=256,REACH=32;
+function beat({out,cycles}){
+  const q=new Float64Array(PLACES),step=PLACES*cycles/out.length;
+  for(let k=0;k<out.length;k++)q[k*step&PLACES-1]+=out[k];
+  return q
+}
+function ahead(q,like){
+  let best=0,most=-Infinity;
+  for(let d=-REACH;d<=REACH;d++){
+    let s=0;for(let i=0;i<PLACES;i++)s+=like[i]*q[i+d&PLACES-1];
+    if(s>most){most=s;best=d}
+  }
+  return best
+}
+function turned({out},start){
+  const n=out.length,x=new Float32Array(n);
+  x.set(out.subarray(start));x.set(out.subarray(0,start),n-start);
+  return x
+}
+// What each loop is played with. Loudness follows a straight line over the revs.
+function gains(loops,gain){
+  const x=loops.map(l=>Math.log(l.rpm)),mean=v=>v.reduce((a,b)=>a+b)/v.length,mx=mean(x);
+  const [shut,open]=[0,1].map(side=>{
+    const y=loops.map(l=>l.levels[side]),my=mean(y),slope=mean(x.map((v,i)=>(v-mx)*(y[i]-my)))/mean(x.map(v=>(v-mx)**2));
+    return y.map((v,i)=>{const line=my+slope*(x[i]-mx);return SQUEEZE*line+RING*(v-line)})
+  });
+  loops.forEach((l,i)=>{l.gains=[Math.min(shut[i],open[i]-SHUT),open[i]].map(v=>10*gain*10**(v/20))})
 }
 // One pulse of late burning through the same pipes: a pop, or the bark after a shift.
 function* pop(q,seed,pace){
@@ -122,11 +156,15 @@ export class LoopBank{
     shots.pops=[];
     for(const seed of [3,8])shots.pops.push(this.buffer(yield* pop(q,seed,pace)));
     // A short and a long one would drift apart, so both throttles share their length.
+    let like;
     for(const [i,rpm] of speeds(q).entries()){
       const set={rpm,cycles:cyclesAt(rpm,i),seed:this.seed+i};
       const shut=yield* engine(q,{...set,load:0},pace),open=yield* engine(q,{...set,load:1},pace);
-      this.loops.push({rpm:shut.rpm,buffer:this.buffer(shut.out,open.out)});yield
+      const wave=beat(open),step=like?ahead(wave,like):0,n=open.out.length,start=Math.round((step/PLACES/set.cycles+1)*n)%n;
+      like=wave.map((_,i)=>wave[i+step&PLACES-1]);yield;
+      this.loops.push({rpm:shut.rpm,levels:[shut.level,open.level],seams:[shut,open].map(l=>(2*n-start-l.late)%n),buffer:this.buffer(turned(shut,start),turned(open,start))});yield
     }
+    gains(this.loops,q.gain)
   }
   // Work for so many milliseconds. True when all is done.
   work(ms){

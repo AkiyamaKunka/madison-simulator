@@ -117,7 +117,7 @@ export class EngineLoop{
     this.ping=metal.rings.map(([f,Q,g])=>biquad('bandpass',f,Q).map((v,i)=>i<3?v*g:v));
     this.pingState=new Float64Array(4*this.ping.length);
     this.tick=metal.level*(rpm/idle)**metal.grow;this.fade=Math.exp(-1/(RATE*metal.fade));
-    this.teeth=TAU*2*metal.teeth;this.whine=metal.whine*(rpm/idle)**1.8*mix(.5,1,load);
+    this.teeth=TAU*2*metal.teeth;this.whine=metal.whine*(rpm/idle)**2.2*mix(.5,1,load);
     // ---- One tone curve for this motorcycle, the same at all revs and loads
     this.tone=q.tone.map(([type,f,Q,g,hot])=>biquad(type,hot?f*Math.sqrt(T/q.gas[0]):f,Q,g));this.toneState=new Float64Array(4*this.tone.length);
     this.rush=q.rush.map((v,i)=>v*(i?1:mix(.4,1,load)));this.steep=q.steep;

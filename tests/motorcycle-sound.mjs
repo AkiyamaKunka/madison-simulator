@@ -106,15 +106,15 @@ const bank=new LoopBank(q,ctx);
   near(want[0],idle,.01,'first loop');near(want.at(-1),limiter,.01,'last loop');
   const buffers=[shots.starter,shots.clunk,shots.drive,shots.rattle,...shots.pops,...loops.map(l=>l.buffer)].filter(Boolean);
   assert(buffers.reduce((n,b)=>n+4*b.length*b.numberOfChannels,0)<11e6,'too much memory');
-  for(const b of buffers)for(const side of b.data)assert(side.every(Number.isFinite)&&most(side)<1.2);
-  loops.forEach(({rpm,buffer:{data,length}},i)=>{
+  for(const b of buffers)for(const side of b.data)assert(side.every(Number.isFinite)&&most(side)<20);
+  loops.forEach(({rpm,seams,buffer:{data,length}},i)=>{
     near(rpm,want[i],.01*want[i],'revs of loop '+i);
     const cycle=48000*120/rpm;near(length/cycle,Math.round(length/cycle),1e-6,'whole cycles');assert(length/cycle>5.9);
     for(const [side,x] of data.entries()){
       // Its end runs into its start, which the motorcycle hears about every second: there is no
       // corner that the other cycles do not have at the same moment of the crank.
-      const {late}=new EngineLoop(q,{rpm,load:side,cycles:Math.round(length/cycle)}),turns=Math.round(length/cycle);
-      const three=Float32Array.from([...x.slice(-3000),...x,...x.slice(0,3000)]),at=n=>corners(three,3000+(length-late+n*cycle)%length-20,3000+(length-late+n*cycle)%length+20);
+      const turns=Math.round(length/cycle);
+      const three=Float32Array.from([...x.slice(-3000),...x,...x.slice(0,3000)]),at=n=>corners(three,3000+(seams[side]+n*cycle)%length-20,3000+(seams[side]+n*cycle)%length+20);
       const others=Array.from({length:turns-1},(_,n)=>at(n+1));
       assert(at(0)<1.4*max(...others)+.002*most(x),`a click in loop ${i}, side ${side}: ${at(0)}, ${max(...others)}`);
       // No two cycles are alike.
@@ -141,6 +141,20 @@ const away=({sound,audio:{ctx}})=>{sound.stop();return ctx.render(.5)};
   near(loud.full-loud.idle,TONES[bike.id].louder,5,'from idle to full throttle');assert(loud.town>loud.idle&&loud.full>loud.town);
   // At the revs of the noise test that its papers name.
   const s=on({rpm:PAPERS[bike.id],load:.12,gear:1,clutch:1});play(s,.6);loud.papers=loudness(play(s,1));away(s)
+}
+// Up through the revs it grows evenly. Two loops that cancel each other, or pipes that ring too
+// much, would make a hole or a boom. A shut throttle is softer everywhere.
+{
+  const sweep=load=>{
+    const s=on({load,gear:1,clutch:1}),l=[];play(s,.3);
+    for(let i=0;i<=32;i++){s.engine.rpm=idle*(limiter/idle)**(i/32);play(s,.1);l.push(loudness(play(s,.25)))}
+    away(s);return l
+  },open=sweep(1),shut=sweep(0);
+  open.forEach((v,i)=>{
+    if(i&&i<32)near(v,(open[i-1]+open[i+1])/2,2.6,'loudness on the way up, place '+i);
+    assert(shut[i]<v-1.5,`shut ${shut[i]}, open ${v} at place ${i}`)
+  });
+  assert(open[32]>open[0]+9)
 }
 // ---- A ride: nothing clicks, whatever happens
 const silentShots={...bike,sound:{...q,shift:{...q.shift,level:0},bark:{start:0,shift:0},crackle:{...q.crackle,rate:0},starter:{...q.starter,level:0}}};

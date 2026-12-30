@@ -63,11 +63,11 @@ export const sport=motorcycle({
   sound:{
     fire:[[0,1],[.25,.6196]],range:{idle:1300,limiter:9550},
     cylinder:{volume:3.25e-4,squeeze:10.8,valve:5.5e-4,opens:133,shuts:379},
-    gas:[600,1050],push:[2.8,6.8],vary:[.119,.011],rush:[.235,.00288],steep:.349,gain:.00827,
+    gas:[600,1050],push:[2.8,6.8],vary:[.119,.011],rush:[.235,.00288],steep:.349,gain:.00809,
     pipes:[[1,'a',.59,.035],[2,'a',.51,.035],['a','b',.167,.148,1300],['b','c',.08,.0423],
       ['c','d',.0905,.148,1300],['d','',.0967,.036],['a','d',.36,.0217,2610]],
     intake:{length:.3,wide:.04,box:100,ring:2,level:7.42},
-    metal:{level:4,grow:.784,knock:1,fade:.002,teeth:42,whine:.0103,rings:[[830,5,.561],[1190,6,1],[2700,5,.8],[5150,4,.6]]},
+    metal:{level:4,grow:.784,knock:1,fade:.002,teeth:42,whine:.00497,rings:[[830,5,.561],[1190,6,1],[2700,5,.8],[5150,4,.6]]},
     tone:[['lowshelf',170,.7,-9.84],['peaking',300,.8,-2.74],['peaking',640,.8,13.9],['peaking',1700,.7,.353],['highshelf',4200,.7,-8.14]],
     starter:{rpm:260,whine:1150,rough:.35,thump:.35,level:.055},bark:{start:.12,shift:0},
     shift:{hz:[180,310,520],ring:.018,click:.35,level:.08},limiter:{hz:12,depth:.6},
