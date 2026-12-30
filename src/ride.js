@@ -41,6 +41,12 @@ const spare=(it,x,z,u,w)=>it.half?room(it,x,z,u,w)-.05:reach((it.x-x)*u+(it.z-z)
 // Friends see a bicycle, at the motorcycle's true place, heading and speed.
 export const forFriends=input=>input.state.mode==='moto'?{...input,state:{...input.state,mode:'bike'}}:input;
 
+// The Hot Dog Mobile, 5.7 m long, where it stands or drives. A friend at its wheel tells its speed.
+export const truck=({x,z,y,yaw})=>{
+  const dx=Math.sin(yaw*RAD),dz=-Math.cos(yaw*RAD);
+  return {x:x-dx*.24,z:z-dz*.24,y,dx,dz,half:2.86,width:1,speed:0}
+};
+
 export class Ride{
   // around() lists the cars, people and friends nearby. The game sets it once its traffic exists.
   // news is true until ride-panel.js has named the street, or said that none is near. beer stays true

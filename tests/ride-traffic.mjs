@@ -7,6 +7,7 @@ import {RAD,random} from '../src/geo.js';
 import {CampusLife} from '../src/life.js';
 import {People} from '../src/people.js';
 import {Traffic} from '../src/life-traffic.js';
+import {truck} from '../src/ride.js';
 import {bearing,course,net,onward,rider,steer,w} from './riding.mjs';
 
 const [meetings=70,seed=1]=process.argv.slice(2).map(Number),r=random(seed);
@@ -121,6 +122,14 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
     assert.ok(ride((s,mode)=>({...ahead(s,mode),x:s.x,z:s.z}),mode).far>40,'held by a friend on the same spot, '+mode);
     assert.ok(ride((s,mode)=>({...ahead(s,mode),y:s.foot+5}),mode).far>48,'stops for a friend on a bridge')
   }
+}
+// The Hot Dog Mobile stands across the lane. The motorcycle stops before it.
+{
+  const q=net.pieces.find(s=>s.name==='Langdon Street'&&s.length>60),line=course(q,1,q.length),yaw=bearing(line);
+  let least=Infinity;const run={i:0},cars=[],[s,p]=rider(...line[0],yaw,'moto',()=>({cars,people:[]}));
+  const it=truck({x:q.a+q.u*45-q.v*q.half/2,z:q.b+q.v*45+q.u*q.half/2,y:s.foot,yaw:yaw+90});cars.push(it);
+  for(let t=0;t<9;t+=dt){steer(p,line,run,dt);least=Math.min(least,touching(s,it))}
+  assert.equal(s.speed,0);assert.ok(least>.5&&least<4,`stops ${least} m from the truck`)
 }
 // Whoever stands beside it does not hold it, not even two friends on both sides. Only someone in
 // front does. And turned on the spot beside the corner of a car, it never touches the car.

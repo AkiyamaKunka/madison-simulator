@@ -1,3 +1,8 @@
+import {ecbId,skywalkId} from './ecb-site.js';
+import {engineeringCenters,engineeringBridge} from './ecb-building.js';
+import {highlandLink} from './highland-link.js';
+import {highlandSkywalk} from './highland-skywalk.js';
+import {hamel} from './landmark-hamel.js';
 import {weeksId} from './weeks-site.js';
 import {weeksHall} from './district-weeks.js';
 import {loftsId} from './art-lofts-site.js';
@@ -12,6 +17,8 @@ import {districtStyles} from './district-materials.js';
 import {childrensHospital} from './district-childrens.js';
 import {childrensId} from './childrens-site.js';
 import {sideLobby} from './district-kit.js';
+import {medicalEntry} from './district-medical-center.js';
+import {medicalId} from './medical-center-site.js';
 import {rises} from './district-roofs.js';
 import {upperFloors} from './district-rises.js';
 import {decks,parking} from './district-parking.js';
@@ -36,6 +43,8 @@ import {kronshage,slichter,lakeStone} from './district-houses.js';
 import {courts} from './district-courts.js';
 import {agriculture} from './district-agriculture.js';
 import {chazen,elvehjem} from './district-chazen.js';
+import {rennebohm} from './district-rennebohm.js';
+import {rennebohmId} from './rennebohm-site.js';
 import {greenhouse} from './district-greenhouse.js';
 import {athletic} from './district-athletics.js';
 import {fieldHouse} from './district-field-house.js';
@@ -74,6 +83,8 @@ import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
 import {gorhamModels} from './henry-gorham.js';
 import {fuguExterior} from './fugu-exterior.js';
+import {luckysId} from './street-luckys-site.js';
+import {luckys} from './street-luckys.js';
 
 const streetLandmarks=new Map([
   [eastStop,eastCanopy],[lutherId,luther],
@@ -211,7 +222,17 @@ export function building(m,b,w,lod){
   if(id===1543013592&&rings[0].length===50)return athletic(m,b,w,lod);
   if(id===175346220&&rings[0].length===40)return fieldHouse(m,b,w,lod);
   if(id===nielsenId&&rings[0].length===32)return nielsen(m,b,w,lod);
+  if(id===ecbId&&rings[0].length===40)return engineeringCenters(m,b,lod);
+  if(id===skywalkId&&rings[0].length===8)return engineeringBridge(m,b,lod);
+  if(id===highlandLink&&rings[0].length===8)return highlandSkywalk(m,lod);
+  if(id===luckysId&&rings[0].length===80){
+    luckys(m,b,w,lod);
+    (m.street||=[]).push([start,m.tile.length]);
+    return
+  }
+  if(id===484383229&&rings[0].length===52)return hamel(m,lod);
   if(id===weeksId&&rings[0].length===22&&rings[1]?.length===14)return weeksHall(m,b,w,lod);
+  if(id===rennebohmId&&rings[0].length===58)return rennebohm(m,b,w,lod);
   if(id===295708135&&rings[0].length===46)return chazen(m,b,w,lod);
   if(id===loftsId&&rings[0].length===26)return artLofts(m,b,lod);
   if(id===educationId&&rings[0].length===44)return educationalSciences(m,b,w,lod);
@@ -233,7 +254,7 @@ export function building(m,b,w,lod){
     specialBuilding(m,b,w,lod);
     m.at();return
   }
-  const spec=district||rises[id]||academicDoors[id]&&id!==101606150&&id!==484383229||hasLandmark(id)||historicIds(id)?null:streetSpec(b,w);
+  const spec=district||rises[id]||academicDoors[id]&&id!==101606150||hasLandmark(id)||historicIds(id)?null:streetSpec(b,w);
   if(spec){
     const from=m.tile.length;
     dressed(m,b,w,lod,spec);
@@ -255,9 +276,10 @@ export function building(m,b,w,lod){
   // entrance in the standard wall. Keep the original Shain door.
   const deluca=id===labId&&rings[0].length===44;
   if(deluca)delucaLobby(m,b,w,lod,top);
+  const medical=id===medicalId&&rings[0].length===88;
   const chemistry=id===chemistryId&&rings[0].length===176;
   if(chemistry)chemistryLobby(m,b,w,lod,top);
-  const portal=near&&!hasLandmark(id)&&id!==101606150&&id!==484383229&&
+  const portal=near&&!hasLandmark(id)&&id!==101606150&&
     (id===56997838?westPortal:chemistry?shainDoor:academicDoors[id]);
   const frontage=near&&!deluca&&id!==37965212&&(!decorated||portal)&&!small&&!langdon?streetFrontages(rings[0],w,portal):null;
   if(id===173709889&&frontage?.entry>=28&&frontage.entry<=32)frontage.front=null;
@@ -271,6 +293,7 @@ export function building(m,b,w,lod){
       const x=p[i],z=p[i+1],X=p[j],Z=p[j+1],a=dist(x,z,X,Z);
       if(a<.012)continue;
       const dx=(X-x)/a,dz=(Z-z)/a,nx=-dz,nz=dx,midX=(x+X)*.5,midZ=(z+Z)*.5;
+      if(medical&&p===rings[0]&&i===82){medicalEntry(m,lod);continue}
       if(deluca&&p===rings[0]&&i>=24&&i<=38)continue;
       if(chemistry&&p===rings[0]&&(i<=6||i>=156))continue;
       if(useCustomFace(id,midX,midZ))continue;
@@ -351,7 +374,7 @@ export function building(m,b,w,lod){
     if(X-x>3&&Z-z>3&&Math.abs(footprint)>.69*area*2)
       hipRoof(m,(x+X)/2,top+.08,(z+Z)/2,X-x+.46,Z-z+.46,Math.min(4.4,Math.min(X-x,Z-z)*.32),0xe8dbcf);
   }
-  if(frontage?.front)frontDoor(m,frontage.front,w,home,modern,id);
+  if(!medical&&frontage?.front)frontDoor(m,frontage.front,w,home,modern,id);
   if(rise)upperFloors(m,b,rise,lod);
   if(decorated)specialBuilding(m,b,w,lod);
   if(id===37965212)lakeStone(m,start);

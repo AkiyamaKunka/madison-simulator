@@ -156,10 +156,10 @@ for(const keys of ['KeyW','KeyW KeyD','KeyW ShiftLeft KeyD']){
   assert.equal(p.ride.street.name,'North Lake Street');assert.ok(s.z<225,'stuck at the corner');
   assert.deepEqual(notes,keys==='KeyW'?[]:['The motorcycle stays on public streets'],keys)
 }
-// The hospital stands across Highland Avenue on this map, and streets have dead ends. The motorcycle
-// stops there at any speed. Its rider reads why, turns round on the spot and rides away.
+// Highland Avenue is open below the hospital's skywalk. Streets have dead ends. The motorcycle stops
+// there at any speed. Its rider reads why, turns round on the spot and rides away.
 {
-  const blocked='The way is blocked · Steer around or turn back',speeds=['KeyW','KeyW ShiftLeft'];
+  const speeds=['KeyW','KeyW ShiftLeft'];
   const leave=(p,text)=>{
     const s=p.state;let angle=0,last=s.yaw;
     hold(p,'KeyD',8,()=>{angle+=wrap((s.yaw-last)*RAD)/RAD;last=s.yaw;return angle<180});
@@ -168,9 +168,9 @@ for(const keys of ['KeyW','KeyW KeyD','KeyW ShiftLeft KeyD']){
   };
   for(const keys of speeds){
     const [s,p]=rider(-2371,-70,340);assert.equal(p.ride.spot.name,'Highland Avenue');
-    notes.length=0;hold(p,keys,12);
-    assert.ok(s.speed===0&&s.z<-94&&s.z>-99,`${keys}: ${s.speed} m/s at ${s.x},${s.z}`);
-    assert.deepEqual(notes,[blocked]);leave(p,'Highland Avenue')
+    notes.length=0;hold(p,keys,12,()=>s.z>-150);
+    assert.ok(s.z<=-150&&s.speed>10,`${keys}: ${s.speed} m/s at ${s.x},${s.z}`);
+    assert.equal(p.ride.street.name,'Highland Avenue');assert.deepEqual(notes,[])
   }
   let ends=0;
   for(const s0 of net.pieces)for(const end of [0,1]){
