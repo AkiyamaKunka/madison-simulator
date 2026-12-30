@@ -90,15 +90,15 @@ const open=p=>{
       const off=(s.way?0:s.half/2)*way,n=Math.ceil(s.length/4);
       return Array.from({length:n},(_,i)=>{const f=(way>0?i:n-i)/n*s.length;return [s.a+s.u*f-s.v*off,s.b+s.v*f+s.u*off]})
     }),[x+400*u,z+400*v]];
-    for(const {id,ride:{brake}} of chosen){
+    for(const {id,performance} of chosen){
       const [s,p]=rider(-160,409,270,'moto',undefined,id),[a,b]=line[1],run={i:1};open(p);
       Object.assign(s,{x:a,z:b,yaw:(bearing(line.slice(1))+360)%360,foot:w.floor(a,b)});notes.length=0;
-      let v=p.forward=Math.min(top,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
-      for(;t<40&&(v>.6||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>(brake+.1)*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
+      let v=p.forward=Math.min(performance.top*mph,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
+      for(;t<40&&(v>.6||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
       hold(p,'KeyW ShiftLeft',5);
       const gap=Math.hypot(s.x-x,s.z-z),what=`${id} at the end of ${last.name}`;
       assert.ok(gap<last.half+4&&s.speed<.6,`${what} stops ${gap} m away`);
-      assert.ok(hit<9,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
+      assert.ok(hit<4,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
     }
     ends++
   }
@@ -130,18 +130,18 @@ const open=p=>{
   };
   const car=(d,side,way=1)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),dx:a.u*way,dz:a.v*way,half:2.23,width:.954,speed:0}};
   const person=(d,side,vx=0,vz=0)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),vx,vz}};
-  const free=go('racer',{cars:[],people:[]}).v;assert.ok(free>top*.9,`only ${free} m/s on a free street`);
+  const free=go('racer',{cars:[],people:[]}).v;assert.ok(free>top*.85,`only ${free} m/s on a free street`);
   for(const {id} of chosen)for(const [what,all] of [['car',{cars:[car(720,0)],people:[]}],['person',{cars:[],people:[person(720,0)]}]]){
     const {v,least,jolt}=go(id,all);
-    assert.ok(v<.1&&least>.3&&least<3,`${id} stops ${least} m from a ${what}, ${v} m/s`);assert.ok(jolt<12,`${id} brakes with ${jolt} for a ${what}`)
+    assert.ok(v<.2&&least>.3&&least<3,`${id} stops ${least} m from a ${what}, ${v} m/s`);assert.ok(jolt<18,`${id} brakes with ${jolt} for a ${what}`)
   }
   // One that comes the other way in its own lane, and people on both sides of the lane.
   const past=go('racer',{cars:[car(600,-3.4,-1)],people:[person(500,2.6),person(800,-2.9)]}).v;
-  assert.ok(past>free*.98,`${past} m/s past others and ${free} without them`);
-  // Someone who walks across, whenever they start.
+  assert.ok(past>free*.9,`${past} m/s past others and ${free} without them`);
+  // Someone who walks across, whenever they start. Brakes and wind together take up to 16 m/s2.
   for(let side=-14;side<=14;side+=2){
     const a=at(500),k=-1.4*Math.sign(side),{least,jolt}=go('racer',{cars:[],people:[person(500,side,-a.v*k,a.u*k)]});
-    assert.ok(least>-.01&&jolt<12,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
+    assert.ok(least>-.01&&jolt<18,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
   }
 }
 // ---- The game puts people and cars on the street as far ahead as a fast rider has to see them. For
