@@ -6,7 +6,7 @@ import {Engine} from '../src/motorcycle-engine.js';
 import {MotorcycleSound,blend} from '../src/motorcycle-sound.js';
 import {earOf} from '../src/motorcycle-seat.js';
 import {SoundCard} from './sound-card.mjs';
-import {TONES,judge,judgeAlso,loudness,measure} from './motorcycle-tones.mjs';
+import {TONES,judge,judgeAlso,loudness,measure,whistle} from './motorcycle-tones.mjs';
 import {each,chosen} from './motorcycles.mjs';
 
 const mph=.44704,near=(a,b,e,text)=>assert(Math.abs(a-b)<=e,`${text}: ${a}, not ${b}`);
@@ -124,6 +124,9 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
     const {rpm,load}=TONES[bike.id][state],r=judge(bike.id,state,measure(steady({rpm,load,gear:state==='idle'?0:2,clutch:state==='idle'?0:1},2.02),rpm));
     assert.deepEqual(r.beat,[],'not the beat of its engine');missed.push(...r.tone.map(t=>state+' '+t))
   }
+  // Metal clatters at idle. It does not whistle.
+  const [over,hz]=whistle(steady({rpm:TONES[bike.id].idle.rpm,load:.05},4));
+  assert(over<9,`a tone at ${hz.toFixed(0)} Hz, ${over.toFixed(1)} dB over its surroundings`);
   // One of 27. The pictures these numbers come from are no better.
   assert(missed.length<2,missed.join('; '));
   for(const at of TONES[bike.id].also??[])assert.deepEqual(judgeAlso(at,measure(steady({rpm:at.rpm,load:at.load,gear:2}),at.rpm)),[])

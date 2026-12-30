@@ -104,3 +104,12 @@ export function judge(id,state,m){
 // The same for the other revs: how strong some of the beats are.
 export const judgeAlso=({rpm,load,...places},m)=>Object.entries(places).filter(([k,[low,high]])=>!(m.orders[k-1]>=low&&m.orders[k-1]<=high))
   .map(([k,[low,high]])=>`beat ${k} at ${rpm} ${m.orders[k-1].toFixed(1)}, not ${low} to ${high}`);
+// The tone from 1.2 to 9 kHz that stands out most, in dB over the sound right next to it: [dB, hertz].
+export function whistle(x){
+  const P=spectrum(x);let most=[-99,0];
+  for(let k=205;k<1536;k++){
+    let near=0;for(let j=8;j<28;j++)near+=(P[k-j]+P[k+j])/40;
+    const over=dB(P[k]/near);if(over>most[0])most=[over,k*RATE/N]
+  }
+  return most
+}

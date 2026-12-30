@@ -183,7 +183,7 @@ export class MotorcycleSound{
       const quick=v.quick?.005:.03,power=1-cut,[shut,open,intake,metal,plates]=n.parts;
       go(shut.gain,mix(.4,at.shut,power),quick);go(open.gain,at.open*power,quick);
       go(intake.gain,at.intake*mix(.5,1,power),.02);go(metal.gain,at.metal);
-      go(plates.gain,at.plates*Math.max(1-clutch,gear?0:.75)*clamp(1.4-speed/4)*clamp(2-rpm/5000));
+      go(plates.gain,at.plates*Math.max(1-clutch,gear?0:.5)*clamp(1.4-speed/4)*clamp(2-rpm/5000));
       const since=now-(n.woke??-9);
       go(n.unrest.gain,mix(.10,.03,clamp(rpm/v.limiter*3-.3))+.3*Math.exp(-since/.35),.05);
       go(n.bite.gain,limiting?-v.limit.deep:0,.012);

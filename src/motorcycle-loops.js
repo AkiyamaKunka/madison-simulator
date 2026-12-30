@@ -161,6 +161,7 @@ function* metal(bike,rpm,cycles,n,dice){
   return q
 }
 // The plates of a dry clutch, loose while it is open: each push of the engine throws them about.
+// They clatter. If each rang longer, all of it would run together into a whistle.
 function* plates(bike,rpm,cycles,n,dice){
   const {sound:{fire}}=bike,long=n/cycles,hits=new Float32Array(n),q=new Float32Array(n);
   for(let c=0;c<cycles;c++,yield)for(const [when] of fire)for(let k=2+Math.floor(2.5*(1+dice.next()));k>0;k--){
@@ -168,7 +169,7 @@ function* plates(bike,rpm,cycles,n,dice){
     for(let m=0,e=(.5+.5*Math.abs(dice.uneven()));m<18;m++,e*=.8){hits[i]+=e*dice.next();if(++i===n)i=0}
   }
   yield;
-  for(const [hz,gain] of [[1830,.5],[2370,1],[3140,.9],[3890,.8],[4760,.6],[5930,.5]])yield* pass(filter('band',hz,TAU*hz*.004),hits,q,gain);
+  for(const [hz,gain] of [[1830,.5],[2370,1],[3140,.9],[3890,.8],[4760,.6],[5930,.5]])yield* pass(filter('band',hz,TAU*hz*.0011),hits,q,gain);
   return q
 }
 
