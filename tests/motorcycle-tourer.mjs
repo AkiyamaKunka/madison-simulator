@@ -140,22 +140,42 @@ const only=test=>near2.filter(test).flatMap(t=>t.p);
   const knob=only(t=>[metal,steel,chrome].includes(t.id)&&t.p.every(p=>Math.abs(p[0])<.045&&p[2]>.20&&p[2]<.31&&p[1]>1.03));
   assert(knob.length>60,'the big knob is missing');near(span(knob,0)[1],.037,.006,'size of the knob');near((span(knob,0)[1]+span(knob,0)[0]),0,.002,'the knob is in the middle')
 }
+// Triangles sorted from right to left, so that each one meets only its neighbors.
+const list=({pos,idx,tile,col},m=new T.Matrix4())=>Array.from({length:idx.length/3},(_,k)=>{
+  const i=idx[3*k],p=[0,1,2].map(e=>new T.Vector3().fromArray(pos,3*idx[3*k+e]).applyMatrix4(m));
+  return {p,look:[tile[i],...[0,1,2].map(a=>col[3*i+a])],tri:new T.Triangle(...p),box:new T.Box3().setFromPoints(p)}
+}).sort((a,b)=>a.box.min.x-b.box.min.x);
+const still=list(seat),wide=Math.max(...still.map(t=>t.box.max.x-t.box.min.x)),hit=new T.Vector3(),ray=new T.Ray();
+function* around({box}){
+  let low=0,high=still.length;while(low<high){const k=low+high>>1;if(still[k].box.min.x<box.min.x-wide)low=k+1;else high=k}
+  for(;still[low]?.box.min.x<=box.max.x;low++)if(box.intersectsBox(still[low].box))yield still[low]
+}
 { // The bars turn to both stops without going through the dash or the console.
   const turning=new Shape();model.steered(turning,[]);
-  const list=({pos,idx},m=new T.Matrix4())=>Array.from({length:idx.length/3},(_,k)=>{const p=[0,1,2].map(e=>new T.Vector3().fromArray(pos,3*idx[3*k+e]).applyMatrix4(m));return {p,box:new T.Box3().setFromPoints(p)}});
-  const ray=new T.Ray(),hit=new T.Vector3(),through=(a,b)=>[0,1,2].some(k=>{
-    const from=a[k],to=a[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());
-    return ray.intersectTriangle(...b,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
+  const through=(a,b)=>[0,1,2].some(k=>{
+    const from=a.p[k],to=a.p[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());
+    return ray.intersectTriangle(...b.p,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
   });
-  // Sorted from right to left, so that each triangle meets only its neighbors.
-  const still=list(seat).sort((a,b)=>a.box.min.x-b.box.min.x),wide=Math.max(...still.map(t=>t.box.max.x-t.box.min.x));
   for(const angle of [0,.25,-.25,bike.size.lock,-bike.size.lock]){
     const m=new T.Matrix4();steering(m,angle,bike);
-    for(const {p,box} of list(turning,m)){
-      let low=0,high=still.length;while(low<high){const k=low+high>>1;if(still[k].box.min.x<box.min.x-wide)low=k+1;else high=k}
-      for(;still[low]?.box.min.x<=box.max.x;low++)if(box.intersectsBox(still[low].box))
-        assert(!through(p,still[low].p)&&!through(still[low].p,p),`turned by ${angle.toFixed(2)} the bars go through a fixed part at ${p[0].toArray().map(v=>v.toFixed(3))}`)
-    }
+    for(const t of list(turning,m))for(const other of around(t))
+      assert(!through(t,other)&&!through(other,t),`turned by ${angle.toFixed(2)} the bars go through a fixed part at ${t.p[0].toArray().map(v=>v.toFixed(3))}`)
+  }
+}
+{ // Two parts in one plane at one place would flicker.
+  const facing=t=>t.normal??=t.tri.getNormal(new T.Vector3()),inside=(a,b)=>[[1,1,1],[4,1,1],[1,4,1],[1,1,4]].some(w=>{
+    hit.set(0,0,0);a.p.forEach((v,k)=>hit.addScaledVector(v,w[k]/(w[0]+w[1]+w[2])));
+    return Math.abs(hit.clone().sub(b.p[0]).dot(facing(b)))<.0002&&b.tri.containsPoint(hit)
+  });
+  for(const t of still)if(t.tri.getArea()>4e-6)for(const other of around(t))
+    if(other.tri.getArea()>4e-6&&t.look.some((v,k)=>Math.abs(v-other.look[k])>.05)&&Math.abs(facing(t).dot(facing(other)))>.9999)
+      assert(!inside(t,other),`two parts lie in the same place at ${t.p[0].toArray().map(v=>v.toFixed(3))}`)
+}
+{ // Full lean moves the head .09 m aside. From there no road shines through between
+  // the black blade beside the knee and the mesh in front of it.
+  for(const s of [-1,1])for(let y=.66;y<.72;y+=.004)for(let z=.26;z<.30;z+=.003){
+    ray.origin.set(s*.089,1.491,bike.view.z);ray.direction.set(s*.325,y,z).sub(ray.origin).normalize();
+    assert(still.some(t=>ray.intersectTriangle(...t.p,false,hit)),`a slit at ${s*.325}, ${y.toFixed(3)}, ${z.toFixed(3)}`)
   }
 }
 
