@@ -89,7 +89,8 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   c.fillStyle='#05070f';c.fillRect(0,0,452,54);
   text(time,226,43,46,white,600,'center');
   for(let k=0;k<4;k++)box(18+13*k,38-8*k,8,8+8*k,1,k<3?white:'#4a5166');
-  text(mph,limit?256:300,208,198,white,700,'right');
+  // Three digits fit beside the sign as well.
+  text(mph,limit?256:300,208,mph>99?132:198,white,700,'right');
   text('mph',limit?250:294,262,48,pale,600,'right');
   if(limit){
     const over=mph>limit+2;

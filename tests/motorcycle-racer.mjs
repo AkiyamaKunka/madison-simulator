@@ -204,7 +204,7 @@ function show(state){
   const ink=(mph,limit)=>show({mph,gear:2,limit,time:'1:00',trip:0}).find(w=>w.t===String(mph)).color;
   assert(ink(27,25)===ink(60,0)&&ink(28,25)!==ink(27,25),'the speed changes color above the limit');
   assert([...model.gauge.matchAll(/k>([\d.]+)\?hot/g)].map(m=>+m[1]).every((k,_,all)=>all.length===2&&Math.abs(k-14)<.05),'the band is red from 14 thousand');
-  const [,full,wide,from]=model.gauge.match(/pace\/([\d.]+)\*([\d.]+)-3\..*?q\.x-([\d.]+)\)/);assert(+full===100&&+from+ +wide===bike.dash[0]-from,'the speed line fills the width at 100 mph');
+  const [,full,wide,from]=model.gauge.match(/pace\/([\d.]+)\*([\d.]+)-3\..*?q\.x-([\d.]+)\)/);assert(+full===200&&+from+ +wide===bike.dash[0]-from,'the speed line fills the width at 200 mph');
   for(const moves of ['revs','pace'])assert(new RegExp('\\b'+moves+'\\b').test(model.gauge),`nothing follows the ${moves}`)
 }
 
