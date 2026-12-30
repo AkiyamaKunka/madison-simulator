@@ -29,7 +29,7 @@ export function panels(m,level){
   return {thin,panel,middle}
 }
 // Points in the middle of a panel only guide it.
-export const soft=(marks,by=.002)=>marks.map(p=>[...p,by]);
+const soft=(marks,by=.002)=>marks.map(p=>[...p,by]);
 
 // ---- Cowl: one smooth cap from the lamps up to the pointed ears beside the
 // screen. Rows run from the brow over the lamps to the ears, columns from the
@@ -57,7 +57,7 @@ const panes=[1,.80,.78,0];
 // ---- Side of the fairing as a depth x(z,y).
 // Both sides and every row along an edge ask for the same places again.
 const kept=(depth,seen=new Map())=>(z,y)=>{const k=z*8191+y;let x=seen.get(k);if(x===undefined)seen.set(k,x=depth(z,y));return x};
-export const flank=kept(bend([[.838,.748,.034],[.820,.745,.064],[.793,.751,.100],[.752,.767,.160],[.718,.795,.197],[.710,.824,.214],[.690,.838,.240],[.668,.846,.261],
+const flank=kept(bend([[.838,.748,.034],[.820,.745,.064],[.793,.751,.100],[.752,.767,.160],[.718,.795,.197],[.710,.824,.214],[.690,.838,.240],[.668,.846,.261],
   [.846,.728,.012],[.820,.706,.067],[.780,.688,.119],[.740,.686,.170],[.700,.680,.205],[.655,.655,.217],[.600,.664,.240],[.496,.696,.262],
   [.576,.817,.265],[.515,.803,.260],[.459,.793,.256],[.410,.794,.249],[.380,.797,.246],[.370,.775,.259],[.363,.757,.2645],[.377,.7405,.262],[.402,.743,.262],[.430,.740,.2625],[.464,.722,.262],[.497,.698,.2625],
   ...soft([[.520,.794,.267],[.455,.778,.267],[.405,.767,.2665],[.560,.740,.266],[.660,.760,.250]])]));

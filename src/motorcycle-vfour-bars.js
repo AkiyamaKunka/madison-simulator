@@ -78,9 +78,9 @@ export function handlebars(m,level=2,levers){
       // The gold leg shows between the yoke and the bar's clamp, and below it.
       rod(m,[x,.800,fork(.800)],[x,.944,fork(.944)],.0255,gold,steel,20,.0255,false)
     }
-    // Clamp round the leg, and an arm out to the bar.
-    rod(m,[x,.880,fork(.880)],[x,.914,fork(.914)],.033,cast,metal,close?20:n);
-    rod(m,[x,.899,fork(.899)+.014],on(-176,0,0),.0150,cast,metal,close?14:fine?n:4,.0165);
+    // Clamp round the leg, and an arm out to the bar. Low enough to pass below the dash at full lock.
+    rod(m,[x,.880,fork(.880)],[x,.898,fork(.898)],.030,cast,metal,close?20:n);
+    rod(m,[x,.899,fork(.899)+.010],on(-176,0,0),.0150,cast,metal,close?14:fine?n:4,.0165);
     rod(m,on(-190,0,0),on(-50,0,0),.0122,tube,steel,close?14:n,.0122,!close);
     const [a,b]=grips.map(([p,q,r])=>[s*p,q,r]);
     rod(m,a,b,gripRadius,0x1a1a1c,rubber,close?22:fine?14:n,gripRadius,!close);
