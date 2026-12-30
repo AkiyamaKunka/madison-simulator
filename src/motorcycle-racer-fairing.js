@@ -255,8 +255,7 @@ export const seam=[[-.1,round[0][2]],...round.map(([x,,z])=>[x,z]),[-.1,round.at
 export function tank(m,level=2){
   const fine=level>1?2:1;
   const rows=level?bulk:thin(bulk.slice(1),0);
-  middle(m,rows.map(r=>r.slice(0,2)),white,paint,[0,.86,.06],{across:1,along:fine,crease:1.2});
-  pair(m,rows.map(r=>r.slice(1)),white,paint,[0,.82,.06],{across:fine,along:fine,crease:1.2});
+  middle(m,rows,white,paint,[0,.82,.06],{across:[fine,fine,fine,1,1,fine,fine,fine],along:fine,crease:1.2});
   // Its front edge, folded down before the steering head.
   if(level)middle(m,[bulk[0],bulk[0].map(([x,y,z])=>[x*.97,y-.022,z-.010])],white,paint,[0,.92,.20],{crease:.8});
   pair(m,thin(pad,level),pads,plastic,[.05,.80,.08],{across:1,along:fine,crease:.9});
