@@ -49,7 +49,16 @@ export class Bus{
     const p=at(this.duty,second,this.plan);this.loose=false;this.debt=this.slip=0;
     this.late=0;if(!p)return false;
     this.take(p.leg);this.speed=p.v;this.door=p.doors;
-    place(this,p.line,p.s,p.win);this.look();return true
+    // At the start of a trip it still stands as the trip before has left it.
+    const {leg,line,s}=p,first=leg.s[leg.from],old=this.duty.legs[leg.n-1];
+    if(!old||s>first+34)place(this,line,s,p.win);
+    else{
+      const end=old.s[old.to-1];
+      place(this,old.line,end,old.wins.find(w=>end>=w[0]&&end<=w[1])??null);
+      for(let q=first;q<s;q++)follow(this,line,q,this.win(q));
+      follow(this,line,s,p.win)
+    }
+    this.look();return true
   }
   take(leg){
     this.leg=leg;this.run=leg.run;this.served=this.call=this.go=null;
@@ -136,12 +145,14 @@ const apart=(a,s,b,q)=>a.line.raised(s)!==b.line.raised(q);
 export function meet(a,b,wins){
   const key=a.id*4096+b.id;
   const touch=(a,b)=>{
-    let best=FREE,back=false;
+    let best=FREE,back=false,part=0;
     for(let j=0;j<b.discs;j+=2){
       const d=a.reach(b.disc[j],b.disc[j+1],a.thin>0?2.62:NEAR);
-      if(d<best){best=d;back=b.kind.tail&&j>=8}
+      if(d<best){best=d;part=j/(b.discs-2);back=b.kind.tail&&j>=8}
     }
-    if(best===FREE||apart(a,a.s+a.kind.front+best,b,b.s))return FREE;
+    // the part of b that is ahead may still be on the bridge, or not yet
+    if(best===FREE||apart(a,a.s+a.kind.front+best,
+      b,b.s+b.kind.front-part*b.kind.length))return FREE;
     const g=Math.max(0,best-1.3);if(g>=a.gap)return best;
     const u=back?b.ex:b.dx,v=back?b.ez:b.dz,m=Math.min(END-1,BEHIND+(best/2|0))*3,W=a.way;
     a.gap=g;a.by=b;
@@ -292,14 +303,16 @@ export function drive(b,second,phase,dt,waiting){
   }
   // The stored bus waits here for the stand of its next trip: join it there.
   else if(next&&plan?.leg===next){
-    const p=next.line.at(plan.s+kind.front),x=b.fx-p.x,z=b.fz-p.z;
+    const p=next.line.at(plan.s),x=b.fx-p.x,z=b.fz-p.z;
     const on=x*p.dx+z*p.dz,near=on>-6&&on<.02&&Math.abs(z*p.dx-x*p.dz)<.1;
     if(near&&p.dx*b.dx+p.dz*b.dz>.99){b.take(next);follow(b,next.line,plan.s+on)}
   }
   b.late=Math.max(0,second-when(b.leg,b.s));
   if(why==='person'||b.call||b.hold)b.debt+=dt;
   const left=plan&&plan.leg===b.leg?plan.s-b.s:FREE;
-  if(!b.call&&!b.hold&&left<.4&&Math.abs(plan.v-b.speed)<.12&&(plan.v>0||left<.05)){
+  // Behind another bus it may rest half a metre before its place.
+  if(!b.call&&!b.hold&&left<.5&&Math.abs(plan.v-b.speed)<.12&&
+    (plan.v>0?left<.4:left<.05||why==='bus')){
     b.loose=false;b.slip=left;b.debt=0
   }
 }
