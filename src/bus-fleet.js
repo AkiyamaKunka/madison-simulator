@@ -14,16 +14,18 @@ import {StopPoles} from './bus-stops.js';
 import {StopCard} from './bus-board.js';
 import {unpack,clamp} from './geo.js';
 
-const NEAR=250,GONE=270,UNSEEN=200,STEP=.1,SLOWLY=60;
+const NEAR=250,GONE=270,UNSEEN=200,STEP=.1,SLOWLY=60,PATIENCE=180;
 const SIGHT=[130,190,230],WHEEL=.48; // how far one sees them, by quality
 const words=b=>JSON.parse(new TextDecoder().decode(b));
 const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// Two buses cannot stand there at once, unless one is on a bridge.
+const crowded=(a,b)=>overlap(a,b)>-.5&&a.line.raised(a.s)===b.line.raised(b.s);
 
 export class Buses{
   constructor(traffic,{clock=new BusClock(),read=unpack}={}){
     this.traffic=traffic;this.world=traffic.world;this.clock=clock;this.read=read;
     this.near=[];this.spare=[];this.wins=new Map();this.duties=[];this.net=this.day=null;
-    this.last={x:1e9,z:1e9};this.still=0
+    this.last={x:1e9,z:1e9};this.still=0;this.unseen=UNSEEN;this.late=new Set()
   }
   // Lines and times once, then the stored day of today. If a file is missing
   // there are no buses, and all else goes on: the streets keep the stop poles
@@ -85,7 +87,10 @@ export class Buses{
       b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y
     }
   }
-  clear(){for(const b of this.near)this.leave(b);this.near=[];this.wins.clear()}
+  clear(){
+    for(const b of this.near)this.leave(b);
+    this.near=[];this.wins.clear();this.late.clear()
+  }
   // Another bus gets its body: a new one would hold up the picture.
   leave(b){
     if(b.skin)this.spare.push(b.skin);b.skin=null;
@@ -101,7 +106,9 @@ export class Buses{
       if(d.end<second||known.has(d)||!roughly(d,second,p)||far(p,at)>NEAR)continue;
       if(!p.line.x){if(opened)continue;opened=true}
       const b=new Bus(d,second);b.alpha=dt?0:1;
-      b.calm=second-d.begin<5;
+      // A late bus still stands there: come when it is gone, and slowly.
+      if(this.near.some(o=>o.loose&&crowded(o,b))){this.late.add(d);continue}
+      b.calm=this.late.delete(d)||second-d.begin<5;
       this.near.push(b);this.placed(b,at)
     }
   }
@@ -143,26 +150,32 @@ export class Buses{
   // Nothing appears or goes in sight at once, also not at the edge of the map
   // where all buses begin and end.
   fade(b,at,dt){
-    const away=far(b,at),{duty}=b,{second}=this;
+    const away=far(b,at),{duty}=b,{second}=this,kept=b.ridden||b.hold;
+    if(kept)b.quit=false;
     if(b.over||b.quit){
       b.alpha-=dt/(away<SLOWLY?4:.6);
       if(b.alpha>0)return;
-      if(b.over||!b.toPlan(second))b.gone=true;else this.placed(b,at);
+      if(b.over||!b.toPlan(second))b.gone=true;
+      else if(this.near.some(o=>o!==b&&crowded(o,b))){b.gone=true;this.late.add(duty)}
+      else{b.calm=true;this.placed(b,at)}
       b.quit=false;b.alpha=0;return
     }
     b.alpha=Math.min(1,b.alpha+dt/(b.calm&&away<SLOWLY?4:.4));
     if(away>GONE&&(!b.loose||far(roughly(duty,second)??b,at)>GONE))b.gone=true;
-    else if(b.loose&&away>UNSEEN&&far(roughly(duty,second)??b,at)>UNSEEN){
+    else if(b.loose&&away>this.unseen&&far(roughly(duty,second)??b,at)>this.unseen){
       if(b.toPlan(second))this.placed(b,at);else b.gone=true
     }
-    // Held up for much longer than anybody was in its way: start again.
-    else if(b.late-b.debt>90&&away>SLOWLY)b.quit=true
+    // Held up for much longer than anybody was in its way: start again, and
+    // in sight only when it does not get on. Nobody holds a bus for ever.
+    else if(b.late-Math.min(b.debt,PATIENCE)>90&&!kept&&
+      (away>SLOWLY||b.stuck>60||b.debt>PATIENCE))b.quit=true
   }
-  /** Cars see a bus as one more vehicle in each lane that it touches. In a
-   *  junction that includes the next 16 m of its way, unless a car is there.
+  /** Cars see a bus as one more vehicle in each lane that it touches, and
+   *  its way for the next seconds as another one. `past`: cars that are in
+   *  this way already or can no longer stop before it. They drive on.
    *  Called when all cars have their places, before they move. */
   share(flow,time){
-    const cars=flow.units;
+    const cars=flow.units,p={};
     const reset=!this.shared||time<this.shared||time>this.shared+2;this.shared=time;
     for(const l of flow.lanes)l.units=l.units.filter(v=>!v.guest);
     for(const b of this.near){
@@ -209,6 +222,7 @@ export class Buses{
   draw(camera,q){
     const {traffic,world}=this,{light,group:{parent:scene}}=traffic;
     const {x,z}=camera.position,sight=SIGHT[q]??190,street=traffic.surface?.street;
+    this.unseen=Math.max(UNSEEN,sight+5);
     if(this.net&&street)
       (this.poles??=new StopPoles(scene,world,light,street,this.net)).update(camera,q);
     if(!this.coaches){
