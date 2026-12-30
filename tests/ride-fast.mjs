@@ -19,12 +19,6 @@ import {bearing,course,hold,net,notes,rider,steer,w} from './riding.mjs';
 
 const near=(a,b,e,text='')=>assert.ok(Math.abs(a-b)<=e,`${text} ${a} is not near ${b}`);
 const top=200*mph,dt=1/60;
-// An open throttle that pushes at every speed, whatever the engine.
-const open=p=>{
-  const {ride}=p,begin=ride.begin;
-  ride.begin=(front,turn,boost,dt)=>{begin.call(ride,front,turn,boost,dt);if(boost&&front>.05){ride.aim=95;ride.rate=8}};
-  return p
-};
 
 // ---- It looks for cars and people only where they can be. The answer is the same as from every meter.
 {
@@ -91,7 +85,7 @@ const open=p=>{
       return Array.from({length:n},(_,i)=>{const f=(way>0?i:n-i)/n*s.length;return [s.a+s.u*f-s.v*off,s.b+s.v*f+s.u*off]})
     }),[x+400*u,z+400*v]];
     for(const {id,performance} of chosen){
-      const [s,p]=rider(-160,409,270,'moto',undefined,id),[a,b]=line[1],run={i:1};open(p);
+      const [s,p]=rider(-160,409,270,'moto',undefined,id),[a,b]=line[1],run={i:1};
       Object.assign(s,{x:a,z:b,yaw:(bearing(line.slice(1))+360)%360,foot:w.floor(a,b)});notes.length=0;
       let v=p.forward=Math.min(performance.top*mph,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
       for(;t<40&&(v>.65||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
@@ -113,7 +107,7 @@ const open=p=>{
   const far=[0];for(let i=1;i<line.length;i++)far.push(far[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
   const at=(d,side=0)=>{const i=far.findIndex(f=>f>=d),[a,b]=line[i-1],[c,e]=line[i],l=far[i]-far[i-1],u=(c-a)/l,v=(e-b)/l,f=d-far[i-1];return {x:a+u*f-v*side,z:b+v*f+u*side,u,v}};
   const go=(id,all,from=20,seconds=24)=>{
-    const [s,p]=rider(-160,409,270,'moto',()=>all,id),a=at(from),run={i:0};open(p);
+    const [s,p]=rider(-160,409,270,'moto',()=>all,id),a=at(from),run={i:0};
     Object.assign(s,{x:a.x,z:a.z,yaw:(Math.atan2(a.u,-a.v)/RAD+360)%360,foot:w.floor(a.x,a.z)});let v=p.forward=top,jolt=0,least=99;
     for(let t=0;t<seconds;t+=dt){
       steer(p,line,run,dt,'KeyW ShiftLeft');if(Math.hypot(s.x-line.at(-1)[0],s.z-line.at(-1)[1])<30)break;

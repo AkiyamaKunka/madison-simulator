@@ -34,7 +34,7 @@ export class Ahead{
   constructor(ride){this.ride=ride;this.reset()}
   reset(){this.way=[];this.list=[];this.end=Infinity;this.side=this.x=this.z=0;this.far=near}
   // m/s2 it counts on, a little less than the brakes can do.
-  get hard(){const {bike}=this.ride;return .93*(bike.braking??bike.ride.brake)}
+  get hard(){return .93*this.ride.bike.braking}
   // Once per frame: the street the rider goes along, as far as the motorcycle needs to stop, where it
   // ends for good, and who is on it.
   survey(cars,people){
