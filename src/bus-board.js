@@ -54,16 +54,15 @@ function visits(stops,duties,off){
 }
 /** The first trips of the next day that has any. */
 function nextDay(stops,net,date){
+  const calls=stops.flatMap(o=>o.calls);
+  const runs=net.runs.filter(r=>calls.some(c=>c.line===r.line));
   for(let n=1;n<60;n++){
-    const on=addDays(date,n),day=dayKind(on,net.calendar),first=new Map();
-    const calls=stops.flatMap(o=>o.calls),lines=new Set(calls.map(c=>c.line));
-    for(const run of runsOf(net,day.kind)){
-      if(!lines.has(run.line)||day.off.includes(run.route))continue;
-      for(const c of calls){
-        if(c.line!==run.line||c.s<run.s[0]-.3||c.s>run.s.at(-1)-.3)continue;
-        const p={run,...printed(run,c.s)},o=first.get(sign(run));
-        if(!o||p.minute<o.minute)first.set(sign(run),p)
-      }
+    const on=addDays(date,n),{kind,off}=dayKind(on,net.calendar),first=new Map();
+    for(const run of runsOf({runs},kind))for(const {line,s} of calls){
+      if(line!==run.line||off.includes(run.route)||
+        s<run.s[0]-.3||s>run.s.at(-1)-.3)continue;
+      const p={run,...printed(run,s)},o=first.get(sign(run));
+      if(!o||p.minute<o.minute)first.set(sign(run),p)
     }
     if(!first.size)continue;
     const list=[...first.values()].sort((a,b)=>a.minute-b.minute);
@@ -136,7 +135,10 @@ export function cardText(stop,second,net,{date,duties,near=[]}){
   const {all}=kept,starts=all.filter(v=>!v.end);
   const seen=new Map(near.map(b=>[b.duty,b])),bus=v=>seen.get(v.duty);
   const wait=v=>v.leave+(bus(v)?.late??0)-second;
-  const left=v=>{const b=bus(v);return b?.leg?b.leg.n>v.leg.n||b.leg===v.leg&&b.s>v.past:wait(v)<=0};
+  const left=v=>{
+    const b=bus(v);
+    return b?b.leg.n>v.leg.n||b.leg===v.leg&&b.s>v.past:wait(v)<=0
+  };
   // where a trip ends nobody gets on: only name the bus while it is there
   const come=all.filter(v=>!left(v)&&(!v.end||
     wait(v)<120&&whereabouts(v,second,bus(v))?.here));
@@ -155,9 +157,8 @@ export function cardText(stop,second,net,{date,duties,near=[]}){
   }
   let rows=[...groups.values()].map(([v,then])=>{
     const text=words(v,second,bus(v)),o=then&&words(then,second,bus(then));
-    if(o)text.more=[text.more,o.when&&o.when===text.when?'another right behind it':
-      o.when&&'then '+o.when]
-      .filter(Boolean).join(', ');
+    if(o?.when)text.more=[text.more,o.when===text.when?'another right behind it':
+      'then '+o.when].filter(Boolean).join(', ');
     return row(v,text)
   });
   let note='';
