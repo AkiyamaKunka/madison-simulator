@@ -204,11 +204,19 @@ function show(state){
   assert(zero.y>sixty.y+30&&sixty.x<zero.x-30&&end.x>zero.x+10&&end.y<zero.y-60,'the speed runs clockwise from straight down');
   assert(right[0].x<right[8].x-60&&right.every(w=>w.y<right[8].y+20)&&right[4].y<right[0].y,'the revs go over the top');
   assert(Math.abs(mean(right,'x')-mean(left,'x'))>120,'two clocks far apart');
+  // Both needles point at the printed figures: 1.58 degrees for one mph, 15 for a thousand revs.
+  const [hubR,hubL]=[...model.gauge.matchAll(/vec2\(([\d.]+),([\d.]+)\)/g)].map(m=>[+m[1],+m[2]]);
+  const [,zero2,step2]=model.gauge.match(/([\d.]+)\+([\d.]+)\*clamp\(revs/).map(Number),[,step1]=model.gauge.match(/([\d.]+)\*clamp\(pace/).map(Number);
+  near(step1,1.58,.01,'speedometer');near(step2,15,.1,'rev counter');
+  for(const [list,[x,y],at] of [[left,hubL,v=>step1*v],[right,hubR,v=>zero2+step2*v]])for(const w of list){
+    const a=at(+w.t)*Math.PI/180,u=w.x-x,v=w.y-w.size*.33-y;
+    assert(-Math.sin(a)*u+Math.cos(a)*v>.999*Math.hypot(u,v),`the needle misses the figure ${w.t}`)
+  }
+  // Nothing is written under the hub of a needle, 12.5 pixels wide.
+  for(const w of words)for(const [x,y] of [hubL,hubR])
+    assert(Math.abs(w.x-x)>12.5+w.t.length*w.size*.28||Math.abs(w.y-w.size*.35-y)>12.5+w.size*.36,`"${w.t}" is hidden under a needle`);
   assert(!show({mph:20,gear:2,limit:0,time:'1:00',trip:0}).words.some(w=>w.t==='LIMIT'),'no sign without a limit')
 }
-// Both needles turn with the real scales: 1.58 degrees for one mph, 15 for a thousand revs.
-assert(/1\.58\*clamp\(pace/.test(model.gauge)&&/148\.0\+15\.0\*clamp\(revs/.test(model.gauge),'the needles follow pace and revs');
-
 // ---- Six even beats, two quiet ones in a row, one main tone at a twentieth of the revs
 {
   const {fire}=bike.sound,beats=fire.map(f=>f[0]),force=fire.map(f=>f[1]);

@@ -113,7 +113,7 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   });
   const [[a,b],[u,v]]=hubs;
   text('mph',a+22,b+27,12,pale,600,'center');
-  text('x1000',u+17,v+5,9,pale,600,'center');
+  text('x1000',u,v-39.5,9.5,pale,600,'center');
   // Red from six to eight thousand.
   c.beginPath();c.arc(u,v,66,...[6,8].map(k=>(clock.revs[0]+clock.revs[1]*k+90)*Math.PI/180));c.lineWidth=5;c.strokeStyle='#c4362c';c.stroke();
   // Neutral and the brakes' check light up at a stop.
