@@ -7,7 +7,7 @@ import {shell,net,whole,loft,solid,block,both,sheet,bend,dial,
   paint,plastic,steel,lamp,shellPaint,clear,chrome} from './motorcycle-shape.js';
 import {vfour} from './motorcycle-vfour.js';
 
-export const red=0xc4231c,alloy=0xa2a7ab,gold=0xa67c33,black=0x17181a,coal=0x222326,silver=0xa3a5a7,deep=0x5f110d;
+export const red=0xc4231c,alloy=0x8e9296,gold=0xa67c33,black=0x17181a,coal=0x222326,silver=0xa3a5a7,deep=0x5f110d;
 const {rake}=vfour.size,{front}=vfour.wheels;
 // The steering line meets the road ahead of the front contact. The fork runs
 // parallel to it, 35 mm ahead.
@@ -225,7 +225,7 @@ export function tank(m,level=2){
   // A black band runs over the middle of the metal from the cap to the seat.
   lay(metalRows,(p,f)=>{
     const strip=([,k])=>k>=wide/2-mid&&k<wide/2+mid;
-    shell(m,p,f.filter(q=>!strip(q)).map(q=>q[0]),alloy,chrome,{crease:.8,about:[0,.84,.03]});
+    shell(m,p,f.filter(q=>!strip(q)).map(q=>q[0]),alloy,chrome,{crease:1.2,about:[0,.84,.03]});
     shell(m,p,f.filter(strip).map(q=>q[0]),0x101113,shellPaint,{crease:.8,about:[0,.84,.03]})
   });
   if(!level)return;
