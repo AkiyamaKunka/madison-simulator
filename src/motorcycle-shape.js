@@ -33,18 +33,35 @@ export class Shape extends Batch{
   }
   // Tints, surfaces and joints fit in bytes. Positions keep full precision.
   build(){
-    const g=this.geometry(),n=this.tile.length,joint=new Uint8Array(n);
+    const g=this.geometry(),n=this.tile.length,joint=new Uint8Array(n),tint=new Uint8Array(3*n),{col}=this;
+    for(let i=0;i<3*n;i++)tint[i]=Math.round(clamp(col[i])*255);
     for(const [a,b,k] of this.joints)joint.fill(k,a,b);
-    g.setAttribute('tint',new T.BufferAttribute(Uint8Array.from(this.col,c=>Math.round(clamp(c)*255)),3,true));
-    g.setAttribute('tile',new T.BufferAttribute(Uint8Array.from(this.tile),1));
+    g.setAttribute('tint',new T.BufferAttribute(tint,3,true));
+    g.setAttribute('tile',new T.BufferAttribute(new Uint8Array(this.tile),1));
     g.setAttribute('joint',new T.BufferAttribute(joint,1));
     return g
   }
 }
 
+// Links need to know how far along the chain they are: u is that in metres, v goes
+// from -.5 to .5 across. A chain is either a long box or a flat arc round a sprocket.
+function along(points){
+  const mid=points.reduce((s,p)=>plus(s,p,1/points.length),[0,0,0]),a=points[0],c=points.at(-1);
+  if(points.every(p=>Math.abs(p[0]-a[0])<1e-6)&&points.length>8){
+    // The centre of the circle through three points of the arc, all on one of its edges.
+    const [p,q,r]=[a,points[(points.length>>2)*2],points[points.length-2]].map(([,y,z])=>[z,y]);
+    const [ax,ay,bx,by]=[q[0]-p[0],q[1]-p[1],r[0]-p[0],r[1]-p[1]],d=2*(ax*by-ay*bx),s=ax*ax+ay*ay,t=bx*bx+by*by;
+    const z=p[0]+(by*s-ay*t)/d,y=p[1]+(ax*t-bx*s)/d,far=points.map(o=>Math.hypot(o[2]-z,o[1]-y)),low=Math.min(...far),high=Math.max(...far);
+    // Counted from behind, where a chain lies on its sprocket.
+    return (o,i)=>[Math.atan2(o[1]-y,z-o[2])*(low+high)/2,(far[i]-low)/(high-low)-.5]
+  }
+  const far=vec(mid,c),way=unit(points.reduce((s,p)=>plus(s,vec(mid,p),Math.sign(dot(vec(mid,p),far))),[0,0,0])),up=[0,way[2],-way[1]];
+  const high=Math.max(...points.map(p=>Math.abs(dot(vec(mid,p),up))));
+  return p=>{const w=vec(mid,p);return [dot(w,way),dot(w,up)/high/2]}
+}
 // Corners are shared by index. Faces that meet at less than the crease angle
 // share a normal, so panels stay smooth while their edges stay crisp.
-export function shell(m,points,faces,color,id,{crease=.62,tone,uv,about}={}){
+export function shell(m,points,faces,color,id,{crease=.62,tone,uv=id===chain?along(points):undefined,about}={}){
   const area=faces.map(f=>{
     const n=[0,0,0];
     f.forEach((a,i)=>{
@@ -58,21 +75,27 @@ export function shell(m,points,faces,color,id,{crease=.62,tone,uv,about}={}){
     if(dot(area[k],vec(about,points[f[0]]))>=0)return f;
     area[k]=area[k].map(v=>-v);return [...f].reverse()
   });
-  const facing=area.map(unit),around=points.map(()=>[]),limit=Math.cos(crease),made=new Map(),dye=rgb(color);
+  // Runs for every corner of every face while somebody waits for the machine, so
+  // it adds up numbers instead of lists.
+  const facing=area.map(unit),around=points.map(()=>[]),limit=Math.cos(crease),made=points.map(()=>[]),dye=rgb(color);
   faces.forEach((f,k)=>{for(const i of f)around[i].push(k)});
   faces.forEach((f,k)=>{
-    if(Math.hypot(...area[k])<1e-10)return;
+    const [p,q,r]=area[k],[a,b,c]=facing[k];
+    if(p*p+q*q+r*r<1e-20)return;
     const ids=f.map(i=>{
-      let n=[0,0,0];
-      for(const j of around[i])if(dot(facing[j],facing[k])>limit)n=plus(n,area[j]);
-      n=unit(n);
-      const key=i+':'+n.map(v=>Math.round(v*60));
-      if(!made.has(key)){
-        const p=points[i],[u,v]=uv?uv(p,i):[p[2],p[1]];
-        made.set(key,m.tile.length);
-        m.v(p,n,tone?dye.map(c=>c*tone(p,i)):dye,u,v,id)
+      let x=0,y=0,z=0;
+      for(const j of around[i]){
+        const g=facing[j];
+        if(g[0]*a+g[1]*b+g[2]*c>limit){const n=area[j];x+=n[0];y+=n[1];z+=n[2]}
       }
-      return made.get(key)
+      const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
+      // One corner for all faces that see almost the same normal here.
+      const X=Math.round(x*60),Y=Math.round(y*60),Z=Math.round(z*60),own=made[i];
+      for(const o of own)if(o[0]===X&&o[1]===Y&&o[2]===Z)return o[3];
+      const at=m.tile.length,[u,v]=uv?uv(points[i],i):[points[i][2],points[i][1]];
+      own.push([X,Y,Z,at]);
+      m.v(points[i],[x,y,z],tone?dye.map(c=>c*tone(points[i],i)):dye,u,v,id);
+      return at
     });
     for(let i=2;i<ids.length;i++)m.idx.push(ids[0],ids[i-1],ids[i])
   })
@@ -166,7 +189,11 @@ export function bend(marks){
     }
   }
   const w=A.map((r,i)=>r[N]/r[i]);
-  return (z,y)=>marks.reduce((s,[a,b],i)=>s+w[i]*U(z-a,y-b),w[n]+w[n+1]*z+w[n+2]*y)
+  return (z,y)=>{
+    let s=w[n]+w[n+1]*z+w[n+2]*y;
+    for(let i=0;i<n;i++)s+=w[i]*U(z-marks[i][0],y-marks[i][1]);
+    return s
+  }
 }
 const inside=(ring,u,v)=>{
   let odd=false;
@@ -339,13 +366,15 @@ export function tire(m,{y,z,r,w},level,inner){
   spun(m,0,y,z,1,(level>1?line:line.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?inner:k*r]),n,0x232325,tread);
   for(let i=from;i<m.tile.length;i++)m.uv[2*i+1]/=r
 }
-// A brake disc on side s of a wheel with a dark carrier.
-export function rotor(m,{y,z},x,outer,inner,s,level,color=0xc9cbca){
+// A brake disc on side s of a wheel with a dark carrier, or with one of your own close by:
+// carrier(at,face) gets a point from radius, angle and distance, and the plane of the disc.
+export function rotor(m,{y,z},x,outer,inner,s,level,color=0xc9cbca,carrier=null){
   const at=(q,t,x)=>[x,y+q*Math.cos(t),z+q*Math.sin(t)],k=[8,16,44][level],from=m.tile.length;
   spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,color,disc);
   if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,color,disc);
   // Every other corner of the rim lies further in, which makes it wavy.
   if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
+  if(level>1&&carrier)return carrier(at,x);
   if(level)for(let i=0;i<(level>1?5:3);i++){
     // A slim gap runs round the carrier. Bright buttons bridge it.
     const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);

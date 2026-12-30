@@ -15,6 +15,24 @@ vec3 around(vec3 r,float sh){
 }
 vec3 sunColor(){return mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun());}`;
 
+// The colors of a machine in the shade, outside and from the seat. Only the blue sky lights the world
+// there. Red would turn purple, bare metal and a white plate blue, so each keeps more of its own
+// color. Not the lime, which is green enough.
+export const shady=`
+float reds(vec3 b){return clamp(9.*(b.r-max(b.g,b.b))-.27,0.,1.);}
+// \`day\` is the light on something white, red comes from reds().
+vec3 daylight(vec3 day,vec3 b,float red){
+  float blue=min(max(day.b-day.r,0.)*10.,1.)*clamp(1.-10.*(b.g-max(b.r,b.b)),0.,1.);
+  return mix(day,vec3(dot(day,vec3(.30,.59,.11))),(.66+.26*red)*blue);
+}
+// A red paint also mirrors the sky without its blue.
+vec3 mirrored(vec3 world,float red){return mix(world,dot(world,vec3(.32,.58,.10))*vec3(1.06,.98,.95),.8*red);}
+// What dull metal gives back: road, then sky, without clouds or leaves in it.
+vec3 dull(vec3 r,float sh){
+  vec3 sky=mix(vec3(.84,.85,.86),vec3(.95,.86,.76),lowSun())*(.80+.20*sh);
+  return mix(vec3(.31,.305,.295)*(.55+.45*sh),sky,smoothstep(-.30,.42,r.y));
+}`;
+
 // Helpers for the paint of every motorcycle, see motorcycle-sport-paint.js.
 export const decor=`
 // 1 between a and b. e is how much v changes across one pixel. It is taken from the derivatives
@@ -109,8 +127,49 @@ void main(){
   vColor=tint;vUv=uv;vTile=tile;
   gl_Position=projectionMatrix*viewMatrix*p;
 }`;
-const fragment=paint=>common+shared+surroundings+decor+mirrorFinish+paint+`
+// Tire, brake disc, chain and number plate. Lengths are in metres.
+const wheels=`
+// The tread: long grooves that sweep from near the middle to the shoulder, thirteen on each side,
+// and short ones between them. r is the share of the radius, x the place across the tire.
+float tread(float turn,float x,float r,float e){
+  const float step_=.15;
+  float path=3.4*x-1.1*(1.-max(r,.955)),slant=mix(.52,.31,smoothstep(.980,.993,r));
+  vec2 f=abs(mod(turn*13.*step_-path+vec2(.5,0.)*step_,step_)-.5*step_)*slant;
+  float shoulder=smoothstep(.895,.925,r);
+  vec2 wide=vec2(.0021*smoothstep(.007,.017,x)*shoulder,.0017*max(smoothstep(.003,.006,x)*(1.-smoothstep(.015,.020,x)),shoulder*(1.-smoothstep(.940,.955,r))));
+  vec2 cut=(1.-smoothstep(wide-e,wide+e,f))*min(vec2(1.),wide/e);
+  return max(cut.x,cut.y);
+}
+// Raised marks on the side wall that read as writing from a few steps away. They are no letters.
+float marks(float turn,float v){
+  float k=fract(turn*3.)*46.,i=floor(k),f=fract(k),h=fract(sin(i*12.9+4.1)*437.5);
+  float ink=max(step(.18,f)*step(f,.38),max(step(.62,f)*step(f,.80)*step(.35,h),step(.18,f)*step(f,.80)*step(abs(v-(h>.6?.5:.88)),.10)));
+  return ink*step(abs(v-.5),.5)*step(4.,i)*step(i,h>.5?15.:14.)*step(.12,fract(i*.143));
+}
+// Links side by side: round ends with a pin in each, a waist between them, every other one behind.
+vec3 link(vec3 b,vec2 uv,float e){
+  float t=uv.x/.0159,k=floor(t),f=abs(fract(t)-.5),v=abs(uv.y);
+  float a=(.5-f)*.0159,q=length(vec2(a,v*.0115)),behind=mod(k,2.);
+  float edge=.50-.17*(1.-smoothstep(.16,.42,f)),out_=smoothstep(edge-.03,edge+.05+60.*e,v+.02);
+  float seam=behind*(1.-smoothstep(.0003,.0010+e,abs(q-.0055))),pin=1.-smoothstep(.0017,.0023+e,q),ring=1.-smoothstep(.0003,.0007+e,abs(q-.0028));
+  vec3 c=b*(1.-.24*behind*step(.0055,q))*(1.-.55*max(seam,.7*ring))*(1.+.25*pin);
+  return mix(mix(c,b*.16,out_),b*.68,smoothstep(.0025,.0065,e));
+}
+// Noughts only, so that it is nobody's number.
+vec3 number(vec2 uv,float e){
+  vec2 p=(uv-.5)*vec2(.178,.102),q=abs(p);
+  float inside=max(q.x-.0855,q.y-.0475),line=(1.-smoothstep(.0007,.0007+e,abs(inside+.0035)));
+  float x=q.x-.0075,i=floor(x/.0220);
+  vec2 d=abs(vec2(x-(i+.5)*.0220,p.y+.002))-vec2(.0038,.0170);
+  float o=abs(length(max(d,0.))+min(max(d.x,d.y),0.)-.0036)-.0019,ink=(1.-smoothstep(-e,e,o))*step(0.,x)*step(i,2.);
+  float bolt=1.-smoothstep(.0035,.0035+e,length(vec2(q.x-.070,q.y-.040)));
+  vec3 c=mix(vec3(.90,.90,.885),vec3(.115,.135,.235),max(ink,.55*line));
+  return mix(c,vec3(.42),bolt)*(1.-.4*smoothstep(0.,e,inside));
+}`;
+
+const fragment=paint=>common+shared+surroundings+shady+decor+mirrorFinish+wheels+paint+`
 uniform vec3 dye,stripe; // helmet
+uniform vec4 axles; // y and z of the front one, then of the rear one
 void main(){
   int id=int(vTile+.5);
   vec3 n=normalize(vN),b=vColor,p=vP;
@@ -118,9 +177,11 @@ void main(){
   bool lining=!gl_FrontFacing;
   if(lining)n=-n;
   vec2 uv=vUv;
-  if(id==21){gl_FragColor=vec4(fogged(chromeAt(lining?b*.22:b,n,V,p,uv,vL.y,visibility(p,n)),p),1.);return;}
+  float sh=visibility(p,n);
+  if(id==21){gl_FragColor=vec4(fogged(chromeAt(lining?b*.22:b,n,V,p,uv,vL.y,sh),p),1.);return;}
   float near=1.-smoothstep(5.,16.,distance(cameraPosition,p));
   float coat=0.,spec=.08,power=24.,glow=0.,opacity=1.;
+  float e=.5*length(fwidth(p)); // about a pixel
   if(id==1||id==14||id==19||id==20){ // enamel
     coat=.075;spec=.32;power=70.;
     if(id==1&&!lining)b=livery(b,vL);
@@ -145,40 +206,50 @@ void main(){
       coat=.05*band;spec=.42;
     }
   }else if(id==2){spec=.10;power=16.;coat=.012;} // moulded plastic
-  else if(id==3){spec=.17+.22*step(.35,b.r);power=26.;coat=.015+.09*step(.35,b.r);b*=.93+.14*tex(31.,vL.zy*9.+vL.x*3.).g;} // cast metal
+  else if(id==3){spec=.17+.22*step(.35,b.r);power=26.;coat=.015+.09*step(.35,b.r);} // cast metal
   else if(id==4){spec=.05;power=10.;}
   else if(id==5){spec=.6;power=54.;coat=.30;b*=.80;} // bare metal
   else if(id==18){ // tire, uv.y is the share of its radius
-    float r=uv.y,x=abs(vL.x),a=uv.x*6.28318;
-    float cut=fract(a*4.4563+x*17.+step(0.,vL.x)*.5);
-    float groove=smoothstep(.0,.03,cut-.04)*(1.-smoothstep(.0,.03,cut-.13));
-    groove*=smoothstep(.010,.014,x)*smoothstep(.907,.93,r);
-    b*=1.-.55*groove*near;
-    float ring=(1.-smoothstep(.86,.873,r))*smoothstep(.787,.80,r);
-    b*=1.+.16*ring*step(.6,fract(r*78.))*near;
-    b*=.9+.2*smoothstep(.90,1.,r);
-    spec=.055;power=9.;
+    // A tire that measures v on a wheel of .3 m stays below .5.
+    float r=uv.y<.5?uv.y/.3:uv.y,x=abs(vL.x);
+    spec=.05;power=8.;b*=.74;
+    // The edge of the tread, then a ridge that guards the rim, with marks between them.
+    float fine=max(.004,e*3.3);
+    if(r>.87){
+      // Grooves point one way in front and the other way behind. The sides take turns.
+      float turn=(vL.z>0.?-uv.x:uv.x)+step(0.,vL.x)*.0385;
+      b*=(1.-.72*tread(turn,x,r,e)*near)*(1.-.30*(1.-smoothstep(.002,.002+fine,abs(r-.893)))*near);
+    }else b*=1.+(.42*(1.-smoothstep(.003,.003+fine,abs(r-.806)))+.30*marks(uv.x,(r-.832)/.036)*(1.-smoothstep(.0015,.004,e)))*near;
+    b*=.94+.10*smoothstep(.90,1.,r);
   }else if(id==9){ // seat
-    b*=.86+.32*tex(31.,vL.xz*7.).g;spec=.07;power=8.;
+    spec=.07;power=8.;
     #ifdef OWN_SEAM
     b*=1.-.55*gap(vL.zy,OWN_SEAM)*near;
     #endif
   }else if(id==10){ // radiator
-    float line=.5+.5*sin(vL.y*690.);
-    b*=mix(.62,.34+.62*line,near);b*=.75+.25*sin(vL.x*1500.)*near;spec=.05;
+    float line=abs(fract(vL.y*110.)-.5)*2.,w=clamp(e*220.,.08,1.);
+    b*=mix(.34+.72*smoothstep(.62-w,.62+w,line),.62,smoothstep(.45,1.,w));spec=.05;
+  }else if(id==11&&b.g<.2){ // the slotted ring of the wheel speed sensor
+    float w=clamp(e*160.,.05,1.),slot=1.-smoothstep(.30-w,.30+w,abs(fract(uv.x*48.)-.5)*2.);
+    b=mix(b,vec3(.60),.8*slot*within(uv.y,e,.037,.049));spec=.12;
   }else if(id==11){ // drilled brake disc
-    bool bright=b.r>.85;
-    float r=uv.y,wide=bright?.0172:.0118,row=floor((r-.001)/wide),c=.001+(row+.5)*wide,k=floor(6.28318*c/(bright?.047:.027));
-    float along=(fract(uv.x*k+row*.37)-.5)*6.28318*c/k;
-    float hole=1.-smoothstep(bright?.0021:.0030,bright?.0030:.0040,length(vec2(along,r-c)));
-    b*=1.-.80*hole*near;
-    b*=.72+.20*pow(abs(sin(uv.x*6.28318+1.1+n.x)),6.);
-    spec=.5;power=30.;coat=.20*(1.-hole);
-  }else if(id==13){b*=mix(.75,.62+.38*smoothstep(-.5,.5,sin(vL.z*395.)),near);spec=.2;}
-  else if(id==12){ // blank campus plate with a red band
-    vec2 q=min(uv,1.-uv);
-    b=mix(vec3(.90,.91,.89),vec3(.66,.10,.12),smoothstep(.80,.81,uv.y));
-    b*=.72+.28*smoothstep(.02,.03,min(q.x*1.75,q.y));spec=.2;power=40.;
+    float light=dot(b,vec3(.333)),r=uv.y;
+    // Small holes in slanted rows of three and two by turns. Brighter discs have fewer.
+    vec3 grid=light>.85?vec3(.0162,.07242,30.):vec3(.01275,.0653,42.);
+    float row=floor((r-grid.y)/grid.x+.5),group=uv.x*grid.z+row*.34,along=(fract(group)-.5)*6.28318*r/grid.z;
+    float q=length(vec2(along,r-grid.y-row*grid.x)),wide=light>.85?.0031:.0028,hole=(1.-smoothstep(wide-e,wide+e,q))*min(1.,wide/e);
+    hole*=1.-step(1.,mod(floor(group),2.))*step(1.,mod(row,2.));
+    // Every disc is bright steel, also one with a dark tint. It is brushed round the axle, so light
+    // stands in it as two fans that stay where they are while the wheel turns.
+    vec2 out_=vL.yz-(vL.z>0.?axles.xy:axles.zw),dx=dFdx(vL.yz),dy=dFdy(vL.yz);
+    vec3 round_=normalize((dFdx(p)*(out_.x*dy.y-out_.y*dy.x)+dFdy(p)*(dx.x*out_.y-dx.y*out_.x))*(dx.x*dy.y-dx.y*dy.x)+vec3(1e-20));
+    float h=dot(normalize(V+sun),round_),v=dot(normalize(V+vec3(0.,1.,0.)),round_);
+    b=mix(vec3(light),b,.3)*.55+vec3(.375,.372,.365);
+    b*=.835+.20*pow(max(0.,1.-v*v),10.)+.42*pow(max(0.,1.-h*h),46.)*sh;
+    b*=1.-.78*hole*near-.07*(1.-near);
+    spec=.16*(1.-hole);power=20.;coat=.22*(1.-hole*near);
+  }else if(id==13){b=link(b,uv,e);spec=.2;coat=.10;}
+  else if(id==12){b=number(uv,max(e,.0002));spec=.2;power=40.;
   }else if(id==6){vec4 q=lamp(b,uv,vL);b=q.rgb;glow=max(.05,q.w);spec=.8;power=240.;coat=.10*(1.-q.w);
   }else if(id==7){ // tail lamp: red behind clear glass, and the reflectors
     if(b.b>.5){
@@ -191,7 +262,7 @@ void main(){
     spec=.5;power=120.;coat=.08;
   }else if(id==8){ // turn signals: clear behind, smoked in the fairing
     b=mix(b,vec3(.74,.42,.16),.14*step(.6,b.g));glow=.08;spec=.6;power=170.;coat=.10;
-  }else if(id==15){coat=.90;spec=.9;power=400.;b=vec3(.10,.115,.125);}
+  }else if(id==15){coat=.90;spec=.9;power=400.;b=vec3(.45,.47,.49);}
   else if(id==17){coat=.07;spec=.7;power=240.;}
   else if(id==16){
     vec2 q=min(uv,1.-uv);
@@ -203,17 +274,23 @@ void main(){
   }
   if(lining&&id!=16&&id!=15){b=mix(vec3(.052,.053,.056),b,id==14||id==3||id==5?.8:.06);coat=0.;spec=.03;}
   vec3 R=reflect(-V,n);
-  float sh=visibility(p,n),facing=1.-abs(dot(n,V)),F=pow(facing,4.);
+  float facing=1.-abs(dot(n,V)),F=facing*facing,red=reds(b);F*=F;
   float glint=max(0.,dot(R,sun));
   coat*=1.+(id==5||id==15||id==11?0.:7.*F);
-  vec3 c=mix(litAt(b,n,sh,p),b,glow);
-  // Metal colors what it mirrors.
-  if(coat>.002)c=mix(c,around(R,sh)*(id==5?b*1.7:vec3(1.)),min(.96,coat));
+  vec3 c=mix(b*daylight(litAt(vec3(1.),n,sh,p),b,red),b,glow);
+  if(coat>.002){
+    // Metal colors what it mirrors. Plastic and satin paint show no more than light and dark. A mirror
+    // seen from outside shows a pale sky, wherever it points.
+    vec3 world=id==15?mix(mix(vec3(.75,.775,.795),vec3(.70,.74,.785),uv.y),vec3(.86,.75,.64),lowSun())*(.80+.18*sh)*(.86+.12*uv.y+.10*R.z*R.z)
+      :dull(R,sh)*(id==5||id==11||id==13?b*1.7:vec3(1.));
+    if(id==1||(id>15&&id<20)||(id>5&&id<9))world=mirrored(around(R,sh),red);
+    c=mix(c,world,min(.96,coat));
+  }
   c+=spec*pow(glint,power)*sh*sunColor()*(1.-glow*.6);
   gl_FragColor=vec4(fogged(c,p),min(1.,opacity+spec*pow(glint,power)*(id==16?1.:0.)));
 }`;
 
-// `own` holds what differs between two motorcycles: moves, dye and stripe. Two
+// `own` holds what differs between two motorcycles: moves, axles, dye and stripe. Two
 // with the same model share their programs.
 export function machineFinish(light,own,{paint}){
   const uniforms={...light.u,...own},text=fragment(paint);
