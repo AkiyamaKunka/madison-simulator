@@ -11,7 +11,6 @@ export function travelSpeed(mode,boost=false){
   if(mode==='hotdog')return (boost?34:22)*mph;
   if(mode==='recumbent')return (boost?20:14)*mph;
   if(mode==='bike')return (boost?23:16)*mph;
-  if(mode==='moto')return (boost?45:25)*mph;
   return boost?4.54:2.23
 }
 export function steeringRate(mode,speed){
