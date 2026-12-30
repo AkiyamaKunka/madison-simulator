@@ -281,10 +281,13 @@ export class Optics{
     this.localFinish=shader('#define LOCAL_LIGHT 1\n'+finish);
     this.layer=new T.Mesh(g,this.filter);this.layer.frustumCulled=false;this.pass.add(this.layer)
   }
-  targets(w,h,q){
-    const samples=this.software||this.compact||q<2?0:4;
+  targets(w,h,q,still=-1){
+    const baseSamples=this.software||this.compact||q<2?0:4;
     const temporal=q>0||!!this.autoAA||!!this.lens;
-    const wide=keepHighlights(this.highlightSupport,w,h,samples,q);
+    const wide=keepHighlights(this.highlightSupport,w,h,baseSamples,q);
+    // Halve interactive HDR sample storage alongside TAA. Keep 4x for
+    // captures (including direct photograph calls) and 8-bit targets.
+    const samples=baseSamples&&wide&&this.highlightSupport.two&&!this.capturing&&still<0?2:baseSamples;
     if(this.image?.width===w&&this.image.height===h&&this.samples===samples&&q===this.q&&this.history===temporal&&this.wide===wide)return;
     this.history=temporal;
     this.q=q;
@@ -356,7 +359,7 @@ export class Optics{
   }
   render(scene,cam,time,q,still=-1){
     const {renderer:r,u}=this;
-    this.targets(r.domElement.width,r.domElement.height,q);
+    this.targets(r.domElement.width,r.domElement.height,q,still);
     this.temporal.start(cam,this.image.width,this.image.height,still);
     u.frameTime.value=time;u.quality.value=q;
     // Frames with no history, sample coverage or photo exposures need
