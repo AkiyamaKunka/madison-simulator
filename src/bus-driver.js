@@ -107,15 +107,24 @@ export class Bus{
   }
   /** Someone in the way, or about to step into it. Not who is in the bus. */
   meets(p){
-    const reach=6+this.speed*this.speed/(2*SLOWER);
-    if(Math.abs(p.x-this.fx)>reach+8||Math.abs(p.z-this.fz)>reach+8||
-      Math.abs(p.y-this.y)>4.5||this.holds(p))return;
+    const v=this.speed,reach=6+v*v/(2*SLOWER),x=p.x-this.fx,z=p.z-this.fz;
+    // nor who is on a bridge above it. A street may rise by 8 in 100.
+    if(Math.abs(x)>reach+8||Math.abs(z)>reach+8||
+      Math.abs(p.y-this.y)>2+.08*Math.hypot(x,z))return;
+    if(this.holds(p)){
+      // Just inside the front of a bus that has nearly stopped: stay there.
+      if(v<1&&!this.ridden&&x*this.dx+z*this.dz>this.kind.front-1)this.person=0;
+      return
+    }
     const room=this.width+p.radius,far=Math.min(END,BEHIND+Math.ceil(reach/2)+2);
-    let d=this.reach(p.x,p.z,room+.25,far);
+    // Many curbs are 1.6 m from the middle of the lane. Whoever stands still
+    // there is only in the way of the bus itself.
+    const still=!(p.vx**2+p.vz**2>.4);
+    let d=this.reach(p.x,p.z,still?this.width+.35:room+.25,far);
     // Where they will be when the bus comes past, or while it still does:
     // a long bus in a turn needs its time.
-    const v=this.speed,long=v<5&&Math.hypot(p.x-this.fx,p.z-this.fz)<14?5:2;
-    if(p.vx||p.vz)for(let t=.5;t<=long;t+=.5){
+    const long=v<5&&Math.hypot(x,z)<14?5:2;
+    if(!still)for(let t=.5;t<=long;t+=.5){
       const e=this.reach(p.x+p.vx*t,p.z+p.vz*t,room,far);
       if(e<d&&e<v*(t+.7)+3&&e+this.kind.length>v*(t-.5))d=e
     }

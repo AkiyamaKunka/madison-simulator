@@ -64,7 +64,7 @@ export class Buses{
     this.enter(second,walker,dt);
     const cars=[...traffic.group.visible&&traffic.flow?.units||[],...this.van(dt)];
     const {near}=this,users=this.people(walker,dt,actors);
-    const waiting=this.still>1.5?walker:null;
+    const waiting=this.still>1.5?this.me:null;
     const n=dt?Math.ceil(dt/STEP):0,h=dt/n;
     for(let i=1;i<=n;i++){
       const ago=dt-i*h;
@@ -117,19 +117,26 @@ export class Buses{
   placed(b,at){
     b.fresh=true;
     for(const o of this.near)
-      if(o!==b&&o.loose&&far(o,at)>UNSEEN-30&&overlap(o,b)>-3&&o.toPlan(this.second))
+      if(o!==b&&o.loose&&far(o,at)>this.unseen&&overlap(o,b)>-3&&o.toPlan(this.second))
         this.placed(o,at)
   }
-  /** The visitor and the people of the game, as in the rules for cars. */
+  /** The visitor and the people of the game, as in the rules for cars: a
+   *  drone above 3.55 m is in nobody's way. While it flies the visitor stands
+   *  where the figure "You" is drawn. */
   people(walker,dt,actors){
-    const {last}=this,{x,z}=walker,list=[];
+    const {last}=this,{x,y,z}=walker,list=[];
     let vx=0,vz=0;
     if(dt){
-      vx=(x-last.x)/dt;vz=(z-last.z)/dt;last.x=x;last.z=z;
+      vx=(x-last.x)/dt;vz=(z-last.z)/dt;Object.assign(last,{x,y,z});
       if(!(vx*vx+vz*vz<169))vx=vz=0
     }
-    list.push({x,z,y:walker.y-1.7,vx,vz,radius:.59});
-    this.still=vx*vx+vz*vz<.4?this.still+dt:0;
+    this.crowd??=this.traffic.group.parent?.children.find(o=>o.name==='People');
+    const you=this.crowd?.children.find(o=>o.name==='You'&&o.visible)?.position;
+    if(you)list.push({x:you.x,y:you.y,z:you.z,vx:0,vz:0,radius:.59});
+    if(!you||y-this.world.floor(x,z)<3.55)
+      list.push({x,z,y:y-1.7,vx,vz,radius:.59});
+    this.me=you?{x:you.x,y:you.y+1.7,z:you.z}:walker;
+    this.still=you||vx*vx+vz*vz<.4?this.still+dt:0;
     for(const [agent,{mesh}] of actors){
       if(!mesh.visible||agent.seated)continue;
       const {x,y,z}=mesh.position,v=agent.idle?0:agent.speed,a=mesh.rotation.y;
@@ -234,7 +241,9 @@ export class Buses{
       // Nobody sees a bus from the inside, or one at the end of its line.
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
       if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
-        const u=p.x-o.x,v=p.z-o.z;
+        // A drone over it or a bridge above or below it is not inside.
+        const u=p.x-o.x,v=p.z-o.z,up=p.y-b.y;
+        if(up>4.5||up<-1)continue;
         const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
         fade=Math.min(fade,clamp((out-.08)*2.76))
       }
