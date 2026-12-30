@@ -292,10 +292,12 @@ uniform vec3 jacket[3]; // cloth, band and line
 // A motorcycle rider's jacket: dark, with a colored and a light band round the
 // upper arm. The arms are spread in bind space, so one slanted axis finds them.
 // Short sleeves grow down to the wrist, which lies further out on tall figures.
+// Whatever skin is left beyond it wears a black glove, as in the view from the seat.
 vec3 racer(vec3 cloth,float cover,float body){
   vec2 q=vec2(abs(rest.x),eye.y-rest.y);
-  float along=dot(q,vec2(.74,.67)),across=dot(q,vec2(.67,-.74)),arm=step(-.16,across);
-  cover=max(cover,body*arm*step(.36,along)*step(along,1.47*eye.y-1.637));
+  float along=dot(q,vec2(.74,.67)),across=dot(q,vec2(.67,-.74)),arm=step(-.16,across),wrist=1.47*eye.y-1.637;
+  cloth=mix(cloth,vec3(.030,.030,.033)+.07*dot(cloth,vec3(.30,.55,.15)),body*arm*step(wrist,along));
+  cover=max(cover,body*arm*step(.36,along)*step(along,wrist));
   vec4 e=clamp((along-vec4(.405,.450,.458,.468))/max(fwidth(along),.001)+.5,0.,1.);
   // The bands stop short of the folds in the armpit.
   arm=clamp((across+.135)/max(fwidth(across),.001)+.5,0.,1.);

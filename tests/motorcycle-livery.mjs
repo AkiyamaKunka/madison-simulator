@@ -1,7 +1,9 @@
 // The decor of the lime motorcycle as its own shader draws it: the words read the
 // right way round on both sides, everything else is the same left and right. Then the
-// surfaces all motorcycles share, on small patches in the sun and in the shade.
+// surfaces all motorcycles share, on small patches in the sun and in the shade, and the
+// gloves of the riders.
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {decor} from '../src/motorcycle-surface.js';
@@ -83,6 +85,7 @@ try{
   await page.route(home+'**',r=>{
     const path=r.request().url().slice(home.length);
     if(!path)return r.fulfill({contentType:'text/html',body:`<!DOCTYPE html><script type="importmap">{"imports":{"three":"${home}node_modules/three/build/three.module.js"}}</script><canvas></canvas>`});
+    if(/\.(gz|webp)$/.test(path)){const data=readFileSync(new URL(path,root));return r.fulfill({body:path.endsWith('.gz')?gunzipSync(data):data})}
     r.fulfill({...script,...(path.endsWith('.json')?{contentType:'application/json'}:{}),body:readFileSync(new URL(path,root),'utf8')})
   });
   await page.addInitScript(()=>{
@@ -139,6 +142,22 @@ try{
       cam.position.set(0,1.5,0);cam.updateMatrixWorld(true);seat.raising=1;
       shoot(name+' from the seat',[0,1.5,0],[0,0,1],200,200,1,()=>seat.render(renderer,cam,still,0,false,true));seat.dispose()
     }
+    // The left hand of every character on its own, first as on foot, then as a rider: 60 mm round the wrist and the fingers.
+    const [{People,animateStudent},{decodeVisitors},{CHARACTERS,characterStyle},{Helmet,seatRider},{imageFromBlob}]=await Promise.all(['people','visitor-library','characters','motorcycle-rider','game-assets'].map(load));
+    light.visitors=decodeVisitors(await (await fetch(home+'public/world/visitors.gz')).arrayBuffer());
+    for(const [id,visitor] of light.visitors)for(const [key,name] of [['map',id],['detail',id+'-surface']]){
+      visitor[key]=new T.Texture(await imageFromBlob(await (await fetch(home+'art-source/compact/visitors/'+name+'.webp')).blob()));visitor[key].needsUpdate=true
+    }
+    const people=new People(new T.Scene(),{walls:[],street:{near:()=>[]},collide:()=>false,floor:()=>0},light),riders=[];
+    const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:10000}],length:10000},shop=new Motorcycles(light,bike,{machine:()=>new S.Shape().build(),paint}),own=shop.create(),helmet=new Helmet(own,bike);
+    for(const {id} of CHARACTERS){
+      const style=characterStyle(id),agent={style,character:id,seed:1,scale:1,idle:true,ride:false,recumbent:false,paddling:true,seated:false,coffee:false,speed:1.352,lane:0};
+      const actor=people.outfit(agent,2),entry={x:0,z:0,y:0,d:1,dx:0,dz:1,travel:30,grade:0,fade:1,ride:false,agent,steer:0,path},[x,y,z]=bike.pose.hand;
+      actor.manner.paired=false;people.dress(actor,2);scene.add(actor.mesh);animateStudent(actor,entry,{floor:()=>0},1);seatRider(actor,bike);actor.mesh.position.set(0,0,0);actor.mesh.rotation.set(0,0,0);
+      for(const gloves of [0,1]){if(gloves)helmet.wear(actor);actor.visitor.update(actor,0);shoot(`hand ${id} ${gloves}`,[x,y-.01,z+.05],[.2,.9,.3],80,80)}
+      actor.mesh.removeFromParent();riders.push(id)
+    }
+    out.riders=riders;own.dispose();shop.dispose();
     // The shadow of the machine from above, with and without a foot on the road.
     light.sun.set(0,1,0);
     const cast=new MotorcycleShadow(scene,light,bike),[x,,z]=bike.pose.rest;
@@ -200,8 +219,13 @@ try{
     const c=pixels('plate'),m=middle(c.map(gray)),ink=mean(c.map(q=>+(gray(q)<.5*m)));
     assert(m>.8&&ink>.05&&ink<.25&&c.every(q=>q[0]<1.4*q[1]),`the plate is colored or empty: ${m.toFixed(2)}, ink ${ink.toFixed(2)}`)
   }
+  // Every rider wears black gloves, as in the view from the seat. The same hand shows skin on foot.
+  for(const id of shots.riders)for(const by of ['',dusk]){
+    const [bare,gloved]=[0,1].map(k=>{const hand=pixels(`hand ${id} ${k}${by}`).filter(q=>Math.min(...q)<.97);assert(hand.length>4000,'no hand of '+id);return [mean(hand.map(q=>+(q[0]>1.25*q[2]&&q[0]>.2))),mean(hand.map(gray))]});
+    assert(bare[0]>.35,`${id} has no bare hand to begin with: ${bare}`);assert(gloved[0]<.01&&gloved[1]<.2,`${id} rides with bare hands${by}: ${gloved}`)
+  }
   // Nothing touches the road beside a machine that nobody holds up.
   const road=n=>gray(average(pixels('foot '+n)));
   assert(road(0)>.9&&road(1)<.5,`shadow of a foot: ${road(0).toFixed(2)} without, ${road(1).toFixed(2)} with one`);
-  console.log('Motorcycle surfaces: red, metal, glass, vinyl, fins, discs, chain, tires, plate and the shadow of a foot')
+  console.log('Motorcycle surfaces: red, metal, glass, vinyl, fins, discs, chain, tires, plate, gloves and the shadow of a foot')
 }finally{await browser.close()}
