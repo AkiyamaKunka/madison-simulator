@@ -187,7 +187,8 @@ export class LoopBank{
       this.next=0;
       if(!this.gone&&!this.work(clamp((idle?.timeRemaining?.()??5)-1,3,4)))this.start()
     };
-    this.next=globalThis.requestIdleCallback?requestIdleCallback(go,{timeout:80}):setTimeout(go,12)||1;
+    // A busy computer never has nothing to do. There it takes its 3 ms every other picture or so.
+    this.next=globalThis.requestIdleCallback?requestIdleCallback(go,{timeout:30}):setTimeout(go,12)||1;
     this.next?.unref?.()
   }
   dispose(){

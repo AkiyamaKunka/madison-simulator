@@ -98,7 +98,13 @@ const bank=new LoopBank(q,ctx);
   EngineLoop.prototype.run=function(count){now+=min(count,this.N-this.k)*.003;return run.call(this,count)};
   while(!bank.work(4)){slices++;assert(slices<9000)}
   Object.defineProperty(globalThis,'performance',{value:real,configurable:true});EngineLoop.prototype.run=run;
-  assert(slices>200&&bank.longest<6,`${slices} slices, the longest ${bank.longest} ms`)
+  assert(slices>200&&bank.longest<6,`${slices} slices, the longest ${bank.longest} ms`);
+  // A busy browser must not wait long for its turn, and dispose() takes the turn back.
+  const old=[globalThis.requestIdleCallback,globalThis.cancelIdleCallback],asked=[],taken=[],busy=new LoopBank(q,ctx);
+  globalThis.requestIdleCallback=(go,{timeout})=>asked.push({go,timeout});globalThis.cancelIdleCallback=id=>taken.push(id);
+  busy.start();asked[0].go({timeRemaining:()=>0});busy.dispose();
+  [globalThis.requestIdleCallback,globalThis.cancelIdleCallback]=old;
+  assert(asked.length===2&&asked.every(a=>a.timeout<=40)&&busy.spent>0,'a turn at least every 40 ms');assert.deepEqual(taken,[2])
 }
 {
   const {loops,shots}=bank,want=speeds(q);
