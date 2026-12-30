@@ -125,6 +125,17 @@ for(const bike of BIKES){
     assert.equal(p.forward,0);assert.ok(burns<20,id+' keeps pulling with a shut throttle');
     hold(p,'',3);assert.equal(e.gear,0);near(e.rpm,idle,40,id+' at idle')
   }
+  // At speed the air takes more than a rider asks of the brakes in town. S still adds to it. W, once
+  // Shift is let go, slows down no less than no key at all: its throttle is shut.
+  for(const v of [80,60,40].filter(v=>v<(b.cap??99))){
+    const [none,s,w]=['','KeyS','KeyW'].map(keys=>{
+      const p=straight(id);p.forward=v;hold(p,keys,.5);const from=p.forward;hold(p,keys,.5);
+      if(keys!=='KeyS')assert.ok(p.ride.engine.load<.02,`${id} at ${v} m/s with ${keys||'no key'} opens the throttle by ${p.ride.engine.load}`);
+      return (from-p.forward)*2
+    });
+    assert.ok(s>none+1.5,`${id} at ${v} m/s slows with ${s} m/s2 on S and ${none} without`);
+    assert.ok(w>none-.1&&w>2.9,`${id} at ${v} m/s slows with ${w} m/s2 on W and ${none} without`)
+  }
   // W keeps to the limit uphill, downhill and on the flat: calmly, in one gear, with more throttle
   // uphill. At any frame rate.
   {

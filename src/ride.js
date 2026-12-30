@@ -231,7 +231,9 @@ export class Ride{
     else if(this.pace>0)want=b.cap?(b.cap-v)*2:99;
     else{
       const to=clamp((this.aim-v)*6,-this.slow,easy)-this.wish;
-      firm=want=this.wish=Math.min(this.wish+clamp(to,-40*dt,14*dt),Math.max(room,-this.slow))
+      firm=want=this.wish=Math.min(this.wish+clamp(to,-40*dt,14*dt),Math.max(room,-this.slow));
+      // Well above the aim the throttle is shut, however much the air takes.
+      if(want<.1-this.slow)want=-99
     }
     if(this.pace||this.aim===null)this.wish=0;
     want=Math.min(want,room);firm=Math.min(firm,room);
@@ -243,6 +245,8 @@ export class Ride{
   // It turns by leaning, and takes longer to tip into a bend the faster it goes. It comes up more
   // easily. In a street corner the bars do most of it.
   turning(turn,v,delta){
+    // At speed the air alone takes more than S asks for. The brakes still add to it.
+    if(this.stop===soft)firm=Math.min(firm,free-soft/2);
     const fast=Math.abs(v),rate=turn*turnRate(v,this.most),[calm,quick]=this.bike.ride.tip;
     const more=(Math.atan(v*rate*RAD/gravity)/RAD-this.lean)*(1-Math.exp(-delta*16));
     const tip=delta*(more*this.lean<0?1.7:1)*(calm+(quick-calm)*Math.exp(-fast/25))/(1+(fast/90)**2);
