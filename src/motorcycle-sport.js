@@ -102,13 +102,13 @@ export const sport=motorcycle({
     crackle:.3,screen:.95
   },
   // Full tank [o] in kg, share of the weight on the front wheel and height of the center of mass, both
-  // with a rider of 80 kg [e] and rolling radius of the rear tire [e] in m. wheels: how
-  // much heavier they feel because they turn [e]. air: drag area tucked in, from the top speed, and
-  // sitting up, m2 [e]. roll: rolling resistance as a share of the weight, and its growth with speed
-  // squared [e]. grip of the tires, side what they hold in a bend if that is more, and the share of the limits that rider and electronics use: before
-  // the front wheel lifts, and with the brakes, which need the second number in seconds to build up.
-  // Set to meet the 0 to 60 and 60 to 0 mph of Cycle World's 2017 Z650 [m]. lean at the pegs in
-  // degrees, and how many a second it tips at speed and when slow [e].
+  // with a rider of 80 kg [e], and rolling radius of the rear tire [e] in m. wheels: how much heavier
+  // they feel because they turn [e]. air: drag area tucked in, from the top speed, and sitting up, m2
+  // [e]. roll: rolling resistance as a share of the weight, and its growth with speed squared [e].
+  // grip of the tires, side what they hold in a bend if that is more, and the share of the limits that
+  // rider and electronics use: before the front wheel lifts, and with the brakes, which need the second
+  // number in seconds to build up. Set to meet the 0 to 60 and 60 to 0 mph of Cycle World's 2017 Z650
+  // [m]. lean at the pegs in degrees, and how many a second it tips at speed and when slow [e].
   ride:{mass:194,front:.46,height:.64,radius:.304,wheels:12,air:[.42,.5],roll:[.014,3e-6],
     grip:1.1,lift:.97,brake:[.785,.15],lean:45,tip:[45,60]}
 });
