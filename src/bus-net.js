@@ -194,3 +194,12 @@ export function network(lines,times=null){
   net.runs.sort((a,b)=>a.minute[0]-b.minute[0]||a.line.i-b.line.i);
   net.runs.forEach((r,i)=>r.id=i);return net
 }
+
+const bits={class:1,friday:2,saturday:4,sunday:8,break:16,
+  'break-saturday':32,'break-sunday':64};
+/** The printed trips of a kind of day. On January 18 the City's routes run as
+ *  on Saturday, Route 80 as in a UW break until midnight, 81 to 84 not. */
+export const runsOf=(net,kind)=>net.runs.filter(kind==='holiday'?
+  r=>r.route==='80'?r.days&bits.break&&r.minute[0]<1440:
+    !/^8/.test(r.route)&&r.days&bits.saturday:
+  r=>r.days&bits[kind]);

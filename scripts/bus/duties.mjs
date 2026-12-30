@@ -1,6 +1,7 @@
 // Which trips run on a kind of day, and which bus drives them one after
 // another. Only the script needs this: the game reads the finished days.
-import {PAD,EDGE} from '../../src/bus-net.js';
+import {PAD,EDGE,runsOf} from '../../src/bus-net.js';
+export {runsOf};
 export const DWELL={rapid:14,stop:10,busy:16,terminal:20}; // seconds, estimates
 export const FLOW=.86;     // share of the limit that a bus on time drives
 const SKIP=45,SHORT=20,GO=1,SLOW=1.05;
@@ -67,15 +68,6 @@ export class Trip{
   }
   printed(s){return this.run.s.some(o=>Math.abs(o-s)<.2)}
 }
-
-const bits={class:1,friday:2,saturday:4,sunday:8,break:16,
-  'break-saturday':32,'break-sunday':64};
-/** The printed trips of a kind of day. On January 18 the City's routes run as
- *  on Saturday, Route 80 as in a UW break until midnight, 81 to 84 not. */
-export const runsOf=(net,kind)=>net.runs.filter(kind==='holiday'?
-  r=>r.route==='80'?r.days&bits.break&&r.minute[0]<1440:
-    !/^8/.test(r.route)&&r.days&bits.saturday:
-  r=>r.days&bits[kind]);
 
 // Longest rest between two trips. At Memorial Union there is no room for
 // more: after a longer break the bus leaves and another one comes.
