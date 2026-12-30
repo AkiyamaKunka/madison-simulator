@@ -110,6 +110,14 @@ for(const [file,name] of [['hotdog-vehicle','Hotdog mobile'],['people','People']
   };
   const aside={x:p.x+30,z:p.z+30};
   const over=ride(eyes(p.x,p.z,5.5),aside);assert.ok(!over.most&&over.s>980,'stops for a drone');
+  // it stays in sight from just above the roof, but nobody sees it from inside
+  const fleet=buses(t,{world,group});let time=0,b;scene.add(group);
+  while(!(b?.alpha===1)&&time<30){fleet.step(time+=DT,DT,nobody,eyes(aside.x,aside.z));b=fleet.near.find(b=>b.duty===d)}
+  fleet.coaches={createBody:()=>({pose(){}}),update(){}};
+  for(const [up,fade] of [[3.65,1],[3.8,1],[5.5,1],[3.4,0],[1.7,0]]){
+    fleet.draw({position:{x:b.x,y:b.y+up,z:b.z}},'high');
+    assert.equal(b.fade,fade,`a bus ${up} m under the camera`)
+  }
   const under=ride(eyes(aside.x,aside.z,9),p);assert.ok(under.most>15&&under.s<950,'drives over the pilot');
   // cars stop for a drone just above the road, and so do buses
   assert.ok(ride(eyes(p.x,p.z,1.7),aside).most>15)

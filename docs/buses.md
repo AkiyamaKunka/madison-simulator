@@ -54,6 +54,8 @@ If a file with bus data cannot be loaded there are no buses, and the streets kee
 - Delays, cancelled trips and live positions. Only printed minutes are the City's. The stops between them have no printed time.
 - December 31, 2026 uses a weekday in a UW break, without Route 84. Its times for Route 80 are wrong: the holiday page names the weekend table of the break with 22 trips, and the game runs the 68 of a weekday. The City's trip list has no such day either.
 - The Sunday page of Route 80 prints 36 trips and marks the last ones of the night with a star that it does not explain. The City's list has 34, without those at 2:00 and 2:40 am, and so has the game.
+- The 1:20 am trip of Route 80 ends at Marsh and Lot 76 at 1:38 am, Monday to Thursday, as a footnote of the printed schedule and the City's trip list have it. The web page prints it until 1:55 am. On Sunday one trip of the City's list ends there too. That it is this one is an estimate.
+- The page prints variant "16" for the trip of Route C to UW Hospital at 8:02 am. The game shows C1, like the trips around it.
 - January 18 is put together from Saturday, the modified reduced table on the page of Route D for its westbound buses, and, for Route 80, a weekday in a UW break until midnight. June 19 uses the same day.
 - The printed point of Route 84 named "Highland & UW Hospital" is taken to be stop 2125, where the City counts riders of that route. Which pole it means is printed nowhere.
 - In UW breaks the page prints eight trips of Route 28 to UW Hospital that the City's trip list does not have. They are left out.

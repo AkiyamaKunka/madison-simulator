@@ -252,9 +252,9 @@ export class Buses{
       // Nobody sees a bus from the inside, or one at the end of its line.
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
       if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
-        // A drone over it or a bridge above or below it is not inside.
+        // A drone over its roof or a bridge above or below it is not inside.
         const u=p.x-o.x,v=p.z-o.z,up=p.y-b.y;
-        if(up>4.5||up<-1)continue;
+        if(up>3.6||up<-1)continue;
         const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
         fade=Math.min(fade,clamp((out-.08)*2.76))
       }
