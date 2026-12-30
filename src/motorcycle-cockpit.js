@@ -121,7 +121,7 @@ float spread=0.;
 vec3 around(vec3 r,float sh,float satin){
   vec3 noise=tex(31.,r.xz*1.13+.165*r.y).rgb;
   float t=r.y+.051*(noise.r-.5),late=lowSun();
-  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),min(1.,.126+satin*satin*.55+3.*spread));
+  vec3 sky=mix(skybox(r),mix(vec3(.731,.806,.901),vec3(.841,.762,.655),late),min(1.,.126+satin*satin*.874+3.*spread));
   vec3 road=mix(vec3(.170,.160,.150),vec3(.62,.60,.565),.75*sh+.19*noise.r);
   vec3 trees=mix(vec3(.108,.101,.08),vec3(.50,.33,.13),smoothstep(.389,.759,noise.r));
   vec3 land=mix(road,vec3(.084,.091,.104),smoothstep(-.493,-.072,t));

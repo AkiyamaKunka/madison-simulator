@@ -136,12 +136,16 @@ try{
     patch('tire',m=>S.tire(m,front,2,.22),0,[0,front.y,front.z],[0,0,1],100,240);
     // The same paint from the seat: a wall of it before the rider's eyes, no hands and no screen in its middle.
     const [{MotorcycleCockpit},{Engine},{MotorcycleMirrors}]=await Promise.all(['motorcycle-cockpit','motorcycle-engine','motorcycle-mirrors'].map(load)),{fixed,screen,...model}=await bike.load();
-    for(const [name,color] of [['candy',0x6e0a1c],['dark red',0x3f1b1a],['lime',S.lime]]){
-      const seat=new MotorcycleCockpit(light,new Engine(bike),bike,{...model,steered(){},fixed:m=>S.shell(m,[[-3,-2,1],[3,-2,1],[3,4,1],[-3,4,1]],[[0,1,2,3]],color,S.paint,{about:[0,1,2]})},new MotorcycleMirrors(undefined,bike.mirrorsOnBars));
+    // Bright castings lean back and look at the sky, first a plain one, then one of white and blue stripes like sharp clouds.
+    const striped=new T.DataTexture(Uint8Array.from({length:64*4},(_,i)=>i>>2&2?255:[112,160,226,255][i&3]),64,1);striped.needsUpdate=true;
+    for(const [name,color,id=S.paint,lean=0,above=sky] of [['candy',0x6e0a1c],['dark red',0x3f1b1a],['lime',S.lime],['casting',0xb4b6b5,S.metal,1.5],['casting under stripes',0xb4b6b5,S.metal,1.5,striped]]){
+      light.u.skyDome.value=above;
+      const seat=new MotorcycleCockpit(light,new Engine(bike),bike,{...model,steered(){},fixed:m=>S.shell(m,[[-3,-2,1-lean],[3,-2,1-lean],[3,4,1+lean],[-3,4,1+lean]],[[0,1,2,3]],color,id,{about:[0,1,2]})},new MotorcycleMirrors(undefined,bike.mirrorsOnBars));
       const cam=new T.PerspectiveCamera(70,1,.05,99),still={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,ride:{}};
       cam.position.set(0,1.5,0);cam.updateMatrixWorld(true);seat.raising=1;
       shoot(name+' from the seat',[0,1.5,0],[0,0,1],200,200,1,()=>seat.render(renderer,cam,still,0,false,true));seat.dispose()
     }
+    light.u.skyDome.value=sky;
     // The left hand of every character on its own, first as on foot, then as a rider: 60 mm round the wrist and the fingers.
     const [{People,animateStudent},{decodeVisitors},{CHARACTERS,characterStyle},{Helmet,seatRider},{imageFromBlob}]=await Promise.all(['people','visitor-library','characters','motorcycle-rider','game-assets'].map(load));
     light.visitors=decodeVisitors(await (await fetch(home+'public/world/visitors.gz')).arrayBuffer());
@@ -176,6 +180,11 @@ try{
   for(const n of ['metal','casting','plate'])most(n+dusk,1.12,'blue');
   for(const n of ['vinyl','fins','tire'])most(n+dusk,1.2,'blue');
   for(const n of ['lime','lime'+dusk,'lime from the seat','lime from the seat'+dusk]){const [r,g,b]=average(pixels(n));assert(g>1.7*r&&g>1.7*b,n+' is not lime')}
+  // Castings have a satin polish: from the seat too they mirror no sharp cloud.
+  {
+    const [plain,stripes]=['casting from the seat','casting under stripes from the seat'].map(n=>pixels(n).map(gray)),apart=Math.max(...plain.map((v,i)=>Math.abs(v-stripes[i])));
+    assert(apart<.02,'clouds on satin metal '+apart.toFixed(3))
+  }
   // Glass of the mirrors: a pale sky, wherever it points.
   for(let i=0;i<8;i++)for(const by of ['',dusk]){const c=average(pixels('glass '+i+by));assert(gray(c)>.4&&c[2]>=c[0],`mirror glass ${45*i} degrees round${by}: ${c.map(v=>v.toFixed(2))}`)}
   // Vinyl has no blotches a centimetre wide. A radiator has lines that lie, none that stand.
