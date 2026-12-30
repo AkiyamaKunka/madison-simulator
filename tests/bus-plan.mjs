@@ -6,10 +6,9 @@ import {gunzipSync} from 'node:zlib';
 import {Campus} from '../src/geo.js';
 import {upperLevel} from '../src/overpasses.js';
 import {dayKinds} from '../src/bus-clock.js';
-import {network,PAD} from '../src/bus-net.js';
+import {network,runsOf,PAD} from '../src/bus-net.js';
 import {body,place,follow,stand,overlap,vehicles} from '../src/bus-chassis.js';
 import {readPlan,at,roughly,drive,driven,STEP} from '../src/bus-plan.js';
-import {runsOf} from '../scripts/bus/duties.mjs';
 import {check} from '../scripts/bus/check.mjs';
 
 const file=n=>new URL('../public/world/'+n+'.gz',import.meta.url);

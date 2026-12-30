@@ -1,7 +1,6 @@
 // Which trips run on a kind of day, and which bus drives them one after
 // another. Only the script needs this: the game reads the finished days.
 import {PAD,EDGE,runsOf} from '../../src/bus-net.js';
-export {runsOf};
 export const DWELL={rapid:14,stop:10,busy:16,terminal:20}; // seconds, estimates
 export const FLOW=.86;     // share of the limit that a bus on time drives
 const SKIP=45,SHORT=20,GO=1,SLOW=1.05;
