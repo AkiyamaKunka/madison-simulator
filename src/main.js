@@ -989,7 +989,7 @@ function pickBike(id){
 }
 function dispatch(what){
   if(view==='loading')return;
-  if(what!=='sound'&&audio.enabled&&!audio.ctx)audio.init();
+  if(what!=='sound'&&audio.enabled&&audio.ctx?.state!=='running')audio.init();
   switch(what){
     case 'play':travel();break;
     case 'online':if(view==='title'&&!$('#play-online').disabled)popup('online');break;
