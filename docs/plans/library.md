@@ -17,9 +17,9 @@ The first floor keeps its wooden chairs. Library photos from December 2026 still
 
 ## Where it stands
 
-Finished and in our fork. The issue is [#74](https://github.com/odysa/madverse/issues/74), and odysa has it on hold.
+Built, checked and sent to odysa as [a pull request](https://github.com/odysa/madverse/pull/367) for [issue 74](https://github.com/odysa/madverse/issues/74). It may wait, because new features are paused. All 125 checks pass.
 
-Before we send it: correct the issue, which says that study rooms A to D are behind glass. They have a painted wall and wooden doors.
+The issue says that study rooms A to D are behind glass. They have a painted wall and wooden doors, and the pull request says so.
 
 **Later:** the corridor, room 2250 and the stairs.
 

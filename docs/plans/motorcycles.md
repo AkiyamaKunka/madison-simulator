@@ -1,6 +1,6 @@
 # Five motorcycles
 
-*Part of [our plan](../plan.md) for the game Madverse. Only in our own fork.*
+*Part of [our plan](../plan.md) for the game Madverse. Not in the game yet.*
 
 Ride a motorcycle on Madison's real streets. Each one pulls, brakes and sounds as close to the real one as we can measure.
 
@@ -28,13 +28,13 @@ These are the targets. The game comes within .2 seconds and 2 mph of them. Times
 
 | Question | Choice |
 |---|---|
-| Real brands? | Only in our own fork, with plain lettering and no logos. We have no connection with the makers. |
-| For odysa/madverse? | One original, unbranded sport bike, as odysa asked in [#77](https://github.com/odysa/madverse/issues/77). It is finished and waits for the end of the hold. |
+| Real brands? | Yes, with plain lettering and no logos. We have no connection with the makers. |
+| And without a brand? | [A plain sport bike](https://github.com/odysa/madverse/pull/368), as odysa asked in [#77](https://github.com/odysa/madverse/issues/77). It works on its own, so odysa can choose. |
 | What do friends see? | A bicycle for now, in the right place. |
 
 ## Where it stands
 
-Done. The real riding and sound are in [a pull request of our fork](https://github.com/AkiyamaKunka/madison-simulator/pull/2), on top of [the branch with the five motorcycles](https://github.com/AkiyamaKunka/madison-simulator/tree/feat/library-floor-and-five-motorcycles). All 140 checks pass, and all five were ridden in Chrome.
+Built, checked and sent to odysa as [a pull request](https://github.com/odysa/madverse/pull/369) on top of the plain one. It may wait, because new features are paused. All 143 checks pass, and all five were ridden in Chrome.
 
 **Later:** a route and **Follow** on the map.
 
