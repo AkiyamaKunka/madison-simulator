@@ -14,7 +14,7 @@ import {screen,handlebars,mirrors,clocks,fork} from './motorcycle-racer-front.js
 // Moving groups, the same numbers as on every motorcycle.
 const joints={body:0,front:1,rear:2};
 const {front,rear}=racer.wheels;
-const gloss=0x141416,arm=0x6b6b64,bare=0xb4b3b1,pipe=0x8a8178,cast=0x2a2b2e,links=0x9b9a96;
+const gloss=0x141416,arm=0x6b6b64,bare=0xb4b3b1,pipe=0x87817b,cast=0x2a2b2e,links=0xa3956f;
 
 // ---- Wheels
 const around=(hub,q,t,x=0)=>[x,hub.y+q*Math.cos(t),hub.z+q*Math.sin(t)];
@@ -27,8 +27,8 @@ function tire(m,hub,level,rim){
 }
 function rotor(m,hub,x,outer,inner,s,level){
   const k=[8,16,32][level],{y,z}=hub;
-  spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xeceeee,disc);
-  if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xeceeee,disc)
+  spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc9cbcb,disc);
+  if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc9cbcb,disc)
 }
 function wheel(m,hub,level){
   const {y,z,w}=hub,own=hub===front,R=.2185,W=w-(own?.014:.022);
