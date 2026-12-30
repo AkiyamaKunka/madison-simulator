@@ -3,7 +3,7 @@
 // asks of every motorcycle. Sizes come from its data sheet and from its photos.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {Shape,paint,metal,steel,mirror,lamp,disc,tread,chain,rubber} from '../src/motorcycle-shape.js';
+import {Shape,paint,metal,steel,chrome,mirror,lamp,disc,tread,chain,rubber} from '../src/motorcycle-shape.js';
 import {bikeOf} from '../src/motorcycle-garage.js';
 import {Engine} from '../src/motorcycle-engine.js';
 import {drawn} from './motorcycle-dash-ink.mjs';
@@ -40,12 +40,16 @@ assert(from.top(.15).red&&from.top(.06).id===steel&&from.top(-.05).dark,'red cov
 // The nose climbs to two ears beside the screen.
 for(const [z,y] of [[.77,.846],[.68,.949],[.60,1.007],[.50,1.079]])near(from.top(z,.13).y,y,.012,'edge of the nose at '+z);
 assert(from.front(.002,.84).red&&from.front(.002,.84).z>.79,'red between the lamps');
+// Half the width of the bare metal at a height.
+const widest=(s,y)=>Math.max(...[.13,.11,.09,.07,.05,.03].map(z=>{const at=seen([s*2,y,z],[-s,0,0]);return at.id===chrome?s*at.x:0}));
 for(const s of [1,-1]){
   const side=(z,y)=>seen([s*2,y,z],[-s,0,0]),what=s>0?'left ':'right ';
   for(const [z,y,x,name] of [[.45,.75,.261,'shoulder'],[.35,.65,.231,'upper panel'],[.30,.40,.197,'lower panel'],[.30,.28,.167,'belly'],[-.60,.95,.159,'tail']]){
     const at=side(z,y);assert(at.id===paint&&at.red,what+name+' is not red');near(s*at.x,x,.015,what+name)
   }
-  for(const [z,y] of [[-.05,.90],[.20,.95]])assert(side(z,y).id===metal&&side(z,y).pale,what+'bare aluminum tank');
+  for(const [z,y] of [[-.05,.90],[.20,.95]])assert(side(z,y).id===chrome&&side(z,y).pale,what+'brushed aluminum tank');
+  // The metal is widest at a shoulder high up. The knees go in below it.
+  near(widest(s,.92),.195,.008,what+'shoulder of the tank');assert(widest(s,.92)-widest(s,.86)>.02,what+'no room for the knees');
   assert(side(-.20,.24).dark&&side(-.20,.24).id===metal,what+'low silencer under the engine');
   // Slim lamps low in the nose under a light brow, and a black mouth between them.
   for(const [x,y] of [[.10,.775],[.15,.80]])assert.equal(from.front(s*x,y).id,lamp,what+'lamp');
@@ -72,11 +76,13 @@ near(part(tread).max.x,wheels.rear.w,.004,'the rear tire is the widest');
 {
   const [big,small]=model.paint.match(/size=low\?([\d.]+):([\d.]+)/).slice(1).map(Number);
   const spots=model.paint.match(/at=low\?vec2\((.*?)\):vec2\((.*?)\),q=/).slice(1).map(v=>v.match(/\?([\d.]+):([\d.]+)/g).map(w=>w.slice(1).split(':').map(Number)));
-  for(const [k,high] of [big,small].entries())for(const s of [1,-1]){
-    const [z,y]=spots[k].map(v=>v[s>0?0:1]);
-    for(let u=0;u<=2.6;u+=.2)for(const v of [0,.5,1]){
+  for(const [k,high] of [big,small].entries())for(const s of [1,-1])for(const v of [0,.5,1]){
+    const [z,y]=spots[k].map(v=>v[s>0?0:1]);let last;
+    for(let u=.2*v;u<=2.65;u+=.2){
       const at=[z-.955*s*u*high+.296*v*high,y+.296*s*u*high+.955*v*high],met=seen([s*2,at[1],at[0]],[-s,0,0]);
-      assert(met?.id===paint&&met.red,`the name runs off the paint at ${at.map(n=>n.toFixed(3))} on side ${s}`)
+      assert(met?.id===paint&&met.red,`the name runs off the paint at ${at.map(n=>n.toFixed(3))} on side ${s}`);
+      // A bent panel is fine, the edge of the duct's bulge under a letter is not.
+      assert(!last||Math.abs(met.x-last)<.4*.2*high,`the name crosses an edge at ${at.map(n=>n.toFixed(3))} on side ${s}`);last=met.x
     }
   }
 }

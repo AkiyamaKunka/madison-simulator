@@ -50,7 +50,7 @@ vec3 livery(vec3 b,vec3 p){
     // Letters climb toward the back on both sides.
     bool low=p.y<.40;
     float size=low?.052:.017;
-    vec2 at=low?vec2(side>0.?.292:.150,side>0.?.226:.268):vec2(side>0.?.602:.545,side>0.?.712:.731),q=p.zy-at;
+    vec2 at=low?vec2(side>0.?.262:.127,side>0.?.2352:.2750):vec2(side>0.?.602:.545,side>0.?.712:.731),q=p.zy-at;
     vec2 way=vec2(-.955,.296)*side,up=vec2(.296,.955);
     white=ownName(vec2(dot(q,way),dot(q,up))/size,e/size);
     // The corner piece of the lower panel ends at a fine gap.
