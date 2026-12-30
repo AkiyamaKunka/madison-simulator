@@ -8,7 +8,7 @@ import {TAU,clamp} from './geo.js';
 // Moving groups, one transform each in the vertex shader. Bright chrome is a
 // surface of its own.
 export const joints={body:0,front:1,rear:2,head:3},chrome=21;
-export const candy=0x6e0a11,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
+export const candy=0x6e0a18,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
   gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,dark=0x0c0c0d;
 
 const cross=(a,b,c)=>{
@@ -17,9 +17,8 @@ const cross=(a,b,c)=>{
 };
 // Candy paint: clear red over silver. Seen from the side the light crosses more
 // of the red, so faces that look up are brighter, those that look down nearly
-// black. It is mixed with less blue than on a photo, because its coat adds the
-// blue of the sky, above all in the shade. Call it with the first corner of the part.
-const base=rgb(candy),lit=rgb(0x92111b).map((c,i)=>c/base[i]-1),deep=rgb(0x420509).map((c,i)=>c/base[i]-1);
+// black. Call it with the first corner of the part.
+const base=rgb(candy),lit=rgb(0x921125).map((c,i)=>c/base[i]-1),deep=rgb(0x42050d).map((c,i)=>c/base[i]-1);
 export function flop(m,first){
   for(let i=first;i<m.tile.length;i++)if(m.tile[i]===paint&&m.col[3*i]>.3){
     const up=m.ns[3*i+1],k=clamp(Math.abs(up)*1.25),way=up>0?lit:deep;

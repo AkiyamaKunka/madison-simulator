@@ -33,9 +33,9 @@ export function wheel(m,hub,front,level=2){
   if(level)spun(m,0,y,z,1,[[-.074,.012],[-.072,.032],[-.030,.058],[.030,.058],[.072,.032],[.074,.012]].filter((_,i)=>fine||i%5),fine?14:6,0x6e6f6f,metal);
   const rotor=(x,outer,inner,s)=>{
     const k=[10,16,32][level];
-    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0x959797,disc);
+    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xeceeee,disc);
     if(!level)return;
-    if(fine)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],20,0x959797,disc);
+    if(fine)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],20,0xeceeee,disc);
     // Open star that carries the disc, with a button at every point.
     const teeth=fine?10:5,out=x+s*.0045;
     // Dark behind it, so that its arms stand out.
