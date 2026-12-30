@@ -3,7 +3,7 @@
 import {shell,loft,block,both,rod,sweep,plastic,metal,steel,shellPaint} from './motorcycle-shape.js';
 import {vec,unit,cross,plus} from './mesh.js';
 import {racer} from './motorcycle-racer.js';
-import {fairing,tank,dial} from './motorcycle-racer-fairing.js';
+import {fairing,tank,dial,pair,matte,coal} from './motorcycle-racer-fairing.js';
 import {handlebars,mirrors,clocks,plate,screen as pane} from './motorcycle-racer-front.js';
 
 // A point beside a grip: u outward along it from its inner end, v up from it
@@ -67,7 +67,14 @@ function hoses(m){
 }
 
 export const screen=m=>pane(m,3);
-export function fixed(m){fairing(m,2);mirrors(m,3);clocks(m,3);tank(m,3)}
+// The frame, as far as the rider sees it: its arms between tank and fairing, and
+// the dark below them. Without it the road shows through the machine in a curve.
+function frame(m){
+  const flat={across:1,along:1};
+  pair(m,[[[.150,.840,.432],[.040,.848,.392]],[[.154,.834,.390],[.095,.860,.342]],[[.178,.796,.342],[.138,.850,.332]],[[.200,.756,.303],[.164,.832,.298]],[[.216,.724,.264],[.194,.802,.261]],[[.228,.699,.228],[.210,.762,.206]]],matte,plastic,[.05,.70,.25],flat);
+  pair(m,[[[.150,.645,.240],[.232,.645,.240]],[[.150,.645,.060],[.226,.645,.060]],[[.120,.645,-.110],[.200,.645,-.080]]],coal,plastic,[.18,0,.05],flat)
+}
+export function fixed(m){fairing(m,2);mirrors(m,3);clocks(m,3);tank(m,3);frame(m)}
 export function steered(m,levers){
   handlebars(m,3,levers);switches(m);hoses(m);
   // The key, left in its lock.

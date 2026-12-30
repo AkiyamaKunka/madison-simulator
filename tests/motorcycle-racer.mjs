@@ -158,6 +158,13 @@ for(const s of [-1,1]){ // Flat shields with six corners, pointed at the outer e
   const six=[[.280,1.091],[.299,1.1225],[.390,1.137],[.418,1.1155],[.383,1.059],[.321,1.048]];
   six.forEach(([u,v],i)=>{const [a,b]=six[(i+1)%6],l=Math.hypot(a-u,b-v);near(Math.max(...pane.map(p=>((p[1]-v)*(a-u)-(p[0]*s-u)*(b-v))/l)),0,.007,'edge '+i+' of a mirror')})
 }
+{ // In a curve the rider's head moves aside and looks past the tank down into the machine, not at the road.
+  const seen=[...front,...turned];
+  for(const s of [1,-1])for(let z=.12;z<.405;z+=.02)for(let x=.10;x<.185;x+=.01){
+    const from=[s*.1,bike.eye.y,bike.eye.z];
+    assert(look(from,minus([s*x+.0003,.80,z+.0003],from),seen),`the road shows between tank and fairing at ${(s*x).toFixed(2)}, ${z.toFixed(2)}`)
+  }
+}
 { // A wide screen of 6.5 inches, far below the eye, that leans back.
   const face=points(t=>t.id===visor,front),[x0,x1]=span(face,0),[y0,y1]=span(face,1),[z0,z1]=span(face,2),tall=Math.hypot(y1-y0,z1-z0);
   near(Math.hypot(x1-x0,tall)/.0254,6.9,.5,'the screen in inches');near((x1-x0)/tall,1.85,.12,'shape of the screen');
