@@ -62,7 +62,7 @@ export class Traffic{
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
       // Faster than this is a jump on the map. Drivers see a motorcycle at every speed it has.
       if(vx*vx+vz*vz>(moto?900:169))vx=vz=0;
-      users.push({x,z,vx,vz,radius:moto?1.1:.589})
+      users.push({x,z,vx,vz,radius:moto?moto.radius??1.1:.589})
     }
     this.last.copy(visitor);
     for(const [agent,{mesh}] of actors){

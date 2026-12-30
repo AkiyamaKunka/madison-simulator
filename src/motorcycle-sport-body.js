@@ -1,24 +1,22 @@
-// Geometry of the motorcycle seen from outside, at three levels of detail.
+// Geometry of the lime motorcycle seen from outside, at three levels of detail.
 // motorcycle.js moves it, motorcycle-surface.js draws it. The shapes follow the
 // side, front and three-quarter photos of the real 2027 machine: two slanting
 // lamps, the big side panel with its vent, a high tank, a short pointed tail and
-// an open black engine. Axes and sizes are in motorcycle-shape.js.
+// an open black engine. Its sizes are in motorcycle-sport.js.
 import * as T from 'three';
-import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,
-  wheels,fork,stem,pegs,pegRadius,paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
-  shellPaint,clear,tread,crown,lime,slate,black,cast,bright,pipe} from './motorcycle-shape.js';
-import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks} from './motorcycle-front.js';
+import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,dial,bolt,tire,rotor,joints,
+  paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,plate,chain,
+  shellPaint,rim,lime,slate,black,bright,pipe} from './motorcycle-shape.js';
+import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks,fork} from './motorcycle-sport-front.js';
 import {TAU} from './geo.js';
+import {sport} from './motorcycle-sport.js';
 
-// Moving groups. The vertex shader has one transform for each of them.
-export const joints={body:0,front:1,rear:2,head:3};
-const {front,rear}=wheels;
+const {wheels:{front,rear},stem,pegs,pegRadius}=sport;
 
 function wheel(m,hub,level){
-  const {y,z,r,w}=hub,own=hub===front,n=[14,24,44][level],R=.2205,W=w-.012;
-  const crownLine=[[-.8,.735],[-.98,.82],[-.99,.89],[-.80,.955],[-.42,.992],[0,1],[.42,.992],[.80,.955],[.99,.89],[.98,.82],[.8,.735]];
-  spun(m,0,y,z,1,(level>1?crownLine:crownLine.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?R:k*r]),n,0x232325,tread);
-  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,shellPaint);
+  const {y,z,w}=hub,own=hub===front,n=[14,24,44][level],R=.2205,W=w-.012;
+  tire(m,hub,level,R);
+  spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,rim);
   // Five slim spokes. Two legs leave the hub and meet on the way to the rim,
   // where each spoke spreads again.
   const arm=own?.020:.026,lead=own?.3:.52;
@@ -32,19 +30,8 @@ function wheel(m,hub,level){
     loft(m,[ring(.108,a,.0085,arm*.86),ring(.176,a,.0075,arm*.7),ring(.2,a,.019,arm*.66)],0x1b1c1f,shellPaint,{caps:false})
   }
   if(level)spun(m,0,y,z,1,[[-.062,.012],[-.062,.031],[-.045,.036],[.045,.036],[.062,.031],[.062,.012]],level>1?16:8,0x1f2023,metal);
-  const rotor=(x,outer,inner,s)=>{
-    const k=[8,16,40][level];
-    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
-    if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
-    if(level)for(let i=0;i<(level>1?5:3);i++){
-      // A dark carrier with a slim gap round it. Bright buttons bridge the gap.
-      const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);
-      shell(m,...net(Array.from({length:cuts+1},(_,j)=>arc.map(([q,d])=>at(q,a+j*wide/cuts,x+s*d)))),0x1c1d20,metal,{about:[x-s,y,z]});
-      if(level>1)for(const j of [.25,.75])bolt(m,1,x+s*.0045,...at(inner-.004,a+j*wide).slice(1),.0085,bright,steel,6,s)
-    }
-  };
-  if(own){both(s=>rotor(s*.069,.15,.110,s));return}
-  rotor(-.09,.11,.074,-1);
+  if(own){both(s=>rotor(m,hub,s*.069,.15,.110,s,level));return}
+  rotor(m,hub,-.09,.11,.074,-1,level);
   // The chain runs on the left, over a sprocket on an open spider.
   const teeth=level>1?46:0;
   if(teeth){
@@ -105,7 +92,7 @@ const keel=bend([[.386,.157,.066],[.382,.205,.076],[.345,.222,.112],[.285,.252,.
 const hip=bend([[.172,.789,.192],[.118,.807,.177],[.060,.7866,.178],[0,.7656,.176],[-.050,.748,.166],[-.090,.734,.150],[-.165,.747,.112],[-.172,.730,.118],[-.200,.718,.132],[-.250,.708,.146],[-.310,.699,.152],[-.275,.667,.158],[-.200,.654,.160],[-.150,.642,.163],[-.060,.574,.170],[.013,.577,.174],[-.050,.642,.180],[0,.678,.188],[.100,.745,.200],[-.100,.690,.174],[-.180,.690,.158]]);
 const strip=[[.172,.789],[.118,.807],[.060,.7866],[0,.7656],[-.050,.748],[-.090,.734],[-.165,.747],[-.172,.730],[-.200,.718],[-.250,.708],[-.310,.699],[-.275,.667],[-.200,.654],[-.150,.642],[-.130,.630],[-.090,.600],[-.060,.574],[-.040,.567],[.013,.577],[-.015,.603],[-.050,.642],[0,.678],[.100,.745]];
 const tail=bend([[-.275,.667,.160],[-.310,.699,.154],[-.400,.750,.164],[-.450,.783,.160],[-.500,.838,.144],[-.527,.862,.134],[-.600,.886,.120],[-.700,.918,.092],[-.785,.945,.062],[-.778,.925,.064],[-.700,.885,.098],[-.635,.850,.122],[-.560,.748,.142],[-.505,.697,.150],[-.455,.664,.156],[-.400,.680,.172],[-.560,.810,.146],[-.738,.858,.072],[-.690,.812,.088]]);
-const quarter=[[-.275,.667],[-.310,.699],[-.360,.727],[-.400,.750],[-.450,.783],[-.475,.808],[-.500,.838],[-.527,.862,1],[-.580,.868,1],[-.634,.868,1],[-.637,.846],[-.600,.797],[-.560,.748],[-.530,.712],[-.505,.697],[-.480,.680],[-.455,.664],[-.435,.676],[-.420,.678],[-.405,.673],[-.395,.665]];
+const quarter=[[-.275,.667],[-.310,.699],[-.360,.727],[-.400,.750],[-.450,.783],[-.475,.808],[-.500,.838],[-.527,.862,1],[-.580,.868,1],[-.634,.868,1],[-.642,.846],[-.600,.797],[-.560,.748],[-.530,.712],[-.505,.697],[-.480,.680],[-.455,.664],[-.435,.676],[-.420,.678],[-.405,.673],[-.395,.665]];
 const ridge=[[-.527,.862,1],[-.560,.874],[-.600,.886],[-.650,.902],[-.700,.918],[-.745,.934],[-.776,.942],[-.768,.923],[-.740,.905],[-.700,.885],[-.660,.862],[-.637,.846],[-.634,.868,1],[-.580,.868,1]];
 const undertail=[[-.490,.690],[-.520,.722],[-.550,.755],[-.590,.805],[-.630,.852],[-.660,.868],[-.700,.891],[-.740,.911],[-.774,.931],[-.784,.928],[-.756,.890],[-.727,.848],[-.720,.836],[-.690,.812],[-.650,.786],[-.600,.765],[-.550,.728]];
 
@@ -146,11 +133,11 @@ function bodywork(m,level){
   if(level)sheet(m,[[.650,.660],[.590,.600],[.500,.535],[.400,.450],[.345,.370],[.300,.400],[.240,.425],[.150,.435],[.100,.500],[.110,.560],[.180,.655],[.300,.710],[.500,.705]],(z,y)=>flank(z,y)-.036,level,0x0b0b0c,plastic,{step:.2,fold:0,round:0});
   // Black strip down the front edge, then the belly pan.
   panel([[[.160,.388,.342],[.120,.358,.371]],[[.146,.300,.342],[.100,.300,.374]],[[.118,.186,.353],[.076,.202,.384]],[[.104,.156,.352],[.066,.156,.384]]],0x1b1b1d,plastic,[.10,.30,.10],{along:1,across:1});
-  sheet(m,pan,keel,level,0x1b1b1d,plastic,{step:.12,fold:0});
+  sheet(m,pan,keel,level,0x1b1b1d,paint,{step:.12,fold:0});
   middle([[[0,.156,.386],[.066,.157,.386]],[[0,.150,.300],[.107,.165,.300]],[[0,.160,.120],[.128,.184,.120]],[[0,.190,-.030],[.136,.204,-.030]],[[0,.214,-.049],[.145,.214,-.049]],[[0,.250,.004],[.163,.247,.002]]],0x161618,plastic,[0,.6,.2],{along:1,across:1});
   sheet(m,strip,hip,level,lime,paint,{fold:.022});
-  // The gap between the tank and that strip.
-  if(level>1)sheet(m,[[.118,.8082],[.060,.7878],[0,.7668],[-.050,.7492],[-.090,.7353],[-.165,.7483],[-.165,.7461],[-.090,.7329],[-.050,.7468],[0,.7644],[.060,.7854],[.118,.8058]],(z,y)=>hip(z,y)+.0012,level,0x0b0f0a,plastic,{fold:0,round:0,flat:true});
+  // The gap between the tank and that strip, in short pieces: one long one would cut through the curve.
+  if(level>1)[[.118,.8082],[.060,.7878],[0,.7668],[-.050,.7492],[-.090,.7353],[-.165,.7483]].reduce(([z,y],[w,v])=>(sheet(m,[[z,y],[w,v],[w,v-.0024],[z,y-.0024]],(a,b)=>hip(a,b)+.0014,level,0x0b0f0a,plastic,{fold:0,round:0,flat:true}),[w,v]));
   shell(m,...net(thin(saddle),fine),0x222225,vinyl,{crease:1.2,about:[0,.72,-.33]});
   shell(m,...net(thin(pillion),fine),0x222225,vinyl,{crease:1,about:[0,.80,-.62]});
   sheet(m,quarter,tail,level,lime,paint);
@@ -171,17 +158,19 @@ function bodywork(m,level){
     rod(m,[s*.02,.776,-.876],[s*.092,.776,-.876],.0085,black,plastic,level>1?6:3,.0085,false);
     block(m,[s*.114,.776,-.878],[.052,.026,.030],0,0xd9d6cf,amber,level>1?.007:0);
   });
-  block(m,[0,.7305,-.980],[.060,.027,.012],0,0x8f1c18,brake);
-  both(s=>block(m,[s*.098,.674,-.957],[.008,.040,.062],0,0x8f1c18,brake));
-  block(m,[0,.682,-.950],[.190,.016,.018],0,0x202023,plastic);
+  // Dark red reflectors in black cups. The bar between them ends inside the cups.
+  block(m,[0,.7305,-.980],[.066,.033,.012],0,0x202023,plastic);
+  block(m,[0,.7305,-.987],[.056,.023,.004],0,0x7c1512,brake);
+  both(s=>{
+    block(m,[s*.098,.674,-.957],[.010,.046,.068],0,0x202023,plastic);
+    block(m,[s*.104,.674,-.957],[.004,.036,.058],0,0x7c1512,brake)
+  });
+  block(m,[0,.682,-.950],[.192,.016,.018],0,0x202023,plastic);
   // Inside of the nose, seen past the forks.
   middle([[[0,.694,.832],[.070,.700,.790],[.092,.712,.768]],[[0,.720,.70],[.09,.705,.70],[.132,.690,.70]],[[0,.735,.56],[.10,.735,.56],[.19,.700,.56]]],0x121315,plastic,[0,.95,.68],{along:1,across:1});
   // Bolts that hold the panels.
   if(level>1)both(s=>{for(const [x,y,z] of [[.197,.646,-.008],[.171,.850,.184],[.171,.226,0],[.153,.690,-.268]])bolt(m,s,x,y,z,.0062)})
 }
-const stud=(m,s,x,y,z,r,color=0x8d9093)=>rod(m,[s*(x-.004),y,z],[s*(x+.003),y,z],r,color,steel,6);
-// Only the head of a bolt, facing outward.
-const bolt=(m,s,x,y,z,r,color=0xa9acae,id=steel,n=6,out=1)=>shell(m,Array.from({length:n},(_,i)=>[s*x,y+r*Math.sin(i*TAU/n),z+r*Math.cos(i*TAU/n)]),[Array.from({length:n},(_,i)=>i)],color,id,{about:[s*(x-out),y,z]});
 // ---- Engine, frame and exhaust
 function engine(m,level){
   const cut=v=>level>1?v:0,dark=0x26272a,coal=0x303135;
@@ -241,6 +230,12 @@ function engine(m,level){
   // Footrest hangers, pegs and the folded pegs for a passenger.
   both(s=>{
     solid(m,[[-.118,.372],[-.176,.452],[-.290,.476],[-.318,.452],[-.262,.334],[-.232,.288],[-.196,.292],[-.130,.330]],s*.134,s*.148,0x232427,metal,{bevel:cut(.004)});
+    // White heel guards.
+    const edge=[[-.231,.414],[-.202,.431],[-.210,.452],[-.303,.474],[-.349,.467],[-.315,.417],[-.303,.373],[-.243,.366],[-.221,.380]].filter((_,i)=>level||[1,3,4,6].includes(i)),k=edge.length;
+    // The first point lies in a notch. Both sides fan out from it.
+    if(s>0){edge.push(edge.shift());edge.reverse()}
+    shell(m,[.153,.145].slice(0,level>1?2:1).flatMap(x=>edge.map(([z,y])=>[s*x,y,z])),[edge.map((_,i)=>i),...(level>1?edge.map((_,i)=>[i,(i+1)%k,(i+1)%k+k,i+k]):[])],0xe6e7ea,shellPaint,{crease:.4,about:[s*.12,.42,-.268]});
+    if(level>1)shell(m,[[-.274,.433],[-.276,.439],[-.306,.450],[-.303,.442]].map(([z,y])=>[s*.1535,y,z]),[[0,1,2,3]],0x1a1a1c,shellPaint,{about:[0,.44,-.29]});
     const [a,b]=pegs.map(([x,y,z])=>[s*x,y,z]);
     if(level>1)rod(m,[s*.146,.301,-.232],a,.011,bright,steel,8);
     rod(m,a,b,pegRadius,0x2b2c2f,rubber,[4,6,10][level]);
@@ -315,10 +310,14 @@ function forks(m,level){
   block(m,[0,.795,stem(.795)+.014],[.262,.040,.080],-.42,0x1f2023,metal,cut(.01));
   both(s=>{
     const x=s*.1035,at=y=>[x,y,fork(y)];
-    rod(m,at(.962),at(.500),.0262,0x1a1b1d,shellPaint,n,.0262,false);
-    if(level>1)rod(m,at(.505),at(.456),.0290,0x1a1b1d,metal,n);
-    rod(m,at(.470),at(.372),.0186,0xd2d5d6,steel,n,.0186,false);
-    rod(m,at(.392),at(.300),.0255,0x232427,metal,n,.029);
+    // Bright tubes slide in thick dark legs.
+    rod(m,at(.962),at(.590),.0205,0xd2d5d6,steel,n,.0205,false);
+    rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
+    // A round reflector in a black cup, over the end of the mudguard's leg.
+    if(level){
+      if(level>1)dial(m,[s*.133,.438,.688],[s,.01,0],[[.029,-.024],[.029,0],[.0265,.001]],16,0x17181a,plastic);
+      dial(m,[s*.133,.438,.688],[s,.01,0],[[level>1?.0265:.029,.0008],[0,.0014]],level>1?16:6,0xc8702a,shellPaint)
+    }
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);
     block(m,[s*.090,.304,.562],[.050,.118,.052],-.20,0x202124,metal,cut(.012));
@@ -332,9 +331,9 @@ function forks(m,level){
   const {panel,middle}=panels(m,level),fine=level>1?2:1;
   middle(level?guard:guard.map(r=>r.filter((_,i)=>i!==1)),lime,paint,[0,front.y,front.z],{along:fine,across:fine,crease:.8});
   middle([1.79,2.12,2.36,2.6,2.82,2.98].map((a,i)=>[[0,.315],[.045,.313],[.066-.002*i,.300],[.070-.002*i,.268+.004*i]].map(([x,r])=>[x,front.y+r*Math.sin(a),front.z+r*Math.cos(a)])),lime,paint,[0,front.y,front.z],{along:1,across:1,crease:.8});
-  sheet(m,[[.800,.578,1],[.746,.563,1],[.690,.554,1],[.646,.548,1],[.628,.558,1],[.646,.527],[.657,.490],[.672,.450],[.697,.385],[.714,.355],[.729,.400],[.726,.460],[.718,.512],[.757,.541]],leg,level,lime,paint,{step:.08,fold:.036,dark:.92});
-  if(level>1)both(s=>{for(const [z,y] of [[.6775,.4915],[.7035,.433]])bolt(m,s,leg(z,y)+.0016,y,z,.0075)});
-  if(level>1)sheet(m,[[.738,.5705],[.668,.5655],[.665,.572],[.722,.5785]],(z,y)=>brow(z,y)+.0022,level,0x0c0d0c,plastic,{fold:0,round:0})
+  sheet(m,[[.800,.578,1],[.746,.563,1],[.690,.554,1],[.646,.548,1],[.628,.558,1],[.646,.527],[.657,.490],[.668,.460],[.676,.426],[.694,.409],[.716,.409],[.725,.430],[.726,.460],[.718,.512],[.757,.541]],leg,level,lime,paint,{step:.08,fold:.036,dark:.92});
+  if(level>1)both(s=>{bolt(m,s,leg(.6775,.4915)+.0016,.4915,.6775,.0075)});
+  if(level>1)sheet(m,[[.712,.578],[.700,.572],[.662,.569],[.647,.579],[.656,.587],[.679,.587]],(z,y)=>brow(z,y)+.0022,level,0x0c0d0c,plastic,{fold:0,round:0})
 }
 const guard=[
   [[0,.578,.862],[.016,.577,.860],[.029,.574,.854],[.036,.570,.846]],
@@ -343,7 +342,7 @@ const guard=[
   [[0,.617,.690],[.054,.612,.690],[.093,.592,.690],[.110,.543,.690]],
   [[0,.614,.640],[.054,.609,.640],[.094,.587,.642],[.1125,.537,.646]],
   [[0,.602,.604],[.050,.598,.606],[.088,.578,.612],[.105,.548,.628]]];
-const brow=bend([[.738,.5705,.0967],[.722,.5785,.0956],[.720,.572,.0988],[.700,.570,.1015],[.690,.575,.1002],[.668,.5655,.1047],[.665,.572,.1020]]);
+const brow=bend([[.712,.578,.0970],[.695,.5828,.0964],[.679,.587,.0954],[.656,.587,.0951],[.647,.579,.0979],[.662,.569,.1032],[.700,.572,.1006],[.680,.578,.0992],[.662,.578,.0994],[.668,.583,.0973],[.680,.571,.1021]]);
 // The top of the leg goes up inside the crown.
 const leg=bend([[.800,.578,.068],[.746,.563,.092],[.690,.554,.101],[.646,.548,.1035],[.628,.558,.097],[.757,.541,.100],[.718,.512,.106],[.726,.460,.098],[.729,.400,.092],[.714,.355,.090],[.697,.385,.104],[.672,.450,.112],[.657,.490,.114],[.644,.530,.114]]);
 // One batch for all solid parts and one for the see-through screen.
@@ -360,28 +359,4 @@ export function glazing(level=2){
   const m=new Shape();
   m.on(joints.body,()=>screen(m,level));
   const g=m.build();g.boundingSphere=reach.clone();return g
-}
-// A full-face helmet around the head joint and its clear shield. They belong
-// to the rider, so the machine alone can be shown without them.
-const helm=[[-.104,.040,-.030],[-.088,.082,-.012],[-.055,.108,.002],[-.010,.124,.010],[.045,.131,.012],[.105,.132,.008],[.158,.123,.002],[.206,.096,-.006],[.236,.056,-.012],[.248,.012,-.014]];
-export function helmet(level=2){
-  const m=new Shape(),n=[10,16,30][level],rows=level?helm:helm.filter((_,i)=>i%2);
-  // Longer front to back than across, with a chin bar that juts forward.
-  const at=(y,r,z,a)=>{
-    const f=Math.max(0,Math.cos(a)),chin=Math.exp(-(((y+.045)/.05)**2));
-    return [r*.985*Math.sin(a),y+.012*chin*f,z+.012+r*Math.cos(a)*(Math.cos(a)>0?1.16+.20*chin*f:1.27)]
-  };
-  const points=[],faces=[];
-  for(const [y,r,z] of rows)for(let i=0;i<n;i++)points.push(at(y,r,z,i*TAU/n));
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const k=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+k,j*n+k,j*n+i])}
-  faces.push(Array.from({length:n},(_,i)=>(rows.length-1)*n+i));
-  m.on(joints.head,()=>shell(m,points,faces,0xffffff,crown,{crease:1.3,about:[0,.06,.01]}));
-  return m.build()
-}
-export function shield(level=2){
-  const m=new Shape(),n=level>1?14:7,points=[],faces=[],rows=[[.028,.1335],[.060,.137],[.100,.1375],[.142,.131]];
-  for(const [y,r] of rows)for(let i=0;i<=n;i++){const a=(i/n-.5)*2.5;points.push([r*.995*Math.sin(a),y,.021+r*1.175*Math.cos(a)])}
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const a=(j-1)*(n+1)+i,b=a+n+1;faces.push([a,a+1,b+1,b])}
-  m.on(joints.head,()=>shell(m,points,faces,0xdfe8ec,clear,{crease:2,about:[0,.06,0],uv:(p,i)=>[(i%(n+1))/n,Math.floor(i/(n+1))/3]}));
-  return m.build()
 }

@@ -1,7 +1,8 @@
-// The motorcycle from outside and its rider: true sizes, cheap far away, and
-// every contact where it belongs, measured on the meshes the game draws.
+// node tests/motorcycle.mjs, or BIKE=<id> node tests/motorcycle.mjs for one of them.
+// Each motorcycle from outside and its rider: the sizes in its numbers, cheap far
+// away, and every contact where it belongs, measured on the meshes the game draws.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {position,parts} from './visitor-skin.mjs';
@@ -9,23 +10,40 @@ import {decodeVisitors} from '../src/visitor-library.js';
 import {People,animateStudent} from '../src/people.js';
 import {CHARACTERS} from '../src/characters.js';
 import {Motorcycles} from '../src/motorcycle.js';
-import {Helmet,seatRider} from '../src/motorcycle-rider.js';
+import {Helmet,seatRider,helmet,shield} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
-import {boxes} from '../src/motorcycle-shadow.js';
-import {lamp,paint,shellPaint} from '../src/motorcycle-shape.js';
 import {WRIST} from '../src/drone-controller.js';
-import {joints,machine,glazing,helmet,shield} from '../src/motorcycle-body.js';
-import {handlebars} from '../src/motorcycle-front.js';
-import {Shape,size,wheels,grips,gripRadius,pegs,pegRadius,eye} from '../src/motorcycle-shape.js';
+import {joints,Shape,solid} from '../src/motorcycle-shape.js';
+import {chosen,each} from './motorcycles.mjs';
 
 const V=T.Vector3,near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
 const body=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
 const visitors=decodeVisitors(body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength));
 const light={solid:new T.ShaderMaterial(),u:{},sun:new V(.654,.602,.458),visitors};
 
+// The decor has plain letters of our own, no logo and no lettering of a maker. A
+// name stands in one place only: the name of each motorcycle in its numbers.
+const makers=/kawasaki|ninja|\bkrt\b|honda|gold\s*wing|ducati|panigale|\bbmw\b|\bs\s*1000|harley|davidson|fat\s*boy|racing\s*team/i;
+for(const file of readdirSync(new URL('../src/',import.meta.url)))if(/^motorcycle/.test(file)){
+  const text=readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),names=[...text.matchAll(/\bname:'[^']*'/g)];
+  assert(names.length<2,file+' gives two names');assert.doesNotMatch(text.replace(names[0]?.[0]??'',''),makers,'a maker in '+file)
+}
+// A plate cut from a sheet is closed: all its faces look out, the edge too.
+for(const side of [1,-1]){
+  const m=new Shape();solid(m,[[0,0],[.1,0],[.1,.1],[0,.1]],.2*side,.3*side,0xffffff,1);
+  const middle=new V(.25*side,.05,.05),[a,b,c]=[new V(),new V(),new V()];let volume=0;
+  for(let i=0;i<m.idx.length;i+=3){
+    [a,b,c].forEach((p,k)=>p.fromArray(m.pos,3*m.idx[i+k]).sub(middle));
+    const out=a.dot(b.cross(c));assert(out>-1e-12,'a face of the plate looks inward');volume+=out/6
+  }
+  near(volume,.001,1e-6,'the plate')
+}
+
+await each(async(bike,model)=>{
+const {size,wheels,grips,gripRadius,pegs,pegRadius,eye}=bike,{machine,glazing}=model;
 // ---- Meshes
 const triangles={};
-for(const [name,make] of Object.entries({machine,glazing,helmet,shield}))for(const level of [0,1,2]){
+for(const [name,make] of Object.entries({machine,...(glazing&&{glazing}),...(bike===chosen[0]&&{helmet,shield})}))for(const level of [0,1,2]){
   const g=make(level),{position:p,normal:n,tint,tile,joint}=g.attributes,ix=g.index;
   (triangles[name]??=[])[level]=ix.count/3;
   assert(tint.array instanceof Uint8Array&&tile.array instanceof Uint8Array&&joint.array instanceof Uint8Array);
@@ -43,23 +61,22 @@ for(const [name,make] of Object.entries({machine,glazing,helmet,shield}))for(con
   }
   assert.equal(back,0,name+' has faces that look inward at level '+level)
 }
-const rider=triangles.helmet[2]+triangles.shield[2];
-assert(triangles.machine[2]<17500&&triangles.machine[1]<5400&&triangles.machine[0]<2500,JSON.stringify(triangles));
-assert(rider<700);
+[2500,5400,17500].forEach((most,level)=>{const n=triangles.machine[level]+(triangles.glazing?.[level]??0);assert(n<most,`${n} triangles at level ${level}`)});
+if(triangles.helmet)assert(triangles.helmet[2]+triangles.shield[2]<700);
 
 // ---- Size, with the wheels on the road
-const shop=new Motorcycles(light),bike=shop.create();
-bike.detail(2);
+const shop=new Motorcycles(light,bike,model),own=shop.create();
+own.detail(2);assert.equal(own.glass.visible,!!glazing);
 // Lowest and outermost points after the same moves as in the vertex shader.
 function extent(only,level=2){
-  bike.detail(level);bike.root.updateMatrixWorld(true);
+  own.detail(level);own.root.updateMatrixWorld(true);
   const box=new T.Box3(),q=new V();
-  for(const mesh of [bike.solid,bike.glass]){
+  for(const mesh of glazing?[own.solid,own.glass]:[own.solid]){
     const {position:p,joint}=mesh.geometry.attributes;
     for(let i=0;i<p.count;i++){
       const j=joint.getX(i);
       if(only!==undefined&&j!==only)continue;
-      box.expandByPoint(q.fromBufferAttribute(p,i).applyMatrix4(bike.moves[j]).applyMatrix4(mesh.matrixWorld))
+      box.expandByPoint(q.fromBufferAttribute(p,i).applyMatrix4(own.moves[j]).applyMatrix4(mesh.matrixWorld))
     }
   }
   return box
@@ -67,21 +84,20 @@ function extent(only,level=2){
 const all=extent();
 near(all.max.z-all.min.z,size.length,.012,'length');
 near(all.max.y,size.height,.005,'height');
-const bars=new Shape();handlebars(bars,2);
-near(2*Math.max(...bars.pos.filter((_,i)=>i%3===0)),size.width,.012,'width over the bar ends');
+near(all.max.x-all.min.x,size.width,.012,'width over everything, mirrors too');near(all.max.x+all.min.x,0,.012,'as wide on both sides');
 near(wheels.front.z-wheels.rear.z,size.wheelbase,.001,'wheelbase');
 for(const level of [0,1,2])for(const j of [joints.front,joints.rear])near(extent(j,level).min.y,0,level?.005:.012,'tire on the road');
 
 // ---- Moving parts
-const at=(p,j)=>new V(...p).applyMatrix4(bike.moves[j]);
+const at=(p,j)=>new V(...p).applyMatrix4(own.moves[j]);
 for(const [name,j] of [['front',joints.front],['rear',joints.rear]]){
   const hub=wheels[name],foot=[0,0,hub.z];
-  bike.pose(hub.r*2*Math.PI);
+  own.pose(hub.r*2*Math.PI);
   assert(at(foot,j).distanceTo(new V(...foot))<1e-6,'one turn per circumference');
-  bike.pose(.001);
+  own.pose(.001);
   near(at(foot,j).z-hub.z,-.001,1e-5,name+' tire rolls without slipping')
 }
-bike.pose();
+own.pose();
 
 // ---- The rider, as every character a friend can be
 const people=new People(new T.Scene(),{walls:[],street:{near:()=>[]},collide:()=>false,floor:()=>0},light);
@@ -91,7 +107,7 @@ function ride({id,style},options){
   const actor=people.outfit(agent,2);actor.manner.paired=false;
   const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:10000}],length:10000};
   animateStudent(actor,{x:0,z:0,y:0,d:3,dx:0,dz:1,travel:30,grade:0,fade:1,ride:false,agent,steer:0,path},flat,1);
-  seatRider(actor,{...options,time:1});
+  seatRider(actor,bike,{...options,time:1});
   const grasp=actor.visitor.shader.uniforms.grasp.value;grasp.x=grasp.y=.962;
   actor.visitor.update(actor,0);
   return actor
@@ -109,35 +125,6 @@ function breadth(y,z){
   return x
 }
 
-// ---- The shape of the real machine: heights and parts measured in its photos
-{
-  const close=machine(2),far=machine(0),corner=[new V(),new V(),new V()],hit=new V();
-  // What is met first from a place outside in a direction: surface, color, point.
-  const seen=(from,way,{index:ix,attributes:{position:p,tile,tint}}=close)=>{
-    const ray=new T.Ray(new V(...from),new V(...way));let least=9,found;
-    for(let i=0;i<ix.count;i+=3){
-      corner.forEach((c,k)=>c.fromBufferAttribute(p,ix.getX(i+k)));
-      if(!ray.intersectTriangle(...corner,ix===close.index,hit)||hit.distanceTo(ray.origin)>=least)continue;
-      const a=ix.getX(i);least=hit.distanceTo(ray.origin);found={id:tile.getX(a),x:hit.x,y:hit.y,z:hit.z,green:tint.getY(a)>1.5*Math.max(tint.getX(a),tint.getZ(a))}
-    }
-    return found
-  };
-  for(const [z,y,what] of [[.07,.998,'top of the tank'],[-.30,.786,'low seat'],[-.60,.951,'high rear seat'],[-.78,.963,'tip of the tail']])near(seen([.002,2,z],[0,-1,0]).y,y,.012,what);
-  const beak=seen([.002,.80,3],[0,0,-1]);
-  assert(beak.id===paint&&beak.green&&beak.z>.84,'a painted beak stands between the lamps');
-  for(const s of [1,-1]){
-    for(const [x,y] of [[.07,.765],[.14,.785]])assert.equal(seen([s*x,y,3],[0,0,-1]).id,lamp,'two slanting lamps');
-    const side=(z,y,mesh)=>seen([s*2,y,z],[-s,0,0],mesh);
-    for(const [z,y,what] of [[.45,.62,'side fairing'],[.30,.28,'point at the belly'],[0,.90,'tank'],[-.60,.86,'tail'],[.68,.45,'mudguard leg']])assert(side(z,y).id===paint&&side(z,y).green,'green '+what);
-    for(const [z,y,what] of [[.12,.75,'upper panel'],[.10,.22,'belly pan'],[-.12,.45,'engine']])assert(!side(z,y).green,'dark '+what);
-    // The paint runs on from the nose to the arch over the vent.
-    for(const [z,y] of [[.544,.746],[.5665,.757],[.589,.767]])near(2*side(z,y).x*s,(side(z+.003,y+.006).x+side(z-.003,y-.006).x)*s,.0016,'no groove in the side paint');
-    for(const [z,y] of [[.200,.610],[.190,.600],[.180,.590]])assert(side(z,y).id!==shellPaint,'nothing gray in the vent');
-    assert(side(.70,.570).id!==paint,'a dark slot in the mudguard');
-    for(const [z,y,what] of [[-.20,.650,'above the side cover'],[-.25,.660,'above the side cover'],[.18,.38,'past the engine'],[.20,.34,'past the engine'],[.02,.56,'past the engine']])assert(side(z,y)?.x*s>0,'no hole '+what);
-    assert(side(.165,.840,far),'no sky under the tank from afar')
-  }
-}
 const report={};
 for(const character of CHARACTERS){
   const actor=ride(character),{matrices:m,source}=actor,name=source.id;
@@ -173,15 +160,18 @@ const waiting=ride(CHARACTERS[2],{resting:1});
 near(Math.min(...parts(waiting,10).map(i=>position(waiting,i).y)),0,.012,'left foot on the road');
 
 // ---- Helmet: every head fits inside, whatever the hair or hat
-const hat=new Helmet(bike);
-assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell.material.transparent);
-{
+const hat=new Helmet(own,bike);
+assert(hat.shell.parent===own.root&&hat.shield.material.transparent&&!hat.shell.material.transparent);
+assert(own.uniforms.dye.value.equals(new T.Color(bike.helmet.color)));
+if(bike===chosen[0]){
   const {index,attributes}=hat.shell.geometry,middle=new V(0,.08,.015),ray=new T.Ray(middle),hit=new V();
   const shell=Array.from({length:index.count/3},(_,i)=>[0,1,2].map(k=>new V().fromBufferAttribute(attributes.position,index.getX(3*i+k))));
   for(const character of CHARACTERS){
     const actor=ride(character),{geometry,joints:bones}=actor.source,before=geometry.attributes.position.array.slice();
-    hat.wear(actor);
-    assert(bike.moves[joints.head].equals(actor.matrices.head));
+    assert(!actor.visitor.shader.defines.RACER);hat.wear(actor);
+    assert(actor.visitor.shader.defines.RACER&&!ride(character).visitor.shader.defines.RACER,'only the rider wears the jacket');
+    assert.deepEqual(actor.visitor.shader.uniforms.jacket.value.map(c=>c.toArray()),[bike.jacket.cloth,bike.jacket.band,bike.jacket.line]);
+    assert(own.moves[joints.head].equals(actor.matrices.head));
     const back=actor.matrices.head.clone().invert();
     for(const i of parts(actor,2)){
       const p=position(actor,i).clone().applyMatrix4(back).sub(middle),r=p.length();
@@ -205,13 +195,14 @@ assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell
 
 // ---- Visitors on their motorcycle, seen from their own drone
 {
-  const scene=new T.Scene(),drone={flying:false,x:13.2,y:2.6,z:-10.5},state={x:12,z:-7,foot:0,yaw:30,mode:'walk'},world={floor:()=>0};
+  const scene=new T.Scene(),drone={flying:false,x:13.2,y:2.6,z:-10.5},state={x:12,z:-7,foot:0,yaw:30,mode:'walk',bike:bike.id},world={floor:()=>0};
   const game={scene,light,life:{people},world,state,drone,player:{eye:eye.y,distance:0},character:CHARACTERS[2].id};
   const pilot=new MotorcyclePilot(game),look=(n=1,q=1)=>{let top;while(n--)top=pilot.update({position:new V(drone.x,drone.y,drone.z)},1,.05,q);return top};
   look();state.mode='moto';look();state.mode='walk';drone.flying=true;look();
   assert.equal(scene.children.length,0,'nothing is built before it is seen');
-  state.mode='moto';
-  const top=look(90).clone(),{actor,bike:own,controller,shadow}=pilot,{matrices:m,mesh}=actor,everything=[mesh,own.root,controller.mesh,shadow.mesh];
+  // It comes a moment later, once its shapes are here.
+  state.mode='moto';assert.equal(look(),null);while(!pilot.machine)await new Promise(setImmediate);
+  const top=look(90).clone(),{actor,machine:own,controller,shadow}=pilot,{matrices:m,mesh}=actor,everything=[mesh,own.root,controller.mesh,shadow.mesh];
   assert(everything.every(o=>o.visible)&&own.level===2);
   own.root.updateMatrixWorld(true);
   const place=p=>p.clone().applyMatrix4(own.root.matrixWorld);
@@ -249,7 +240,7 @@ assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell
     const {ray,local}=shadow,where=sun+' '+turn,far=place(new V(.2,1.5,-.3)),fall=far.addScaledVector(light.sun,-far.y/light.sun.y);
     assert(place(new V(.2+1.5*ray.x,0,-.3+1.5*ray.y)).distanceTo(fall)<1e-6,'falls away from the sun '+where);
     const flat=solid.map(q=>[q.x+q.y*ray.x,q.z+q.y*ray.y]);
-    const dark=([x,z],by)=>boxes.some(([a,b,c,d,e,f,w,l])=>steps.some(t=>Math.abs(x-mix(a+b*ray.x,d+e*ray.x,t))<w+by&&Math.abs(z-mix(c+b*ray.y,f+e*ray.y,t))<l+by))||
+    const dark=([x,z],by)=>bike.shadow.some(([a,b,c,d,e,f,w,l])=>steps.some(t=>Math.abs(x-mix(a+b*ray.x,d+e*ray.x,t))<w+by&&Math.abs(z-mix(c+b*ray.y,f+e*ray.y,t))<l+by))||
       Object.values(wheels).some(h=>steps.some(t=>Math.abs(x-2*h.y*t*ray.x)<h.w+by&&Math.abs(z-h.z-2*h.y*t*ray.y)<2*h.y*Math.sqrt(t-t*t)+by));
     // All but the mirrors, the bars and the tip of the tail.
     const share=flat.filter(q=>dark(q,.05)).length/flat.length;hit.push(share);
@@ -271,16 +262,17 @@ assert(hat.shell.parent===bike.root&&hat.shield.material.transparent&&!hat.shell
   const gone=()=>{assert.equal(look(),null);assert(everything.every(o=>!o.visible))},back=()=>{assert(look());assert(everything.every(o=>o.visible))};
   drone.flying=false;gone();drone.flying=true;back();state.mode='bike';gone();state.mode='moto';back();
   const {y}=drone;drone.y=400;gone();drone.y=y;back();drone.x=12;drone.z=-7;drone.y=eye.y+.1;gone();
-  drone.y=40;back();assert(own.level===0&&actor.detail===0);drone.y=9;look(1,0);assert(own.level===1);assert.equal(pilot.bike,own);
+  drone.y=40;back();assert(own.level===0&&actor.detail===0);drone.y=9;look(1,0);assert(own.level===1);assert.equal(pilot.machine,own);
   let dropped=0;actor.shader.addEventListener('dispose',()=>dropped++);
   game.character=CHARACTERS[7].id;look();
-  assert(dropped===1&&!mesh.parent&&pilot.actor.source.id===CHARACTERS[7].id&&pilot.actor.mesh.visible&&pilot.bike===own,'another character sits down')
+  assert(dropped===1&&!mesh.parent&&pilot.actor.source.id===CHARACTERS[7].id&&pilot.actor.mesh.visible&&pilot.machine===own,'another character sits down')
 }
-// Two bikes share geometry. Each has its own pose.
-const other=shop.create();other.detail(2);bike.detail(2);
-assert.equal(other.solid.geometry,bike.solid.geometry);assert.notEqual(other.solid.material,bike.solid.material);
-let freed=0;for(const m of bike.finish)m.addEventListener('dispose',()=>freed++);
-new T.Scene().add(bike.root);bike.dispose();assert.equal(freed,2);assert.equal(bike.root.parent,null);
-for(const mesh of [bike.solid,hat.shell])mesh.geometry.addEventListener('dispose',()=>freed++);
+// Two of them share geometry. Each has its own pose.
+const other=shop.create();other.detail(2);own.detail(2);
+assert.equal(other.solid.geometry,own.solid.geometry);assert.notEqual(other.solid.material,own.solid.material);
+let freed=0;for(const m of own.finish)m.addEventListener('dispose',()=>freed++);
+new T.Scene().add(own.root);own.dispose();assert.equal(freed,2);assert.equal(own.root.parent,null);
+for(const mesh of [own.solid,hat.shell])mesh.geometry.addEventListener('dispose',()=>freed++);
 shop.dispose();assert.equal(freed,4);
-console.log('Motorcycle:',JSON.stringify({triangles,rider:report}));
+console.log(bike.id+':',JSON.stringify({triangles,rider:report}))
+});

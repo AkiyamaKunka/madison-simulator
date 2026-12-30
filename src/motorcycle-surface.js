@@ -15,72 +15,83 @@ vec3 around(vec3 r,float sh){
 }
 vec3 sunColor(){return mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun());}`;
 
-// The decor on the lime paint, drawn for this game: three leaning bars, white,
-// black and blue, on each flank and at the foot of the tank, a pointed shield
-// between the lamps and a plain 650. p is the place on the machine.
-export const livery=`
-// e is how much v changes across one pixel. It is taken from the derivatives
+// Helpers for the paint of every motorcycle, see motorcycle-sport-paint.js.
+export const decor=`
+// 1 between a and b. e is how much v changes across one pixel. It is taken from the derivatives
 // of the place, so that the costly parts can stay behind a branch.
 float within(float v,float e,float a,float b){
   e=max(e,.0003);
   return smoothstep(a-e,a+e,v)*(1.-smoothstep(b-e,b+e,v));
 }
-float change(vec2 g,vec2 dx,vec2 dy){return abs(dot(g,dx))+abs(dot(g,dy));}
-vec3 bars(vec3 b,vec2 q,vec2 dx,vec2 dy,vec2 along,float slant,vec2 ends,float size){
-  vec2 up=vec2(-along.y,along.x),lean=along-slant*up;
-  float s=dot(q,lean),v=dot(q,up)/size,step_=.022,es=change(lean,dx,dy),ev=change(up,dx,dy)/size;
-  const vec3 ink=vec3(.030,.031,.036);
-  float white=within(v,ev,.42,1.)*within(s,es,ends.x,ends.y);
-  float dark=within(v,ev,-.16,.31)*within(s,es,ends.x+step_,ends.y);
-  float blue=within(v,ev,-1.,-.27)*within(s,es,ends.x+2.*step_,ends.y-step_);
-  b=mix(b,vec3(.90,.91,.90),white);
-  b=mix(b,ink,dark);
-  return mix(b,mix(vec3(.055,.13,.60),ink,smoothstep(.55,1.05,(s-ends.x)/(ends.y-ends.x))),blue);
-}
+float within(float v,float a,float b){return within(v,fwidth(v),a,b);}
+// Distance to a rectangle, negative inside.
 float box(vec2 p,vec2 a,vec2 b){vec2 d=abs(p-(a+b)*.5)-(b-a)*.5;return max(d.x,d.y);}
-// One unit high, each figure .66 wide.
-float figures(vec2 q,float e){
-  e=max(e,.02)*.7;float i=floor(q.x/.84);
-  vec2 c=vec2(q.x-i*.84,q.y);
-  if(i<0.||i>2.||q.y<-.1||q.y>1.1)return 0.;
-  float d=min(min(box(c,vec2(0.,.84),vec2(.66,1.)),box(c,vec2(0.),vec2(.66,.16))),min(box(c,vec2(0.,.42),vec2(.17,1.)),box(c,vec2(.49,0.),vec2(.66,.58))));
-  if(i<2.)d=min(d,box(c,vec2(0.,.42),vec2(.66,.58)));
-  if(i!=1.)d=min(d,box(c,vec2(0.),vec2(.17,.58)));
-  if(i==2.)d=min(d,box(c,vec2(.49,.42),vec2(.66,1.)));
-  return 1.-smoothstep(-e,e,d);
-}
+float change(vec2 g,vec2 dx,vec2 dy){return abs(dot(g,dx))+abs(dot(g,dy));}
 // A dark gap between two panels.
 float gap(vec2 p,vec2 dx,vec2 dy,vec2 a,vec2 b){
   vec2 q=p-a,e=b-a,r=q-e*clamp(dot(q,e)/dot(e,e),0.,1.);
   float d=length(r),w=max(change(r/max(d,1e-5),dx,dy),.0004);
   return (1.-smoothstep(.0008,.0008+w,d))*min(1.,.0020/w);
 }
-vec3 livery(vec3 b,vec3 p){
-  vec3 u=dFdx(p),v=dFdy(p);
-  const vec3 ink=vec3(.030,.031,.036);
-  float x=abs(p.x);
-  if(x>.15&&p.y<.69&&p.y>.45&&p.z>.12&&p.z<.60){
-    b=bars(b,p.zy-vec2(.395,.586),u.zy,v.zy,vec2(.970,.242),2.,vec2(-.205,.100),.062);
-    b=mix(b,ink,figures(vec2((p.x>0.?.418-p.z:p.z-.336)/.033-.16*(p.y-.464)/.033,(p.y-.464)/.030),(abs(u.y)+abs(v.y))/.030));
-  }else if(x>.09&&p.z<.13&&p.z>-.20&&p.y>.70){
-    b=bars(b,p.zy-vec2(0.,.770),u.zy,v.zy,vec2(.985,-.174),1.04,vec2(-.150,.092),.040);
-  }else if(x<.075&&p.z>.70&&p.y>.77&&p.y<.93){
-    // The same three colors run down both edges of the tongue between the lamps.
-    vec3 low=vec3(-2.4,1.,-.744)*.38,high=vec3(-.9,1.,-.779)*.74,at=vec3(x,p.y,1.);
-    vec3 edge=dot(low,at)<dot(high,at)?low:high;
-    float inner=dot(edge,at),e=change(edge.xy*vec2(sign(p.x),1.),u.xy,v.xy);
-    b=mix(b,vec3(.90,.91,.90),within(inner,e,-.002,.0045));
-    b=mix(b,ink,within(inner,e,.0060,.0088));
-    b=mix(b,vec3(.055,.13,.60),within(inner,e,.0103,.0175));
+float gap(vec2 p,vec2 a,vec2 b){return gap(p,dFdx(p),dFdy(p),a,b);}`;
+
+// Chrome. Its tint is what the metal gives back, and the brightest channel
+// picks the finish: .90 and more is polished, .80 and less is brushed. Brushed
+// metal is scratched along u: round the axis on turned parts, lengthwise on
+// others. The mirrored world hangs on the direction only, never on the place in
+// the world, so nothing crawls over the metal while the machine rolls. Where
+// the surface bends a lot within one pixel, the picture in it gets softer.
+export const mirrorFinish=`
+// Sky for a given softness (0 sharp, 1 only the light of that height).
+vec3 chromeSky(vec3 r,float soft){
+  float v=atan(max(0.,r.y)*mix(1.469,.7159,lowSun()),max(1e-5,length(r.xz)))*.63661977;
+  float side=.5+.5*dot(normalize(r.xz+1e-5),normalize(sun.xz));
+  vec3 even=textureLod(skyDome,vec2(.5,min(v,.86)),6.).rgb*(.90+.16*side);
+  even=mix(even,mix(vec3(.83,.88,.93),vec3(.99,.84,.69),lowSun()),1.-smoothstep(0.,.20,v));
+  // Hardly any blue of the sky is left: real chrome looks silver, not painted.
+  vec3 c=soft>.6?even:mix(skybox(r),even,.25+.75*smoothstep(.06,.5,soft));
+  return mix(c,vec3(dot(c,vec3(.30,.55,.15)))*1.07,mix(.95,.70,lowSun()));
+}
+// Sky, a dark line of trees, sunlit road, and the machine's own shadow under it.
+vec3 chromeWorld(vec3 r,float soft,float high,float sh){
+  float a=atan(r.z,r.x),e=.018+soft*.55;
+  float top=.060+.024*sin(3.*a+.8)+.015*sin(7.*a+2.)+.008*sin(17.*a)*(1.-smoothstep(.03,.2,soft));
+  float down=max(-r.y,.02),far=max(high,.05)*length(r.xz)/down;
+  vec3 road=mix(vec3(.595,.592,.586),vec3(.55,.51,.47),lowSun())*(.62+.38*sh);
+  // Bright toward the horizon, darker straight down: this makes a bend look round.
+  road*=mix(1.18,.74,smoothstep(.02,.85,down));
+  // Close to the wheels the road lies in shade.
+  road*=mix(.34,1.,smoothstep(.10,.80+soft,far));
+  vec3 trees=mix(vec3(.196,.200,.192),vec3(.222,.210,.196),.5+.5*sin(2.*a+1.));
+  vec3 c=mix(road,trees,smoothstep(-.050-e,.012+e*.3,r.y));
+  return mix(c,chromeSky(r,soft),smoothstep(top-e,top+e,r.y));
+}
+vec3 chromeAt(vec3 b,vec3 n,vec3 V,vec3 p,vec2 uv,float high,float sh){
+  vec3 R=reflect(-V,n);
+  float soft=clamp(length(fwidth(R))*.7,0.,1.),face=max(0.,dot(n,V)),F=pow(1.-face,5.);
+  float satin=1.-smoothstep(.80,.90,max(b.r,max(b.g,b.b)));
+  vec3 light=mix(vec3(1.,.932,.82),vec3(1.077,.827,.587),lowSun()),half_=normalize(V+sun),c=vec3(0.);
+  if(satin<1.){
+    c=chromeWorld(R,soft,high,sh);
+    float g=max(0.,dot(R,sun)),tight=1./(1.+60.*soft*soft*8.);
+    c+=light*sh*(1.3*pow(g,mix(60.,700.,tight))*mix(.25,1.,tight)+.10*pow(g,18.));
   }
-  // The front of the tank is a cover of its own.
-  if(x>.05&&p.y>.86&&p.z>.11&&p.z<.36){
-    vec2 q=p.zy,m=u.zy,n=v.zy;
-    const vec2 k=vec2(.122,.980),l=vec2(.216,.913),h=vec2(.207,.9675);
-    float seam=max(max(gap(q,m,n,k,l),gap(q,m,n,l,vec2(.178,.868))),max(gap(q,m,n,k,h),gap(q,m,n,h,vec2(.345,.910))));
-    b=mix(b,vec3(.020,.035,.015),seam);
+  if(satin>0.){
+    // The light spreads across the scratches.
+    vec3 dx=dFdx(p),dy=dFdy(p),across=dx*dFdy(uv).x-dy*dFdx(uv).x;
+    across-=n*dot(n,across);
+    float l=length(across);across=l>1e-9?across/l:normalize(cross(n,vec3(0.,.8,.6)));
+    vec3 s=vec3(0.);
+    for(int i=-2;i<=2;i++){
+      float k=float(i)*.21,w=i==0?.32:abs(i)==1?.23:.11;
+      s+=w*chromeWorld(reflect(-V,normalize(n+across*k)),.75,high,sh);
+    }
+    vec3 along=cross(n,across);
+    float u=dot(half_,across)/.34,v=dot(half_,along)/.10;
+    s+=light*sh*(.75*exp(-u*u-v*v)*step(0.,dot(n,sun))+.10*max(0.,dot(n,sun)));
+    c=mix(c,s*1.16+.04,satin);
   }
-  return b;
+  return c*mix(b,vec3(1.),F*.8);
 }`;
 
 const shared=`
@@ -98,8 +109,8 @@ void main(){
   vColor=tint;vUv=uv;vTile=tile;
   gl_Position=projectionMatrix*viewMatrix*p;
 }`;
-const fragment=common+shared+surroundings+livery+`
-uniform vec3 dye; // helmet
+const fragment=paint=>common+shared+surroundings+decor+mirrorFinish+paint+`
+uniform vec3 dye,stripe; // helmet
 void main(){
   int id=int(vTile+.5);
   vec3 n=normalize(vN),b=vColor,p=vP;
@@ -107,12 +118,16 @@ void main(){
   bool lining=!gl_FrontFacing;
   if(lining)n=-n;
   vec2 uv=vUv;
+  if(id==21){gl_FragColor=vec4(fogged(chromeAt(lining?b*.22:b,n,V,p,uv,vL.y,visibility(p,n)),p),1.);return;}
   float near=1.-smoothstep(5.,16.,distance(cameraPosition,p));
   float coat=0.,spec=.08,power=24.,glow=0.,opacity=1.;
-  if(id==1||id==14||id==19){ // enamel
+  if(id==1||id==14||id==19||id==20){ // enamel
     coat=.075;spec=.32;power=70.;
-    if(id==1)b=livery(b,vL);
-    if(id==14){coat=.045;spec=.30;power=46.;}
+    if(id==1&&!lining)b=livery(b,vL);
+    if(id==14||id==20){coat=.045;spec=.30;power=46.;}
+    #ifdef OWN_RIM
+    if(id==20)b=rimPaint(b,uv);
+    #endif
     if(id==19){
       // The opening for the eyes. The shield is drawn on its own.
       float a=atan(vL.x,vL.z-.012),y=vL.y;
@@ -120,11 +135,11 @@ void main(){
       float port=length(max(q+.022,0.))+min(max(q.x,q.y)+.022,0.)-.022;
       if(port<0.)discard;
       float band=smoothstep(.0,.0015,port-.006),x=abs(vL.x);
-      // A lime stripe on each side, from the back of the crown to the chin.
+      // A stripe on each side, from the back of the crown to the chin.
       vec2 q2=vL.zy-vec2(.004,.075);
       float d=dot(q2,vec2(.77,.64)),t=dot(q2,vec2(.64,-.77)),wide=.012+.07*(t+.14);
-      float stripe=max(within(d,fwidth(d),-wide,wide*.55),within(d,fwidth(d),wide*.55+.006,wide*.55+.010))*smoothstep(.055,.060,x)*step(-.20,t);
-      b=mix(dye,vec3(.376,.745,.157),stripe);
+      float side=smoothstep(.055,.060,x)*step(-.20,t);
+      b=mix(mix(dye,stripe,side*within(d,-wide,wide*.55)),vec3(.91,.92,.93),side*within(d,wide*.55+.006,wide*.55+.011));
       b=mix(vec3(.05),b,band);
       b=mix(b,vec3(.055,.057,.063),1.-smoothstep(-.084,-.080,y));
       coat=.05*band;spec=.42;
@@ -133,27 +148,29 @@ void main(){
   else if(id==3){spec=.17+.22*step(.35,b.r);power=26.;coat=.015+.09*step(.35,b.r);b*=.93+.14*tex(31.,vL.zy*9.+vL.x*3.).g;} // cast metal
   else if(id==4){spec=.05;power=10.;}
   else if(id==5){spec=.6;power=54.;coat=.30;b*=.80;} // bare metal
-  else if(id==18){ // tire
+  else if(id==18){ // tire, uv.y is the share of its radius
     float r=uv.y,x=abs(vL.x),a=uv.x*6.28318;
     float cut=fract(a*4.4563+x*17.+step(0.,vL.x)*.5);
     float groove=smoothstep(.0,.03,cut-.04)*(1.-smoothstep(.0,.03,cut-.13));
-    groove*=smoothstep(.010,.014,x)*(1.-smoothstep(.046,.052,x))*smoothstep(.272,.279,r);
+    groove*=smoothstep(.010,.014,x)*smoothstep(.907,.93,r);
     b*=1.-.55*groove*near;
-    float ring=(1.-smoothstep(.258,.262,r))*smoothstep(.236,.240,r);
-    b*=1.+.16*ring*step(.6,fract(r*260.))*near;
-    b*=.9+.2*smoothstep(.27,.30,r);
+    float ring=(1.-smoothstep(.86,.873,r))*smoothstep(.787,.80,r);
+    b*=1.+.16*ring*step(.6,fract(r*78.))*near;
+    b*=.9+.2*smoothstep(.90,1.,r);
     spec=.055;power=9.;
   }else if(id==9){ // seat
     b*=.86+.32*tex(31.,vL.xz*7.).g;spec=.07;power=8.;
-    // Seams of the cover.
-    b*=1.-.55*gap(vL.zy,dFdx(vL.zy),dFdy(vL.zy),vec2(-.592,.80),vec2(-.578,1.))*near;
+    #ifdef OWN_SEAM
+    b*=1.-.55*gap(vL.zy,OWN_SEAM)*near;
+    #endif
   }else if(id==10){ // radiator
     float line=.5+.5*sin(vL.y*690.);
     b*=mix(.62,.34+.62*line,near);b*=.75+.25*sin(vL.x*1500.)*near;spec=.05;
   }else if(id==11){ // drilled brake disc
-    float r=uv.y,row=floor((r-.001)/.0118),c=.001+(row+.5)*.0118,k=floor(6.28318*c/.027);
+    bool bright=b.r>.85;
+    float r=uv.y,wide=bright?.0172:.0118,row=floor((r-.001)/wide),c=.001+(row+.5)*wide,k=floor(6.28318*c/(bright?.047:.027));
     float along=(fract(uv.x*k+row*.37)-.5)*6.28318*c/k;
-    float hole=1.-smoothstep(.0030,.0040,length(vec2(along,r-c)));
+    float hole=1.-smoothstep(bright?.0021:.0030,bright?.0030:.0040,length(vec2(along,r-c)));
     b*=1.-.80*hole*near;
     b*=.72+.20*pow(abs(sin(uv.x*6.28318+1.1+n.x)),6.);
     spec=.5;power=30.;coat=.20*(1.-hole);
@@ -162,16 +179,7 @@ void main(){
     vec2 q=min(uv,1.-uv);
     b=mix(vec3(.90,.91,.89),vec3(.66,.10,.12),smoothstep(.80,.81,uv.y));
     b*=.72+.28*smoothstep(.02,.03,min(q.x*1.75,q.y));spec=.2;power=40.;
-  }else if(id==6){ // lamp: a dark frame, a facetted reflector, light in the outer half
-    float u=uv.x,v=uv.y,e=max(fwidth(v),.01),k=u*8.+v*2.6;
-    float open=smoothstep(.17,.21,u+.10*abs(v-.45))*(1.-smoothstep(.965,.985,u))*smoothstep(.03,.03+e,v)*(1.-smoothstep(.87-e,.87,v));
-    float cell=fract(sin(floor(k)*12.9+floor(v*2.4)*4.1)*437.5),slat=abs(fract(k)-.5)*2.;
-    b=mix(vec3(.16,.18,.22),vec3(.78,.83,.92),mix(cell,slat,.35));
-    // Two rows of light that grow brighter toward the outer end.
-    float rows=max(within(v,fwidth(v),.56,.78),.85*within(v,fwidth(v),.16,.44)),light=open*rows*smoothstep(.34,.62,u);
-    light=max(light,open*.62*smoothstep(.40,.80,u));
-    b=mix(vec3(.022,.023,.027),mix(b,vec3(1.,1.,.98),light),open);
-    glow=max(.05,light);spec=.8;power=240.;coat=.10*(1.-light);
+  }else if(id==6){vec4 q=lamp(b,uv,vL);b=q.rgb;glow=max(.05,q.w);spec=.8;power=240.;coat=.10*(1.-q.w);
   }else if(id==7){ // tail lamp: red behind clear glass, and the reflectors
     if(b.b>.5){
       float u=abs(uv.x),v=uv.y,core=within(v,fwidth(v),.30+.10*u,.74-.12*u)*(1.-smoothstep(.86,.90,u));
@@ -191,6 +199,7 @@ void main(){
     float facing=abs(dot(n,V)),film=pow(1.-facing,3.);
     b=mix(vec3(.60,.66,.69),vec3(.90,.94,.95),trim);
     opacity=.10+.34*film+.30*trim;coat=.35+.5*film;spec=.9;power=300.;glow=.3;
+    if(uv.y<0.){b=mix(vec3(.66,.72,.73),vec3(.15,.18,.19),smoothstep(.16,.18,-uv.y));opacity=.75;} // the cut edge
   }
   if(lining&&id!=16&&id!=15){b=mix(vec3(.052,.053,.056),b,id==14||id==3||id==5?.8:.06);coat=0.;spec=.03;}
   vec3 R=reflect(-V,n);
@@ -204,9 +213,10 @@ void main(){
   gl_FragColor=vec4(fogged(c,p),min(1.,opacity+spec*pow(glint,power)*(id==16?1.:0.)));
 }`;
 
-// `own` holds what differs between two motorcycles. The programs are shared.
-export function machineFinish(light,own){
-  const uniforms={...light.u,...own};
-  return [material(uniforms,vertex,fragment),
-    material(uniforms,vertex,fragment,{transparent:true,depthWrite:false,forceSinglePass:true})]
+// `own` holds what differs between two motorcycles: moves, dye and stripe. Two
+// with the same model share their programs.
+export function machineFinish(light,own,{paint}){
+  const uniforms={...light.u,...own},text=fragment(paint);
+  return [material(uniforms,vertex,text),
+    material(uniforms,vertex,text,{transparent:true,depthWrite:false,forceSinglePass:true})]
 }
