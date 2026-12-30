@@ -341,7 +341,7 @@ for(const [w,h] of sizes){
 // the game goes on, and the view is there at once after a jump.
 {
   let ready,compiled=0;draws=0;
-  const later={...renderer,compileAsync:scene=>{compiled+=+!!scene.getObjectByName('Own arms');return new Promise(r=>ready=r)}},moto=new MotorcycleSeat(light,null);rider.state.bike=bike.id;
+  const later={...renderer,compileAsync:scene=>{compiled+=+!!scene.getObjectByName('Own arms');return new Promise(r=>ready=r)}},moto=new MotorcycleSeat(light,null),{engine}=rider.ride={...rider.ride,engine:new Engine(bike)};rider.state.bike=bike.id;
   moto.wear('f09');
   rider.state.mode='bike';rider.speed=5;moto.render(later,world,rider,1/60,false,false);
   assert(!moto.view&&!compiled);
@@ -351,7 +351,8 @@ for(const [w,h] of sizes){
   ready();while(!moto.view)await new Promise(setImmediate);moto.render(later,world,rider,1/60,false,false);
   assert.equal(draws,1);assert.equal(moto.raising,1);
   assert.equal(moto.view.arms.id,'f09');moto.wear('m16');assert.equal(moto.view.arms.id,'m16');
-  assert(moto.engine.rpm>1000);moto.horn();
+  // It hears and shows the engine of the ride, and never moves it.
+  assert(moto.engine===engine&&moto.view.engine===engine&&moto.sound.engine===engine&&engine.time===0);moto.horn();
   // Everything it made is given back.
   const kept=new Set(),{view}=moto;
   for(const o of [view.solid.geometry,view.solid.material,...(view.glass?[view.glass.geometry,view.glass.material]:[]),view.uniforms.swatch.value,view.dash.texture,view.arms.visitor.shader]){kept.add(o);o.addEventListener('dispose',()=>kept.delete(o))}

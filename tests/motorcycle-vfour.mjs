@@ -152,14 +152,14 @@ for(const s of [1,-1]){
 
 // ---- The engine: two quick pairs of beats in two turns, very tall gears
 {
-  near(engine.redline,16000,1,'limiter');near(engine.idle,1400,60,'idle');assert.equal(engine.ratios.length,6);
+  near(engine.redline,16000,1,'limiter');near(engine.idle,1500,60,'idle');assert.equal(engine.ratios.length,6);
   assert.deepEqual(sound.fire.map(([t])=>Math.round(t*720)),[0,90,290,380],'firing order in degrees');
   // Even beats would leave only every fourth part of the tone. Here just that part is missing.
   const part=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>sound.fire.reduce((n,[t,w])=>n+w*f(2*Math.PI*k*t),0)))*Math.exp(-((k/sound.width)**1.15));
   const loud=Array.from({length:16},(_,i)=>part(i+1)),most=Math.max(...loud);
   assert(loud[3]<.05*most,'the fourth part of the tone is missing');for(const k of [2,7,8])assert(loud[k-1]>.6*most,`part ${k} of the tone leads`);
-  // First gear alone reaches 107 mph. In town it stays in the lower gears.
-  near(engine.redline/bike.perMeter[1]/.44704,107,1.5,'mph in first gear');
+  // First gear alone reaches 106 mph. In town it stays in the lower gears.
+  near(engine.redline/bike.perMeter[1]/.44704,106,1.5,'mph in first gear');
   const e=new Engine(bike),mph=.44704;let v=0;
   const ride=(to,seconds)=>{for(let t=0;t<seconds;t+=1/60){v+=Math.max(-.05,Math.min(.05,to*mph-v));e.update({speed:v,throttle:v<to*mph-.2?1:.56},1/60)}};
   ride(25,12);assert.equal(e.gear,2);near(e.rpm,25*mph*bike.perMeter[2],20,'revs at 25 mph');ride(45,12);assert.equal(e.gear,4)

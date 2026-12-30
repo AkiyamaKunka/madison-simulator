@@ -21,9 +21,10 @@ export class MotorcycleSeat{
     Object.assign(this,{light,audio,mode,raising:0,again:0,view:null,job:null});
     this.fit(bikeOf())
   }
-  fit(bike){
+  // The engine belongs to the ride, which moves it. Here it is only heard and seen.
+  fit(bike,engine=new Engine(bike)){
     this.sound?.stop();
-    this.bike=bike;this.engine=new Engine(bike);this.sound=new MotorcycleSound(this.audio,this.engine,bike)
+    this.bike=bike;this.engine=engine;this.sound=new MotorcycleSound(this.audio,this.engine,bike)
   }
   // What is still being built belongs to nobody now. build() clears it away.
   release(){this.view?.dispose();this.view=this.job=null;this.again=0}
@@ -50,17 +51,14 @@ export class MotorcycleSeat{
   }
   wear(id){this.character=id;this.view?.wear(id)}
   render(renderer,cam,p,dt,photo,reduced){
-    const riding=p.state.mode===this.mode,bike=bikeOf(p.state.bike);
+    const riding=p.state.mode===this.mode,bike=bikeOf(p.state.bike),engine=riding&&p.ride?.engine||this.engine;
     if(bike!==this.bike){
       // The next one rises into view like after getting on.
       if(this.view)this.raising=0;
-      this.release();this.fit(bike)
-    }
+      this.release();this.fit(bike,engine.bike===bike?engine:undefined)
+    }else if(engine!==this.engine){this.release();this.fit(bike,engine)}
     if(riding&&!photo)this.sound.update(p.ride?.values,dt);
-    else{
-      this.sound.stop();
-      if(!riding)this.engine.reset()
-    }
+    else this.sound.stop();
     if(!this.view){
       if(riding&&!this.job&&performance.now()>=this.again)this.build(renderer);
       return

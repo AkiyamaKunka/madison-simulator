@@ -29,11 +29,20 @@ export const tourer=motorcycle({
   dash:[512,512],
   helmet:{color:0xd9dadc,stripe:0x9c1024},
   // A heavy crank that turns slowly: 1,600 to 1,900 a minute in town.
-  engine:{idle:730,redline:6000,slip:700,ratios:[10.04,6.47,4.73,3.75,3.04,2.38],shift:[18,34,48,64,84]},
+  // Dyno chart of a manual one, Cycle World 2018 [m], below 2,700 from Honda's own curve [o].
+  engine:{idle:730,redline:6000,limiter:[6230,6230],ratios:[10.044,6.469,4.73,3.748,3.045,2.383],shift:[18,34,48,64,84],
+    best:5900,gap:.35,quick:false,clutch:[3000,1.6,.4],fuel:[1500,1150],inertia:[.05,4],
+    torque:[[730,111],[1000,119.4],[1500,130.6],[2000,134.1],[2300,137.7],[2700,142],[2900,140.5],[3100,138],
+      [3350,139.2],[3530,137.3],[3800,141.8],[4000,142],[4200,141.5],[4500,140.7],[4700,138.3],[4870,135.2],
+      [5000,132.3],[5200,130.7],[5350,128],[5550,125.5],[5700,121.3],[5850,118.4],[6000,111.7],[6100,105.3],
+      [6160,96.5],[6200,83.7],[6230,59.7],[6240,0]],
+    shut:[[1000,22],[2000,25],[3000,29],[4000,34],[5000,40],[6000,47]]},
   // Six even beats in two turns. Cylinders 2 and 3, fourth and fifth in turn, have
   // narrower pipes: a soft throb in the hum. Two and three times the beat stay
   // strong, because small loudspeakers cannot play its 36 Hz at idle.
   sound:{fire:[[0,1],[1/6,.93],[2/6,1],[3/6,.76],[4/6,.80],[5/6,.93]],width:13,floor:30,peaks:[[350,.9,3],[180,.9,2],[73,1,3]],
     open:[250,.06,500],drive:[.40,.34],clip:1.2,hiss:[500,.10,.0009,.0028],level:[.032,.014,.012],horn:[340,425]},
-  ride:{lean:[28,32],quick:8,pull:[4,6],brake:7.6}
+  // cap: its electronics hold 180 km/h [o], here in m/s. Brakes from Cycle World's test of 2020 [m].
+  ride:{mass:383,front:.435,height:.57,base:1.695,radius:.306,wheels:12,air:[.6,.6],roll:[.016,1e-6],
+    grip:1.1,lift:1,brake:[.825,.2],lean:33,tip:[30,45],cap:50}
 });

@@ -1,5 +1,5 @@
 // The motorcycle's sound, made in code and played through the game's mixer.
-//   const sound=new MotorcycleSound(audio,engine,bike); // audio is the game's Outdoors
+//   const sound=new MotorcycleSound(audio,engine,bike); // audio is the game's Outdoors, engine is moved by ride.js
 //   sound.update({speed,throttle,brake,limit},dt);   // every frame while riding
 //   sound.stop();  sound.horn();
 // update() starts the engine when needed. It follows the sound switch, and it
@@ -69,7 +69,7 @@ export class MotorcycleSound{
     this.watch()
   }
   update(values={},dt=0){
-    const e=this.engine.update(values,dt);
+    const e=this.engine;
     if(!this.audible)return this.stop();
     this.start();
     const n=this.nodes,now=n.ctx.currentTime,{rpm,load}=e,{sound:{open,drive,level,hiss},engine:{redline}}=this.bike;

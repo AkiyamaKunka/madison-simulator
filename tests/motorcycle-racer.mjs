@@ -217,6 +217,6 @@ function show(state){
   // From the data sheet: 45, 46, 38, 33, 34 and 29 teeth on 17, 22, 22, 22, 25 and 23.
   [45/17,46/22,38/22,33/22,34/25,29/23].forEach((v,i)=>near(bike.engine.ratios[i],v*1.652*46/17,.02,'gear '+(i+1)));
   const motor=new Engine(bike),run=mph=>{for(let i=0;i<400;i++)motor.update({speed:mph*.44704,throttle:.3},.05);return motor};
-  for(const [mph,gears,revs] of [[25,[2,3],2528],[45,[4,5],3583]]){const m=run(mph);assert(gears.includes(m.gear),`gear ${m.gear} at ${mph} mph`);near(m.rpm,revs,60,`revs at ${mph} mph`)}
+  for(const [mph,gears,revs] of [[25,[2,3],2591],[45,[4,5],3673]]){const m=run(mph);assert(gears.includes(m.gear),`gear ${m.gear} at ${mph} mph`);near(m.rpm,revs,60,`revs at ${mph} mph`)}
 }
 console.log('The white sport motorcycle: outline, open wings, face, decor, engine, wheels, mirrors, dash and firing order are its own')

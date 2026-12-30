@@ -47,14 +47,35 @@ export const sport=motorcycle({
   dash:[512,296],                      // its picture in pixels, 512 x 512 at most
   helmet:{color:0x17181a,stripe:0x6ed24b},
   jacket:{cloth:[.040,.040,.044],band:[.43,.82,.29],line:[.86,.86,.86]},
-  // Overall gearing typical of a midweight twin: turns of the crank for one of
-  // the wheel. Shift up here, in km/h, at an easy pace. slip is how far the
-  // revs rise while the clutch closes.
-  engine:{idle:1300,redline:10000,slip:1700,ratios:[15.66,11.02,8.57,7.14,6.2,5.47],shift:[20,33,47,60,75]},
+  // [o] is official, [m] measured by a magazine, [e] estimated. Overall gearing [o] in turns of the
+  // crank for one of the wheel, and where it shifts up at an easy pace, in km/h. With an open throttle
+  // it shifts at best, with gap seconds without drive [e]; quick is a quickshifter [o]. limiter in the
+  // lower gears and in the last [m]. clutch [e]: revs it is held at in a hard start, seconds until it
+  // grips fully, and its grip at first. fuel [e]: with a shut throttle it is off above the first revs
+  // and back below the second. inertia [e]: kg m2 of the crank, and the gear of the dyno run.
+  // torque: revs and Nm at the crank less all losses, so it is the push of the rear wheel over gearing
+  // and tire. From the dyno chart of a 2018 Z650 with the same engine, Cycle World [m]. shut: what a
+  // shut throttle takes, Nm at the crank [e].
+  engine:{idle:1300,redline:10000,limiter:[9550,9550],ratios:[15.665,11.013,8.565,7.139,6.207,5.474],shift:[20,33,47,60,75],
+    best:9100,gap:.12,quick:false,clutch:[6000,.25,.5],fuel:[2300,1800],inertia:[.016,4],
+    torque:[[1300,36],[1500,38.5],[1750,41],[2000,43],[2250,43.6],[2500,45.9],[2750,48.5],[3000,51.6],[3250,54.1],
+      [3500,55.9],[4000,56.3],[4500,55.2],[5000,55.1],[5500,56.8],[6000,57.1],[6500,59.2],[6700,59.2],
+      [7000,58.3],[7500,55.7],[8000,52.9],[8500,48.2],[9000,45.1],[9100,44.6],[9200,43.2],[9300,41],[9400,39],
+      [9500,37.8],[9550,37],[9650,0]],
+    shut:[[1300,8],[2500,9],[4000,10],[6000,12.5],[8000,14.5],[9500,16]]},
   // Each cylinder's beat in two turns of the crank and how strong it is: half a
   // turn apart, so the gaps between them are one to three. That uneven beat is
   // the voice of a twin. The rest feeds the filters of motorcycle-sound.js.
   sound:{fire:[[0,1],[.25,.9]],width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],
     open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.029,.015,.008],horn:[415,500]},
-  ride:{lean:[30,40],quick:14,pull:[4.5,6.5],brake:8.4}
+  // Full tank [o] in kg, share of the weight on the front wheel and height of the center of mass, both
+  // with a rider of 80 kg [e], wheelbase [o] and rolling radius of the rear tire [e] in m. wheels: how
+  // much heavier they feel because they turn [e]. air: drag area tucked in, from the top speed, and
+  // sitting up, m2 [e]. roll: rolling resistance as a share of the weight, and its growth with speed
+  // squared [e]. grip of the tires, and the share of the limits that rider and electronics use: before
+  // the front wheel lifts, and with the brakes, which need the second number in seconds to build up.
+  // Set to meet the 0 to 60 and 60 to 0 mph of Cycle World's 2017 Z650 [m]. lean at the pegs in
+  // degrees, and how many a second it tips at speed and when slow [e].
+  ride:{mass:194,front:.46,height:.64,base:1.395,radius:.304,wheels:12,air:[.42,.5],roll:[.014,3e-6],
+    grip:1.1,lift:.97,brake:[.785,.15],lean:45,tip:[45,60]}
 });

@@ -61,7 +61,8 @@ const setup=()=>{
 // Loudness of a source at the mixer: the gains on its way, filters left aside.
 const level=(n,mix)=>n===mix?1:[...n.to].filter(t=>t instanceof Node).reduce((s,t)=>s+(t.gain&&t.kind==='gain'&&t!==mix?t.gain.at(clock):1)*level(t,mix),0);
 const ride={speed:25*mph,throttle:.56,brake:0,limit:25};
-const frames=(sound,n,values=ride)=>{for(let i=0;i<n;i++){sound.update(values,1/60);pass(1/60)}};
+// In the game ride.js moves the engine.
+const frames=(sound,n,values=ride)=>{for(let i=0;i<n;i++){sound.engine.update(values,1/60);sound.update(values,1/60);pass(1/60)}};
 
 await each(bike=>{
 // ---- Gears

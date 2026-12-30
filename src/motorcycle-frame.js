@@ -3,7 +3,7 @@
 // Metres and radians, origin on the ground midway between the axles, +z
 // forward, +y up, +x the rider's left. No shapes and no three.js here: these
 // numbers load with the page, the shapes when somebody gets on.
-import {TAU} from './geo.js';
+import {RAD,TAU} from './geo.js';
 
 // The gloves are made for a grip as thick as this.
 export const gripRadius=.017;
@@ -16,8 +16,12 @@ const tint=c=>[16,8,0].map(s=>(c>>s&255)/255);
 // frame of the grip.
 const reach=[[-146.7,-10.2,-27.4],[-116.4,-10.2,-44],[-54.1,-9.9,-57.5],[17.2,-7.2,-64.7]];
 
+// On every motorcycle: gravity, kg of the rider with helmet and boots, density of the air in kg/m3, and
+// how much a tire grows with the square of the speed.
+export const gravity=9.81,rider=80,density=1.2,growth=2.8e-6;
+
 export function motorcycle(b){
-  const {size,wheels,trail,engine}=b,[near,far]=b.grips;
+  const {size,wheels,trail,engine,ride}=b,[near,far]=b.grips;
   // Millimetres along the grip to its end, up from it and back to the elbow,
   // as on the other cockpits. s is 1 for the right hand, on the negative side.
   const centre=plus(near,far).map(v=>v/2),along=unit(vec(near,far)),above=unit(plus([0,1,0],along,-along[1])),back=cross(above,along);
@@ -25,7 +29,7 @@ export function motorcycle(b){
     const p=centre.map((c,i)=>c+(along[i]*u+above[i]*v+back[i]*w)*.001);
     return [-s*p[0],p[1],p[2]]
   };
-  const slope=Math.tan(size.rake);
+  const slope=Math.tan(size.rake),full=Math.min(ride.lean,Math.atan(ride.grip)/RAD);
   return {
     gripRadius,
     // A black jacket with a band in the color of the helmet's stripe.
@@ -40,9 +44,13 @@ export function motorcycle(b){
     cuff:bar(1,[0,-14,88]),
     // Half as wide as cars and people see it. Mirrors do not count.
     half:Math.max(.4,(size.body??size.width)/2),
-    // Meters per second in a held turn, round a street corner.
-    cornering:Math.round(100*Math.sqrt(53.5*Math.tan(b.ride.lean[1]*TAU/360)))/100,
-    // Turns of the crank per minute at 1 m/s, for neutral and each gear.
-    perMeter:[0,...engine.ratios.map(r=>r*60/(TAU*wheels.rear.r))]
+    // Degrees: in passing, and at most, where the pegs scrape or the tires let go.
+    lean:[Math.min(30,.85*full),full],
+    // Meters per second in a held turn, round a street corner. Nobody hangs off in town.
+    cornering:Math.round(100*Math.sqrt(53.5*Math.tan(Math.min(40,full)*RAD)))/100,
+    // The most the brakes do, m/s2: the tires give out, or the rear wheel lifts.
+    braking:gravity*Math.min(ride.grip,(1-ride.front)*ride.base/ride.height)*ride.brake[0],
+    // Turns of the crank per minute at 1 m/s, for neutral and each gear, before the tire grows.
+    perMeter:[0,...engine.ratios.map(r=>r*60/(TAU*ride.radius))]
   }
 }

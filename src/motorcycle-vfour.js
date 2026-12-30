@@ -31,11 +31,24 @@ export const vfour=motorcycle({
     [0,.46,-.19,0,1.36,-.28,.24,.12],[0,1.24,-.35,0,1.75,-.29,.10,.14],[.34,0,-.13,.16,1.20,-.24,.06,.09]],
   dash:[512,232],
   helmet:{color:0xe9e7e1,stripe:0xc4231c},
-  // Overall gearing, very tall: first gear alone would reach 107 mph.
-  engine:{idle:1400,redline:16000,slip:2200,ratios:[11.61,9.68,8.40,7.37,6.60,5.94],shift:[34,48,64,82,98]},
+  // Overall gearing [o], very tall: first gear alone reaches 106 mph. The dyno chart of the 2019
+  // bike, Cycle World [m], with the changes that Ducati names for 2026 and the power of the US version
+  // [e]. The limiter lets the last gear rev higher [o]. The flap in its silencer opens between these revs [e].
+  engine:{idle:1500,redline:16000,limiter:[16000,16500],ratios:[11.61,9.675,8.402,7.371,6.597,5.937],shift:[34,48,64,82,98],
+    best:15750,gap:.06,quick:true,clutch:[9500,.35,.3],fuel:[2500,2000],inertia:[.012,4],flap:[3300,3700],
+    torque:[[1000,24.6],[1500,35.7],[2000,45.1],[2400,51.6],[2800,58.5],[3200,65.4],[3600,68.3],[4000,71.2],
+      [4400,73.9],[4800,75.8],[5200,77.3],[5600,79.3],[6000,80.6],[6400,80.8],[6800,77.6],[7000,77],
+      [7400,77.2],[8000,80.3],[8400,83.5],[8800,87],[9200,90.4],[9600,93.8],[10000,94.1],[10400,94.7],
+      [10800,97.4],[11200,100.3],[11600,103.1],[12000,104.7],[12300,106],[12600,103.9],[13000,102.1],
+      [13250,101],[13600,98.9],[14000,97.1],[14400,94.5],[14800,92],[15200,89.6],[15600,87.3],[15820,86.1],
+      [16000,85.1],[16250,83.8],[16500,82.2]],
+    shut:[[2000,9],[6000,14],[10000,20],[14000,28],[16000,33]]},
   // Two quick pairs of beats, then a long gap: 0, 90, 290 and 380 degrees of 720.
   sound:{fire:[[0,1],[.125,.96],[.4028,.93],[.5278,.97]],width:12,floor:38,
     peaks:[[820,.9,4],[360,1.1,4],[96,1.1,4]],
     open:[350,.16,2600],drive:[.42,.5],clip:2,hiss:[900,.13,.0025,.009],level:[.027,.016,.009],horn:[420,505]},
-  ride:{lean:[32,45],quick:16,pull:[5,8],brake:8.8}
+  // Wet weight without fuel [o] and 17 l of it. down: what the wings press, N at 1 m/s, growing with the
+  // square of the speed [e]. Top speed [o] and 0 to 60 mph of the 2019 bike [m] set air and lift.
+  ride:{mass:199.2,front:.5,height:.67,base:1.477,radius:.328,wheels:9,air:[.33,.42],roll:[.014,3e-6],
+    down:.0424,grip:1.1,lift:.82,brake:[.81,.15],lean:55,tip:[45,90]}
 });
