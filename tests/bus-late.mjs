@@ -241,8 +241,37 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   const routes=()=>new Set(some.duties.flatMap(d=>d.legs.map(l=>l.route)));
   await some.open('2026-12-30');assert.ok(routes().has('84')&&routes().has('80'));
   await some.open('2026-12-31');assert.ok(!routes().has('84')&&routes().has('80'));
-  console.warn=()=>{};await some.open('2027-01-20');console.warn=warn;
-  assert.equal(some.duties.length,0)
+  console.warn=()=>{};await some.open('2027-01-20');
+  assert.equal(some.duties.length,0);
+  // Lines and times are there, but no day: the poles of the map have to stay.
+  const poles=new Buses({world,group:{visible:false}},{clock:new Clock(3e4),read});
+  await poles.open('2027-01-20');console.warn=warn;
+  assert.ok(!poles.net&&!poles.card);
+  // The clock is put right while the first files load, and the later question
+  // is answered first: one card, and it knows the lines of the buses.
+  for(const slow of [0,1]){
+    const wait=[];let asked=0,cards=0,card;
+    const clock=Object.assign(new Clock(3e4),{check(){asked++}});
+    const two=new Buses({world,group:{visible:false}},{clock,
+      read:n=>new Promise(done=>wait.push([wait.length>1,()=>done(load(n))]))});
+    Object.defineProperty(two,'card',{set(o){cards++;card=o},get:()=>card});
+    const both=[two.open('2026-12-29'),two.open('2027-01-20')];
+    for(const later of slow?[true,false]:[false,true])for(let i=0;i<9;i++){
+      for(const o of wait)if(o[0]===later)o[1]();
+      await new Promise(done=>setTimeout(done))
+    }
+    for(const o of wait)o[1]();await Promise.all(both);
+    assert.deepEqual([asked,cards],[1,1]);
+    assert.ok(two.net.lines.includes(two.duties[0].legs[0].line)&&card.net===two.net);
+    assert.ok(two.duties.some(d=>d.legs.some(l=>l.route==='84')),'the wrong day')
+  }
+}
+// ---- a bus that is gone leaves no agreement behind for the next one
+{
+  const fleet=buses(3e4),[a,b,c]=[3,70,4095].map(id=>({id}));fleet.wins.clear();
+  for(const [p,q] of [[a,b],[a,c],[b,c]])fleet.wins.set(p.id*4096+q.id,p);
+  fleet.leave(a);assert.deepEqual([...fleet.wins],[[b.id*4096+c.id,b]]);
+  fleet.clear();assert.equal(fleet.wins.size,0)
 }
 
 // ---- an hour with cars, in two places

@@ -2,7 +2,7 @@
 // where they go, what time it is in Madison, and why nothing comes.
 // A time stands there only for the place that Metro prints it for. Between
 // those places the card counts stops, which is a fact of the game.
-import {addDays,clockText,dayKind} from './bus-clock.js';
+import {addDays,clockText,dayKind,nightTurn} from './bus-clock.js';
 import {runsOf} from './bus-net.js';
 import {at,roughly} from './bus-plan.js';
 
@@ -30,13 +30,13 @@ export function printed(run,s){
   i=run.s.findIndex(known);
   return {minute:run.minute[i],to:run.stop[i].name}
 }
-const clock=p=>clockText(p.minute*60);
+const clock=p=>clockText(p.minute*60,p.turn);
 const elsewhere=p=>p.from?`leaves ${p.from} ${clock(p)}`:`reaches ${p.to} ${clock(p)}`;
 const sign=r=>r.label+' '+r.text;
 
 /** Every bus of a stored day that comes to one of these stops, by the second
  *  at which it leaves again. */
-function visits(stops,duties,off){
+function visits(stops,duties,off,turn){
   const list=[];
   for(const duty of duties)for(const leg of duty.legs){
     const {run,line,t,s,from,to}=leg;
@@ -46,7 +46,7 @@ function visits(stops,duties,off){
       const past=max(c.s,s[from])+.6;     // it may rest beyond the pole
       let i=from+1;while(i<to&&s[i]<past)i++;
       const j=i-1,k=min(i,to-1),part=max(0,(c.s-s[j])/(s[k]-s[j]||1));
-      list.push({duty,leg,run,s:c.s,past,leave:t[j]+part*(t[k]-t[j]),
+      list.push({duty,leg,run,turn,s:c.s,past,leave:t[j]+part*(t[k]-t[j]),
         end:!run.leaves&&abs(run.s.at(-1)-c.s)<.3,...printed(run,c.s)})
     }
   }
@@ -84,7 +84,7 @@ function whereabouts(v,second,b){
   // a bus with time to rest leaves its stop on the printed minute
   const i=v.run.s.findIndex((q,i)=>v.run.stop[i]&&abs(q-s)<50&&
     v.run.minute[i]*60>second+45&&q<v.s-1);
-  return {away,rests:i<0?null:{minute:v.run.minute[i]},text:away>1?
+  return {away,rests:i<0?null:{minute:v.run.minute[i],turn:v.turn},text:away>1?
     away+' stops away':i<0&&v.s-s<200?'arriving':'1 stop away'}
 }
 /** Two short texts for a bus: `when`, and `more` in small letters. */
@@ -132,9 +132,12 @@ const kept={};
 export function cardText(stop,second,net,{date,duties,near=[]}){
   const stops=[stop].flat(),key=stops.map(o=>o.id)+date;
   const day=dayKind(date,net.calendar);
-  if(kept.key!==key||kept.duties!==duties)Object.assign(kept,{key,duties,
-    all:visits(stops,duties,day.off),next:undefined});
-  const {all}=kept,starts=all.filter(v=>!v.end);
+  if(kept.key!==key||kept.duties!==duties){
+    const turn=nightTurn(date);
+    Object.assign(kept,{key,duties,turn,
+      all:visits(stops,duties,day.off,turn),next:undefined})
+  }
+  const {all,turn}=kept,starts=all.filter(v=>!v.end);
   const seen=new Map(near.map(b=>[b.duty,b])),bus=v=>seen.get(v.duty);
   const wait=v=>v.leave+(bus(v)?.late??0)-second;
   const left=v=>{
@@ -173,7 +176,7 @@ export function cardText(stop,second,net,{date,duties,near=[]}){
   const ids=(word,l)=>l.length?word+' '+l.map(o=>o.id).join(' and '):'';
   return {name:(station[0]??other[0]).name,number:
       [ids('Rapid station',station),ids('Bus stop',other)].filter(Boolean).join(', '),
-    note,rows:rows.slice(0,ROWS),time:clockText(second),
+    note,rows:rows.slice(0,ROWS),time:clockText(second,turn),
     day:second<86400?day.label:day.label.replace(/^\w+/,'$& night'),
     source:'Scheduled, not live'+(date<=net.valid[1]?'':' · Times from '+
       name(net.valid[0],{month:'long',year:'numeric'}))}

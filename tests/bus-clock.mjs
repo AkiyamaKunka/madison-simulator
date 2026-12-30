@@ -28,7 +28,7 @@ for(const [night,four,length] of [['2027-03-13','2027-03-14T09:00:00Z',82800],
   }
   assert.equal(at(four).second,14400);assert.notEqual(at(four).date,night)
 }
-assert.deepEqual([0,43200,54059,86400+1800,100799].map(clockText),
+assert.deepEqual([0,43200,54059,86400+1800,100799].map(s=>clockText(s)),
   ['12:00 am','12:00 pm','3:00 pm','12:30 am','3:59 am']);
 
 const times=JSON.parse(gunzipSync(readFileSync(new URL('../public/world/bus-times.gz',import.meta.url))));
@@ -72,10 +72,10 @@ const {fetch}=globalThis;let asked=0;
 globalThis.fetch=async()=>{asked++;return {headers:new Headers({date:'Wed, 20 Jan 2027 18:00:00 GMT'})}};
 await clock.check('https://example.test/');
 assert.ok(Math.abs(Date.now()+clock.offset-Date.parse('2027-01-20T18:00:00Z'))<2000);
-globalThis.fetch=async()=>{throw Error('offline')};
+globalThis.fetch=async()=>{asked++;throw Error('offline')};
 await clock.check('https://example.test/');await clock.check('file:///game.html');
 globalThis.MENDOTA_FILES={};await clock.check('https://example.test/');
-delete globalThis.MENDOTA_FILES;globalThis.fetch=fetch;assert.equal(asked,1);
+delete globalThis.MENDOTA_FILES;globalThis.fetch=fetch;assert.equal(asked,2);
 
 // Signals take the same clock: every visitor sees the same lamps.
 for(const time of [3,47.5,1000])for(const axis of ['EW','NS']){

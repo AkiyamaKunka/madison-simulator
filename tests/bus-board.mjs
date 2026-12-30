@@ -188,6 +188,15 @@ for(const [id,local,lines] of cases)assert.deepEqual(card(id,local),lines);
 assert.deepEqual(card('0010','2027-04-14T12:01',{zone:'-05:00'}),
   [...cases[0][2].slice(0,-1),live+' · Times from December 2026']);
 
+// Twice a year the clocks of Madison change in the night. The buses go on by
+// the seconds of their day, so their times and the clock change together.
+for(const [zoned,time,first] of [['2027-03-14T00:30-06:00','12:30 am','12:40 am'],
+  ['2027-03-14T03:05-05:00','3:05 am','3:20 am'],['2027-11-07T01:05-06:00','1:05 am','1:20 am']]){
+  const {date,second}=madison(Date.parse(zoned)),{kind}=dayKind(date,net.calendar);
+  const t=cardText(net.stop.get('0010'),second,net,{date,duties:dutiesOf(kind)});
+  assert.equal(t.time,time);assert.equal(t.rows[0].when,first)
+}
+
 // A bus that somebody held up: the card follows the bus that is to be seen.
 {
   const date=dates.class,duties=dutiesOf('class'),stop=net.stop.get('0010'),s=43200+5*60;

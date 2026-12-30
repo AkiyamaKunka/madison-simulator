@@ -24,8 +24,12 @@ export function madison(ms){
   }
   return {date:day.date,second:43200+(ms-day.noon)/1000}
 }
-/** 54000 becomes "3:00 pm". */
-export function clockText(second){
+/** Seconds that the clocks of Madison are put forward, or back, at 2 am at
+ *  the end of a service day: 0 but for two nights a year. */
+export const nightTurn=date=>(DAY-noon(addDays(date,1))+noon(date))/1000;
+/** 54000 becomes "3:00 pm". turn: nightTurn() of the day. */
+export function clockText(second,turn=0){
+  if(second>=93600)second+=turn;
   const m=Math.floor(second/60),h=Math.floor(m/60)%24;
   return `${(h+11)%12+1}:${String(m%60).padStart(2,'0')} ${h<12?'am':'pm'}`
 }

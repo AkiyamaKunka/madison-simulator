@@ -31,15 +31,17 @@ export class Buses{
   async open(date){
     this.date=date;this.duties=[];
     try{
-      if(!this.net){
-        this.clock.check?.();
+      let {net}=this;
+      if(!net){
+        this.asked??=this.clock.check?.()??true;
         const files=['bus-lines','bus-times'].map(n=>this.read(n));
-        this.net=network(...(await Promise.all(files)).map(words));
-        this.card=new StopCard(this.net)
+        net=network(...(await Promise.all(files)).map(words))
       }
-      const day=dayKind(date,this.net.calendar);
-      const plan=readPlan(await this.read('bus-'+day.kind),this.net);
+      const day=dayKind(date,net.calendar);
+      const plan=readPlan(await this.read('bus-'+day.kind),net);
       if(this.date!==date)return;
+      // only now: without a stored day the poles of the map stay
+      if(!this.net){this.net=net;this.card=new StopCard(net)}
       this.day=day;this.clear();
       this.duties=plan.duties.filter(d=>!d.legs.some(l=>day.off.includes(l.route)))
     }catch(e){this.failed=true;console.warn('No buses: '+e.message)}
@@ -83,9 +85,13 @@ export class Buses{
       b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y
     }
   }
-  clear(){for(const b of this.near)this.leave(b);this.near=[]}
+  clear(){for(const b of this.near)this.leave(b);this.near=[];this.wins.clear()}
   // Another bus gets its body: a new one would hold up the picture.
-  leave(b){if(b.skin)this.spare.push(b.skin);b.skin=null}
+  leave(b){
+    if(b.skin)this.spare.push(b.skin);b.skin=null;
+    for(const key of this.wins.keys())
+      if((key/4096|0)===b.id||key%4096===b.id)this.wins.delete(key)
+  }
   // Buses that come within 250 m. A line is unfolded when its first bus does:
   // at most one in a frame.
   enter(second,at,dt){
