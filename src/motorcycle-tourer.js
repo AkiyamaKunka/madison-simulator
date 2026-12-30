@@ -35,7 +35,7 @@ export const tourer=motorcycle({
   // strong, because small loudspeakers cannot play its 36 Hz at idle. What the
   // numbers mean is in motorcycle-sport.js.
   sound:{
-    fire:[[0,1],[.1667,1],[.3333,1],[.5,.6399],[.6667,.6399],[.8333,1]],range:{idle:730,limiter:6230},
+    fire:[[0,1],[1/6,1],[1/3,1],[.5,.6399],[2/3,.6399],[5/6,1]],range:{idle:730,limiter:6230},
     cylinder:{volume:3.05e-4,squeeze:10.5,valve:4.5e-4,opens:140,shuts:368},
     gas:[600,1000],push:[2.6,5.56],vary:[.178,.0125],rush:[.02,9.72e-4],steep:.233,gain:.00747,
     pipes:[[1,'r',.528,.027],[2,'l',.414,.027],[3,'r',.325,.027],[4,'l',.512,.0238],[5,'r',.426,.0238],

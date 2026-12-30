@@ -259,7 +259,7 @@ function show(state){
   const {fire}=bike.sound,beats=fire.map(f=>f[0]),force=fire.map(f=>f[1]);
   assert.equal(fire.length,6);beats.forEach((b,i)=>near(b,i/6,1e-6,'an even beat every 120 degrees'));
   // Order 1-4-5-2-3-6: cylinders 2 and 3 have the narrow pipes.
-  const quiet=[...force].sort((p,q)=>p-q).slice(0,2).map(v=>force.indexOf(v)).sort();assert.deepEqual(quiet,[3,4],'cylinders 2 and 3 are the quiet ones');
+  const quiet=[...force.keys()].sort((p,q)=>force[p]-force[q]).slice(0,2).sort();assert.deepEqual(quiet,[3,4],'cylinders 2 and 3 are the quiet ones');
   const tone=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>fire.reduce((n,[at,v])=>n+v*f(2*Math.PI*k*at),0)));
   for(const k of [1,2,3,4,5])assert(tone(k)<.12*tone(6),`tone ${k} breaks the hum`);
   near(6*bike.engine.idle/120,36.5,1.5,'hum at idle in Hz');

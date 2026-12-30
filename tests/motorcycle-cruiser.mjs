@@ -160,7 +160,8 @@ const side=(s,z,y)=>seen([s*2,y,z],[-s,0,0]),front=(x,y)=>seen([x,y,3],[0,0,-1])
 {
   const [[a],[b,weak]]=sound.fire;assert.equal(sound.fire.length,2);near((b-a)*720,315,1e-9,'degrees to the second beat');near((1-b)*720,405,1e-9,'degrees to the next turn');assert(weak<.95,'one cylinder is the weaker one');
   assert.equal(engine.idle,850);assert.equal(engine.redline,5600);assert.deepEqual(engine.ratios,[9.311,6.454,4.793,3.882,3.307,2.790]);
-  assert(sound.peaks.some(([hz,,db])=>hz<90&&db>4)&&sound.open[0]<250,'deep')
+  // Two halves of 1923 cubic centimeters with long pipes make it deep. tests/motorcycle-sound.mjs listens to it.
+  near(sound.cylinder.volume*2e6,1923,3,'both cylinders');assert(sound.pipes.slice(0,2).every(([,,long])=>long>.6),'long pipes')
 }
 // ---- Its gears: up at 15, 25, 35, 45 and 55 mph, as its maker advises. Below 2500 a minute in town.
 {
