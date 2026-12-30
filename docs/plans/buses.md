@@ -32,7 +32,7 @@ Every bus follows a real Metro route, on the real streets, at the time Metro's t
 
 ## Where it stands
 
-Built, checked and sent to odysa as [issue 353](https://github.com/odysa/madverse/issues/353) and [a draft pull request](https://github.com/odysa/madverse/pull/354). It waits there, because new features are paused. All 135 checks pass.
+Built, checked and sent to odysa as [issue 353](https://github.com/odysa/madverse/issues/353) and [a pull request](https://github.com/odysa/madverse/pull/354), ready for review. It may wait, because new features are paused. All 135 checks pass.
 
 The times match the City's printed tables, apart from a few special cases that the notes in the pull request name. In more than 1,700 simulated hours no bus ran a red light or left early.
 
