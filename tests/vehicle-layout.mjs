@@ -135,6 +135,7 @@ try{
     await target.evaluate(()=>document.fonts.ready);
     for(let n=0;n<2;n++)await target.locator('#title [data-do=moto]').click();
     await target.waitForSelector('#panel[data-name=bikes][open]');
+    await target.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getComputedTiming().iterations<9).map(a=>a.finished)));
     const problems=await target.evaluate(count=>{
       const panel=document.querySelector('#panel'),box=panel.getBoundingClientRect(),problems=[];
       if(box.left<0||box.top<0||box.right>innerWidth||box.bottom>innerHeight)problems.push('panel clipped');
