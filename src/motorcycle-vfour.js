@@ -23,7 +23,7 @@ export const vfour=motorcycle({
   // Leans far over the tank, with the feet high and behind the knees.
   pose:{hips:[0,.93,-.385],lean:.85,
     foot:[.257,.549,-.3475],toe:[.45,.12],knee:.22,
-    rest:[.33,.083,-.17],kneeRest:.26,
+    rest:[.32,.083,-.20],kneeRest:.26,
     hand:[.309,.920,.340],arm:.55},
   elbow:[.310,.882,.070],shoulder:[.272,.860,-.455],
   view:{y:1.37,z:-.102,down:[7.8,11.3],back:.418,pivot:.28,end:[.86,-.16],shade:[.78,.96]},
