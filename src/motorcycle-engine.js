@@ -6,8 +6,8 @@
 //   engine.update({speed,throttle,brake,pace},dt);  // both, where the speed is given
 // pace is 0 in town, 1 with an open throttle and -1 for braking hard.
 // To read: rpm, gear (0 neutral), load (0 shut to 1 wide open), clutch (0 open to 1 closed), cut (1
-// while a shift cuts the spark), limiting, overrun (shut, no fuel), running (false while the starter
-// turns), speed, and flap (1 open) in the silencer.
+// while a shift cuts the spark), limiting, running (false while the starter turns), speed, and
+// flap (1 open) in the silencer.
 import {clamp,mix} from './geo.js';
 import {growth} from './motorcycle-frame.js';
 
@@ -29,7 +29,7 @@ export class Engine{
   start(){this.running=false;this.whirr=1;this.reset()}
   reset(){
     this.gear=this.load=this.clutch=this.cut=this.speed=this.open=0;
-    this.slip=true;this.wanted=this.limiting=this.overrun=this.blip=false;
+    this.slip=true;this.wanted=this.limiting=this.blip=false;
     this.gap=this.hold=this.since=this.rest=this.pull=this.time=0;this.drive=1;
     this.rpm=this.turns=this.running?this.bike.engine.idle:0;this.flap=this.bike.engine.flap?0:1
   }
@@ -102,10 +102,9 @@ export class Engine{
   // What the rear wheel gets with a throttle wide open and shut, in N. Shut, the engine brakes.
   // Close to idle that ends, because the fuel comes back.
   get ends(){
-    const {gear,gears,turns:n,bike:{engine:{idle,limiter,ratios,torque,shut,fuel:[off,back],gearCut},ride:{radius}}}=this;
+    const {gear,gears,turns:n,bike:{engine:{idle,limiter,ratios,torque,shut,fuel:[,back],gearCut},ride:{radius}}}=this;
     const most=limiter[gear<gears?0:1],k=ratios[gear-1]/radius/(1+growth*this.speed**2);
     this.limiting=n>=most||this.limiting&&n>most*.985;
-    this.overrun=this.load<.02&&(n>off||this.overrun&&n>back);
     const least=this.slip?0:-k*at(shut,n)*clamp((n-idle)/(back-idle));
     if(this.limiting)return [least,least];
     return [k*this.bite*at(torque,n)*(gearCut?.gears.includes(gear)?at(gearCut.share,n):1),least]
