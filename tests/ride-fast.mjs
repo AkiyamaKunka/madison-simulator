@@ -3,6 +3,9 @@
 // people far away, friends, the streets that load around it, and the view from the seat.
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {CampusLife} from '../src/life.js';
+import {Traffic} from '../src/life-traffic.js';
+import {People} from '../src/people.js';
 import {RAD,clamp,random} from '../src/geo.js';
 import {mph} from '../src/streets.js';
 import {spare} from '../src/ride-ahead.js';
@@ -134,5 +137,26 @@ const open=p=>{
   for(let side=-14;side<=14;side+=2){
     const a=at(500),k=-1.4*Math.sign(side),{least,jolt}=go('racer',{cars:[],people:[person(500,side,-a.v*k,a.u*k)]});
     assert.ok(least>-.01&&jolt<12,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
+  }
+}
+// ---- The game puts people and cars on the street as far ahead as a fast rider has to see them. For
+// a slow one they come and go where they always did.
+{
+  const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},camera=new T.PerspectiveCamera(70,1.8,.07,10500);
+  const life=Object.assign(Object.create(CampusLife.prototype),{street:{update(){}}}),scene=new T.Scene();
+  life.people=new People(scene,w,light);life.traffic=new Traffic(scene,w,light,{uniforms:{wisconsin:{value:null}}});
+  const look=(x,z,yaw,v,q)=>{
+    const [s,p]=rider(x,z,yaw,'moto',()=>life.around(),'racer');let people=0,cars=0;p.ride.street=net.find(s.x,s.z,s.yaw,s.foot,null);
+    for(let i=0;i<90;i++){
+      p.forward=v;p.speed=v;p.ride.nearby=p.ride.lookout();p.camera(camera,true);life.update(camera,300+i/3,1/3,q,p.ride.body);
+      const all=life.around(),{ahead}=p.ride,far=it=>{const at=ahead.on(it.x,it.z,8);return at?at[0]:0};
+      people=Math.max(people,...all.people.map(far));cars=Math.max(cars,...all.cars.map(far))
+    }
+    return {people,cars}
+  };
+  for(const q of [0,1,2])for(const [x,z,yaw,cars] of [[-1040,1021.5,90,0],[625,343,290,300]]){
+    const fast=look(x,z,yaw,top,q),slow=look(x,z,yaw,11,q);
+    assert.ok(fast.people>300&&fast.cars>=cars,`at 200 mph and quality ${q} it sees ${JSON.stringify(fast)}`);
+    assert.ok(slow.people<110&&slow.cars<160,`at 25 mph and quality ${q} there is ${JSON.stringify(slow)}`)
   }
 }

@@ -181,10 +181,12 @@ export class Ride{
   // The speed from which the motorcycle can still stop for whatever is ahead, see ride-ahead.js.
   clear(v){return this.ahead.clear(v)}
   // For people and drivers: place, heading, speed, how far it reaches, and the distance of a point
-  // from a motorcycle of usual width.
+  // from a motorcycle of usual width. far and way are the street it has to see ahead, on() finds a
+  // place there.
   get body(){
-    const {bike}=this,{nose,tail,half}=bike,{state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
-    return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4}
+    const {bike,ahead}=this,{nose,tail,half}=bike,{state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
+    return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4,
+      far:Math.abs(this.player.forward)>12?ahead.far:0,way:ahead.way,on:(x,z)=>ahead.on(x,z,8)}
   }
   // Why the motorcycle can't be at this spot, or null. If it ever stands off the street, any step
   // that leads back is fine. If someone is too close already, any step that is no closer to them is.

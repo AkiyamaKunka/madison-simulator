@@ -73,7 +73,7 @@ export class Traffic{
     return users
   }
   update(camera,time,dt,q,actors,moto){
-    const {x,z}=camera.position,range=[92,136,158][q]||136;
+    const {x,z}=camera.position,range=Math.max([92,136,158][q]||136,moto?.far||0);
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
