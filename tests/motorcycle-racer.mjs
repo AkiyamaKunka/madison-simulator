@@ -150,9 +150,12 @@ for(const s of [-1,1]){const t=beside(s,.574,.351);assert(t.color[2]>2*t.color[0
 assert.equal(bike.mirrorsOnBars,false,'the mirrors stay with the fairing');
 for(const s of [-1,1]){ // Flat shields with six corners, pointed at the outer end.
   const pane=points(t=>t.id===mirror&&t.p[0][0]*s>0,front),x=pane.map(p=>p[0]*s),[y0,y1]=span(pane,1);
-  near(Math.max(...x)-Math.min(...x),.133,.012,'width of a glass');near(y1-y0,.082,.012,'height of a glass');near((Math.max(...x)+Math.min(...x))/2,.350,.012,'place of a mirror');near((y0+y1)/2,1.10,.015,'height of a mirror');
+  near(Math.max(...x)-Math.min(...x),.137,.010,'width of a glass');near(y1-y0,.087,.010,'height of a glass');near((Math.max(...x)+Math.min(...x))/2,.350,.012,'place of a mirror');near((y0+y1)/2,1.10,.015,'height of a mirror');
   const tip=pane.filter(p=>p[0]*s>Math.max(...x)-.012);assert(span(tip,1)[1]-span(tip,1)[0]<.6*(y1-y0),'the outer end is not pointed');
-  near(Math.max(...points(t=>t.id===plastic&&t.p[0][1]>1.02,front).map(p=>p[0]*s)),.424,.004,'width over the mirrors')
+  near(Math.max(...points(t=>t.id===plastic&&t.p[0][1]>1.02,front).map(p=>p[0]*s)),.424,.004,'width over the mirrors');
+  // Its six edges, read from a photo taken from the saddle, inner end first and then along the top.
+  const six=[[.280,1.091],[.299,1.1225],[.390,1.137],[.418,1.1155],[.383,1.059],[.321,1.048]];
+  six.forEach(([u,v],i)=>{const [a,b]=six[(i+1)%6],l=Math.hypot(a-u,b-v);near(Math.max(...pane.map(p=>((p[1]-v)*(a-u)-(p[0]*s-u)*(b-v))/l)),0,.007,'edge '+i+' of a mirror')})
 }
 { // A wide screen of 6.5 inches, far below the eye, that leans back.
   const face=points(t=>t.id===visor,front),[x0,x1]=span(face,0),[y0,y1]=span(face,1),[z0,z1]=span(face,2),tall=Math.hypot(y1-y0,z1-z0);

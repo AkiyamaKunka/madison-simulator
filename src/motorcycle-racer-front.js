@@ -97,7 +97,7 @@ export function handlebars(m,level=2,levers){
 
 // A slim shield with six corners, pointed at both ends, seen from behind. Its
 // back rises to a ridge that runs from the arm to the outer point.
-const rim=[[.2735,1.091],[.300,1.139],[.390,1.144],[.4240,1.113],[.404,1.053],[.309,1.040]],ridge=[[.287,1.088],[.392,1.104]];
+const rim=[[.2735,1.091],[.3005,1.131],[.388,1.148],[.4240,1.117],[.393,1.053],[.3215,1.040]],ridge=[[.302,1.092],[.392,1.104]];
 export function mirrors(m,level=2){
   // Close by the corners are cut twice, so that they look round.
   const n=rim.length,line=level>1?rim.flatMap((p,i)=>{
@@ -107,22 +107,22 @@ export function mirrors(m,level=2){
   both(s=>{
     // The glass looks up a little and its outer end is nearer the rider.
     const at=([x,y],k,d,out=0)=>{
-      const t=Math.min(1,Math.max(0,(x-.287)/.105)),X=x+(ridge[0][0]+t*.105-x)*k,Y=y+(ridge[0][1]+t*.016-y)*k;
+      const [[a,b],[c,e]]=ridge,t=Math.min(1,Math.max(0,(x-a)/(c-a))),X=x+(a+t*(c-a)-x)*k,Y=y+(b+t*(e-b)-y)*k;
       return [s*X,Y-out,.502+d*(1.12-.34*t)+out-(X-.35)*.26+(Y-1.104)*.12]
     };
-    const steps=level>1?[[0,0],[-.012,.012],[.12,.024],[.60,.043],[.97,.050]]:level?[[0,0],[.10,.022],[.92,.050]]:[[0,0],[.75,.045]];
+    const steps=level>1?[[0,0],[-.012,.008],[.16,.019],[.60,.034],[.97,.042]]:level?[[0,0],[.12,.018],[.92,.042]]:[[0,0],[.75,.038]];
     loft(m,steps.map(([k,d])=>line.map(p=>at(p,k,d))),0x1f2023,plastic,{crease:.5});
-    const glass=line.map(([x,y])=>[.350+(x-.350)*.89,1.093+(y-1.093)*.88]),[l,r,o,u]=[0,0,1,1].map((k,i)=>Math[i%2?'max':'min'](...glass.map(p=>p[k])));
+    const glass=line.map(([x,y])=>[.349+(x-.349)*.91,1.093+(y-1.093)*.82]),[l,r,o,u]=[0,0,1,1].map((k,i)=>Math[i%2?'max':'min'](...glass.map(p=>p[k])));
     shell(m,glass.map(p=>at(p,0,-.0006)),[glass.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*.35,1.09,.72],uv:(_,i)=>[s>0?(r-glass[i][0])/(r-l):(glass[i][0]-l)/(r-l),(glass[i][1]-o)/(u-o)]});
     // Slim turn signal along the lower edge of the back.
     if(level){
-      const low=level>1?[line[5*per+per-1],line[5*per],line[4*per+per-1],line[4*per]]:[rim[5],rim[4]];
-      const rise=level>1?[[.16,.0255],[.60,.043],[.84,.0475]]:[[.16,.026],[.80,.045]];
+      const low=level>1?[line[5*per+per-1],line[5*per],line[4*per+per-1],line[4*per],line[3*per+per-1]]:[rim[5],rim[4]];
+      const rise=level>1?[[.18,.0195],[.60,.034],[.84,.039]]:[[.18,.021],[.80,.038]];
       skin(m,low.map((p,i)=>rise.map(([k,d],j)=>{const q=i===low.length-1?.80:i?1:.75;return at(p,j?rise[0][0]+(k-rise[0][0])*q:k,j?rise[0][1]+(d-rise[0][1])*q:d,.0043)})),0xc3c8cb,amber,[s*.34,1.12,.44])
     }
-    // A flat blade that comes out of a thicker foot on the cowl.
+    // A flat blade that comes out of a thicker foot on the cowl and widens into the shield.
     const e=[-.41,.22,-.885],q=[.55,-.71,-.43],six=[[1,0],[.5,1],[-.5,1],[-1,0],[-.5,-1],[.5,-1]].filter((_,i)=>level>1||i%3!==1);
-    loft(m,[[.124,.976,.622,.040,.009],[.150,1.004,.618,.030,.0095],[.188,1.029,.6065,.0215,.0115],[.193,1.032,.605,.0215,.0115],[.1955,1.034,.604,.0150,.0085],[.248,1.064,.585,.0115,.008],[.292,1.089,.553,.010,.0075]].filter((_,i)=>level>2||(level>1?i!==3:[0,2,6].includes(i))).map(([x,y,z,h,w])=>six.map(([a,b])=>[s*(x+e[0]*h*a+q[0]*w*b),y+e[1]*h*a+q[1]*w*b,z+e[2]*h*a+q[2]*w*b])),0x1a1b1d,plastic,{crease:.6})
+    loft(m,[[.124,.974,.622,.050,.009],[.150,.999,.616,.038,.0095],[.188,1.024,.6065,.0265,.0115],[.193,1.027,.605,.0265,.0115],[.1955,1.029,.604,.0190,.0085],[.250,1.062,.580,.0150,.0085],[.296,1.089,.541,.024,.0150]].filter((_,i)=>level>2||(level>1?i!==3:[0,2,6].includes(i))).map(([x,y,z,h,w])=>six.map(([a,b])=>[s*(x+e[0]*h*a+q[0]*w*b),y+e[1]*h*a+q[1]*w*b,z+e[2]*h*a+q[2]*w*b])),0x1a1b1d,plastic,{crease:.6})
   })
 }
 
