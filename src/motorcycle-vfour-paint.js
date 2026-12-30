@@ -1,7 +1,7 @@
 // Decor of the red four-cylinder motorcycle: a bent white line on both sides
-// of the cowl, another over the tail, and a short model name in plain letters
-// of our own. livery() paints the surface `paint`, lamp() the surface `lamp`.
-// p is the place on the machine in metres.
+// of the cowl, another over the tail, a white frame on the tank's cover, and a
+// short model name in plain letters of our own. livery() paints the surface
+// `paint`, lamp() the surface `lamp`. p is the place on the machine in metres.
 export const paint=`
 // 1 inside a line of half width r. e is how much d changes across one pixel.
 float ownLine(float d,float r,float e){return (1.-smoothstep(r-.7*e,r+.7*e,abs(d)))*min(1.,2.4*r/e);}
@@ -41,6 +41,10 @@ vec3 livery(vec3 b,vec3 p){
     // Below it a dark opening, long and pointed toward the front.
     vec2 q=p.zy-vec2(-.246,.757);
     seam=1.-smoothstep(-.7*e,.7*e,max(max(dot(q-vec2(.071,-.008),vec2(.139,.990)),-q.x),max(dot(q+vec2(0.,.0045),vec2(-.480,-.877)),dot(q-vec2(.032,-.0175),vec2(.237,-.972)))));
+  }else if(p.y>.94&&x<.08&&p.z>.10&&p.z<.30){
+    // Three sides of a frame on the tank's cover, open toward the cap.
+    float d=min(ownStroke(vec2(x,p.z),vec2(0.,.226),vec2(.041,.226)),ownStroke(vec2(x,p.z),vec2(.041,.226),vec2(.026,.120)));
+    white=ownLine(d,.0019,max(m.x,m.z));
   }else if(x>.10&&p.z>.10&&p.z<.62){
     float e=max(m.y,m.z);
     // Letters climb toward the back on both sides.
