@@ -213,18 +213,16 @@ void main(){
     // A tire that measures v on a wheel of .3 m stays below .5.
     float r=uv.y<.5?uv.y/.3:uv.y,x=abs(vL.x);
     spec=.05;power=8.;b*=.74;
-    if(near>0.){
-      // The edge of the tread, then a ridge that guards the rim, with marks between them.
-      float fine=max(.004,e*3.3);
-      if(r>.87){
-        // Grooves point one way in front and the other way behind. The sides take turns.
-        float turn=(vL.z>0.?-uv.x:uv.x)+step(0.,vL.x)*.0385;
-        b*=(1.-.72*tread(turn,x,r,e)*near)*(1.-.30*(1.-smoothstep(.002,.002+fine,abs(r-.893)))*near);
-      }else b*=1.+(.42*(1.-smoothstep(.003,.003+fine,abs(r-.806)))+.30*marks(uv.x,(r-.832)/.036)*(1.-smoothstep(.0015,.004,e)))*near;
-    }
+    // The edge of the tread, then a ridge that guards the rim, with marks between them.
+    float fine=max(.004,e*3.3);
+    if(r>.87){
+      // Grooves point one way in front and the other way behind. The sides take turns.
+      float turn=(vL.z>0.?-uv.x:uv.x)+step(0.,vL.x)*.0385;
+      b*=(1.-.72*tread(turn,x,r,e)*near)*(1.-.30*(1.-smoothstep(.002,.002+fine,abs(r-.893)))*near);
+    }else b*=1.+(.42*(1.-smoothstep(.003,.003+fine,abs(r-.806)))+.30*marks(uv.x,(r-.832)/.036)*(1.-smoothstep(.0015,.004,e)))*near;
     b*=.94+.10*smoothstep(.90,1.,r);
   }else if(id==9){ // seat
-    b*=.95+.10*tex(47.,(vL.xz+vL.y*.6)*6.).g*near;spec=.07;power=8.;
+    spec=.07;power=8.;
     #ifdef OWN_SEAM
     b*=1.-.55*gap(vL.zy,OWN_SEAM)*near;
     #endif
@@ -281,12 +279,11 @@ void main(){
   coat*=1.+(id==5||id==15||id==11?0.:7.*F);
   vec3 c=mix(b*daylight(litAt(vec3(1.),n,sh,p),b,red),b,glow);
   if(coat>.002){
-    vec3 world;
-    // A mirror seen from outside shows a pale sky, wherever it points.
-    if(id==15)world=mix(mix(vec3(.70,.735,.77),vec3(.64,.70,.775),uv.y),vec3(.86,.75,.64),lowSun())*(.80+.18*sh)*(.86+.12*uv.y+.10*R.z*R.z);
-    else if(id==1||(id>15&&id<20)||(id>5&&id<9))world=mirrored(around(R,sh),red);
-    // Metal colors what it mirrors. Plastic and satin paint show no more than light and dark.
-    else world=dull(R,sh)*(id==5||id==11||id==13?b*1.7:vec3(1.));
+    // Metal colors what it mirrors. Plastic and satin paint show no more than light and dark. A mirror
+    // seen from outside shows a pale sky, wherever it points.
+    vec3 world=id==15?mix(mix(vec3(.75,.775,.795),vec3(.70,.74,.785),uv.y),vec3(.86,.75,.64),lowSun())*(.80+.18*sh)*(.86+.12*uv.y+.10*R.z*R.z)
+      :dull(R,sh)*(id==5||id==11||id==13?b*1.7:vec3(1.));
+    if(id==1||(id>15&&id<20)||(id>5&&id<9))world=mirrored(around(R,sh),red);
     c=mix(c,world,min(.96,coat));
   }
   c+=spec*pow(glint,power)*sh*sunColor()*(1.-glow*.6);
