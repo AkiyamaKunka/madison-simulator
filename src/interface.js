@@ -233,7 +233,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
       <button class="primary" data-do="resume">${icon('Play',18)}Resume</button>
       ${flock?.hunt?pauseRow('Find the flock · '+flock.hunt.count+'/7','flock','Bird'):''}
       ${race?.run?pauseRow(race.run.course.name,'regatta','Sailboat'):''}
-      ${moto?pauseRow('Motorcycle · '+bikeOf(settings.bike).name,'bikes','Motorbike'):''}
+      ${moto?pauseRow(`<span>Motorcycle · <span>${bikeOf(settings.bike).name}</span></span>`,'bikes','Motorbike'):''}
       ${pauseRow('Games & activities','activities','Gamepad2')}
       ${pauseRow('Campus map','map','Map')}
       ${pauseRow('Food, shops & bag','market','ShoppingBag')}

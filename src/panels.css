@@ -70,6 +70,8 @@
 .pause-item{justify-content:flex-start;width:100%;border-radius:10px;padding:13px 10px;gap:14px;font-size:15px;font-weight:590}
 .pause-item svg:last-child{margin-left:auto}
 .pause-item[data-do=bikes]{text-align:left}
+/* A long name moves to the next line as a whole. */
+.pause-item[data-do=bikes] span span{display:inline-block}
 .pause-item svg{color:#605546}
 @media(max-width:650px){
   .panel-inner{padding:19px}

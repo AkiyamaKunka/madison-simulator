@@ -155,6 +155,18 @@ try{
     },BIKES.length);
     if(problems.length)bad.push([w,h,'bikes',problems.join(', ')]);
     if(take)await target.screenshot({path:out+'/'+(process.env.TAG||'vehicle-')+'bikes-'+w+'.jpg',quality:95});
+    // The pause menu names the motorcycle in use. The name stays in one piece where a line has room for it.
+    const torn=await target.evaluate(async bikes=>{
+      const {page}=await import('/src/interface.js'),panel=document.querySelector('#panel'),inner=panel.querySelector('.panel-inner'),torn=[];
+      panel.dataset.name='pause';
+      for(const bike of bikes){
+        inner.innerHTML=page('pause',{settings:{bike},moto:true})[1];
+        const row=inner.querySelector('[data-do=bikes]'),name=row.querySelector('span span');
+        if(row.scrollWidth>row.clientWidth+1||innerWidth>=375&&name.offsetHeight>1.6*parseFloat(getComputedStyle(name).fontSize))torn.push(name.textContent)
+      }
+      return torn
+    },BIKES.map(b=>b.id));
+    if(torn.length)bad.push([w,h,'pause',torn.join(', ')]);
     await target.close()
   }
   console.log(JSON.stringify(bad));
