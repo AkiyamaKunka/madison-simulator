@@ -6,7 +6,9 @@ import * as T from 'three';
 import {CampusLife} from '../src/life.js';
 import {Traffic} from '../src/life-traffic.js';
 import {People} from '../src/people.js';
-import {RAD,clamp,random} from '../src/geo.js';
+import {Roadside} from '../src/roadside.js';
+import {Street} from '../src/street.js';
+import {RAD,dist,random} from '../src/geo.js';
 import {mph} from '../src/streets.js';
 import {spare} from '../src/ride-ahead.js';
 import {chosen} from './motorcycles.mjs';
@@ -158,5 +160,35 @@ const open=p=>{
     const fast=look(x,z,yaw,top,q),slow=look(x,z,yaw,11,q);
     assert.ok(fast.people>300&&fast.cars>=cars,`at 200 mph and quality ${q} it sees ${JSON.stringify(fast)}`);
     assert.ok(slow.people<110&&slow.cars<160,`at 25 mph and quality ${q} there is ${JSON.stringify(slow)}`)
+  }
+}
+// ---- Curbs, signs and lamps stand well ahead of a fast rider, at any quality. A slow one gets as
+// many as ever.
+{
+  const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},surface={uniforms:{campusSignals:{value:new T.Vector4()},time:{value:0}}};
+  const start=net.pieces.filter(q=>q.name==='Campus Drive').sort((a,b)=>dist(a.a,a.b,-871,395)-dist(b.a,b.b,-871,395))[0],
+    line=course(start,start.u<0?1:-1,900).filter(([x,z],i,all)=>!i||dist(x,z,...all[i-1])>1);
+  const [s,p]=rider(...line[1],bearing(line.slice(1)));
+  for(const q of [0,1,2]){
+    const seen=[20,top].map(v=>{
+      const roads=new Roadside(new T.Scene(),w,light),street=new Street(new T.Scene(),w,light,surface);let curbs=999,props=999,most=0;
+      for(let i=1,first=true;i<(v>20?160:40);i++){
+        // Three frames for the four meters from one point to the next at 200 mph.
+        Object.assign(s,{x:line[i][0],z:line[i][1],yaw:bearing(line.slice(i))});p.forward=v;
+        const {lead}=p.ride.body;let n=first?999:Math.round(240/v);
+        while(n--){roads.update(s.x,s.z,q,lead);street.update(s.x,s.z,q,0,lead);if(first&&!roads.jobs.length&&!street.todo.length)break}
+        first=false;most=Math.max(most,roads.active.size);
+        const [a,b]=line[i+1],l=dist(s.x,s.z,a,b),way=[(a-s.x)/l,(b-s.z)/l];
+        for(let d=0;d<400;d+=8){
+          const x=s.x+way[0]*d,z=s.z+way[1]*d,g=street.tiles;
+          if(!roads.active.has(Math.floor(x/32)+','+Math.floor(z/32)))curbs=Math.min(curbs,d);
+          if(g.get(x,z).length&&!street.visible.has(g.key(x,z)))props=Math.min(props,d)
+        }
+      }
+      return {curbs,props,most}
+    });
+    const [slow,fast]=seen;
+    assert.ok(fast.curbs>=slow.curbs+48&&fast.props>=slow.props+48,`at quality ${q} they stand ${JSON.stringify(seen)} m ahead`);
+    assert.ok(slow.most<=[17,27,38][q]&&fast.most<slow.most*1.8,`at quality ${q} there are ${JSON.stringify(seen)}`)
   }
 }

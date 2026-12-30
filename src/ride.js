@@ -188,11 +188,12 @@ export class Ride{
   clear(v){return this.ahead.clear(v)}
   // For people and drivers: place, heading, speed, how far it reaches, and the distance of a point
   // from a motorcycle of usual width. far and way are the street it has to see ahead, on() finds a
-  // place there.
+  // place there. lead is how far ahead the street has to be complete.
   get body(){
-    const {bike,ahead}=this,{nose,tail,half}=bike,{state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
+    const {bike,ahead}=this,{nose,tail,half}=bike,{state:s,speed,forward,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
     return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4,
-      far:Math.abs(this.player.forward)>12?ahead.far:0,way:ahead.way,on:(x,z)=>ahead.on(x,z,8)}
+      far:forward>12?ahead.far:0,way:ahead.way,on:(x,z)=>ahead.on(x,z,8),
+      lead:[u,v].map(k=>k*Math.max(0,forward-21)*.9)}
   }
   // Why the motorcycle can't be at this spot, or null. If it ever stands off the street, any step
   // that leads back is fine. If someone is too close already, any step that is no closer to them is.

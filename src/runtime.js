@@ -359,13 +359,14 @@ export class Runtime{
     this.flock?.render();
     light.u.time.value=this.time;
     const tables=this.terrace.update(x,z);
-    const street=this.life.update(camera,this.time,dt,q,this.state.mode==='moto'?player.ride.body:undefined);
+    const moto=this.state.mode==='moto'?player.ride.body:undefined;
+    const street=this.life.update(camera,this.time,dt,q,moto);
     this.lake.update(this.time,camera);
     this.wildlife.update(camera,this.time,dt,q);
-    const planted=this.landscape.update(x,z,q,force);
+    const planted=this.landscape.update(x,z,q,force,photo||flying?0:moto?.speed);
     this.woodland.update(x,z,q,force);
     const signs=this.signs.update(x,z,q);
-    const curbs=this.roads.update(x,z,q);
+    const curbs=this.roads.update(x,z,q,moto?.lead);
     const bridge=this.bridge.update(x,z,q);
     const changed=this.stream.step(x,z,settle||(force&&!primed),camera);
     // Sailing uses the world camera. Never draw an outgoing cockpit
