@@ -1,6 +1,7 @@
 import {RAD,clamp,dist,mix,wrap} from './geo.js';
 import {bridgeBlocked,bridgeFloor} from './park-bridge.js';
 import {bikeOf} from './motorcycle-garage.js';
+import {Ahead,reach,room,spare} from './ride-ahead.js';
 import {bodyRadius,mph,streets} from './streets.js';
 import {travelSpeed} from './travel-speeds.js';
 
@@ -20,23 +21,6 @@ const notices={
 const obstacle='The way is blocked · Steer around or turn back';
 const nobody={cars:[],people:[]};
 const walkBack=.6,soft=5,engine=2.2;
-// From the sides of a car to the motorcycle, which is round at both ends. Circles cover it from one
-// end to the other, at most .3 m apart.
-function room({nose,tail,half},car,x,z,u,w){
-  if(Math.abs(car.x-x)>12||Math.abs(car.z-z)>12)return 9;
-  const from=half-tail,long=nose-half-from,n=Math.ceil(long/.3-.01);
-  let least=9;
-  for(let i=0;i<=n;i++){
-    const e=from+long*i/n,a=x+u*e-car.x,b=z+w*e-car.z;
-    const f=Math.abs(a*car.dx+b*car.dz)-car.half,o=Math.abs(b*car.dx-a*car.dz)-car.width;
-    least=Math.min(least,(f>0&&o>0?Math.hypot(f,o):Math.max(f,o))-half)
-  }
-  return least
-}
-const reach=({nose,tail},ahead,side)=>Math.hypot(ahead-clamp(ahead,-tail,nose),side);
-// How far a motorcycle at this spot keeps from a car or a person. Below 0 it is too close.
-const spare=(bike,it,x,z,u,w)=>it.half?room(bike,it,x,z,u,w)-.05:
-  reach(bike,(it.x-x)*u+(it.z-z)*w,(it.z-z)*u-(it.x-x)*w)-(bike.half+.22);
 // Friends see a bicycle, at the motorcycle's true place, heading and speed.
 export const forFriends=input=>input.state.mode==='moto'?{...input,state:{...input.state,mode:'bike'}}:input;
 
@@ -44,7 +28,7 @@ export class Ride{
   // around() lists the cars, people and friends nearby. The game sets it once its traffic exists.
   // news is true until ride-panel.js has named the street, or said that none is near. beer stays true
   // for the rest of the visit.
-  constructor(player){this.player=player;this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
+  constructor(player){this.player=player;this.ahead=new Ahead(this);this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
   get net(){return streets(this.player.world)}
   // The chosen one, see motorcycle-garage.js.
   get bike(){return bikeOf(this.player.state.bike)}
@@ -63,11 +47,14 @@ export class Ride{
     }
     return all
   }
-  // Who is about on this level. Nobody on a bridge above or a street below is in the way.
+  // Who is about on this level. Nobody on a bridge above or a street below is in the way. All of them
+  // count on the street ahead, and those that are returned close by.
   lookout(){
-    const {x,z,foot}=this.player.state,{cars,people}=this.scan();
-    const level=({x:a,z:b,y=foot})=>Math.abs(y-foot)<2.5+.05*Math.hypot(a-x,b-z);
-    return {cars:cars.filter(level),people:people.filter(level)}
+    const {state:{x,z,foot},forward}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
+    const level=({x:a,z:b,y=foot})=>Math.abs(y-foot)<2.5+.05*Math.hypot(a-x,b-z),here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
+    const all={cars:cars.filter(level),people:people.filter(level)};
+    this.ahead.survey(all.cars,all.people);
+    return {cars:all.cars.filter(here),people:all.people.filter(here)}
   }
   // Every way onto the motorcycle ends here, in the nearest clear lane. Out of reach, nothing changes.
   mount({x,z,yaw}){
@@ -191,27 +178,8 @@ export class Ride{
     this.lean=mix(this.lean,Math.atan(v*rate*RAD/9.81)/RAD,1-Math.exp(-delta*this.bike.ride.quick));
     return rate*delta
   }
-  // The speed from which the motorcycle can still stop for whatever is ahead. It looks at every meter
-  // of road, and goes past someone faster the more room there is. Whoever touches it already is not
-  // in its way, like a friend who arrives on the same spot.
-  clear(v){
-    const {bike}=this,{state:{x,z,yaw},distance}=this.player,u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
-    let safe=Infinity;
-    const pass=(it,ease,stop,then=()=>it)=>{
-      let last=spare(bike,it,x,z,u,w);
-      for(let d=1-distance%1,back=0;last>=0&&d<4+v*.4+v*v/12;back=d,d++){
-        const gap=spare(bike,then(d),x+u*d,z+w*d,u,w),far=gap<0?d+gap/(last-gap)*(d-back):d;
-        safe=Math.min(safe,Math.max(stop(far),gap>0?1.5+ease*gap:0));last=gap
-      }
-    };
-    for(const c of this.nearby.cars)pass(c,24,d=>Math.sqrt(12*Math.max(0,d-1.2-v*.3)));
-    // Where a person who crosses will be half a second before and after it gets there.
-    for(const p of this.nearby.people)for(const t of [-.5,.5])pass(p,16,d=>Math.sqrt(10*Math.max(0,d-1)),d=>{
-      const k=Math.max(0,d/Math.max(v,1.5)+t);
-      return {x:p.x+p.vx*k,z:p.z+p.vz*k}
-    });
-    return safe
-  }
+  // The speed from which the motorcycle can still stop for whatever is ahead, see ride-ahead.js.
+  clear(v){return this.ahead.clear(v)}
   // For people and drivers: place, heading, speed, how far it reaches, and the distance of a point
   // from a motorcycle of usual width.
   get body(){

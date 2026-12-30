@@ -61,7 +61,7 @@ export class Traffic{
     if(y-this.world.altitude(x,z)<3.55){
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
       // Faster than this is a jump on the map. Drivers see a motorcycle at every speed it has.
-      if(vx*vx+vz*vz>(moto?900:169))vx=vz=0;
+      if(Math.hypot(vx,vz)>(moto?Math.max(30,1.3*moto.speed||0):13))vx=vz=0;
       users.push({x,z,vx,vz,radius:moto?moto.radius??1.1:.589})
     }
     this.last.copy(visitor);
