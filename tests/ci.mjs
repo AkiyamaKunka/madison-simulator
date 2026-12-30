@@ -39,7 +39,10 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(plan.node,'rooms friends room-profiles')
   }
   for(const file of ['src/motorcycle-seat.js','src/cockpit-gloves.js','src/character-limbs.js'])
-    includes(select([file]).node,'motorcycle motorcycle-cockpit motorcycle-sound');
+    includes(select([file]).node,'motorcycle motorcycle-garage motorcycle-sport motorcycle-cockpit motorcycle-mirrors motorcycle-sound');
+  for(const file of ['src/motorcycle-sport.js','src/motorcycle-tourer.js','src/motorcycle-tourer-numbers.js'])
+    includes(select([file]).node,'motorcycle motorcycle-garage motorcycle-sport motorcycle-tourer ride ride-traffic');
+  assert.ok(!select(['tests/motorcycles.mjs']).world);
   const plan=select(['src/travel-speeds.js','src/world-chat.js','src/hud.css','tests/jump.mjs']);
   includes(plan.node,'jump guide riding-speeds player-profile');
   includes(plan.browser,'launch-pad-dom vehicle-layout recumbent kayak chat-bubbles');
@@ -65,7 +68,7 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
   // Friends indoors wear the same clothes as outdoors.
   includes(select(['src/indoor-visitors.js']).node,'friends indoor');
   // The three rooms share one light solver and its compiler flags.
-  for(const name of ['rathskeller-bake','redgym-bake','redgym-rays','college-bake','college-sight'])
+  for(const name of ['rathskeller-bake','redgym-bake','redgym-rays','college-bake','college-upper-bake','college-sight'])
     includes(select(['tests/'+name+'.mjs']).node,'bake-flags');
   const trees=select(['src/foliage.js']);
   includes(trees.browser,'leaf-lighting ray-shaders');

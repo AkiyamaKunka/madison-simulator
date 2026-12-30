@@ -88,7 +88,9 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 
 The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
 
-It is an original sport bike without a brand. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show an imagined street, so cars do not appear in them. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
+It is a lime green sport bike with white, black, gold and yellow decor and no maker’s name. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
+
+Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=sport`.
 
 ## Go fishing
 
@@ -180,11 +182,13 @@ The [Union’s pool room](https://union.wisc.edu/sites/default/files/image/2025-
 
 [Enter the library](https://odysa.github.io/madverse/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madverse/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
 
+Take the elevator beside room 1191 to the second floor. Press **Enter** at its doors, or tap the button on a phone. Room 2191 is the big quiet study room, with 161 more free seats at its tables and carrels. The Prayer and Reflection Space is in its northwest corner. You can also [start upstairs](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor).
+
 | The reading room | Open Book Café |
 | --- | --- |
 | ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
 
-The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A. The outside stairs lead to an elevated walkway. Inside, the tour stays on the first floor.
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
 
 ## Climb the Red Gym stairs
 
@@ -274,7 +278,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Toggle running on foot | R or click Run, then move as usual |
 | Jump, on foot | Space. Land on benches, tables, planters and the Terrace stage, or clear a railing. |
 | Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
-| Motorcycle | 7 |
+| Motorcycle / choose another | 7 / 7 again |
 | Set sail / stop / tack / change view | W / Space or S / T / C |
 | Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
 | Brake / bike bell or motorcycle horn | Space / R |
@@ -419,6 +423,7 @@ node tests/white-geometry.mjs
 node tests/college-access.mjs
 node tests/college-contacts.mjs
 node tests/college-visit.mjs
+node tests/college-upper.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
 node tests/indoor-stairs.mjs
@@ -441,15 +446,23 @@ node tests/ride.mjs
 node tests/ride-traffic.mjs
 node tests/street-guard.mjs
 node tests/motorcycle.mjs
+node tests/motorcycle-garage.mjs
+node tests/motorcycle-sport.mjs
+node tests/motorcycle-tourer.mjs
+node tests/motorcycle-vfour.mjs
+node tests/motorcycle-racer.mjs
+node tests/motorcycle-cruiser.mjs
 node tests/motorcycle-cockpit.mjs
+node tests/motorcycle-mirrors.mjs
 node tests/motorcycle-sound.mjs
 npx playwright install chromium
+node tests/motorcycle-livery.mjs
 npm run test:portable
 ```
 
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
 
-`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle.
+`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle and choosing one. The motorcycle tests run over all of them, or over one with `BIKE=sport`.
 
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 

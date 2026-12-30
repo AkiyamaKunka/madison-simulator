@@ -156,7 +156,7 @@ export class Runtime{
     this.bike=new Bicycle(light);
     await breathe();
     this.recumbent=new Recumbent(light);
-    this.moto=new MotorcycleSeat(light,this.audio);
+    this.moto=new MotorcycleSeat(light,this.audio);this.moto.game=this;
     this.kayak=new Kayak(light);
     this.optics.reflections.boat=this.kayak
   }
