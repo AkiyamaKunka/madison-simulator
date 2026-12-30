@@ -33,10 +33,10 @@ There are eight kinds of day: weekday, Friday, Saturday, Sunday, the same in a U
 Far from the visitor a bus is where the stored day has it. Within 250 meters it reacts:
 
 - It stops for people, cars and other buses, runs late and catches up. For the visitor it stops in the lane, not at the curb. With a drone in the air it sees the visitor and not the drone.
-- After three minutes for a person, or one minute for anything else, it gives up. It fades slowly and goes on where the clock has it, or comes back later if another bus stands there. A bus with somebody in it never gives up.
+- When a person has held it up for four and a half minutes, or anything else for a minute and a half, it gives up. It fades slowly and goes on where the clock has it, or comes back later if another bus stands there. A bus with the visitor in it never gives up.
 - Cars see the way of a bus for the next seconds. Those that can still stop let it turn.
 - A late bus that nobody can see any more goes to its place. So two visitors can see the same bus at two places for some minutes.
-- Walkers and cyclists do not see the buses yet, and a bus stops for them only when they are in front of it.
+- Walkers and cyclists do not see the buses yet. A bus stops for those in front of it, but now and then one walks or rides into its side.
 
 If a file with bus data cannot be loaded there are no buses, and the streets keep the plain stop poles of the map.
 
