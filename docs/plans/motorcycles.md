@@ -16,10 +16,10 @@ Ride a motorcycle on Madison's real streets. Each one pulls, brakes and sounds a
 | BMW S 1000 RR | 205 hp | 3.2 s* | 10.4 s* | 188 mph |
 | Harley-Davidson Fat Boy | 103 hp | 3.9 s* | 12.7 s* | 118 mph |
 
-These are the targets. Times start after the first foot, as on a US drag strip. \* Estimate, or measured on a close relative of this version.
+These are the targets. The game comes within .2 seconds and 2 mph of them. Times start after the first foot, as on a US drag strip. \* Estimate, or measured on a close relative of this version.
 
 - **Real streets only:** about 51 miles. State Street, Library Mall, paths and parking lots are closed to them, and no wheel leaves the street.
-- **Riding:** **W** holds the posted limit. **W** and **Shift** open the throttle, up to the real top speed. **S** or **Space** brakes.
+- **Riding:** **W** holds the posted limit. **W** and **Shift** open the throttle, with no 45 mph cap anymore. **S** or **Space** brakes.
 - **Automatic brakes** for cars, people, dead ends and the edge of the map. Bends, red lights and stop signs are up to you.
 - **Sound** worked out from each engine's cylinders, firing order and exhaust, without recordings. We compared it with pictures of published recordings, mostly of similar engines.
 - **Getting on:** press **7** or tap **Moto** within 200 m of an open street. Do it again to choose another motorcycle.
@@ -34,7 +34,7 @@ These are the targets. Times start after the first foot, as on a US drag strip. 
 
 ## Where it stands
 
-All five are on [a branch of our fork](https://github.com/AkiyamaKunka/madison-simulator/tree/feat/library-floor-and-five-motorcycles) with their old riding and sound. The new riding and sound are built, and the last check is running. Then they go into the fork as one pull request.
+Done. The real riding and sound are in [a pull request of our fork](https://github.com/AkiyamaKunka/madison-simulator/pull/2), on top of [the branch with the five motorcycles](https://github.com/AkiyamaKunka/madison-simulator/tree/feat/library-floor-and-five-motorcycles). All 140 checks pass, and all five were ridden in Chrome.
 
 **Later:** a route and **Follow** on the map.
 
