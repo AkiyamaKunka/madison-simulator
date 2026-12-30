@@ -391,7 +391,7 @@ export class Runtime{
     else this.optics.render(scene,camera,this.time,save&&!this.compact?2:q);
     this.bike.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
     this.recumbent.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
-    this.moto.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce);
+    this.moto.render(renderer,camera,player,dt,hideCockpit,this.settings.reduce,photo);
     if(showBoat)this.kayak.draw(renderer);
     if(fishing)this.fishing.draw(renderer);
     this.snack?.render(renderer,camera,dt,{photo,save,indoor:false,seated:!!player.chair,

@@ -39,7 +39,21 @@ export const racer=motorcycle({
     ratios:[11.83,9.35,7.72,6.71,6.08,5.64],
     shift:[24,38,52,66,80]},
   // Four even pulses in two turns of the crank, almost of one strength.
-  sound:{fire:[[0,1],[.25,.84],[.5,.97],[.75,.80]],width:16,floor:36,peaks:[[900,.8,6],[180,1.1,4]],
+  sound:{fire:[[0,1],[.25,.859],[.5,1],[.75,.633]],width:16,floor:36,peaks:[[900,.8,6],[180,1.1,4]],
     open:[400,.14,2600],drive:[.40,.5],clip:1.5,hiss:[900,.12,.0022,.009],level:[.030,.015,.012],horn:[405,510]},
+  // What the numbers mean stands in motorcycle-sport.js.
+  voice:{
+    limiter:14600,fuel:[2000,3000],
+    pipes:[[.42,0,2],[.42,1,3]],back:.364,box:[[79,1.2,3],[340,1.5,3]],
+    rise:[15.7,.455],snap:.12,crack:[.089,.283],push:.314,loose:.12,rush:[.18,.158],
+    dull:[5570,3160],tone:[7.73,-1.83,-3.59,-.586,-6.31,-11,-16.7],
+    intake:{length:.28,air:[[66,1.2,4]],rush:.25,level:-8.48},
+    metal:{ring:[[1250,1],[2100,.9],[3300,.8],[5200,.4]],tick:1,whine:[[92,.06]],rustle:.028,level:-15.4},
+    loud:{idle:-38,climb:2.4,full:-23,fall:3.6},
+    starter:{rpm:280,whine:1150,sing:.25,grind:.3,breath:.6,give:.12,level:2},
+    clunk:{heavy:.95,bright:1.1,level:1.1},final:{mesh:23,rattle:.5,level:.055},
+    limit:{hz:10,deep:.85,soft:.005},flap:{shut:1500,open:6000,opens:[6000,9000],loss:2.5},
+    quick:true,crackle:2.5,screen:.9
+  },
   ride:{lean:[34,45],quick:16,pull:[5,8],brake:8.8}
 });
