@@ -178,7 +178,7 @@ export class Ride{
     this.side=Math.sign(turn);
     // aim is the speed to hold, or null for a shut throttle. stop is what S or Space ask of the brakes.
     let aim=null;
-    this.pace=0;this.stop=null;this.slow=ease;
+    this.pace=this.glance=0;this.stop=null;this.slow=ease;
     if(this.reverse)aim=-walkBack;
     else if(hard){this.stop=braking*2;this.pace=-1}
     else if(back)this.stop=soft;
@@ -206,8 +206,10 @@ export class Ride{
       this.engine.turn(0,0,delta);this.engine.push(0);this.wish=this.grab=0;
       return v+clamp((this.aim??0)-v,-2*delta,2*delta)
     }
-    const safe=this.clear(v),n=Math.ceil(delta/.004);
-    for(let i=0;i<n;i++)v=this.step(v,safe,delta/n);
+    // Looking ahead takes the longest. About sixty times a second is enough at any speed.
+    if((this.glance-=delta)<0){this.safe=this.clear(v);this.glance=.016}
+    const n=Math.ceil(delta/.004);
+    for(let i=0;i<n;i++)v=this.step(v,this.safe,delta/n);
     return v
   }
   // One small step: what the rider wants, what engine, tires and brakes give, what air and hill take.
