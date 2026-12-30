@@ -48,8 +48,8 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   }
   text('GEAR',92,88,19,'#e4e8eb',600,'center');
   text(gear||'N',92,164,98,gear?'#f4f6f7':'#5fd28a',700,'center');
-  // Three digits fit beside the sign as well.
-  text(mph,471,186,mph>99?98:156,'#f4f6f7',700,'right');
+  // Two digits and three stand clear of the sign.
+  text(mph,471,186,mph>99?98:146,'#f4f6f7',700,'right');
   text('mph',468,212,26,'#b9c1c8',600,'right');
   // The posted limit as the sign at the roadside, amber when over it.
   if(limit){

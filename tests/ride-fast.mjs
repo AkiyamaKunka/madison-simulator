@@ -199,15 +199,15 @@ const top=200*mph,dt=1/60;
     assert.ok(readme.includes(`| ${name} | ${hp} hp | ${sixty.toFixed(1)} s`)&&new RegExp(`\\| ${name} .*\\| ${top} mph \\|`).test(readme),name+' in the README')
   }
 }
-// ---- Every dash has room for three digits beside the sign, and its scale ends beyond the top speed.
+// ---- On every dash the speed stands clear of the sign, border and all, and the scale ends beyond the top speed.
 for(const b of chosen){
   const {top}=b.performance,{gauge}=await b.load();
-  for(const [mph,limit] of [[88,25],[100,25],[top,35],[top,0],[199,25]]){
+  for(const [mph,limit] of [[24,25],[88,25],[100,25],[top,35],[top,0],[199,25]]){
     const {texts,boxes}=await drawn(b,{mph,limit,gear:6,time:'12:41',trip:12.3}),{x,y,size,align}=texts.find(t=>t.text===String(mph));
     // A bold digit is at most .6 of its size wide in the font of the game, and .72 of it high.
     const wide=.6*size*String(mph).length,left=align==='right'?x-wide:x,all=[left,y-.72*size,left+wide,y];
     assert.ok(left>0&&left+wide<b.dash[0],`${mph} does not fit the dash of ${b.name}`);
-    if(mph>99)for(const [a,c,w,h] of boxes)assert.ok(all[0]>a+w-2||all[2]<a+2||all[1]>c+h-2||all[3]<c+2,`${mph} covers something at ${a},${c} on the dash of ${b.name}`)
+    for(const [a,c,w,h] of boxes)assert.ok(all[0]>a+w+8||all[2]<a-8||all[1]>c+h+8||all[3]<c-8,`${mph} covers something at ${a},${c} on the dash of ${b.name}`)
   }
   const [,dial]=gauge.match(/clamp\(pace,0\.,(\d+)\./)??[],[,line]=gauge.match(/pace\/(\d+)\./)??[];
   assert.ok(!/\bpace\b/.test(gauge)||+(dial??line)>=top,`the scale of ${b.name} ends at ${dial??line} mph`)
