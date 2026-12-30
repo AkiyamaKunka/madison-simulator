@@ -140,7 +140,7 @@ function persist(changed){
   if(changed)delete guestDefaults[changed];
   try{
     const text=JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
-      origin:origin.id,mode:state.mode,...guestDefaults,
+      origin:origin.id,mode:state.mode==='hotdog'?'walk':state.mode,...guestDefaults,
       sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]});
     localStorage.setItem(prefs,text);seen=text
   }catch{/* exploration works even with site storage disabled */}
@@ -359,6 +359,8 @@ async function prepare(startsInside=!!initialVisit){
       indoors=new Indoors({game,hud,state,audio,atlas,friends,counters,guide});
       game.bagsCourt=new BagsCourt(game);
       indoors.actions.append(...invitations.map(g=>g.button));
+      hotdogBtn.hidden=true;
+      indoors.actions.append(hotdogBtn);
       friends.roomName=id=>findSite(id)?.name;
       friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
       const lens={
@@ -438,6 +440,58 @@ async function enter(site,i=-1,peer,others){
     if(!starting&&!arrived)toast(peer?'No clear spot nearby':'Could not open the door. Try again.',3200,'DoorOpen')
   }
 }
+const hotdogBtn=document.createElement('button');
+hotdogBtn.id='hotdog-near';
+hotdogBtn.type='button';
+hotdogBtn.className='glass sit-nearby';
+hotdogBtn.hidden=true;
+hotdogBtn.innerHTML=icon('Utensils')+'<span>Drive Hot Dog Truck</span><kbd>Enter</kbd>';
+hotdogBtn.addEventListener('click',()=>boardHotdog());
+
+function nearHotdog(){
+  if(!game?.hotdog||game.interior||flying()||state.mode!=='walk'||player.raised||player.airborne||
+    player.chair||game.fishing.busy||game.snack?.active||guide.active||
+    indoors.seat||!indoors.action.hidden)return null;
+  return game.hotdog.nearRole(state,4.8);
+}
+function boardHotdog(){
+  const role=nearHotdog();
+  if(view!=='game'||!role)return false;
+  const pose=game.hotdog.pose;
+  cancelGuide();
+  player.stop();
+  state.x=pose.x;state.z=pose.z;state.yaw=pose.yaw;state.pitch=-4;
+  state.foot=game.world.floor(pose.x,pose.z);
+  player.hotdogSeat=role==='driver'?0:game.hotdog.nextPassengerSeat();
+  player.hotdogPose=pose;
+  player.hotdogView=role==='driver'?'third':'first';
+  mode('hotdog');
+  game.force=true;
+  toast(role==='driver'
+    ?'Hot Dog Mobile · Z door · C view · Space horn · Enter exit'
+    :'Riding as Passenger · Z door · C view · Enter exit',4200,'Utensils');
+  return true;
+}
+function exitHotdog(){
+  if(view!=='game'||state.mode!=='hotdog')return false;
+  const pose=game.hotdog?.pose??state;
+  const rad=pose.yaw*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+  // Prefer stepping out through the right-side gullwing door (+X), then fallbacks.
+  const offsets=[[1.75,.95],[-1.75,0],[0,3.2],[1.9,-1.2]];
+  for(const [lx,lz] of offsets){
+    const u=pose.x+lx*cos-lz*sin,v=pose.z+lx*sin+lz*cos;
+    if(!game.world.collide(u,v,.26)){
+      state.x=u;state.z=v;state.foot=game.world.floor(u,v);
+      break;
+    }
+  }
+  player.hotdogSeat=0;
+  player.hotdogPose=null;
+  mode('walk');
+  game.force=true;
+  return true;
+}
+
 // A door, chair or other counter takes precedence. The Sett shares its
 // entrance between the pub on floor 1 and bowling on the lower level.
 function nearbyGame(){
@@ -704,11 +758,12 @@ function flightTelemetry(){
   area=areaName(nearest,dist(at.x,at.z,nearest.x,nearest.z),at);
   $('#area').textContent=area;
   $('#ribbon').style.transform='translateX('+(-2.4*drone.yaw)+'px)';
-  pilot.update(drone);atlas.draw(at);audio.update({...at,mode:'walk'},player.sail)
+  pilot.update(drone);atlas.draw(at);audio.update({...at,mode:'walk'},player.sail,game?.hotdog?.sourcePosition(),false)
 }
 function telemetry(start=false){
   if(flying()){
     for(const {button} of invitations)button.hidden=true;
+    hotdogBtn.hidden=true;
     return flightTelemetry()
   }
   game.fishing.refresh(start);
@@ -735,6 +790,12 @@ function telemetry(start=false){
   const room=indoors.update();
   const nearby=nearbyGame();
   for(const {id,button} of invitations)button.hidden=nearby!==id;
+  const hdRole=nearby?null:nearHotdog();
+  hotdogBtn.hidden=!hdRole;
+  if(hdRole){
+    const label=hotdogBtn.querySelector('span');
+    if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
+  }
   if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
   const name=counters?.near?.name||room||(player.chair?'Memorial Union Terrace':areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
@@ -769,7 +830,7 @@ function telemetry(start=false){
     $('#turn').style.transform='rotate('+(nav.bearing-bearing)+'deg)';
     $('#nav-info').textContent=(nav.water?'Shore near ':'')+state.target.name+' · '+(nav.distance>1000?(nav.distance/1000).toFixed(1)+' km':Math.ceil(nav.distance)+' m')
   }
-  audio.update(state,player.sail)
+  audio.update(state,player.sail,game?.hotdog?.sourcePosition(),player?.hotdogView==='first')
 }
 function physics(now){
   if(!active())return;
@@ -811,7 +872,7 @@ function update(){
   if(!active())return;
   friends.gestures.tick();
   if(now-lastInfo>65){
-    if(view==='game')telemetry();else if(!flying())audio.update(state,player.sail);
+    if(view==='game')telemetry();else if(!flying())audio.update(state,player.sail,game?.hotdog?.sourcePosition(),player?.hotdogView==='first');
     lastInfo=now
   }
   // Environment and reflection changes must be visible on the first frame
@@ -1042,7 +1103,7 @@ function dispatch(what){
       break;
     case 'focus':changeFocus();break;
     case 'save':save();break;
-    case 'bell':audio.ring();break;
+    case 'bell':if(state.mode==='hotdog')audio.honk();else audio.ring();break;
     case 'follow':assist();break;
     case 'clear':target(null);break;
     case 'reload':location.reload();break
@@ -1121,6 +1182,9 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat)dispatch(key==='Space'?'taste':'pack');
     return
   }
+  if(view==='game'&&!flying()&&state.mode==='hotdog'&&key==='Space'){
+    e.preventDefault();if(!e.repeat)audio.honk();return
+  }
   if(view==='game'&&!flying()&&state.mode==='walk'&&key==='Space'){
     e.preventDefault();if(!e.repeat)jump();return
   }
@@ -1161,9 +1225,28 @@ window.addEventListener('keydown',e=>{
   }else if(view==='game'){
     if(key==='Enter'&&!flying()){
       e.preventDefault();
+      if(state.mode==='hotdog'){exitHotdog();return}
+      if(nearHotdog()){boardHotdog();return}
       const nearby=nearbyGame();
       if(nearby)playLocal(nearby);
       else doorway()
+    }
+    if(key==='KeyZ'&&!flying()&&game?.hotdog&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
+      const pose=game.hotdog.pose;
+      if(state.mode==='hotdog'||(!game.interior&&dist(state.x,state.z,pose.x,pose.z)<=5.5)){
+        e.preventDefault();
+        const open=game.hotdog.toggleDoor();
+        activity();game.force=true;
+        toast(open?'Gullwing door opened (Z)':'Gullwing door closed (Z)',1800,'DoorOpen');
+        return
+      }
+    }
+    if(key==='KeyC'&&state.mode==='hotdog'&&!flying()&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
+      e.preventDefault();
+      const v=player.toggleHotdogView();
+      activity();game.force=true;
+      toast(v==='first'?'First-person cab view (C)':'Third-person view (C)',2200,'Camera');
+      return
     }
     if(key==='KeyC'&&flock.hunt&&flock.outdoors&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement))dispatch('flock');
     if(key==='KeyO')dispatch('market');
@@ -1176,7 +1259,8 @@ window.addEventListener('keydown',e=>{
     if(key==='KeyM')openMap();
     if(key==='KeyU'&&!e.repeat)dispatch(!flying()&&indoors.nearTable()?'pool':'drone');
     if(key==='KeyR'&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
-      if(isWheeled(state.mode))audio.ring();
+      if(state.mode==='hotdog')audio.honk();
+      else if(isWheeled(state.mode))audio.ring();
       else if(state.mode==='walk')dispatch('run')
     }
   }
