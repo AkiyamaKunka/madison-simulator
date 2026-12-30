@@ -99,6 +99,10 @@ try{
     s=await get();assert.deepEqual([s.x,s.z,s.mode,s.speed],[x,z,'moto',0]);
     await key('u');await key('u');await page.waitForFunction(()=>!tour.game.drone.flying&&tour.view()==='game');
     await page.keyboard.down('w');await page.waitForFunction(()=>tour.state.speed>5);await page.keyboard.up('w');
+    // Launched on the move, it stands below and its engine idles.
+    await key('u');await page.waitForFunction(()=>{const {engine:e}=tour.player.ride;return !e.gear&&!e.speed&&Math.abs(e.rpm-e.bike.engine.idle)<60});
+    await key('u');await key('u');await page.waitForFunction(()=>!tour.game.drone.flying&&tour.view()==='game');
+    await page.keyboard.down('w');await page.waitForFunction(()=>tour.state.speed>5);await page.keyboard.up('w');
     await page.keyboard.down('Space');await page.waitForFunction(()=>!tour.state.speed);await page.keyboard.up('Space');
     // The map has no routes for it yet. It says so, points the way and refuses Follow.
     await key('m');await page.locator('.atlas-entry',{hasText:'Bascom Hill'}).click();
