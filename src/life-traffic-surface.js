@@ -21,12 +21,6 @@ export function coachSigns(){
   for(let x=0;x<1024;x+=7)c.fillRect(x,0,1.5,128);
   for(let y=0;y<128;y+=7)c.fillRect(0,y,1024,1.5);
   text('MADISON   •   WISCONSIN',512,196,'700 70px sans-serif','#1d446d',933);
-  text('metro',591,329,'italic 800 139px sans-serif','#16476b',664);
-  for(let j=0;j<3;j++){
-    c.fillStyle=['#1e7193','#249da1','#69ae42'][j];c.beginPath();
-    const y=285+29*j;
-    c.moveTo(88,y+22);c.quadraticCurveTo(172,y-41,259,y);c.quadraticCurveTo(151,y-6,88,y+22);c.fill()
-  }
   text('8517',512,460,'700 124px sans-serif','#263746',791);
   const map=new T.CanvasTexture(image);map.anisotropy=4;
   return map
