@@ -129,6 +129,7 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
     if(stands?plain>11:called>11)continue;
     const fleet=buses(t-25),o=line.at(q.s+d.kind.front),side=q.left?-2.8:2.8;
     const me=eyes(o.x-o.dz*side,o.z+o.dx*side);let open=false,time=0,seen=false;
+    if((called+plain)%2)delete me.y; // some callers know no height
     for(;time<160;){
       fleet.step(time+=DT,DT,nobody,me);
       const b=fleet.near.find(b=>b.duty===d);if(!b&&seen)break;seen||=!!b;

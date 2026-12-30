@@ -318,7 +318,7 @@ function nextStand({leg,s:m}){
 function waits({line,kind,y},{s,left},me){
   const p=line.at(s+kind.front-1),u=me.x-p.x,v=me.z-p.z;
   const aside=(v*p.dx-u*p.dz)*(left?-1:1);
-  return Math.abs(u*p.dx+v*p.dz)<6&&aside>-1&&aside<9.5&&Math.abs(me.y-y)<6
+  return Math.abs(u*p.dx+v*p.dz)<6&&aside>-1&&aside<9.5&&!(Math.abs(me.y-y)>6)
 }
 // Somebody waits at a stop which the stored bus passes: stop there too.
 function call(b,plan,me){
