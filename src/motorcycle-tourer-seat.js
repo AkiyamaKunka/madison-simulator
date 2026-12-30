@@ -59,13 +59,13 @@ export function lidOfPot(m,s){
 export function controls(m,at){
   const up=[0,.88,-.48],n=26,ring=(rows,color,id=metal)=>knob(m,at(0,.255,-.001),up,rows,n,color,id);
   // The big knob: a bright flange, a black dish, a collar to turn and a cap.
-  ring([[.0450,0],[.0445,.0055],[.0425,.0080],[.0390,.0074]],polished);
-  ring([[.0390,.0074],[.0330,.0052],[.0270,.0052]],well,plastic);
-  ring([[.0275,.0040],[.0275,.0190],[.0255,.0225],[.0225,.0232]],silver);
-  ring([[.0225,.0232],[.0190,.0222]],well,plastic);
-  ring([[.0195,.0215],[.0195,.0320],[.0180,.0338],[.0150,.0334]],polished);
-  ring([[.0150,.0334],[.0080,.0328],[0,.0328]],0x1b1c1e,plastic);
-  key(m,(a,b,h)=>at(a,.255+b,.0328+h),[0,0],cut(.0070,.0010),.0006,white);
+  ring([[.0378,0],[.0374,.0055],[.0355,.0080],[.0325,.0074]],polished);
+  ring([[.0325,.0074],[.0275,.0052],[.0205,.0052]],well,plastic);
+  ring([[.0215,.0040],[.0215,.0175],[.0200,.0205],[.0180,.0212]],silver);
+  ring([[.0180,.0212],[.0155,.0202]],well,plastic);
+  ring([[.0172,.0195],[.0172,.0295],[.0160,.0312],[.0132,.0308]],polished);
+  ring([[.0132,.0308],[.0070,.0302],[0,.0302]],0x1b1c1e,plastic);
+  key(m,(a,b,h)=>at(a,.255+b,.0302+h),[0,0],cut(.0062,.0009),.0006,white);
   const on=(a,b,h)=>at(a,b,h);
   for(const s of [-1,1]){key(m,on,[s*.0152,.2070],cut(.0136,.0058,.003),.0030,keycap);key(m,on,[s*.0152,.2075],cut(.0026,.0018),.0036,white)}
   // Three columns with three keys each and a white line over every key.
