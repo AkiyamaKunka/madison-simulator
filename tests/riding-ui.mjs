@@ -32,8 +32,8 @@ export class Runtime{
 }`;
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--disable-gpu']});
 const errors=[],sent=[];
-async function open(query,{touch=false,saved,hash=''}={}){
-  const context=await browser.newContext({hasTouch:touch,isMobile:touch,viewport:touch?{width:390,height:844}:{width:1280,height:760}});
+async function open(query,{touch=false,saved,hash='',beside}={}){
+  const context=beside??await browser.newContext({hasTouch:touch,isMobile:touch,viewport:touch?{width:390,height:844}:{width:1280,height:760}});
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -312,6 +312,18 @@ try{
     await start();let s=await get();assert.deepEqual([s.bike,s.mode],[other.id,'moto']);
     await key('1');s=await get();assert.equal(s.save,usual.id);
     await key('7');await key('7');await hit(`[data-bike=${other.id}]`);assert.equal((await get()).save,other.id);await context.close()
+  }
+  // Two tabs. Each keeps the one it rides, and the last one chosen stays saved, also beside a tab
+  // that came from a link or from an invitation.
+  for(const [query,hash] of [['?start=library&mode=moto',''],[`?start=library&mode=moto&bike=${BIKES[1].id}`,''],[`?start=library&mode=moto&bike=${BIKES[1].id}`,'#room=ABCDEFGHJKLMNPQR']]){
+    const a=await open(query,{hash,saved:{sound:false,bike:usual.id,mode:'moto'}});await a.start();
+    const b=await open('?start=library',{beside:a.context}),own=(await a.get()).bike;
+    await b.key('7');await b.hit(`[data-bike=${other.id}]`);assert.equal((await b.get()).save,other.id);
+    await a.page.waitForTimeout(100);await a.key('1');const s=await a.get();
+    assert.deepEqual([s.bike,s.save],[own,other.id],query+hash+' undoes the choice of another tab');
+    // A choice in the first tab is newer again.
+    await a.key('7');await a.key('7');await a.hit(`[data-bike=${BIKES[2].id}]`);assert.equal((await a.get()).save,BIKES[2].id);
+    await a.context.close()
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

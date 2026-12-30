@@ -7,6 +7,7 @@ import {RAD,random} from '../src/geo.js';
 import {CampusLife} from '../src/life.js';
 import {People} from '../src/people.js';
 import {Traffic} from '../src/life-traffic.js';
+import {BIKES} from '../src/motorcycle-garage.js';
 import {chosen} from './motorcycles.mjs';
 import {bearing,course,net,onward,rider,steer,w} from './riding.mjs';
 
@@ -112,6 +113,28 @@ for(const bike of chosen){
   const [s,p]=start({cars:[],people:[]}),{body}=p.ride,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD),from=(ahead,side)=>body.gap(u*ahead-v*side,v*ahead+u*side);
   assert.ok(Math.abs(from(nose+1,0)-1-.4+half)<1e-9&&Math.abs(from(0,1)-1-.4+half)<1e-9,id+' is as wide as its numbers');
   assert.ok(body.radius>Math.max(nose,tail)&&body.radius<Math.max(nose,tail)+.1)
+}
+// Turned on the spot beside a car that stands there, no end of it swings into the car, whatever its
+// length. Placed anew, it comes no closer to people than it may ride.
+{
+  const [first]=BIKES,q=net.pieces.filter(s=>s.name==='University Avenue'&&s.length>40).sort((a,b)=>b.half-a.half)[0],yaw=Math.atan2(q.u,-q.v)/RAD;
+  const odd=[{nose:1.17,tail:1.45,half:.4525},{nose:1.3,tail:1.02,half:.5}].map((ends,i)=>({...first,id:'odd'+i,...ends}));
+  BIKES.push(...odd);
+  for(const {id,nose,tail,half} of [...chosen,...odd]){
+    for(const keys of ['KeyA','KeyD','KeyA KeyW','KeyD KeyW','KeyA KeyS','KeyD KeyS'])for(const ahead of [1.6,-1.6]){
+      const car={half:2.23,width:.954,speed:0},[s,p]=rider(q.a+q.u*20,q.b+q.v*20,yaw,'moto',()=>({cars:[car],people:[]}),id);
+      const u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD),off=(keys[3]==='A'?-1:1)*(.954+half+.5);
+      Object.assign(car,{x:s.x-v*off+u*ahead,z:s.z+u*off+v*ahead,dx:u,dz:v});
+      for(const key of keys.split(' '))p.keys.add(key);
+      for(let t=0;t<5;t+=dt){p.tick(dt);const gap=touching(s,car,half-tail,nose-half)-half;assert.ok(gap>0,`${id} swings ${-gap} m into a car with ${keys}`)}
+    }
+    const free=rider(q.a+q.u*20,q.b+q.v*20,yaw,'moto',undefined,id)[0],u=Math.sin(free.yaw*RAD),v=-Math.cos(free.yaw*RAD);
+    for(const back of [-1,1])for(let d=1.5;d<3;d+=.05){
+      const it={x:free.x+u*back*d,z:free.z+v*back*d,vx:0,vz:0},[s]=rider(free.x,free.z,free.yaw,'moto',()=>({cars:[],people:[it]}),id);
+      assert.ok(touching(s,it,-tail,nose)>half+.22,id+' is placed too close to someone')
+    }
+  }
+  BIKES.splice(-odd.length)
 }
 // Backing up, it stops short of a car or a person behind it as well.
 for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){

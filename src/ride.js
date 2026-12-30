@@ -20,12 +20,14 @@ const notices={
 const obstacle='The way is blocked · Steer around or turn back';
 const nobody={cars:[],people:[]};
 const walkBack=.6,soft=5,engine=2.2;
-// From the sides of a car to the motorcycle, which is round at both ends. A few circles cover it.
+// From the sides of a car to the motorcycle, which is round at both ends. Circles cover it from one
+// end to the other, at most .3 m apart.
 function room({nose,tail,half},car,x,z,u,w){
   if(Math.abs(car.x-x)>12||Math.abs(car.z-z)>12)return 9;
+  const from=half-tail,long=nose-half-from,n=Math.ceil(long/.3-.01);
   let least=9;
-  for(let e=half-tail;e<nose-half+.01;e+=.3){
-    const a=x+u*e-car.x,b=z+w*e-car.z;
+  for(let i=0;i<=n;i++){
+    const e=from+long*i/n,a=x+u*e-car.x,b=z+w*e-car.z;
     const f=Math.abs(a*car.dx+b*car.dz)-car.half,o=Math.abs(b*car.dx-a*car.dz)-car.width;
     least=Math.min(least,(f>0&&o>0?Math.hypot(f,o):Math.max(f,o))-half)
   }
@@ -271,8 +273,8 @@ export class Ride{
   // The nearest clear lane, away from people and from cars that are close or on their way there.
   // This is the only rule for getting on, and null means that the motorcycle stays away.
   berth(x,z,yaw){
-    const {cars,people}=this.scan();
-    return this.net.berth(x,z,yaw,(X,Z,angle)=>people.some(p=>Math.hypot(p.x-X,p.z-Z)<2)||cars.some(c=>{
+    const {cars,people}=this.scan(),{nose,tail,half}=this.bike,clear=Math.max(nose,tail)+half+.55;
+    return this.net.berth(x,z,yaw,(X,Z,angle)=>people.some(p=>Math.hypot(p.x-X,p.z-Z)<clear)||cars.some(c=>{
       const f=(X-c.x)*c.dx+(Z-c.z)*c.dz,o=Math.abs((Z-c.z)*c.dx-(X-c.x)*c.dz);
       return room(this.bike,c,X,Z,Math.sin(angle*RAD),-Math.cos(angle*RAD))<2||f>0&&f<c.half+3+c.speed*1.8&&o<c.width+1.2
     }))

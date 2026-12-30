@@ -118,6 +118,8 @@ const state={
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
+// The motorcycle in the save as this tab last knew it.
+let savedBike=stored.bike;
 // Every open tab writes this save, so a tab catches up before a change or a save.
 // The saved bag wins as a whole: tabs buy, eat and earn on top of it and save at once.
 function catchUp(){
@@ -135,9 +137,10 @@ function catchUp(){
   for(const to of view==='title'&&!panelName?[settings,guestDefaults]:[guestDefaults]){
     if(validName(nickname))to.nickname=nickname;
     if(isCharacter(character))to.character=character;
-    if(isBike(bike)&&!link.has('bike'))to.bike=bike
+    // A link decides for its own tab. A newer choice of another tab still stays saved.
+    if(isBike(bike)&&(!link.has('bike')||to===guestDefaults&&bike!==savedBike))to.bike=bike
   }
-  state.bike=settings.bike;
+  savedBike=bike;state.bike=settings.bike;
   if(Number.isSafeInteger(pocket?.balance)&&JSON.stringify(pocket)!==JSON.stringify(bag.save())){
     Object.assign(bag,new Pocket(pocket));counters?.draw()
   }
@@ -151,7 +154,7 @@ function persist(changed){
     const text=JSON.stringify({...settings,rays:savedRays,quality:savedQuality,
       origin:origin.id,mode:state.mode,...guestDefaults,
       sound:audio.enabled,pocket:bag.save(),visited:[...state.visited]});
-    localStorage.setItem(prefs,text);seen=text
+    localStorage.setItem(prefs,text);seen=text;savedBike={...settings,...guestDefaults}.bike
   }catch{/* exploration works even with site storage disabled */}
 }
 let view='title',panelName='',previous='',area=origin.name;
