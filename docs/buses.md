@@ -20,6 +20,16 @@ Metro's schedule feed for developers (GTFS) has terms of its own and was not use
 
 There are eight kinds of day: weekday, Friday, Saturday, Sunday, the same in a UW break (Friday as a weekday), and a holiday.
 
+## In the game
+
+- `src/bus-clock.js` knows Madison's time and the kind of day, also for a visitor somewhere else. The traffic lights follow it too.
+- `src/bus-net.js` and `src/bus-plan.js` read the lines and the stored day: where a bus is at any second.
+- `src/bus-fleet.js` holds the buses around the visitor. `src/bus-driver.js` lets them stop for people, cars, the Hot Dog Mobile and each other. A bus that was held up runs late and catches up. `src/bus-chassis.js` is the body that follows its front axle.
+- `src/bus-body.js` draws them, with the shapes of `src/bus-coach.js`, the paint of `src/bus-paint.js` and the route signs of `src/bus-signs.js`.
+- `src/bus-stops.js` puts up the signs at the stops and `src/bus-board.js` shows the card beside them.
+
+If a file with bus data cannot be loaded there are no buses, and the streets keep the plain stop poles of the map.
+
 ## Entering new times
 
 1. Change `scripts/bus/times.json`: `valid`, `calendar`, then the `tables`. Each table is one line, its kinds of day and its printed points. Each trip has the route before, the minutes, and the route after. The first lines of the file explain the format. Copy the times from the pages. Until somebody does this, the game goes on with the old timetable after March 6, 2027.

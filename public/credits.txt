@@ -47,7 +47,8 @@ from Metro Transit, City of Madison, Wisconsin. Timetables effective
 December 6, 2026, valid to March 6, 2027, read December 29, 2026.
 https://www.cityofmadison.com/metro/routes-schedules
 Stop records and sign texts come from the City's open transit layers,
-prepared by the Greater Madison MPO.
+prepared by the Greater Madison MPO. The colors of Routes A, B and F follow
+them.
 https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TRANS/MapServer
 https://www.cityofmadison.com/policy/data
 The timetable is shortened and fitted to the streets of the game. The route
