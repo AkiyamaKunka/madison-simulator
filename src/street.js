@@ -557,16 +557,6 @@ export class Street{
     this.visible=new Map();
     this.x=Infinity;this.z=Infinity;this.todo=[]
   }
-  // Takes all things of one kind off the streets, such as the mapped bus
-  // stops once the real ones have loaded. Their cells are drawn again.
-  drop(kind){
-    const {cells}=this.tiles;
-    for(const [key,list] of cells)if(list.some(o=>o.kind===kind)){
-      cells.set(key,list.filter(o=>o.kind!==kind));
-      const old=this.visible.get(key);if(old)old.lod=-1
-    }
-    this.x+=9
-  }
   update(x,z,q,seconds){
     const {campusSignals,time}=this.surface.uniforms;
     setSignalClock(campusSignals.value,seconds??time?.value??0);
@@ -608,5 +598,15 @@ export class Street{
     }
     if(rebatch)this.contact.update(this.visible);
     return shadows
+  }
+  // Takes all things of one kind off the streets, such as the mapped bus
+  // stops once the real ones have loaded. Their cells are drawn again.
+  drop(kind){
+    const {cells}=this.tiles;
+    for(const [key,list] of cells)if(list.some(o=>o.kind===kind)){
+      cells.set(key,list.filter(o=>o.kind!==kind));
+      const old=this.visible.get(key);if(old)old.lod=-1
+    }
+    this.x+=9
   }
 }
