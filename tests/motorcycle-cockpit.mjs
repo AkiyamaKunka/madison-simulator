@@ -186,16 +186,27 @@ for(const [w,h] of sizes){
   const {texts}=await inked(bike,{mph:27,gear:3,limit:25,time:'9:41'}),big=texts.filter(t=>t.text==='27').reduce((a,b)=>b.size>a.size?b:a),[,H]=bike.dash;
   // The part of the canvas on which it is, and how many pixels of the screen one of its own gets.
   const {index}=solid.geometry,[W]=bike.dash,at=[big.x/W+(big.align==='right'?-.02:big.align==='center'?0:.02),1-(big.y-big.size*.35)/H];
-  let scale=0;
+  let scale=0,spot;
   for(let i=0;i<index.count;i+=3){
     const face=[0,1,2].map(k=>index.getX(i+k));if(tile(face[0])!==machine+visor)continue;
     const [a,b,c]=face.map(k=>new T.Vector2(uv.getX(k),uv.getY(k))),area=(b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y),[A,B,C]=face.map(k=>project(P(k)));
     const v=((at[0]-a.x)*(c.y-a.y)-(c.x-a.x)*(at[1]-a.y))/area,w=((b.x-a.x)*(at[1]-a.y)-(at[0]-a.x)*(b.y-a.y))/area;
     // How far one goes up the screen for one step up the canvas.
-    if(v>-1e-6&&w>-1e-6&&v+w<1+1e-6)scale=Math.abs(((B.y-A.y)*-(c.x-a.x)+(C.y-A.y)*(b.x-a.x))/area)*360/H
+    if(v>-1e-6&&w>-1e-6&&v+w<1+1e-6){
+      scale=Math.abs(((B.y-A.y)*-(c.x-a.x)+(C.y-A.y)*(b.x-a.x))/area)*360/H;
+      spot=P(face[0]).multiplyScalar(1-v-w).addScaledVector(P(face[1]),v).addScaledVector(P(face[2]),w)
+    }
   }
   const tall=scale*big.size*.715;
-  assert(tall>18,'digits are '+tall+' px tall')
+  assert(tall>18,'digits are '+tall+' px tall');
+  // The travel buttons at the foot of a wide screen do not cover it, on no slope. The last number is
+  // where their bar begins in the browser.
+  for(const [w,h,bar] of [[1024,768,694],[1280,720,648],[1440,900,822],[1920,1080,997]])for(const speed of [0,1,5,11.2,20.1])for(const grade of [0,-.03,-.07,-.14,.14]){
+    rider.world={floor:(x,z)=>-grade*z};view(w,h,{speed});
+    const foot=(1-project(spot.clone()).y)*h/2+tall/2*h/720;
+    assert(foot<bar,`the buttons cover ${foot-bar} px of the speed at ${w}x${h}, ${speed} m/s, slope ${grade}`)
+  }
+  delete rider.world
 }
 // The chosen character's own sleeves, once the characters have loaded.
 {

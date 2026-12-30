@@ -378,7 +378,8 @@ export class MotorcycleCockpit{
     // looking down must not show the end of the tank, where the seat would be.
     const room=view.back*narrow/.58*(1-ease(clamp(aside/40))),[high,rear]=view.end;
     const end=Math.atan2(view.y-high,Math.max(.01,room+rear-view.z));
-    const down=Math.max(-tilt+this.raising*clamp(.66*pitch-.6*this.grade,-.22,.5),this.cam.fov*RAD/2-end);
+    const slope=(this.grade<0?view.downhill??.6:.6)*this.grade;
+    const down=Math.max(-tilt+this.raising*clamp(.66*pitch-slope,-.22,.5),this.cam.fov*RAD/2-end);
     this.cam.rotation.set(down,-look*RAD,0,'YXZ');
     this.cam.updateProjectionMatrix();
     // The machine leans about a point near the dash, below the eyes. It makes
