@@ -55,6 +55,8 @@ for(const s of [1,-1]){
   for(const [x,y] of [[.10,.775],[.15,.80]])assert.equal(from.front(s*x,y).id,lamp,what+'lamp');
   assert(from.front(s*.10,.72).id!==lamp&&from.front(s*.10,.84).red,what+'lamp is not slim');
   assert(from.front(s*.06,.71).dark,what+'side of the air intake');
+  // No road shows between the radiator and the fairing.
+  for(let y=.56;y<.72;y+=.02)for(let x=.10;x<.215;x+=.0025)assert(from.front(s*x,y)?.z>.2,what+`gap beside the radiator at ${x.toFixed(3)},${y.toFixed(2)}`);
   // Two wing planes with air between them, closed by a plate at the outside.
   const planes=[];for(let y=.62;y<.78;y+=.001){const at=from.front(s*.30,y);if(at?.red&&at.z>.6&&planes.at(-1)!==true)planes.push(true);else if(!(at?.red&&at.z>.6)&&planes.at(-1))planes.push(false)}
   assert.equal(planes.filter(Boolean).length,2,what+'wings: two planes');
