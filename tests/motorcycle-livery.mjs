@@ -94,7 +94,7 @@ try{
   await page.goto(home);
   const shots=await page.evaluate(async home=>{
     const load=n=>import(home+'src/'+n+'.js'),T=await import('three');
-    const [{Light},{Motorcycles},{bikeOf},S]=await Promise.all(['light','motorcycle','motorcycle-garage','motorcycle-shape'].map(load));
+    const [{Light},{Motorcycles},{bikeOf},{MotorcycleShadow},S]=await Promise.all(['light','motorcycle','motorcycle-garage','motorcycle-shadow','motorcycle-shape'].map(load));
     const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,preserveDrawingBuffer:true}),gl=renderer.getContext();
     renderer.outputColorSpace=T.LinearSRGBColorSpace;
     // Plain noise stands in for the pictures of the game, one blue for its sky.
@@ -131,7 +131,11 @@ try{
       patch(name,m=>S.rotor(m,front,.1,.15,.11,1,1,color),0,[.1,front.y,front.z],[1,0,0],320,320);
     patch('chain',m=>S.block(m,[.1,y,0],[.010,.012,.2],0,0x8d8f90,S.chain),0,[.1,y,0],[1,0,0],180,16,5);
     patch('tire',m=>S.tire(m,front,2,.22),0,[0,front.y,front.z],[0,0,1],100,240);
-    return out
+    // The shadow of the machine from above, with and without a foot on the road.
+    light.sun.set(0,1,0);
+    const cast=new MotorcycleShadow(scene,light,bike),[x,,z]=bike.pose.rest;
+    for(const resting of [0,1]){cast.place({floor:()=>0},{x:0,z:0,dx:0,dz:1,grade:0,resting});shoot('foot '+resting,[x+.02,0,z+.07],[0,1,0],100,100)}
+    cast.dispose();return out
   },home);
   assert.deepEqual(wrong.filter(t=>!/favicon/.test(t)),[],'the page reports a fault');
   // Pixels as [r,g,b] from 0 to 1, from the bottom left.
@@ -188,5 +192,8 @@ try{
     const c=pixels('plate'),m=middle(c.map(gray)),ink=mean(c.map(q=>+(gray(q)<.5*m)));
     assert(m>.8&&ink>.05&&ink<.25&&c.every(q=>q[0]<1.4*q[1]),`the plate is colored or empty: ${m.toFixed(2)}, ink ${ink.toFixed(2)}`)
   }
-  console.log('Motorcycle surfaces: red, metal, glass, vinyl, fins, discs, chain, tires and plate')
+  // Nothing touches the road beside a machine that nobody holds up.
+  const road=n=>gray(average(pixels('foot '+n)));
+  assert(road(0)>.9&&road(1)<.5,`shadow of a foot: ${road(0).toFixed(2)} without, ${road(1).toFixed(2)} with one`);
+  console.log('Motorcycle surfaces: red, metal, glass, vinyl, fins, discs, chain, tires, plate and the shadow of a foot')
 }finally{await browser.close()}
