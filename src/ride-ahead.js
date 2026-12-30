@@ -39,7 +39,7 @@ export class Ahead{
   // ends for good, and who is on it.
   survey(cars,people){
     this.reset();
-    const {ride:{bike,street:s,net,player:{state,forward:v}},hard}=this,{x,z,yaw}=state;
+    const {ride,hard}=this,{bike,street:s,net,player:{state,forward:v}}=ride,{x,z,yaw}=state;
     if(!s||v<=0)return;
     const u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD),sign=u*s.u+w*s.v<0?-1:1,f=clamp((x-s.a)*s.u+(z-s.b)*s.v,0,s.length);
     this.x=x;this.z=z;this.far=near+v*.5+v*v/(2*hard);
@@ -53,7 +53,10 @@ export class Ahead{
       const [d,side,q,way]=at,along=way*(c.dx*q.u+c.dz*q.v),across=Math.abs(c.dz*q.u-c.dx*q.v),go=along*c.speed;
       const far=d-c.half*Math.abs(along)-c.width*across-bike.nose;
       // One that rides on needs room to stop as well. One that comes the other way takes some.
-      if(far>0)this.list.push([forCar,go>0?far+go*go/7:far*v/(v-go),Math.abs(side)-c.half*across-c.width*Math.abs(along)-bike.half-.05])
+      // A rider on the way back to a lane is not as far beside it as now. So nearly upright, it also counts
+      // where it goes straight on.
+      const straight=go<0||Math.abs(ride.lean)>12?Infinity:Math.abs((c.z-z)*u-(c.x-x)*w);
+      if(far>0)this.list.push([forCar,go>0?far+go*go/7:far*v/(v-go),Math.min(Math.abs(side),straight)-c.half*across-c.width*Math.abs(along)-bike.half-.05])
     }
     // Where someone who walks will be half a second before and after the motorcycle gets there.
     for(const p of people){

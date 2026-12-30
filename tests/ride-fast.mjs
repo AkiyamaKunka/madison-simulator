@@ -144,6 +144,19 @@ function road(start,way,length){
     assert.ok(least>-.01&&jolt<18,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
   }
 }
+// ---- A rider who comes back to the middle of the street sees the car that stands there. One that comes
+// the other way is met on its own side, wherever the motorcycle points.
+{
+  const q=net.pieces.find(q=>q.name==='West Johnson Street'&&q.length>110),v=40,at=(f,o)=>[q.a+q.u*f-q.v*o,q.b+q.v*f+q.u*o];
+  const safe=(o,side,way,speed)=>{
+    const [x,z]=at(5,o),[X,Z]=at(75,side),[s,p]=rider(x,z,0);
+    Object.assign(s,{x,z,yaw:bearing([[x,z],at(75,0)]),foot:w.floor(x,z)});p.forward=v;p.ride.street=q;
+    p.ride.around=()=>({cars:[{x:X,z:Z,dx:q.u*way,dz:q.v*way,half:2.23,width:.954,speed}],people:[]});
+    p.ride.nearby=p.ride.lookout();return p.ride.clear(v)
+  };
+  for(const o of [-4,-3,0,3,4])assert.ok(safe(o,0,1,0)<v,`${safe(o,0,1,0)} m/s toward a car in the middle, from ${o} m beside it`);
+  assert.ok(safe(0,3.4,1,0)>v&&safe(3,-1.5,-1,9)>v,'it brakes for a car that is not in its way')
+}
 // ---- People beside the street hear a fast motorcycle from beyond a bend. They stay where they are, and
 // those in its lane step out of it.
 {
