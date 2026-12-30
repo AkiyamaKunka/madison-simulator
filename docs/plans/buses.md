@@ -32,22 +32,22 @@ Every bus follows a real Metro route, on the real streets, at the time Metro's t
 
 ## Where it stands
 
-Everything is built. The times match the City's printed tables, apart from a few special cases. In about 1,830 simulated hours no bus ran a red light or left early.
+Built, checked and sent to odysa as [issue 353](https://github.com/odysa/madverse/issues/353) and [a draft pull request](https://github.com/odysa/madverse/pull/354). It waits there, because new features are paused. All 135 checks pass.
 
-Being repaired before we send it:
+The times match the City's printed tables, apart from a few special cases that the notes in the pull request name. In more than 1,700 simulated hours no bus ran a red light or left early.
 
-- A bus and a car can block each other on North Park Street while a visitor is near.
-- Somebody who waits at the curb, or stands on the sidewalk at some corners, holds up a bus and everything behind it.
-- A bus disappears when you look down on it from a footbridge or the drone.
-- On the Campus Drive bridge a bus can drive into another one that stopped for a person.
-- Riding from #212 must still work when both are merged.
-- Smaller faults, such as Route 80 on December 31 and signs of Route D on two holidays.
+What still isn't right:
+
+- Whichever of our buses and [#212](https://github.com/odysa/madverse/pull/212) is merged second has to be adapted, so that riding a bus still works. The pull request says how.
+- Walkers and cyclists don't see the buses and sometimes walk or ride into the side of one.
+- Route 80 has the wrong times on December 31, 2026.
+- At a few stops on State Street, somebody close to the curb still holds up the bus, for four and a half minutes at most.
 
 ## Good to know
 
 - The timetable ends on March 6, 2027. The game then keeps the old times until somebody enters new ones.
 - Real buses are often late. The game shows the timetable, not live positions.
-- It is a big change: about 5,200 lines of code, tests and scripts, plus the timetable data. The long buses, the stop signs and the card can be left out if odysa wants it smaller.
+- It is a big change: about 10,900 lines, almost half of them timetable data. The pull request says how it could be cut into five smaller ones.
 - Tried at phone size on a Mac, not on a real phone.
 
 Sources: [Metro's timetables](https://www.cityofmadison.com/metro/routes-schedules), [the City's open transit data](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TRANS/MapServer) and [OpenStreetMap](https://www.openstreetmap.org/copyright). Which routes call at a stop was first read on Metro's Bus Tracker.

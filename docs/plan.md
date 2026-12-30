@@ -6,7 +6,7 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 | Part | State | Plan |
 |---|---|---|
-| Real Madison buses | Built, being repaired | [Buses](plans/buses.md) |
+| Real Madison buses | Built, [a draft for odysa](https://github.com/odysa/madverse/pull/354) | [Buses](plans/buses.md) |
 | Five motorcycles modeled on real ones | Done, [in our fork](https://github.com/AkiyamaKunka/madison-simulator/pull/2) | [Motorcycles](plans/motorcycles.md) |
 | College Library, second floor | Finished, on hold | [Library](plans/library.md) |
 | Police stops | On hold, not built | [Police](plans/police.md) |
@@ -15,8 +15,10 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 ## Next
 
-1. **Buses:** finish the repairs, then open one issue and one pull request on odysa/madverse. It stays a draft, because new features and reviews are paused there.
-2. **When odysa lifts the hold:** send the library floor, then an unbranded motorcycle.
+All of our work is done for now. The rest waits until odysa lifts the hold on new features:
+
+1. **Buses:** update the draft and ask for a review.
+2. **Library floor,** then an unbranded motorcycle: one pull request each.
 
 ## How we work
 
