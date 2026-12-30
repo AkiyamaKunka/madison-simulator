@@ -146,6 +146,8 @@ console.log('Species tint and LOD preservation',associated,set.count);
   go(20,30);const usual=blades();assert(usual>12);
   go(39,30);assert(blades()>12,'no grass below 40 m/s');
   go(60,1);assert.equal(blades(),0);go(36,20);assert.equal(blades(),0);
-  const most=go(30,12);assert(blades()>12,'the grass stays away: '+blades());assert(most<12,'a frame of '+most+' ms');
+  // Three times, because a busy computer can hold up any one of them.
+  const from=x,most=Math.min(...[0,1,2].map(()=>{x=from;go(60,2);const ms=go(30,12);assert(blades()>12,'the grass stays away: '+blades());return ms}));
+  assert(most<6,'a frame of '+most+' ms');
   go(60,2);landscape.update(x,-100.7,1,false,0);assert(blades()>12,'no grass in a picture')
 }
