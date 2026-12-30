@@ -552,6 +552,7 @@ export class Street{
   constructor(scene,world,light){
     this.group=new T.Group();this.group.name='Street life';scene.add(this.group);
     this.surface=finish(light);this.world=world;
+    this.surface.street=this; // so that bus-fleet.js finds it
     this.contact=new StreetShadows(this.group,world);
     this.tiles=gather(world);this.compact=!!light.compact;
     this.visible=new Map();

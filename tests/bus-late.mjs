@@ -2,7 +2,7 @@
 // of each other and catch up. node tests/bus-late.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {world,net,duties,light,Clock,buses,eyes,dice} from './bus-near.mjs';
+import {world,net,load,duties,light,Clock,buses,eyes,dice} from './bus-near.mjs';
 import {at} from '../src/bus-plan.js';
 import {overlap} from '../src/bus-chassis.js';
 import {signalPhase} from '../src/road-controls.js';
@@ -111,7 +111,7 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
     far.update(camera,k*DT,DT,1,nobody,eyes(s.x+40,s.z+30));
     why||=far.near.find(b=>b.duty===d)?.why==='person'
   }
-  assert.ok(!why,'stopped for a camera')
+  assert.ok(!why,'stopped for a camera');
 }
 
 // ---- nobody who waits at a stop is left behind, printed stop or not
@@ -119,6 +119,7 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   let called=0,plain=0;const random=dice(77),list=duties();
   while(called<12||plain<12){
     const d=list[random()*list.length|0],leg=d.legs[random()*d.legs.length|0];
+    if(leg.run.empty)continue;
     const {line}=leg,q=line.stops[random()*line.stops.length|0];
     if(q.s<150||q.s>line.length-60||leg.s[leg.to-1]<q.s+20)continue;
     let i=leg.from;while(i<leg.to-1&&leg.s[i+1]<q.s)i++;
@@ -144,11 +145,22 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
     assert.ok(open,`${line.key} passed stop ${q.stop.id} at ${t|0}`);
     if(stands)plain++;else called++
   }
+  // An empty bus on its way home has no sign and takes nobody along.
+  const leg=list.flatMap(d=>d.legs).find(l=>l.run.empty&&l.line.stops.some(q=>
+    q.s>l.s[l.from]+120&&q.s<l.s[l.to-1]-120)),{line}=leg;
+  const q=line.stops.find(q=>q.s>leg.s[leg.from]+120),o=line.at(q.s+leg.duty.kind.front);
+  let i=leg.from;while(leg.s[i+1]<q.s)i++;
+  const fleet=buses(leg.t[i]-20),me=eyes(o.x-o.dz*2.8,o.z+o.dx*2.8);let past=false;
+  for(let k=1;k<900&&!past;k++){
+    fleet.step(k*DT,DT,nobody,me);const b=fleet.near.find(b=>b.duty===leg.duty);
+    if(b)assert.ok(!b.call&&!b.door);past=b?.leg===leg&&b.s>q.s+20
+  }
+  assert.ok(past,'an empty bus waits for a visitor')
 }
 
 // ---- late at the end of a trip, behind a bus that waits there for minutes
 {
-  const second=43560,stand={x:7,z:125},me=eyes(20,125),fleet=buses(second);
+  const second=43560,stand={x:6,z:125},me=eyes(20,125),fleet=buses(second);
   const d=duties().find(d=>{
     const p=at(d,second+60,{});return p&&near(p.line.at(p.s),stand,5)
   });
@@ -207,7 +219,15 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   assert.ok(!none.near.length&&asked===2);
   none.clock.tick=function(){this.jumped=true;this.second+=99};
   none.step(1.2,DT,nobody,eyes(0,130));await new Promise(r=>setTimeout(r));
-  assert.equal(asked,4);console.warn=warn
+  assert.equal(asked,4);console.warn=warn;
+  // From one day to the next. Without the new day no bus of the old one runs.
+  const read=n=>{if(n==='bus-class')throw Error('offline');return load(n)};
+  const some=new Buses({world,group:{visible:false}},{clock:new Clock(3e4),read});
+  const routes=()=>new Set(some.duties.flatMap(d=>d.legs.map(l=>l.route)));
+  await some.open('2026-12-30');assert.ok(routes().has('84')&&routes().has('80'));
+  await some.open('2026-12-31');assert.ok(!routes().has('84')&&routes().has('80'));
+  console.warn=()=>{};await some.open('2027-01-20');console.warn=warn;
+  assert.equal(some.duties.length,0)
 }
 
 // ---- an hour with cars, in two places

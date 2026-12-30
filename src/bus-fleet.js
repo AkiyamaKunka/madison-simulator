@@ -1,6 +1,6 @@
 // The buses around the visitor. All buses of Madison follow the stored day
 // by Madison's clock. The ones within 250 m react to people, cars and each
-// other, and are drawn.
+// other, and are drawn. The stop signs and the card at a stop belong to them.
 import * as T from 'three';
 import {roughly,readPlan} from './bus-plan.js';
 import {BusClock,dayKind} from './bus-clock.js';
@@ -10,6 +10,8 @@ import {tuneSignals} from './road-controls.js';
 import {Bus,drive,meet,untie} from './bus-driver.js';
 import {upperLevel} from './overpasses.js';
 import {Coaches} from './bus-body.js';
+import {StopPoles} from './bus-stops.js';
+import {StopCard} from './bus-board.js';
 import {unpack,clamp} from './geo.js';
 
 const NEAR=250,GONE=270,UNSEEN=200,STEP=.1,SLOWLY=60;
@@ -24,25 +26,28 @@ export class Buses{
     this.last={x:1e9,z:1e9};this.still=0
   }
   // Lines and times once, then the stored day of today. If a file is missing
-  // there are no buses, and all else goes on. A pause tries again.
+  // there are no buses, and all else goes on: the streets keep the stop poles
+  // of the map. A pause tries again.
   async open(date){
-    this.date=date;
+    this.date=date;this.duties=[];
     try{
       if(!this.net){
         this.clock.check?.();
         const files=['bus-lines','bus-times'].map(n=>this.read(n));
-        this.net=network(...(await Promise.all(files)).map(words))
+        this.net=network(...(await Promise.all(files)).map(words));
+        this.card=new StopCard(this.net)
       }
       const day=dayKind(date,this.net.calendar);
       const plan=readPlan(await this.read('bus-'+day.kind),this.net);
       if(this.date!==date)return;
-      this.day=day;this.clear();this.duties=plan.duties
+      this.day=day;this.clear();
+      this.duties=plan.duties.filter(d=>!d.legs.some(l=>day.off.includes(l.route)))
     }catch(e){this.failed=true;console.warn('No buses: '+e.message)}
   }
   update(camera,time,dt,q,actors,walker=camera.position){
     // whoever rides a bus has moved it already, ahead of the camera
     if(!dt||this.time!==time)this.step(time,dt,actors,walker);
-    this.draw(camera,q)
+    this.draw(camera,q);this.card?.update(walker,this)
   }
   /** Moves the buses. walker: where the visitor is, if not at the camera. */
   step(time,dt,actors,walker){
@@ -87,11 +92,10 @@ export class Buses{
     const known=new Set(this.near.map(b=>b.duty)),p={};let opened=false;
     for(const d of this.duties){
       if(d.begin>second)break;
-      if(d.end<second||known.has(d)||!roughly(d,second,p)||far(p,at)>NEAR||
-        this.day.off.includes(p.leg.run.route))continue;
+      if(d.end<second||known.has(d)||!roughly(d,second,p)||far(p,at)>NEAR)continue;
       if(!p.line.x){if(opened)continue;opened=true}
       const b=new Bus(d,second);b.alpha=dt?0:1;
-      b.calm=!p.leg.run.enters&&second-d.begin<5;
+      b.calm=second-d.begin<5;
       this.near.push(b);this.placed(b,at)
     }
   }
@@ -120,19 +124,17 @@ export class Buses{
     }
     return list
   }
-  // Nothing appears or goes in sight at once.
+  // Nothing appears or goes in sight at once, also not at the edge of the map
+  // where all buses begin and end.
   fade(b,at,dt){
-    const away=far(b,at),{leg,duty}=b,{second}=this;
-    const inside=!leg.run.leaves&&!duty.legs[leg.n+1];
-    b.blank=inside&&b.s>leg.s[leg.to-1]-.2&&b.open>6||b.over;
-    if(b.over||b.quit||b.blank&&!b.loose&&second>duty.end-4){
+    const away=far(b,at),{duty}=b,{second}=this;
+    if(b.over||b.quit){
       b.alpha-=dt/(away<SLOWLY?4:.6);
       if(b.alpha>0)return;
-      if(b.over||b.blank||!b.toPlan(second))b.gone=true;else this.placed(b,at);
+      if(b.over||!b.toPlan(second))b.gone=true;else this.placed(b,at);
       b.quit=false;b.alpha=0;return
     }
     b.alpha=Math.min(1,b.alpha+dt/(b.calm&&away<SLOWLY?4:.4));
-    if(this.day.off.includes(leg.run.route))b.quit=true;
     if(away>GONE&&(!b.loose||far(roughly(duty,second)??b,at)>GONE))b.gone=true;
     else if(b.loose&&away>UNSEEN&&far(roughly(duty,second)??b,at)>UNSEEN){
       if(b.toPlan(second))this.placed(b,at);else b.gone=true
@@ -189,11 +191,14 @@ export class Buses{
     }
   }
   draw(camera,q){
-    const {traffic}=this,{x,z}=camera.position,sight=SIGHT[q]??190;
+    const {traffic,world}=this,{light,group:{parent:scene}}=traffic;
+    const {x,z}=camera.position,sight=SIGHT[q]??190,street=traffic.surface?.street;
+    if(this.net&&street)
+      (this.poles??=new StopPoles(scene,world,light,street,this.net)).update(camera,q);
     if(!this.coaches){
       if(!this.near.length)return;
-      const group=new T.Group();group.name='Buses';traffic.group.parent.add(group);
-      this.coaches=new Coaches(group,traffic.light,this.world)
+      const group=new T.Group();group.name='Buses';scene.add(group);
+      this.coaches=new Coaches(group,light,world)
     }
     for(const b of this.near){
       // Nobody sees a bus from the inside, or one at the end of its line.
@@ -206,7 +211,7 @@ export class Buses{
       b.fade=fade;if(fade<=0)continue;
       const {line,s}=b,left=b.door>0&&line.stops.some(o=>o.left&&Math.abs(o.s-s)<9);
       b.doors={right:left?0:b.door,left:left?b.door:0};
-      b.sign=b.blank?null:b.run;b.turn=b.distance/WHEEL%(2*Math.PI);
+      b.sign=b.run;b.turn=b.distance/WHEEL%(2*Math.PI);
       b.skin??=this.body(b.kind);b.skin.pose(b)
     }
     this.coaches.update(camera,q)

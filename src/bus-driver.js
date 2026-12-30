@@ -260,8 +260,9 @@ export function drive(b,second,phase,dt,waiting){
     const d=sign-f-.5;take(d,'sign');
     if(d<.6&&v0<.08){b.stood+=dt;if(b.stood>1.4){b.signed=sign;b.stood=0}}
   }
-  const end=leg.s[leg.to-1],next=b.duty.legs[leg.n+1];
-  if(!leg.run.leaves)take(end-b.s,'stop');
+  // Does it drive on at the end, off the map or on another line?
+  const last=leg.to-1,end=leg.s[last],goes=leg.v[last]>0,next=b.duty.legs[leg.n+1];
+  if(!goes)take(end-b.s,'stop');
   b.free=hold;
   let o=stands(leg).find(o=>o.s>b.s-.12&&o!==b.served);
   if(b.call&&!(o?.s<b.call.s))o=b.call;
@@ -287,9 +288,8 @@ export function drive(b,second,phase,dt,waiting){
   b.why=v<top-.05?why:'';
   b.stuck=v<.1&&!/boarding|plan/.test(why)?b.stuck+dt:0;
   move(b,b.s+ds,v,dt,b.win(b.s+ds));
-  if(b.s>=end-.12&&(leg.run.leaves||v<.06)){
-    if(next){b.take(next);follow(b,next.line,next.s[next.from])}
-    else b.over=leg.run.leaves||!stands(leg).some(q=>q!==b.served&&q.s>b.s-.12)
+  if(b.s>=end-.12&&(goes||v<.06)){
+    if(next){b.take(next);follow(b,next.line,next.s[next.from])}else b.over=true
   }
   // The stored bus waits here for the stand of its next trip: join it there.
   else if(next&&plan?.leg===next){
@@ -329,7 +329,7 @@ function waits({line,kind,y},{s,left},me){
 // Somebody waits at a stop which the stored bus passes: stop there too.
 function call(b,plan,me){
   if(b.call){if(!b.open&&!(me&&waits(b,b.call,me)))b.call=null;return}
-  if(!me)return;
+  if(!me||b.run.empty)return;
   const {leg,line,s}=b,far=s+b.speed**2/(2*CALLED)+.5;
   const o=line.stops.find(o=>o.s>=far&&o.s<s+60&&waits(b,o,me));
   if(!o||o.s>leg.s[leg.to-1]-1||stands(leg).some(q=>Math.abs(q.s-o.s)<30))return;
