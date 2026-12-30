@@ -128,7 +128,7 @@ const hit=new T.Vector3(),ray=new T.Ray();
   };
   const light=t=>t.look[0]===plastic&&t.look[1]>.33;
   clear('the gray band under the back pad',()=>[0,.45,.9],(t,p)=>light(t)&&p.every(([x,y,z])=>Math.abs(x)<.20&&y>.97&&y<1.14&&z<-.88&&z>-1.02)&&t.tri.getNormal(hit).z>.3);
-  clear('the bright welt of the seat',v=>[Math.sign(v.x),0,0],(t,p)=>light(t)&&p.every(([x,y,z])=>Math.abs(x)>.16&&y>.77&&y<.84&&z<-.55&&z>-.84));
+  clear('the bright welt of the seat',v=>[Math.sign(v.x),0,0],(t,p)=>light(t)&&p.every(([x,y,z])=>Math.abs(x)>.16&&y>.77&&y<.84&&z<-.55&&z>-.87));
   // From ahead the painted housing hides the glass of a mirror and its black rim.
   const back=all.filter(t=>[mirror,plastic].includes(t.look[0])&&t.p.every(v=>Math.abs(v.x)>.37&&v.y>1.03&&v.z>.41&&v.z<.47)),shell=all.filter(t=>t.look[0]===paint&&t.look[1]>.2&&t.p.every(v=>v.y>1));
   assert(back.length>40,'the mirrors are missing');
