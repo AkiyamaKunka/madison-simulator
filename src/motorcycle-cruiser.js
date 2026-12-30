@@ -42,17 +42,17 @@ export const cruiser=motorcycle({
   engine:{idle:850,redline:5600,slip:600,ratios:[9.311,6.454,4.793,3.882,3.307,2.790],shift:[24,40,56,70,86]},
   // Two cylinders on one crank pin fire 315 and 405 degrees apart: a slow, uneven
   // beat, deep through two long mufflers.
-  sound:{fire:[[0,1],[.4375,.92]],width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],
+  sound:{fire:[[0,1],[.4375,.945]],width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],
     open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.10,.0020,.006],level:[.037,.017,.007],horn:[370,440]},
   // What the numbers mean stands in motorcycle-sport.js.
   voice:{
     limiter:5680,fuel:[1800,2300],
-    pipes:[[.87,0],[.7,1]],back:.405,box:[[125,1.2,3],[75,1,3]],
-    rise:[14.1,.718],snap:.2,crack:[.086,.636],push:.321,loose:.095,rush:[.293,.147],
-    dull:[952,2240],tone:[-1.38,-4.94,.819,-5.41,-10.7,-12.2,-8.42],
-    intake:{length:.25,air:[[120,1.2,3]],rush:.2,level:-10},
-    metal:{ring:[[700,1],[1300,.9],[2400,.8],[4100,.7],[6200,.4]],tick:1,whine:[[68,.03]],rustle:.193,level:-5.87},
-    loud:{idle:-41,climb:3,full:-26,fall:3.4},
+    pipes:[[.928,0],[.665,1]],back:.382,box:[[124,1.26,3],[74.2,1,3.51]],
+    rise:[14.8,.804],snap:.187,crack:[.0766,.77],push:.337,loose:.0874,rush:[.295,.151],
+    dull:[860,2190],tone:[-1.8,-4.81,1.91,-5.35,-10.9,-13.1,-8.85],
+    intake:{length:.25,air:[[120,1.2,3]],rush:.2,level:-9.6},
+    metal:{ring:[[700,1],[1300,.9],[2400,.8],[4100,.7],[6200,.4]],tick:1,whine:[[68,.018]],rustle:.193,level:-5.57},
+    loud:{idle:-41.5,climb:3,full:-25.6,fall:3.4},
     starter:{rpm:225,whine:400,sing:.3,grind:.4,breath:.8,give:.2,level:3},
     clunk:{heavy:1.6,bright:.8,level:2.4},final:{mesh:33,rattle:.02,level:.004},
     limit:{hz:8,deep:.6,soft:.02},
