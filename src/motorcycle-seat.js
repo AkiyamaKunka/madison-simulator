@@ -13,8 +13,14 @@ import {MotorcycleSound} from './motorcycle-sound.js';
 import {Engine} from './motorcycle-engine.js';
 import {MotorcycleMirrors} from './motorcycle-mirrors.js';
 import {bikeOf} from './motorcycle-garage.js';
+import {RAD} from './geo.js';
 
 const frame=()=>new Promise(next=>(globalThis.requestAnimationFrame??setTimeout)(next));
+// How far the drone is from the rider, and how much it is behind the motorcycle, 0 to 1.
+const heardFrom=(drone,{x,z,yaw},eye=0)=>{
+  const dx=drone.x-x,dz=drone.z-z,flat=Math.hypot(dx,dz),a=yaw*RAD;
+  return {far:Math.hypot(flat,drone.y-eye),behind:.5-.5*(dx*Math.sin(a)-dz*Math.cos(a))/Math.max(flat,1)}
+};
 
 export class MotorcycleSeat{
   constructor(light,audio,mode='moto'){
@@ -22,7 +28,7 @@ export class MotorcycleSeat{
     this.fit(bikeOf())
   }
   fit(bike){
-    this.sound?.stop();
+    this.sound?.dispose();
     this.bike=bike;this.engine=new Engine(bike);this.sound=new MotorcycleSound(this.audio,this.engine,bike)
   }
   // What is still being built belongs to nobody now. build() clears it away.
@@ -56,7 +62,8 @@ export class MotorcycleSeat{
       if(this.view)this.raising=0;
       this.release();this.fit(bike)
     }
-    if(riding&&!photo)this.sound.update(p.ride?.values,dt);
+    const drone=this.game?.drone,flying=drone?.flying&&!this.game.pilot?.dancing;
+    if(riding&&(!photo||flying))this.sound.update(p.ride?.values,dt,flying?heardFrom(drone,p.state,p.eye):undefined);
     else{
       this.sound.stop();
       if(!riding)this.engine.reset()
@@ -70,5 +77,5 @@ export class MotorcycleSeat{
     this.raising=this.view.raising
   }
   horn(){this.sound.horn()}
-  dispose(){this.sound.stop();this.release()}
+  dispose(){this.sound.dispose();this.release()}
 }

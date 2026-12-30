@@ -53,8 +53,26 @@ export const sport=motorcycle({
   engine:{idle:1300,redline:10000,slip:1700,ratios:[15.66,11.02,8.57,7.14,6.2,5.47],shift:[20,33,47,60,75]},
   // Each cylinder's beat in two turns of the crank and how strong it is: half a
   // turn apart, so the gaps between them are one to three. That uneven beat is
-  // the voice of a twin. The rest feeds the filters of motorcycle-sound.js.
-  sound:{fire:[[0,1],[.25,.9]],width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],
-    open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.029,.015,.008],horn:[415,500]},
+  // the voice of a twin. motorcycle-pipes.js works out the rest from sizes in
+  // meters. Volume, compression and valve times are published. The pipes are partly
+  // known and partly estimated: [from, to, length, width, above how many hertz the
+  // packing swallows sound], where a number is a cylinder and '' the open air. The
+  // tone and all that nobody publishes were set once for all revs, until idle, town
+  // and full throttle came close to recordings of such engines. The numbers for that
+  // are in tests/motorcycle-tones.mjs. first is the simple voice of the first seconds.
+  sound:{
+    fire:[[0,1],[.25,.6196]],range:{idle:1300,limiter:9550},
+    cylinder:{volume:3.25e-4,squeeze:10.8,valve:5.5e-4,opens:133,shuts:379},
+    gas:[600,1050],push:[2.8,6.8],vary:[.119,.011],rush:[.235,.00288],steep:.349,gain:.00827,
+    pipes:[[1,'a',.59,.035],[2,'a',.51,.035],['a','b',.167,.148,1300],['b','c',.08,.0423],
+      ['c','d',.0905,.148,1300],['d','',.0967,.036],['a','d',.36,.0217,2610]],
+    intake:{length:.3,wide:.04,box:100,ring:2,level:7.42},
+    metal:{level:4,grow:.784,knock:1,fade:.002,teeth:42,whine:.0103,rings:[[830,5,.561],[1190,6,1],[2700,5,.8],[5150,4,.6]]},
+    tone:[['lowshelf',170,.7,-9.84],['peaking',300,.8,-2.74],['peaking',640,.8,13.9],['peaking',1700,.7,.353],['highshelf',4200,.7,-8.14]],
+    starter:{rpm:260,whine:1150,rough:.35,thump:.35,level:.055},bark:{start:.12,shift:0},
+    shift:{hz:[180,310,520],ring:.018,click:.35,level:.08},limiter:{hz:12,depth:.6},
+    drive:{hz:23.5,rough:.5,tone:1900,level:.03},
+    crackle:{from:3000,rate:.3,seconds:3,level:.05},horn:[415,500],
+    first:{width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.0464,.024,.0128]}},
   ride:{lean:[30,40],quick:14,pull:[4.5,6.5],brake:8.4}
 });

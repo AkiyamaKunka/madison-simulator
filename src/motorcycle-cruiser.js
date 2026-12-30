@@ -41,9 +41,22 @@ export const cruiser=motorcycle({
   // 25, 35, 45 and 55 mph. Heavy flywheels, so the clutch lifts the revs little.
   engine:{idle:850,redline:5600,slip:600,ratios:[9.311,6.454,4.793,3.882,3.307,2.790],shift:[24,40,56,70,86]},
   // Two cylinders on one crank pin fire 315 and 405 degrees apart: a slow, uneven
-  // beat, deep through two long mufflers.
-  sound:{fire:[[0,1],[.4375,.85]],width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],
-    open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.10,.0020,.006],level:[.037,.017,.007],horn:[370,440]},
+  // beat, deep through a long muffler for each. What the numbers mean is in
+  // motorcycle-sport.js.
+  sound:{
+    fire:[[0,1],[.4375,.92]],range:{idle:850,limiter:5680},
+    cylinder:{volume:9.62e-4,squeeze:10.3,valve:.0011,opens:122,shuts:360},
+    gas:[550,950],push:[1.21,3.4],vary:[.111,.012],rush:[.0216,.00544],steep:.525,gain:.0211,
+    pipes:[[1,'a',.909,.041],[2,'b',.668,.041],['a','c',.273,.0672,3730],['b','d',.335,.0754,3730],
+      ['c','',.119,.036],['d','',.119,.036],['a','c',.31,.0262,7460],['b','d',.31,.0262,7460]],
+    intake:{length:.25,wide:.055,box:120,ring:1.5,level:7.69},
+    metal:{level:.976,grow:1.05,knock:1,fade:.003,teeth:34,whine:.0332,rings:[[420,3,4.58],[900,4,1],[2100,4,.7],[4200,4,.5]]},
+    tone:[['lowshelf',170,.7,-12],['peaking',300,.8,-8.89],['peaking',640,.8,-1.83],['peaking',1700,.7,-7.64],['highshelf',4200,.7,-20]],
+    starter:{rpm:225,whine:400,rough:.4,thump:.8,level:.075},bark:{start:.25,shift:0},
+    shift:{hz:[120,210,400],ring:.035,click:.35,level:.18},limiter:{hz:11,depth:.5},
+    drive:{hz:0},
+    crackle:{from:1800,rate:.15,seconds:2,level:.1},horn:[370,440],
+    first:{width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.1,.002,.006],level:[.0592,.0272,.0112]}},
   // The floorboards scrape early.
   ride:{lean:[28,31],quick:8,pull:[4.2,6],brake:7.4}
 });
