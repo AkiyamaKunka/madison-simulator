@@ -84,13 +84,13 @@ for(const [push,part] of [[.7,1],[.31,.5]]){
 // Each motorcycle leans as far as its own numbers say, gets round a street corner of 5.45 m in a held
 // turn, and stops in the distance of its own brakes. Its rider sits at the height of its own seat.
 for(const bike of chosen){
-  const [s,p]=rider(-60,560,180,'moto',undefined,bike.id),{lean:[usual,full]}=bike;let most=0,early=0,gain=0,last=0;
+  const [s,p]=rider(-60,560,180,'moto',undefined,bike.id),{lean:[usual,full]}=bike,town=v=>Math.min(full,44+v/2);let most=0,early=0,gain=0,last=0;
   assert.equal(p.ride.bike,bike);near(p.eye,s.foot+bike.eye.y,.001,bike.id+' eyes');
   hold(p,'KeyW',4,()=>{gain=Math.max(gain,(s.speed-last)*60);last=s.speed});near(gain,4.2,.3,bike.id+' pulls away');
   hold(p,'KeyW KeyD',2,t=>{most=Math.max(most,Math.abs(p.ride.lean));if(t<.6)early=most});
   assert.ok(early<=usual+.01&&most<=full+.01&&full>=usual,`${bike.id} leans ${early}, ${most}`);
-  near(p.ride.most,full,.01,bike.id+' in a held turn');near(p.ride.aim,bike.cornering,.001,bike.id+' in a held turn');
-  assert.ok(bike.cornering/(turnRate(bike.cornering,full)*RAD)<5.47,bike.id+' runs wide in a street corner');
+  near(p.ride.most,town(p.forward),.3,bike.id+' in a held turn');near(p.ride.aim,bike.cornering,.001,bike.id+' in a held turn');
+  assert.ok(bike.cornering/(turnRate(bike.cornering,town(bike.cornering))*RAD)<5.47,bike.id+' runs wide in a street corner');
   const [t,q]=rider(-160,409,270,'moto',undefined,bike.id);
   hold(q,'KeyW ShiftLeft',5);const x=t.x,v=t.speed;assert.ok(v>45*mph,bike.id+' reaches '+v/mph);
   hold(q,'Space',8);assert.equal(t.speed,0);assert.ok(Math.abs(t.x-x)<v*v/2/bike.braking+.3*v,bike.id+' brakes in '+Math.abs(t.x-x))

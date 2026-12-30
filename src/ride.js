@@ -193,8 +193,9 @@ export class Ride{
       }
     }
     this.aim=aim;
-    // A tire that brakes hard has less left for the bend.
-    this.most=(lean[0]+(lean[1]-lean[0])*clamp((this.held-.6)*2))*(hard?.7:1);
+    // A tire that brakes hard has less left for the bend. Nobody drags a knee round a street corner.
+    const full=Math.min(lean[1],44+.5*Math.abs(p.forward));
+    this.most=(lean[0]+(full-lean[0])*clamp((this.held-.6)*2))*(hard?.7:1);
     this.brake=mix(this.brake,clamp(this.grab/braking),1-Math.exp(-dt*20))
   }
   // The speed after a moment. Backward and out of it the rider pushes with the feet.
@@ -216,7 +217,7 @@ export class Ride{
   }
   // One small step: what the rider wants, what engine, tires and brakes give, what air and hill take.
   step(v,safe,dt){
-    const {engine,bike:{braking,ride:b}}=this,heavy=b.mass+rider,weight=heavy*gravity,down=(b.down??0)*v*v;
+    const {engine,bike:{braking,side,ride:b}}=this,heavy=b.mass+rider,weight=heavy*gravity,down=(b.down??0)*v*v;
     // Held by its own electronics at the top, it goes up through the gears and rolls on.
     this.topped=b.cap&&(v>b.cap-.3||this.topped&&v>b.cap-3);
     engine.turn(v,this.topped?0:this.pace,dt);
@@ -225,7 +226,7 @@ export class Ride{
     const against=.5*density*mix(b.air[1],b.air[0],this.tuck)*v*v+weight*(b.roll[0]+b.roll[1]*v*v+this.grade);
     const mass=heavy+b.wheels+engine.inertia;
     // The rear tire pushes until it slides or the front wheel lifts. A bend takes its share of the grip.
-    const left=Math.sqrt(Math.max(.2,1-(Math.tan(this.lean*RAD)/b.grip)**2));
+    const left=Math.sqrt(Math.max(.2,1-(Math.tan(this.lean*RAD)/side)**2));
     const lift=b.lift*(weight*b.front+.6*down)*b.base/b.height;
     const hold=b.grip*left*(weight*(1-b.front)+.4*down)/(1-b.grip*b.height/b.base);
     // want is for the throttle, firm for the brakes, both in m/s2. With no key the rider only shuts the

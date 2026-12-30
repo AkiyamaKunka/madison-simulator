@@ -66,5 +66,5 @@ export const vfour=motorcycle({
   // square of the speed [e]. The top speed of the European version, 197 mph with 218 hp [o], and 0 to 60 mph
   // of the 2019 bike [m] set air and lift. With the power of the US version that air allows 186 mph [e].
   ride:{mass:199.2,front:.5,height:.67,base:1.477,radius:.328,wheels:9,air:[.33,.42],roll:[.014,3e-6],
-    down:.0424,grip:1.1,lift:.82,brake:[.81,.15],lean:55,tip:[45,90]}
+    down:.0424,grip:1.1,side:1.43,lift:.82,brake:[.81,.15],lean:55,tip:[45,90]}
 });

@@ -155,6 +155,27 @@ for(const bike of BIKES){
     const [down,flat,up]=[-.1,0,.1].map(slope=>hold(straight(id,{slope}),'KeyW ShiftLeft',12).forward);
     assert.ok(up<flat-1&&down>=flat-.01,`${id} after 12 s: ${up} up, ${flat}, ${down} down`)
   }
+  // A held turn takes it to the lean its maker allows, at any speed out of town. In passing, and with
+  // the brakes on hard, it stays more upright.
+  for(const v of [25,45]){
+    const lean=(keys,seconds)=>{const p=straight(id);p.forward=v;let most=0;hold(p,keys,seconds,()=>{most=Math.max(most,Math.abs(p.ride.lean))});return most};
+    near(lean('KeyW KeyD ShiftLeft',2.4),b.lean,.1,`${id} leans at ${v} m/s`);
+    assert.ok(lean('KeyD',.4)<=30.01);assert.ok(lean('KeyD Space',1.2)<=b.lean*.7+.1,id+' leans as far while it brakes hard')
+  }
+  // The faster, the longer it takes to tip in: the wheels are gyroscopes.
+  {
+    const [slow,quick]=[30,b.cap??80].map(v=>{const p=straight(id);p.forward=v;let took=9;hold(p,'KeyD',2,t=>{if(Math.abs(p.ride.lean)>15){took=t;return false}});return took});
+    assert.ok(quick>slow*1.05,`${id} tips in within ${slow} s when slow, ${quick} s when fast`)
+  }
+  // In a bend the tires have less left to push and to brake with.
+  {
+    const pull=(keys,lean)=>{
+      const p=straight(id);p.forward=12;p.turn=lean?1:0;Object.assign(p.ride,{lean,held:2,side:1});
+      hold(p,keys,.5);const v=p.forward;hold(p,keys,.3);return Math.abs(p.forward-v)/.3
+    };
+    const go=pull('KeyW ShiftLeft KeyD',b.lean)/pull('KeyW ShiftLeft',0),stop=pull('Space KeyD',b.lean*.7)/pull('Space',0);
+    assert.ok(go<(b.lean>40?.65:.95)&&stop<.97,`${id} leaning pulls ${go} and brakes ${stop} of upright`)
+  }
   // The starter turns for a second before it goes.
   {
     const p=straight(id,{start:false}),e=p.ride.engine;let waited=0;

@@ -29,7 +29,7 @@ export function motorcycle(b){
     const p=centre.map((c,i)=>c+(along[i]*u+above[i]*v+back[i]*w)*.001);
     return [-s*p[0],p[1],p[2]]
   };
-  const slope=Math.tan(size.rake),full=Math.min(ride.lean,Math.atan(ride.grip)/RAD);
+  const slope=Math.tan(size.rake),side=ride.side??ride.grip,full=Math.min(ride.lean,Math.atan(side)/RAD);
   return {
     gripRadius,
     // A black jacket with a band in the color of the helmet's stripe.
@@ -44,7 +44,9 @@ export function motorcycle(b){
     cuff:bar(1,[0,-14,88]),
     // Half as wide as cars and people see it. Mirrors do not count.
     half:Math.max(.4,(size.body??size.width)/2),
-    // Degrees: in passing, and at most, where the pegs scrape or the tires let go.
+    // Sideways a sport tire holds more than it can push: g in a bend, and the lean in degrees, in passing
+    // and at most, where the pegs scrape or the tires let go.
+    side,
     lean:[Math.min(30,.85*full),full],
     // Meters per second in a held turn, round a street corner. Nobody hangs off in town.
     cornering:Math.round(100*Math.sqrt(53.5*Math.tan(Math.min(40,full)*RAD)))/100,
