@@ -15,10 +15,10 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 ## Next
 
-All of our work is done for now. The rest waits until odysa lifts the hold on new features:
+All of our work is done for now. What comes next is up to odysa, who has paused new features:
 
 1. **Buses:** answer odysa's review and keep the pull request up to date.
-2. **Library floor,** then an unbranded motorcycle: one pull request each.
+2. **Library floor,** then an unbranded motorcycle: one pull request each, once the pause ends.
 
 ## How we work
 
