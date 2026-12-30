@@ -28,14 +28,15 @@ export function clocks(m,level=2){
 }
 
 // Where a number of thousands stands on the rev band: close together up to
-// nine, wide above, as on the real one.
-const at=k=>k<9?26+k*17:179+(k-9)*28;
+// nine, wide above, as on the real one. The gear stands in a ring.
+const start=26,near=17,wide=28,nine=start+9*near,ring=[352,122];
+const at=k=>k<9?start+k*near:nine+(k-9)*wide;
 // c is the canvas, q a place on it in pixels from the top left. The shader has
 // revs in thousands a minute and pace in mph.
 export const gauge=`
 vec3 gauge(vec3 c,vec2 q){
   // The band fills from the left. It climbs a little at first and is red from sixteen and a half.
-  float k=q.x<179.?(q.x-26.)/17.:9.+(q.x-179.)/28.;
+  float k=q.x<${nine}.?(q.x-${start}.)/${near}.:9.+(q.x-${nine}.)/${wide}.;
   float rise=9.*pow(clamp(1.-k/9.,0.,1.),1.5),y=q.y-rise,e=max(1.,fwidth(q.y));
   float bar=smoothstep(33.-e,33.+e,y)*(1.-smoothstep(49.-e,49.+e,y))*step(0.,k)*step(k,17.4);
   vec3 cool=mix(vec3(.88,.90,.92),vec3(.96,.62,.16),smoothstep(12.,15.,k)),hot=vec3(.93,.16,.12);
@@ -43,7 +44,7 @@ vec3 gauge(vec3 c,vec2 q){
   float fine=.75+.25*step(.16,fract(k*2.));
   c=mix(c,mix(rest,lit,step(k,revs))*fine,bar);
   // The ring round the gear lights up with the speed, once round at 120 mph.
-  vec2 d=q-vec2(352.,122.);float r=length(d),turn=fract(atan(d.x,-d.y)/6.2832+.5);
+  vec2 d=q-vec2(${ring});float r=length(d),turn=fract(atan(d.x,-d.y)/6.2832+.5);
   float ring=1.-smoothstep(3.-.5*e,3.+e,abs(r-55.));
   return mix(c,mix(vec3(.36,.045,.04),vec3(1.,.20,.15),step(turn,pace/120.)),ring);
 }`;
@@ -68,9 +69,9 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
     text(limit,258,142,48,'#16181b',700,'center')
   }
   // The gear in its ring, green in neutral. The foot of the ring is red.
-  c.beginPath();c.arc(352,122,53,.22*Math.PI,.78*Math.PI);c.closePath();c.fillStyle='#b3201a';c.fill();
-  text(gear||'N',352,144,76,gear?white:'#62d63c',700,'center');
-  text('ROAD',352,170,15,white,700,'center');
+  c.beginPath();c.arc(...ring,53,.22*Math.PI,.78*Math.PI);c.closePath();c.fillStyle='#b3201a';c.fill();
+  text(gear||'N',ring[0],144,76,gear?white:'#62d63c',700,'center');
+  text('ROAD',ring[0],170,15,white,700,'center');
   // Rider aids with their levels down the right side.
   [['TC','#f0962e',2],['SC','#3fae49',1],['WC','#e6c52f',2],['EB','#3b9fd8',2],['ABS','#8b9197',2]].forEach(([name,color,level],i)=>{
     const y=12+37*i;

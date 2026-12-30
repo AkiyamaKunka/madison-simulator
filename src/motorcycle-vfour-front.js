@@ -3,17 +3,14 @@
 // function draws into a Shape. Level 0 is the cheapest, 2 is for a machine close
 // by and 3 for the parts right under the rider's eyes. Points are metres
 // [x,y,z] or, for outlines seen from the side, [z,y], read from photos.
-import {shell,net,whole,loft,solid,block,both,rod,sweep,sheet,bend,dial,
-  paint,plastic,metal,rubber,steel,lamp,amber,shellPaint,mirror,clear,visor,chrome} from './motorcycle-shape.js';
-import {vec,unit,cross,plus} from './mesh.js';
-import {TAU,RAD} from './geo.js';
+import {shell,net,whole,loft,solid,block,both,sheet,bend,dial,
+  paint,plastic,steel,lamp,shellPaint,clear,chrome} from './motorcycle-shape.js';
 import {vfour} from './motorcycle-vfour.js';
 
 export const red=0xc4231c,alloy=0xa2a7ab,gold=0xa67c33,black=0x17181a,coal=0x222326,silver=0xa3a5a7,deep=0x5f110d;
-const {rake}=vfour.size,{front}=vfour.wheels,{grips,lever}=vfour;
-const [tall,slant]=[Math.cos(rake),Math.sin(rake)];
+const {rake}=vfour.size,{front}=vfour.wheels;
 // The steering line meets the road ahead of the front contact. The fork runs
-// parallel to it, 36 mm ahead.
+// parallel to it, 35 mm ahead.
 export const stem=y=>front.z+vfour.trail-Math.tan(rake)*y,fork=y=>stem(y)+.0385;
 export const legs=.111;
 
