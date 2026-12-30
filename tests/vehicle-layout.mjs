@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {existsSync,mkdirSync} from 'node:fs';
 import {MODES} from '../src/room-wire.js';
+import {BIKES} from '../src/motorcycle-garage.js';
 const url=process.env.URL||process.env.GAME_URL||'http://127.0.0.1:5174/';
 const errors=[],out=process.env.OUT||'../scratch';
 const browser=await chromium.launch({
@@ -124,6 +125,33 @@ try{
         await target.screenshot({path:out+'/'+name+'.jpg',quality:95})
       }
     }
+    await target.close()
+  }
+  // Moto twice opens the list of motorcycles. It stays inside the window, and every row can be
+  // tapped, after scrolling where the window is low.
+  for(const [w,h] of [[1280,720],[812,375],[375,812],[320,568]]){
+    const target=await context.newPage();
+    await target.setViewportSize({width:w,height:h});await target.goto(new URL('?mode=walk',url).href);await target.waitForSelector('#where svg');
+    await target.evaluate(()=>document.fonts.ready);
+    for(let n=0;n<2;n++)await target.locator('#title [data-do=moto]').click();
+    await target.waitForSelector('#panel[data-name=bikes][open]');
+    const problems=await target.evaluate(count=>{
+      const panel=document.querySelector('#panel'),box=panel.getBoundingClientRect(),problems=[];
+      if(box.left<0||box.top<0||box.right>innerWidth||box.bottom>innerHeight)problems.push('panel clipped');
+      if(panel.scrollWidth>panel.clientWidth+1)problems.push('panel scrolls sideways');
+      const rows=[...panel.querySelectorAll('[data-bike]')];
+      if(rows.length!==count)problems.push(rows.length+' motorcycles');
+      for(const b of [...rows,panel.querySelector('.panel-x')]){
+        b.scrollIntoView({block:'nearest'});
+        const q=b.getBoundingClientRect(),name=b.dataset.bike??'close';
+        if(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)problems.push(name+' overflows');
+        if(q.height<40&&name!=='close')problems.push(name+' too low for a finger');
+        for(const t of [.1,.5,.9])if(!b.contains(document.elementFromPoint(q.left+q.width*t,q.top+q.height/2)))problems.push(name+' out of reach')
+      }
+      return problems
+    },BIKES.length);
+    if(problems.length)bad.push([w,h,'bikes',problems.join(', ')]);
+    if(take)await target.screenshot({path:out+'/'+(process.env.TAG||'vehicle-')+'bikes-'+w+'.jpg',quality:95});
     await target.close()
   }
   console.log(JSON.stringify(bad));

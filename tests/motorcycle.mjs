@@ -39,7 +39,7 @@ for(const side of [1,-1]){
   near(volume,.001,1e-6,'the plate')
 }
 
-await each((bike,model)=>{
+await each(async(bike,model)=>{
 const {size,wheels,grips,gripRadius,pegs,pegRadius,eye}=bike,{machine,glazing}=model;
 // ---- Meshes
 const triangles={};
@@ -200,7 +200,8 @@ if(bike===chosen[0]){
   const pilot=new MotorcyclePilot(game),look=(n=1,q=1)=>{let top;while(n--)top=pilot.update({position:new V(drone.x,drone.y,drone.z)},1,.05,q);return top};
   look();state.mode='moto';look();state.mode='walk';drone.flying=true;look();
   assert.equal(scene.children.length,0,'nothing is built before it is seen');
-  state.mode='moto';
+  // It comes a moment later, once its shapes are here.
+  state.mode='moto';assert.equal(look(),null);while(!pilot.machine)await new Promise(setImmediate);
   const top=look(90).clone(),{actor,machine:own,controller,shadow}=pilot,{matrices:m,mesh}=actor,everything=[mesh,own.root,controller.mesh,shadow.mesh];
   assert(everything.every(o=>o.visible)&&own.level===2);
   own.root.updateMatrixWorld(true);

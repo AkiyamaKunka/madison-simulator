@@ -333,9 +333,10 @@ for(const [w,h] of sizes){
   moto.wear('f09');
   rider.state.mode='bike';rider.speed=5;moto.render(later,world,rider,1/60,false,false);
   assert(!moto.view&&!compiled);
-  rider.state.mode='moto';moto.raising=1;moto.render(later,world,rider,1/60,false,false);moto.render(later,world,rider,1/60,false,false);
-  assert(moto.view&&compiled===1&&draws===0);
-  ready();await 0;await 0;moto.render(later,world,rider,1/60,false,false);
+  rider.state.mode='moto';moto.raising=1;moto.render(later,world,rider,1/60,false,false);
+  while(!ready){await new Promise(setImmediate);moto.render(later,world,rider,1/60,false,false)}
+  assert(!moto.view&&compiled===1&&draws===0);
+  ready();while(!moto.view)await new Promise(setImmediate);moto.render(later,world,rider,1/60,false,false);
   assert.equal(draws,1);assert.equal(moto.raising,1);
   assert.equal(moto.view.arms.id,'f09');moto.wear('m16');assert.equal(moto.view.arms.id,'m16');
   assert(moto.engine.rpm>1000);moto.horn();

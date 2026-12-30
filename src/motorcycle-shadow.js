@@ -3,6 +3,7 @@
 // in the numbers of the motorcycle.
 //   const shadow=new MotorcycleShadow(scene,light,bike);
 //   shadow.place(world,{x,z,dx,dz,grade});     // again when something moved
+//   shadow.dispose();
 import * as T from 'three';
 import {common,material} from './light.js';
 
@@ -70,4 +71,5 @@ export class MotorcycleShadow{
     }
     position.needsUpdate=local.needsUpdate=true
   }
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
 }

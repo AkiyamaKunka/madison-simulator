@@ -90,6 +90,8 @@ The motorcycle keeps to about 51 miles of public streets and alleys. State Stree
 
 It is a lime green sport bike with white, black, gold and yellow decor and no maker’s name. The dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright.
 
+Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=sport`.
+
 ## Go fishing
 
 Start with a rod on [the Lakeside Steps](https://odysa.github.io/madverse/?start=steps&mode=walk&fish=1), at [Goodspeed Family Pier](https://odysa.github.io/madverse/?start=mendota&mode=walk&light=afternoon&fish=1) or in [a kayak](https://odysa.github.io/madverse/?start=boathouse&mode=kayak&fish=1). On a regular visit press **J** or tap **Fish** by the water. At the Terrace this opens a choice of fishing spots.
@@ -276,7 +278,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Toggle running on foot | R or click Run, then move as usual |
 | Jump, on foot | Space. Land on benches, tables, planters and the Terrace stage, or clear a railing. |
 | Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
-| Motorcycle | 7 |
+| Motorcycle / choose another | 7 / 7 again |
 | Set sail / stop / tack / change view | W / Space or S / T / C |
 | Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
 | Brake / bike bell or motorcycle horn | Space / R |
