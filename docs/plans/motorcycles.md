@@ -1,0 +1,47 @@
+# Five motorcycles
+
+*Part of [our plan](../plan.md) for the game Madverse. Only in our own fork.*
+
+Ride a motorcycle on Madison's real streets. Each one pulls, brakes and sounds as close to the real one as we can measure.
+
+![The five motorcycles on University Avenue](pictures/motorcycles.jpg)
+
+## What you get
+
+| Motorcycle | Power | 0–60 mph | Quarter mile | Top speed |
+|---|---|---|---|---|
+| Kawasaki Ninja 650 KRT | 67 hp | 3.5 s* | 12.4 s* | 120 mph |
+| Honda Gold Wing Tour | 125 hp | 4.2 s* | 12.9 s* | 112 mph |
+| Ducati Panigale V4 R | 206 hp | 3.1 s* | 10.0 s* | 186 mph* |
+| BMW S 1000 RR | 205 hp | 3.2 s* | 10.4 s* | 188 mph |
+| Harley-Davidson Fat Boy | 103 hp | 3.9 s* | 12.7 s* | 118 mph |
+
+These are the targets. Times start after the first foot, as on a US drag strip. \* Estimate, or measured on a close relative of this version.
+
+- **Real streets only:** about 51 miles. State Street, Library Mall, paths and parking lots are closed to them, and no wheel leaves the street.
+- **Riding:** **W** holds the posted limit. **W** and **Shift** open the throttle, up to the real top speed. **S** or **Space** brakes.
+- **Automatic brakes** for cars, people, dead ends and the edge of the map. Bends, red lights and stop signs are up to you.
+- **Sound** worked out from each engine's cylinders, firing order and exhaust, without recordings. We compared it with pictures of published recordings, mostly of similar engines.
+- **Getting on:** press **7** or tap **Moto** within 200 m of an open street. Do it again to choose another motorcycle.
+
+## Choices
+
+| Question | Choice |
+|---|---|
+| Real brands? | Only in our own fork, with plain lettering and no logos. We have no connection with the makers. |
+| For odysa/madverse? | One original, unbranded sport bike, as odysa asked in [#77](https://github.com/odysa/madverse/issues/77). It is finished and waits for the end of the hold. |
+| What do friends see? | A bicycle for now, in the right place. |
+
+## Where it stands
+
+All five are on [a branch of our fork](https://github.com/AkiyamaKunka/madison-simulator/tree/feat/library-floor-and-five-motorcycles) with their old riding and sound. The new riding and sound are built, and the last check is running. Then they go into the fork as one pull request.
+
+**Later:** a route and **Follow** on the map.
+
+## Good to know
+
+- We found no magazine test of exactly these versions. The figures come from makers, road tests of close relatives and our own estimates.
+- Ducati prints 208 hp and 197 mph for the V4 R. The first is metric horsepower, the second belongs to the stronger European version.
+- Exact engine sound would need recordings of the real motorcycles.
+
+Sources include Cycle World's tests of the [Kawasaki Z650](https://www.cycleworld.com/kawasaki-z650-vs-suzuki-sv650-vs-yamaha-fz-07-comparison-test/), [Gold Wing](https://www.cycleworld.com/story/bikes/2020-honda-gold-wing-tour-dct-dyno-test-review) and [BMW](https://www.cycleworld.com/how-much-power-does-2020-bmw-s-1000-rr-make), and [Ducati's own figures](https://www.ducati.com/us/en/bikes/panigale/panigale-v4-r).
