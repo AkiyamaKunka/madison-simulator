@@ -129,20 +129,21 @@ export function handlebars(m,level=2,levers){
       key([[-76.5,-4],[-74.5,-4],[-74.5,-1],[-76.5,-1]],20,20.3,0xc9cbcd,plastic,.1)
     }
   });
-  // Fluid cups with ribbed metal lids: the larger one on the right.
+  // Fluid cups with metal lids: the larger one on the right. At the stops of the
+  // steering they just clear the display.
   const cup=(x,y,z,r,h)=>{
     const s=Math.sign(x),low=y-h/2,top=y+h/2-.020,axis=[0,1,-.05];
-    dial(m,[x,low,z],axis,some([[r*.80,0],[r*.90,.004],[r*.90,top-low]],0,2),close?18:n,0x3a2e1f,shellPaint);
-    if(fine)dial(m,[x,top,z],axis,some([[r*.90,0],[r,.0015],[r,.0170],[r*.93,.0200],[r*.55,.0200],[r*.52,.0190],[0,.0190]],0,2,3,6),close?20:n,0x3f4144,metal);
+    dial(m,[x,low,z],axis,some([[r*.80,0],[r*.90,.004],[r*.90,top-low]],0,2),close?18:n,0x2a2219,shellPaint);
+    if(fine)dial(m,[x,top,z],axis,some([[r*.90,0],[r,.0015],[r,.0170],[r*.93,.0200],[r*.55,.0200],[r*.52,.0190],[0,.0190]],0,2,3,6),close?20:n,0x2e2f32,metal);
     if(close)dial(m,[x+s*r*.7,top+.0200,z-.001],axis,[[.0026,0],[.0022,.0012],[0,.0012]],6,0x16171a,steel);
     if(fine)rod(m,[x+s*.010,low+.006,z],[x+s*.034,.908,z+.010],.0055,cast,steel,6)
   };
-  cup(-.128,.986,.508,.0235,.055);if(level)cup(.137,.983,.503,.0165,.046);
+  cup(-.152,.979,.480,.0225,.053);if(level)cup(.147,.982,.484,.0165,.046);
   if(!fine)return;
   const hose=(path,r,steps=10)=>sweep(m,path,r,0x141516,plastic,close?steps:5,close?6:4);
   both(s=>{
     hose([bar(-s,[-166,8,-60]),[s*.150,.915,.565],[s*.105,.900,.572],[s*.066,.860,.535],[s*.060,.800,.510]],.0040);
-    if(close)hose([bar(-s,[-100,-20,-8]),[s*.170,.880,.470],[s*.100,.880,.438],[s*.050,.870,.455]],.0034,6)
+    if(close)hose([bar(-s,[-100,-20,-8]),[s*.170,.880,.470],[s*.100,.880,.438],[s*.050,.830,.455]],.0034,6)
   })
 }
 
@@ -162,8 +163,8 @@ export function mirrors(m,level=2){
       return [[t,0],[t*.6,w],[-t*.6,w],[-t,0],[-t*.6,-w],[t*.6,-w]].map(([o,d])=>[s*(x+u*o),y+v*o,z+d])
     }),0x17181a,plastic,{crease:.9});
     const mid=[.335,1.052],ring=(k,d,push=0)=>rim.map(([x,y])=>[s*(mid[0]+(x-mid[0])*k),mid[1]+(y-mid[1])*k,fit(x)+d-push*Math.max(0,x-.34)]);
-    loft(m,[...(level>1?[ring(.96,.001)]:[]),ring(1,.006),...(level?[ring(.97,.024)]:[]),...(level===2?[ring(.80,.044,.10)]:[]),ring(level?.48:.7,.058,.16)],0x1b1c1f,plastic,{crease:level>1?.8:.6});
-    // A clear signal lies in the front of the shell, where the rider cannot see it.
+    loft(m,[...(level>1?[ring(.96,.001)]:[]),ring(1,.006),...(level?[ring(.97,.024)]:[]),...(level===2?[ring(.80,.044,.10)]:[]),...(level>2?[]:[ring(level?.48:.7,.058,.16)])],0x1b1c1f,plastic,{crease:level>1?.8:.6});
+    // The rider sees neither the front of the shell nor the clear signal in it.
     if(level===2)shell(m,ring(.45,.0590,.16),[rim.map((_,i)=>i)],0x2a2b2e,amber,{about:[s*.335,1.05,.50]});
     // u runs from left to right and v from bottom to top, as the rider sees either glass.
     const u=x=>(u1-x)/(u1-u0);

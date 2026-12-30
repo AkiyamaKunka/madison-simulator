@@ -9,7 +9,7 @@ export const vfour=motorcycle({
   id:'vfour',name:'Ducati Panigale V4 R',note:'Red · 4 cylinders in a V',
   color:'#b3201a',load:()=>import('./motorcycle-vfour-model.js'),
   // Width over the mirrors, and without them over the ends of the bars.
-  size:{length:2.112,width:.82,body:.748,height:1.188,wheelbase:1.477,seat:.859,rake:24*RAD,lock:26*RAD},
+  size:{length:2.112,width:.82,body:.748,height:1.188,wheelbase:1.477,seat:.859,rake:24*RAD,lock:24*RAD},
   nose:1.04,tail:1.075,
   wheels:{front:{y:.2995,z:.7385,r:.2995,w:.062},rear:{y:.336,z:-.7385,r:.336,w:.099}},
   trail:.098,

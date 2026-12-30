@@ -102,20 +102,23 @@ const leftBack=[[.106,.536,1],[.099,.535],[.020,.501],[-.063,.449],[-.164,.358],
 const rightBack=[[.106,.536,1],[.099,.535],[.041,.511],[.054,.484],[.074,.456],[.082,.425],[.074,.385],[.049,.352],[.009,.334],[-.032,.334],[-.064,.352],[-.082,.380],[-.098,.415],[-.122,.408],[-.173,.375],[-.158,.344],[-.140,.314],[-.032,.281],[.069,.258],[.149,.238],[.168,.222]];
 const waist=[.210,.255];
 const port=[[.189,.472],[.136,.486],[.088,.4793],[.039,.471],[.040,.444],[.052,.416],[.076,.394],[.112,.382],[.145,.391],[.172,.414],[.186,.443]];
-// The part above the lamps and the bars, also all of it that is seen from the seat.
+// The part above the lamps and the bars, also all of it that is seen from the
+// seat. Level 3 is for the rider, who sees the ears from behind and not the nose.
 export function cowl(m,level=2){
-  const {panel,middle}=panels(m,level),fine=level>1?2:1;
-  panel(cap,red,paint,[0,.80,.45],{across:fine,along:level>1?[2,1,1,1,1,2,2,1,1]:1,keep:1});
+  const {panel,middle}=panels(m,level),fine=level>1?2:1,along=level>2?[1,1,1,1,1,2,2,2,1]:level>1?[2,1,1,1,1,2,2,1,1]:1;
+  panel(cap,red,paint,[0,.80,.45],{across:level===2?2:1,along,keep:1});
   // The ears have thickness and a dark red inside.
   if(level){
     if(level>1){
       const four=r=>[r[0],r[2],r[4],r[5]],inner=cap.slice(2).map(r=>four(r).map(([x,y,z],i)=>{const d=i%3?.007:.002;return [x-d,y-.6*d,z-d]}));
-      panel(inner,0x9c1a14,shellPaint,[.6,1.6,1.4],{across:1,along:1});
+      panel(inner,0x9c1a14,shellPaint,[.6,1.6,1.4],{across:1,along:level>2?[1,1,1,2,2,2,1]:1});
+      // Black bolts hold the screen to the ears.
+      if(level>2)both(s=>{for(const p of [[.114,1.000,.600],[.099,.950,.680]])dial(m,[s*p[0],p[1],p[2]],[-s*.35,.45,-.82],[[.0048,-.004],[.0048,.0030],[0,.0040]],6,0x16171a,plastic)});
       panel([four(cap.at(-1)),inner.at(-1)],red,paint,[.15,1.0,.50],{across:1,along:1})
     }
-    panel(cap.map(r=>[r[5],[r[5][0]-.009,r[5][1]-.004,r[5][2]-.004]]),red,paint,[.10,.85,.75],{across:1,along:level>1?[2,1,1,1,1,2,2,1,1]:1});
+    panel(cap.map(r=>[r[5],[r[5][0]-.009,r[5][1]-.004,r[5][2]-.004]]),red,paint,[.10,.85,.75],{across:1,along});
   }
-  sheet(m,cheek,flank,level,red,paint,{step:.07,fold:.014});
+  sheet(m,cheek,flank,Math.min(level,2),red,paint,{step:.07,fold:.014});
   const frame=level>1?brim:level?pick(brim,[0,1,2,3,4,5,6,7],[0,1,3,4,5]):pick(brim,[0,2,3,4,7],[0,1,4,5]);
   panel(frame,red,paint,[.05,.62,.24],{across:1,along:fine,keep:0,crease:.40});
   if(level)panel(brim[0].slice(0,3).map(([x,y,z])=>[[x,y,z],[x-.014,y-.024,z-.004]]),red,paint,[.17,.80,.15],{across:1,along:1});
@@ -197,12 +200,12 @@ export function wings(m,level=2){
 // ---- Tank: bare metal behind a painted cover. The first row of the metal
 // follows the seam: round the cap, back to a lobe beside it, then forward and
 // down the sides.
-const seam=[[0,.9965,.118],[.050,.9945,.106],[.079,.9900,.078],[.112,.9675,.190],[.140,.930,.290],[.138,.900,.288],[.130,.849,.253]];
+const seam=[[0,.9965,.118],[.050,.9945,.106],[.083,.9890,.080],[.112,.9675,.155],[.149,.930,.288],[.147,.900,.286],[.134,.849,.253]];
 const hood=[
   seam.map(([x,y,z])=>[x,y+.0015,z]),
-  [[0,.980,.170],[.047,.9805,.172],[.083,.9815,.176],[.114,.958,.236],[.139,.928,.306],[.138,.898,.302],[.130,.856,.275]],
-  [[0,.963,.250],[.044,.965,.250],[.082,.966,.255],[.110,.949,.286],[.132,.922,.322],[.131,.896,.322],[.126,.864,.305]],
-  [[0,.950,.310],[.036,.954,.312],[.072,.952,.314],[.102,.938,.325],[.122,.914,.342],[.122,.893,.342],[.119,.871,.332]],
+  [[0,.980,.170],[.047,.9805,.172],[.083,.9815,.176],[.114,.958,.236],[.150,.928,.305],[.148,.898,.301],[.134,.856,.275]],
+  [[0,.963,.250],[.044,.965,.250],[.082,.966,.255],[.110,.949,.286],[.142,.922,.320],[.140,.896,.320],[.130,.864,.305]],
+  [[0,.950,.310],[.036,.954,.312],[.072,.952,.314],[.102,.938,.325],[.130,.914,.339],[.129,.893,.339],[.122,.871,.331]],
   [[0,.925,.352],[.034,.928,.354],[.066,.927,.355],[.094,.917,.357],[.112,.903,.360],[.112,.890,.358],[.111,.878,.352]]];
 const metalRows=[
   seam,
@@ -216,7 +219,7 @@ const metalRows=[
   [[0,.846,-.156],[.080,.843,-.156],[.092,.841,-.155],[.102,.839,-.153],[.110,.838,-.150],[.114,.836,-.147],[.118,.834,-.143]]];
 export function tank(m,level=2){
   const far=rows=>level?rows:rows.filter((_,i)=>i%2===0||i===rows.length-1);
-  const cut=level>1?[1,2,1,2,2,1]:[1,1,1,1,1,1],along=level>1?2:1,both2=[...cut].reverse().concat(cut),wide=both2.reduce((a,b)=>a+b),mid=cut[0];
+  const cut=[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,2,1,2,2,1],[1,3,3,2,2,1]][level],along=level>1?2:1,both2=[...cut].reverse().concat(cut),wide=both2.reduce((a,b)=>a+b),mid=cut[0];
   const lay=(rows,style,steps=along)=>{
     const [points,faces]=net(whole(far(rows)),both2,steps);
     style(points,faces.map((f,i)=>[f,i%wide]))
@@ -232,7 +235,12 @@ export function tank(m,level=2){
   const n=[0,8,16,28][level];
   dial(m,[0,.996,.060],[0,1,.02],[[.062,-.006],[.0605,.0035],[.050,.0050]],n,0x101113,shellPaint);
   dial(m,[0,.996,.060],[0,1,.02],[[.0500,.0050],[.0480,.0088],[.0350,.0088],[.0335,.0072],[0,.0072]].slice(level>1?0:2),n,0xc4c7c9,steel);
-  if(level>1)block(m,[0,1.0040,.056],[.030,.004,.044],0,0xb0b3b5,steel)
+  if(level===2)block(m,[0,1.0040,.056],[.030,.004,.044],0,0xb0b3b5,steel);
+  // The flap over the keyhole is shaped like a bell. A bar lies across its foot.
+  if(level>2)for(const [half,h,color] of [[[[.0225,-.004],[.0225,-.011]],.0012,0x8d9093],[[[.017,-.011],[.017,-.030]],.0012,0x8d9093],[[[.003,.029],[.0085,.023],[.0120,.010],[.0140,-.004]],.0026,0xdadddf]]){
+    const ring=[...half,...[...half].reverse().map(([x,z])=>[-x,z])],n=ring.length,at=k=>ring.map(([x,z])=>[x,1.0030+k-.02*z,.060+z]);
+    shell(m,[...at(0),...at(h)],[...ring.map((_,i)=>[i,(i+1)%n,n+(i+1)%n,n+i]),ring.map((_,i)=>n+i)],color,steel,{crease:.5,about:[0,.95,.055]})
+  }
 }
 
 // ---- Clear screen: from the arched upper edge down to the round foot.

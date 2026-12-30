@@ -11,7 +11,9 @@ export {paint} from './motorcycle-vfour-paint.js';
 export {face,gauge} from './motorcycle-vfour-dash.js';
 
 export function fixed(m){
-  cowl(m,2);wings(m,1);tank(m,3);clocks(m,3);mirrors(m,3);
+  cowl(m,3);wings(m,2);tank(m,3);clocks(m,3);mirrors(m,3);
+  // Dark under the yoke, where the engine's hoses and the frame are.
+  block(m,[0,.838,.430],[.330,.010,.240],.10,0x0f1012,plastic);
   // The lock between the yoke and the tank, on a black mount with two bolts, and its key.
   const at=[0,.924,.376],up=[0,.94,-.34];
   block(m,[0,.908,.376],[.084,.024,.034],.35,0x151618,plastic,.005);
