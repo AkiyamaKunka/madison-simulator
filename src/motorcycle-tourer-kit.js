@@ -8,7 +8,7 @@ import {TAU,clamp} from './geo.js';
 // Moving groups, one transform each in the vertex shader. Bright chrome is a
 // surface of its own.
 export const joints={body:0,front:1,rear:2,head:3},chrome=21;
-export const candy=0x6e0a1c,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
+export const candy=0x6e0a11,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
   gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,dark=0x0c0c0d;
 
 const cross=(a,b,c)=>{
@@ -16,9 +16,10 @@ const cross=(a,b,c)=>{
   return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
 };
 // Candy paint: clear red over silver. Seen from the side the light crosses more
-// of the red, so faces that look up are brighter and pinker, those that look
-// down nearly black. Call it with the first corner of the part.
-const base=rgb(candy),lit=rgb(0x94122a).map((c,i)=>c/base[i]-1),deep=rgb(0x42050f).map((c,i)=>c/base[i]-1);
+// of the red, so faces that look up are brighter, those that look down nearly
+// black. It is mixed with less blue than on a photo, because its coat adds the
+// blue of the sky, above all in the shade. Call it with the first corner of the part.
+const base=rgb(candy),lit=rgb(0x92111b).map((c,i)=>c/base[i]-1),deep=rgb(0x420509).map((c,i)=>c/base[i]-1);
 export function flop(m,first){
   for(let i=first;i<m.tile.length;i++)if(m.tile[i]===paint&&m.col[3*i]>.3){
     const up=m.ns[3*i+1],k=clamp(Math.abs(up)*1.25),way=up>0?lit:deep;
@@ -36,7 +37,8 @@ export function curved(marks){
 }
 // Rows of points become one panel, on both sides or, with `mid`, across the
 // middle from half a row. Columns run from the middle outward. `about` is a
-// point behind it. With `uv`, u runs along the rows and v along the columns.
+// point behind it. With `uv`, u runs along the rows and v along the columns,
+// or it is a function of both.
 export function skin(m,rows,color,id,{across=1,along=1,crease=.55,mid=false,only=0,about=[0,.62,0],uv=false,tone}={}){
   if(mid){rows=whole(rows);if(Array.isArray(across))across=[...across].reverse().concat(across)}
   const [first,faces]=net(rows,across,along);
@@ -49,7 +51,7 @@ export function skin(m,rows,color,id,{across=1,along=1,crease=.55,mid=false,only
     const points=s>0?first:first.map(([x,y,z])=>[-x,y,z]),out=s*side;
     const wide=faces[0][3],long=points.length/wide;
     shell(m,points,out<0?faces.map(f=>[...f].reverse()):faces,color,id,{crease,tone,
-      uv:uv?(p,i)=>[Math.floor(i/wide)/(long-1),i%wide/(wide-1)]:undefined})
+      uv:uv?(p,i)=>{const a=Math.floor(i/wide)/(long-1),b=i%wide/(wide-1);return uv===true?[a,b]:uv(a,b)}:undefined})
   }
 }
 // Closed rings of points, drawn on both sides, rounded between them.

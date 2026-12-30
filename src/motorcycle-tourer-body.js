@@ -6,8 +6,9 @@
 import * as T from 'three';
 import {Shape} from './motorcycle-shape.js';
 import {joints} from './motorcycle-tourer-kit.js';
-import {tourer} from './motorcycle-tourer-numbers.js';
-import {fairing,mirrors,clocks,screen} from './motorcycle-tourer-fairing.js';
+import {tourer} from './motorcycle-tourer.js';
+import {fairing,mirrors,screen} from './motorcycle-tourer-fairing.js';
+import {clocks} from './motorcycle-tourer-dash.js';
 import {tank,pulpit,luggage} from './motorcycle-tourer-luggage.js';
 import {engine,exhaust,chassis} from './motorcycle-tourer-engine.js';
 import {wheel,fork} from './motorcycle-tourer-wheels.js';
@@ -25,4 +26,3 @@ export function machine(level=2){
 export function glazing(level=2){
   const m=new Shape();m.on(joints.body,()=>screen(m,level));return finish(m)
 }
-export {fairing,mirrors,clocks,screen,tank,pulpit,bars};

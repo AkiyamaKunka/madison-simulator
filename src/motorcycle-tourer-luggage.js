@@ -2,6 +2,7 @@
 // middle, both seats, side cases, trunk and the passenger's armchair.
 import {sheet,block,paint,plastic,metal,vinyl,lamp,brake,plate} from './motorcycle-shape.js';
 import {skin,hull,crate,thin,curved,flop,knob,face,both,candy,silver,gray,ash,hide,dark} from './motorcycle-tourer-kit.js';
+import {controls} from './motorcycle-tourer-seat.js';
 
 // ---- Middle, half rows from the console back to the seat.
 const tunnel=[
@@ -16,13 +17,26 @@ const pocket=[[.250,.904],[.175,.887],[.100,.906],[.045,.886],[-.004,.855],[.060
 const knee=curved([[.250,.904,.292],[.175,.887,.250],[.100,.906,.220],[.045,.886,.200],[-.004,.855,.188],[.060,.828,.206],[.150,.786,.236],[.245,.796,.300],[.185,.838,.272],[.128,.872,.236],[.142,.903,.240]]);
 const cover=[[.150,.716],[.080,.710],[0,.700],[-.140,.656],[-.250,.641],[-.300,.556],[-.140,.565],[.030,.566],[.044,.622],[.110,.695]];
 const side=curved([[.150,.716,.262],[0,.700,.214],[-.140,.656,.210],[-.250,.641,.220],[-.300,.556,.230],[-.140,.565,.215],[.030,.566,.224],[.044,.622,.236],[-.060,.625,.204]]);
+const arm=[
+  [[.135,.950,.118],[.165,.918,.085],[.176,.880,.040]],
+  [[.172,.946,.162],[.203,.940,.136],[.216,.905,.088]],
+  [[.213,.938,.208],[.228,.932,.177],[.238,.903,.142]],
+  [[.254,.941,.268],[.260,.935,.235],[.263,.918,.212]],
+  [[.276,.948,.333],[.280,.938,.285],[.284,.928,.250]]];
 export function tank(m,level=2){
   const fine=level>1,first=m.tile.length;
   skin(m,level?tunnel:thin(tunnel,[0,2,3,5]),candy,paint,{mid:true,along:fine?2:1,across:fine?[1,1,2,2,1]:1,crease:.8,about:[0,.7,0]});flop(m,first);
-  sheet(m,pocket,knee,level,0x18191b,plastic,{step:.12,round:.005,fold:.012});
-  sheet(m,cover,side,level,ash,plastic,{step:.14,round:.005,fold:.018});
+  sheet(m,pocket,knee,Math.min(level,2),0x18191b,plastic,{step:.12,round:.005,fold:.012});
+  // Where the rider's leg would be, the seat view has a dark wall down to the engine.
+  if(level>2)skin(m,[[[.230,.800,.250],[.290,.640,.270],[.350,.500,.300]],[[.212,.790,.100],[.280,.640,.100],[.350,.490,.080]],[[.200,.700,-.095],[.268,.590,-.095],[.335,.460,-.095]]],0x141516,plastic,{about:[.05,.4,.05]});
+  else sheet(m,cover,side,level,ash,plastic,{step:.14,round:.005,fold:.018});
   // Closes the gap between the hollow and the rear edge of the fairing.
-  if(fine)skin(m,[[.314,.900,.146],[.330,.868,.132],[.322,.838,.185],[.316,.806,.236]].map(([x,y,z])=>[[x,y,z],[knee(z,y)-.006,y,z]]),0x151618,plastic,{about:[.28,.86,.40]})
+  if(!fine)return;
+  skin(m,[[.314,.900,.146],[.330,.868,.132],[.322,.838,.185],[.316,.806,.236]].map(([x,y,z])=>[[x,y,z],[knee(z,y)-.006,y,z]]),0x151618,plastic,{about:[.28,.86,.40]});
+  // A painted arm from here to the ledge behind the bars, between the hollow
+  // for the knee and the dark hole in front of it.
+  const from=m.tile.length;
+  skin(m,arm,candy,paint,{along:2,across:2,crease:.9,about:[.20,.7,.2]});flop(m,from)
 }
 // The console with its silver rails between the bars.
 export function pulpit(m,level=2){
@@ -30,9 +44,12 @@ export function pulpit(m,level=2){
   const outline=[[.032,.372],[.068,.258],[.064,.118]],ring=(k,d)=>{const r=outline.map(([x,z])=>[x*k,z]);return [...r.map(([x,z])=>at(x,z,d)),...r.reverse().map(([x,z])=>at(-x,z,d))]};
   hull(m,[ring(.55,-.052).map(([x,y,z],i)=>[x,y+[.026,0,-.040][i<3?i:5-i],z-[.014,0,.032][i<3?i:5-i]]),ring(.92,-.026),ring(1,-.006),ring(.96,0)],0x1c1d1f,plastic,{only:1});
   if(!level)return;
-  both(s=>hull(m,[[.368,.032],[.258,.068],[.118,.064]].map(([z,x])=>[at(s*x,z,-.008),at(s*(x+.003),z,-.004),at(s*(x-.006),z,.004),at(s*(x-.017),z,.002)]),silver,metal,{only:1,crease:.4}));
+  // The rails get broader at the foot.
+  const rail=[[.368,.032,.017],[.258,.068,.017],...(fine?[[.143,.0648,.0155],[.128,.0643,.025]]:[]),[.118,.064,fine?.027:.017]];
+  both(s=>hull(m,rail.map(([z,x,w])=>[at(s*x,z,-.008),at(s*(x+.003),z,-.004),at(s*(x-.006),z,.004),at(s*(x-w),z,.002)]),silver,metal,{only:1,crease:.4}));
+  if(level>2)return controls(m,at);
   const up=[0,.88,-.48];
-  knob(m,at(0,.255,-.002),up,[[.044,0],[.043,.005],[.037,.007],[.036,.021],[.030,.024],[.029,.017],[.022,.017],[.021,.026],[0,.027]].filter((_,i)=>fine||i%4===0),[8,8,14,22][level],silver,metal);
+  knob(m,at(0,.255,-.002),up,[[.044,0],[.043,.005],[.037,.007],[.036,.021],[.030,.024],[.029,.017],[.022,.017],[.021,.026],[0,.027]].filter((_,i)=>fine||i%4===0),fine?14:8,silver,metal);
   knob(m,at(0,.332,0),up,[[.019,0],[.018,.013],[0,.014]],fine?10:6,0x202124,plastic);
   if(fine)for(const x of [-1,0,1])for(let i=0;i<3;i++){const z=.196-.021*i-(x?0:.006);block(m,at(x*.031,z,.002),[.026,.006,.0155],-.535,0x34363a,plastic)}
 }

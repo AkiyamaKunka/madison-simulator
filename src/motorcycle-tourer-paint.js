@@ -35,6 +35,7 @@ ${area('ownHollow',[[-.510,.542],[-.553,.536],[-.571,.477],[-.540,.490]])}
 ${line('ownRim',[[-1.092,.706],[-.775,.701],[-.712,.690],[-.664,.643],[-.627,.580],[-.608,.538]])}
 ${line('ownLid',[[-.885,1.033],[-1.05,1.027],[-1.165,1.009],[-1.283,.953],[-1.402,.860],[-1.440,.855]])}
 ${line('ownPocket',[[0,0],[.108,.004],[.122,.020],[.130,.080],[.124,.098],[.100,.105]])}
+${line('ownCatch',[[.036,.106],[.027,.092],[0,.0925]])}
 ${line('ownFuel',[[0,-.015],[.060,-.020],[.075,-.036],[.072,-.054],[.045,-.110],[.022,-.130],[0,-.134]])}
 const vec3 ownInk=vec3(.052,.052,.055),ownSilver=vec3(.56,.545,.535),ownSeam=vec3(.045,.008,.014);
 // A line of the given half width that fades instead of flickering far away.
@@ -43,6 +44,11 @@ vec3 livery(vec3 b,vec3 p){
   float x=abs(p.x);
   vec2 q=p.zy;
   vec2 w=fwidth(q);float e=max((w.x+w.y)*.6,.0004);
+  if(b.r<.12&&q.y>.94&&x<.25){ // loudspeakers beside the console: small holes
+    vec2 h=p.xy/.0062,c=vec2(h.x+.5*mod(floor(h.y),2.),h.y);
+    float wide=max(fwidth(h.x),fwidth(h.y)),hole=1.-smoothstep(.26-wide*.6,.30+wide*.6,length(fract(c)-.5));
+    return b*mix(1.7,mix(2.,.25,hole),1.-smoothstep(.35,.8,wide));
+  }
   if(b.r<.12){ // mesh in the side opening
     vec2 h=q*mat2(.92,.39,-.39,.92)/vec2(.0165,.0110),c=vec2(h.x+.5*mod(floor(h.y),2.),h.y);
     c=abs(fract(c)-.5);
@@ -75,7 +81,7 @@ vec3 livery(vec3 b,vec3 p){
   }
   if(x<.14&&q.x<.112&&q.x>-.145&&q.y>.80){ // two lids on the middle
     vec2 s=vec2(x,p.z);
-    b=mix(b,ownSeam,ownStroke(min(ownPocket(s),ownFuel(s)),max((fwidth(p.x)+fwidth(p.z))*.6,.0004),.0014));
+    b=mix(b,ownSeam,ownStroke(min(min(ownPocket(s),ownCatch(s)),ownFuel(s)),max((fwidth(p.x)+fwidth(p.z))*.6,.0004),.0014));
   }
   return b;
 }

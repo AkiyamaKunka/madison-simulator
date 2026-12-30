@@ -2,7 +2,8 @@
 // fluid pots, drawn for both views.
 import {block,rod,sweep,plastic,metal,rubber} from './motorcycle-shape.js';
 import {hull,knob,both,silver} from './motorcycle-tourer-kit.js';
-import {tourer} from './motorcycle-tourer-numbers.js';
+import {switches,lidOfPot} from './motorcycle-tourer-seat.js';
+import {tourer} from './motorcycle-tourer.js';
 
 const [from,to]=tourer.grips,lever=tourer.lever;
 const along=(t,v=0,w=0)=>from.map((a,i)=>a+(to[i]-a)*t+(i===1?v:0)+(i===2?w:0));
@@ -13,7 +14,7 @@ export function bars(m,level=2,levers){
     const f=([x,y,z])=>[s*x,y,z];
     sweep(m,[[.215,1.083,.188],[.168,1.055,.222],[.110,1.020,.255],[.052,.985,.276]].map(f),t=>.0165+.004*t,0x1d1e20,metal,fine?5:2,n);
     rod(m,f(from),f(to),.017,0x1a1a1c,rubber,fine?Math.max(12,n):n);
-    if(close)for(const t of [.02,.97])rod(m,f(along(t)),f(along(t+.035)),.0192,0x1a1a1c,rubber,n);
+    if(close)for(const t of [.005,.965])rod(m,f(along(t)),f(along(t+.030)),.0190,0x17181a,plastic,n);
     const end=[.4355,1.0388,.0661],way=[s*.864,-.183,-.497];
     if(level)knob(m,f(to),way,[[.0165,0],[.0180,.002],[.0180,.0150],[.0145,.0185],[0,.0185]],n,0x141516,metal);
     else rod(m,f(to),f(end),.0175,0x141516,metal,n);
@@ -21,11 +22,12 @@ export function bars(m,level=2,levers){
     const at=(u,v,w)=>[s*(.254+.858*u+.472*w),1.071-.19*u+v,.168-.480*u+.862*w];
     const slab=(u,k)=>[[-.030*k,-.018],[-.030*k,.026*k],[-.012,.041*k],[.022,.041*k],[.034*k,.022],[.034*k,-.030*k],[.014,-.044*k],[-.014,-.044*k]].map(([w,v])=>at(u,v,w));
     hull(m,fine?[slab(-.046,.86),slab(-.038,1),slab(.036,1),slab(.045,.84)]:[slab(-.044,1),slab(.044,1)].map(r=>r.filter((_,i)=>i%2)),0x202123,plastic,{only:1,crease:.45});
-    if(fine){
+    if(close)switches(m,s,at);
+    else if(fine){
       // Keys on the side that faces the rider.
       const key=(u,v,a,b,color,id=plastic)=>{const p=(x,y,d)=>at(u+x,v+y,-.0300-d);hull(m,[[p(-a,-b,-.002),p(a,-b,-.002),p(a,b,-.002),p(-a,b,-.002)],[p(-a,-b,.0025),p(a,-b,.0025),p(a,b,.0025),p(-a,b,.0025)]],color,id,{only:1})};
       if(s<0)key(-.012,.029,.013,.0075,0xc0352c);else{key(-.022,.029,.009,.0060,0x3a3b3e);key(.004,.029,.009,.0060,0x3a3b3e)}
-      key(-.004,.004,.015,.0125,0x8f9193,metal);key(-.004,.004,.0118,.0095,0x26272a);
+      key(-.004,.004,.015,.0125,0x8f9193,metal);key(-.004,.0045,.0110,.0090,0x26272a);
       key(-.018,-.018,.010,.0052,0x8a8c8e);key(.006,-.018,.010,.0052,0x3a3b3e)
     }
     // Lever with a ball end and its holder.
@@ -40,7 +42,8 @@ export function bars(m,level=2,levers){
     if(level){
       const pot=(k,y)=>[[-1,-.5],[-.6,-1],[.6,-1],[1,-.5],[1,.5],[.6,1],[-.6,1],[-1,.5]].map(([a,b])=>[s*(.207+.050*k*a),y,.243+.034*k*b]);
       hull(m,[pot(.80,1.074),pot(.94,1.086),pot(.94,1.120),pot(1.02,1.122),pot(1.02,1.132),pot(.94,1.137)].filter((_,i)=>fine||i===0||i===5).map(r=>fine?r:r.filter((_,i)=>i%2)),0x1e1f21,plastic,{only:1,crease:.5});
-      if(fine)sweep(m,[[.180,1.080,.262],[.150,1.040,.330],[.120,.985,.345],[.100,.930,.330]].map(f),.0048,0x141516,rubber,close?12:4,close?6:4)
+      if(close)lidOfPot(m,s);
+      if(fine)sweep(m,[[.180,1.080,.262],[.150,1.040,.330],[.120,.985,.345],[.100,.930,.330]].map(f),.0048,0x141516,plastic,close?12:4,close?6:4)
     }
   });
   // Clamp in the middle, under the console.

@@ -1,8 +1,8 @@
 // The painted front of the red touring motorcycle: nose, lamps, the three
-// layers of the side fairing, mirrors, clocks and the clear screen. The view
-// from the seat draws the same parts. Outlines are [z,y] as seen from the side,
+// layers of the side fairing, mirrors and the clear screen. The view from the
+// seat draws the same parts. Outlines are [z,y] as seen from the side,
 // a third value marks a seam with the next panel.
-import {sheet,paint,plastic,metal,steel,lamp,mirror,clear,visor,fins} from './motorcycle-shape.js';
+import {sheet,paint,plastic,lamp,mirror,clear,fins} from './motorcycle-shape.js';
 import {skin,hull,thin,curved,flop,face,both,candy,shadow,dark} from './motorcycle-tourer-kit.js';
 
 // Outer edge of the lamp, top edge of the shoulder and the crease under it.
@@ -80,14 +80,14 @@ export function fairing(m,level=2){
     const slot=[[[0,1.0045,.7965],[.062,1.006,.783],[.094,1.013,.768]],[[0,1.040,.764],[.074,1.037,.750],[.118,1.040,.726]],[[0,1.071,.710],[.072,1.069,.702],[.126,1.069,.681]],[[0,1.092,.668],[.070,1.091,.660],[.122,1.088,.640]]];
     skin(m,slot,0x151618,plastic,{mid:true,along:1,crease:.8,about:[0,.7,.3]});
     // Two arms carry the screen.
-    both(s=>hull(m,[[1.264,.513,.004],[1.236,.544,.016],[1.170,.614,.019],[1.118,.662,.010]].map(([y,z,w])=>[[s*.135-w,y,z],[s*.135,y+.004,z+.006],[s*.135+w,y,z],[s*.135,y-.010,z-.012]]),0x1a1b1d,plastic,{only:1}))
+    both(s=>hull(m,[[1.264,.513,.004],[1.236,.544,.0142],[1.170,.614,.0142],[1.118,.662,.010]].map(([y,z,w])=>[[s*.1445-w,y,z],[s*.1445,y+.004,z+.006],[s*.1445+w,y,z],[s*.1445,y-.010,z-.012]]),0x1a1b1d,plastic,{only:1}))
   }
   flop(m,first)
 }
 
 // Along the mirror from the bodywork outward: front, rear, top, bottom.
 const wing=[[.300,.596,.488,1.066,1.014],[.338,.583,.470,1.092,1.026],[.372,.567,.464,1.140,1.036],[.450,.533,.446,1.154,1.050],[.505,.503,.434,1.151,1.062],[.537,.462,.430,1.128,1.088]];
-const glass=[[.514,1.139],[.386,1.142],[.399,1.102],[.427,1.059],[.518,1.069],[.527,1.108]];
+const glass=[[.514,1.146],[.380,1.150],[.396,1.107],[.427,1.052],[.522,1.063],[.531,1.110]];
 export function mirrors(m,level=2){
   const fine=level>1,far=level<1;
   const first=m.tile.length,rings=wing.map(([x,f,r,t,b])=>{const d=f-r,h=t-b;return [[x,t-.03*h,r],[x,t,r+.42*d],[x,t-.14*h,f-.12*d],[x,t-.72*h,f],[x,b,f-.22*d],[x,b+.04*h,r]]});
@@ -100,46 +100,16 @@ export function mirrors(m,level=2){
   }
   both(s=>{
     // Black toward the rider: the arm, a rim and the glass in it.
-    const x=(v,k)=>.455+(v-.455)*k,y=(v,k)=>1.100+(v-1.100)*k,z=v=>.4285+(.527-v)*.20;
+    const x=(v,k)=>.455+(v-.455)*k,y=(v,k)=>1.100+(v-1.100)*k,z=v=>.4245+(.531-v)*.20;
     const rim=k=>glass.map(([a,b])=>[s*x(a,k),y(b,k),z(x(a,k))+(k>1?.010:0)]);
     hull(m,[[[.30,1.078,.540],[.30,1.080,.482],[.30,1.030,.462],[.30,1.020,.540]],[[.36,1.130,.495],[.36,1.127,.460],[.36,1.036,.456],[.36,1.030,.495]],[[.40,1.139,.475],[.40,1.136,.448],[.40,1.050,.445],[.40,1.045,.475]]].map(r=>r.map(([a,b,c])=>[s*a,b,c])),0x1b1c1e,plastic,{only:1,crease:.5});
+    if(fine)skin(m,wing.slice(1).map(([a,,r,t,b])=>[[s*a,t-.02*(t-b),r-.003],[s*a,b,r-.003]]),0x1b1c1e,plastic,{only:1,about:[s*.44,1.1,1]});
     if(!far)hull(m,[rim(1.09),rim(1.07).map(([a,b,c])=>[a,b,c-.015]),rim(1.005).map(([a,b,c])=>[a,b,c-.011])],0x17181a,plastic,{only:1,caps:false,crease:.7});
-    face(m,rim(1),[-.2*s,0,-1],0xb9c6cf,mirror,q=>[.5+s*(.4565-q[0]*s)/.141,(q[1]-1.059)/.083])
+    face(m,rim(1),[-.2*s,0,-1],0xb9c6cf,mirror,q=>[.5+s*(.4555-q[0]*s)/.151,(q[1]-1.052)/.098])
   })
 }
 
-// ---- Clocks: a wide silver frame with six corners and one dark face.
-const tilt=y=>.431+.37*(y-1.144);
-export const dial={x:.112,y:1.144,r:.050};
-const frame=[[0,1.232],[.135,1.220],[.248,1.137],[.259,1.097],[.120,1.062],[.062,1.106],[0,1.106]];
-const inner=[[0,1.220],[.130,1.209],[.229,1.128],[.238,1.107],[.127,1.080],[.071,1.123],[0,1.123]];
-const round=a=>[...a.map(([x,y])=>[x,y]),...a.slice(1,-1).reverse().map(([x,y])=>[-x,y])];
-export function clocks(m,level=2){
-  const fine=level>1,put=(ring,d)=>round(ring).map(([x,y])=>[x,y+.35*d,tilt(y)-d]);
-  if(level){
-    hull(m,[put(frame,-.004),put(frame,.006),put(inner,.004),put(inner,-.006)],0xb9b9b7,metal,{only:1,caps:false,crease:.45});
-    // Everything on the face is painted by the dash. u runs to the rider's right.
-    face(m,put(inner,-.004),[0,.35,-1],0x101216,visor,([x,y])=>[.5-x/.476,(y-1.080)/.134]);
-    if(fine)both(s=>{
-      const n=18,at=(a,r,d)=>[s*dial.x+r*Math.cos(a),dial.y+.938*r*Math.sin(a)+.35*d,tilt(dial.y+.938*r*Math.sin(a))-d];
-      const arc=Array.from({length:n+1},(_,i)=>{const a=(s>0?-1:1)*(-1.05+i*4.25/n)+(s>0?Math.PI:0);return [at(a,.0505,-.002),at(a,.0480,.004),at(a,.0445,-.001)]});
-      skin(m,arc,0xd6d8d9,steel,{only:1,crease:1,about:[s*dial.x,1.144,.60]})
-    })
-  }
-  // Black body behind and under it, down to the fairing.
-  const box=[
-    [[0,1.246,.414],[.140,1.232,.410],[.263,1.140,.408],[.272,1.094,.402],[.126,1.054,.386],[0,1.090,.396]],
-    [[0,1.244,.440],[.140,1.230,.436],[.266,1.136,.430],[.274,1.090,.424],[.128,1.046,.410],[0,1.080,.420]]];
-  skin(m,box,0x1d1e20,plastic,{mid:true,crease:.5,about:[0,1.15,.6]});
-  const under=[[[0,1.092,.400],[.128,1.056,.388],[.200,1.072,.394],[.274,1.092,.404],[.296,1.040,.470]],[[0,1.02,.440],[.130,1.00,.430],[.205,1.01,.432],[.272,1.00,.436],[.290,.985,.455]],[[0,.93,.46],[.130,.93,.450],[.200,.93,.440],[.240,.935,.440],[.290,.970,.460]]];
-  skin(m,level?under:thin(under,[0,2]),0x18191b,plastic,{mid:true,crease:.8,about:[0,1,.8]});
-  const floor=[...(fine?[[.268,.93,.64],[.29,.93,.47]]:[[.30,.93,.56]]),[.26,.915,.24],[.234,.885,.13]];
-  face(m,[...floor,...floor.map(([x,y,z])=>[-x,y,z]).reverse()],[0,1,0],dark,plastic);
-  // The end wall under the front edge of the middle.
-  const wall=fine?[[.214,.860,.127],[.203,.922,.121],[.128,.960,.126],[.075,.976,.127]]:[[.205,.860,.120],[.128,.958,.124]];
-  face(m,[...wall,...wall.map(([x,y,z])=>[-x,y,z]).reverse()],[0,0,1],dark,plastic)
-}
-
+// ---- The clear screen in its low place.
 const pane=[
   [[0,1.076,.738],[.070,1.077,.722],[.135,1.080,.682],[.200,1.096,.612],[.266,1.118,.528]],
   [[0,1.170,.640],[.070,1.170,.628],[.135,1.172,.594],[.200,1.177,.540],[.254,1.184,.482]],
@@ -148,5 +118,5 @@ const pane=[
   [[0,1.440,.368],[.060,1.438,.362],[.115,1.431,.350],[.160,1.416,.338],[.193,1.388,.332]]];
 export function screen(m,level=2){
   const fine=level>1;
-  skin(m,level?pane:thin(pane,[0,2,4]),0xdfe8ec,clear,{mid:true,along:fine?2:1,across:fine?2:1,crease:1.4,about:[0,1,.3],uv:true})
+  skin(m,level?pane:thin(pane,[0,2,4]),0xdfe8ec,clear,{mid:true,along:fine?2:1,across:fine?2:1,crease:1.4,about:[0,1,.3],uv:(up,side)=>[side,1-up]})
 }
