@@ -108,15 +108,18 @@ const beside=all=>{
   }
 };
 const hit=new T.Vector3(),ray=new T.Ray();
+// An edge of a goes through b.
+const through=(a,b)=>[0,1,2].some(k=>{
+  const from=a.p[k],to=a.p[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());
+  return ray.intersectTriangle(...b.p,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
+});
 { // Nothing floats: each part touches another one or lies up to 4 mm above it.
   const mesh=({attributes:{position,tile,tint},index})=>list({pos:position.array,tile:tile.array,col:Array.from(tint.array,v=>v/255),idx:index.array});
   const all=[...mesh(g),...mesh(pane)].sort((a,b)=>a.box.min.x-b.box.min.x),around=beside(all),part=new Map(),end=k=>{while(part.get(k)!==k)k=part.get(k);return k};
   const key=v=>v.toArray().map(q=>Math.round(q*1e5)).join(),far=new Map();
   for(const t of all){const [a,b,c]=t.p.map(v=>{const k=key(v);if(!part.has(k))part.set(k,k);return end(k)});part.set(a,c);part.set(end(b),c)}
   for(const t of all)t.part=end(key(t.p[0]));
-  const close=(a,b)=>a.p.some(v=>b.tri.closestPointToPoint(v,hit).distanceTo(v)<.004)||[0,1,2].some(k=>{
-    const from=a.p[k],to=a.p[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());return ray.intersectTriangle(...b.p,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
-  });
+  const close=(a,b)=>a.p.some(v=>b.tri.closestPointToPoint(v,hit).distanceTo(v)<.004)||through(a,b);
   for(const t of all)if(far.get(t.part)!==false){
     far.set(t.part,t);for(const o of around({box:t.box.clone().expandByScalar(.004)}))if(o.part!==t.part&&(close(t,o)||close(o,t))){far.set(t.part,false);break}
   }
@@ -183,10 +186,6 @@ const only=test=>near2.filter(test).flatMap(t=>t.p);
 const still=list(seat),around=beside(still);
 { // The bars turn to both stops without going through the dash or the console.
   const turning=new Shape();model.steered(turning,[]);
-  const through=(a,b)=>[0,1,2].some(k=>{
-    const from=a.p[k],to=a.p[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());
-    return ray.intersectTriangle(...b.p,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
-  });
   for(const angle of [0,.25,-.25,bike.size.lock,-bike.size.lock]){
     const m=new T.Matrix4();steering(m,angle,bike);
     for(const t of list(turning,m))for(const other of around(t))
