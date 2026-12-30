@@ -39,7 +39,7 @@ export const racer=motorcycle({
     ratios:[11.83,9.35,7.72,6.71,6.08,5.64],
     shift:[24,38,52,66,80]},
   // Four even pulses in two turns of the crank, almost of one strength.
-  sound:{fire:[[0,1],[.25,.95],[.5,.98],[.75,.93]],width:24,floor:36,peaks:[[900,.8,5],[420,1,3],[180,1.1,4]],
-    open:[400,.14,2600],drive:[.40,.5],clip:1.7,hiss:[900,.12,.0022,.009],level:[.027,.014,.009],horn:[405,510]},
+  sound:{fire:[[0,1],[.25,.84],[.5,.97],[.75,.80]],width:16,floor:36,peaks:[[900,.8,6],[180,1.1,4]],
+    open:[400,.14,2600],drive:[.40,.5],clip:1.5,hiss:[900,.12,.0022,.009],level:[.030,.015,.012],horn:[405,510]},
   ride:{lean:[34,45],quick:16,pull:[5,8],brake:8.8}
 });
