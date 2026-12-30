@@ -68,6 +68,11 @@ body:has(dialog[open],#photo:not([hidden])) #bus-card{display:none}
   #hud:has(#nav:not([hidden])) #bus-card :is(li:nth-child(n+3),p+ul li:nth-child(n+2)),
   #hud:has(#chat-preview:not([hidden])):has(#nav:not([hidden]),#hint.visible,#door-actions button:not([hidden])) #bus-card{display:none}
 }
+/* There the Games button has its name beside it. */
+@media(min-height:446px) and (max-height:540px) and (orientation:landscape){
+  #bus-card,#hud:has(#nav:not([hidden])) #bus-card{right:calc(var(--edge) + 160px)}
+}
 @media(max-width:790px) and (max-height:540px) and (orientation:landscape){
+  #hud:has(#hint.visible) #bus-card li:nth-child(n+3),
   #hud:has(#chat-preview:not([hidden]),#nav:not([hidden])) #bus-card{display:none}
 }

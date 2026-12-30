@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync} from 'node:fs';
 const url=process.env.URL||'http://127.0.0.1:5174/',out=process.env.OUT;
 const sizes=[[375,812],[812,375],[768,1024],[1280,720],[390,844],[844,390],[430,932],
-  [360,740],[667,375],[740,360],[1024,768],[990,650],[1366,600],[1366,768],[1440,900]];
+  [360,740],[667,375],[740,360],[740,470],[1024,500],[1280,539],[1024,768],[990,650],[1366,600],[1366,768],[1440,900]];
 const browser=await chromium.launch({
   executablePath:process.env.CHROME||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
   args:['--no-sandbox','--disable-webgl','--disable-gpu','--disable-dev-shm-usage']});
@@ -24,7 +24,8 @@ try{
     await page.addInitScript(()=>{window.requestIdleCallback=()=>0});
     await page.routeWebSocket(/.*/,()=>{});
     await page.goto(url);await page.waitForSelector('#where svg');
-    await page.evaluate(async()=>{
+    await page.addStyleTag({content:'#hint{transition:none!important}'});
+    await page.evaluate(async touch=>{
       const [{WorldChat},{StopCard},{network},{readPlan},{unpack}]=await Promise.all(
         ['world-chat','bus-board','bus-net','bus-plan','geo'].map(n=>import('/src/'+n+'.js')));
       const words=async n=>JSON.parse(new TextDecoder().decode(await unpack(n)));
@@ -32,6 +33,8 @@ try{
       $('#title').hidden=true;hud.hidden=false;$('#speed').hidden=false;
       for(const what of ['pause','friends','chat'])$('#tools [data-do='+what+']').hidden=false;
       document.body.classList.add('playing','still');
+      $('#hint').innerHTML=touch?'Drag the stick to move · Swipe to look':
+        '<span><kbd>WASD</kbd> Move</span><span>Drag to look</span><span><kbd>H</kbd> Controls</span>';
       const mini=document.createElement('canvas');mini.className='atlas-mini';$('#map-thumb').prepend(mini);
       $('#visited').textContent='12 / 17 visited';$('#area').textContent='Memorial Union Terrace';
       $('#nav-info').textContent='Materials Science and Engineering Building · 1.3 km';
@@ -54,12 +57,12 @@ try{
       press('walk');await document.fonts.ready;
       for(let i=0;i<100&&getComputedStyle(card.card).position!=='absolute';i++)
         await new Promise(r=>setTimeout(r,50))
-    });
+    },touch);
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       // Five buses, the longest names, and a night without buses.
       for(const [id,second] of [['0432',43200],['2502',60000],['0010',99600]])
-      for(const what of ['','nav','chat','nav chat','hint chat','hint nav']){
+      for(const what of ['','nav','chat','nav chat','hint','hint chat','hint nav']){
         const found=await page.evaluate(([id,second,what,small])=>{
           const $=q=>document.querySelector(q),list=[],has=k=>what.includes(k);
           $('#nav').hidden=!has('nav');$('#hint').classList.toggle('visible',has('hint'));
