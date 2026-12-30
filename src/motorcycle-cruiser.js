@@ -50,7 +50,7 @@ export const cruiser=motorcycle({
   // Two cylinders on one crank pin fire 315 and 405 degrees apart: a slow, uneven
   // beat, deep through two long mufflers.
   sound:{fire:[[0,1],[.4375,.945]],width:30,floor:14,peaks:[[75,.9,6],[180,1.1,4],[38,.9,3]],
-    open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.10,.0020,.006],level:[.037,.017,.007],horn:[370,440]},
+    open:[200,.06,900],drive:[.5,.4],clip:1.9,hiss:[350,.10],level:[-30.5,5.7],horn:[370,440]},
   // What the numbers mean stands in motorcycle-sport.js.
   voice:{
     pipes:[[.928,0],[.665,1]],back:.382,box:[[124,1.26,3],[74.2,1,3.51]],
@@ -58,7 +58,7 @@ export const cruiser=motorcycle({
     dull:[860,2190],tone:[-1.8,-4.81,1.91,-5.35,-10.9,-13.1,-8.85],
     intake:{length:.25,air:[[120,1.2,3]],rush:.2,level:-9.6},
     metal:{ring:[[700,1],[1300,.9],[2400,.8],[4100,.7],[6200,.4]],tick:1,whine:[[68,.018]],rustle:.193,level:-5.57},
-    loud:{idle:-41.5,climb:3,full:-25.6,fall:3.4},
+    loud:{idle:-42.2,climb:3.7,full:-25.6,fall:3.4},
     starter:{rpm:225,whine:400,sing:.3,grind:.4,breath:.8,give:.2,level:3},
     clunk:{heavy:1.6,bright:.8,level:2.4},final:{mesh:33,rattle:.02,level:.004},
     limit:{hz:8,deep:.6,soft:.02},

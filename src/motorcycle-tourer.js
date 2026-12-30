@@ -42,7 +42,7 @@ export const tourer=motorcycle({
   // narrower pipes: a soft throb in the hum. Two and three times the beat stay
   // strong, because small loudspeakers cannot play its 36 Hz at idle.
   sound:{fire:[[0,1],[1/6,.961],[2/6,1],[3/6,.608],[4/6,.671],[5/6,.963]],width:13,floor:30,peaks:[[350,.9,3],[180,.9,2],[73,1,3]],
-    open:[250,.06,500],drive:[.40,.34],clip:1.2,hiss:[500,.10,.0009,.0028],level:[.032,.014,.012],horn:[340,425]},
+    open:[250,.06,500],drive:[.40,.34],clip:1.2,hiss:[500,.10],level:[-34.6,16.6],horn:[340,425]},
   // What the numbers mean stands in motorcycle-sport.js.
   voice:{
     pipes:[[.399,0,3],[.362,1,4],[.227,2,5]],back:.455,box:[[131,2.23,9.71],[350,2.74,-7.15],[603,5,-6.85],[1080,2.69,-7.35]],

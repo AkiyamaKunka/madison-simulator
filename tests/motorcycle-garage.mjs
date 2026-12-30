@@ -59,7 +59,7 @@ await each(async(b,model)=>{
   for(const list of [engine.torque,engine.shut,...(engine.gearCut?[engine.gearCut.share]:[])]){assert(list.length>2);list.forEach((p,i)=>{numbers(p,2,'a point of a curve');assert(!i||p[0]>list[i-1][0],'revs out of order')})}
   assert(engine.torque[0][0]<=engine.idle&&engine.torque.at(-1)[0]>=engine.limiter[1],'a curve from idle to the limiter');
   assert(sound.fire.every(([when,strength])=>when>=0&&when<1&&strength>0&&strength<=1)&&sound.fire[0][0]===0);
-  for(const [k,n] of [['open',3],['drive',2],['hiss',4],['level',3],['horn',2]])numbers(sound[k],n,'sound.'+k);
+  for(const [k,n] of [['open',3],['drive',2],['hiss',2],['level',2],['horn',2]])numbers(sound[k],n,'sound.'+k);
   for(const f of sound.horn)between(f,300,600,'horn');for(const p of sound.peaks)numbers(p,3,'a peak');
   numbers([ride.mass,ride.front,ride.height,ride.base,ride.radius,ride.wheels,ride.grip,ride.lift,ride.lean],9,'ride');for(const k of ['air','roll','brake','tip'])numbers(ride[k],2,'ride.'+k);
   near(ride.base,size.wheelbase,.006,'wheelbase');between(ride.radius/wheels.rear.r,.95,1.01,'a loaded tire is a little smaller');

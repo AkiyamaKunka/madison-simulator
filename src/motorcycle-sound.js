@@ -12,11 +12,10 @@
 // in small pieces after the first update. Until then motorcycle-hum.js plays.
 // Read from the engine: rpm, gear, load, clutch, cut, limiting, running, speed, flap.
 import {clamp,mix} from './geo.js';
-import {makeLoops,ease,rate} from './motorcycle-loops.js';
+import {makeLoops,ease,heard,rate} from './motorcycle-loops.js';
 import {makeNoises,popLong,chainAt} from './motorcycle-noises.js';
 import {Hum} from './motorcycle-hum.js';
 
-const slice=4; // ms of work at a time
 const loud=db=>10**(db/20);
 // Steady noise for air and road, one for each ear, the same on every start.
 function hush(ctx){
@@ -39,10 +38,13 @@ export function blend(steps,rpm){
   return steps.map((_,i)=>i===k?(1-u)*even:i===k+1?u*even:0)
 }
 // The layers by load, and where one listens.
-export const layers=(load,ear)=>({
+const layers=(load,ear)=>({
   shut:1-load**.9,open:load**.85,intake:load**.9*(ear?.3:1),metal:(1+.2*load)*(ear?.4:1),plates:ear?.6:1,
   near:ear?12000:7000,back:ear?.8+.2*ear.behind:1,far:ear?Math.min(1.2,3/Math.max(1,ear.far)):1
 });
+
+// Without spark or fuel only air is left. Exhaust shut and open, intake, metal.
+const shares=(at,cut)=>[mix(at.shut,.4,cut),at.open*(1-cut),at.intake*mix(1,.5,cut),at.metal];
 
 export class MotorcycleSound{
   constructor(audio,engine,bike){Object.assign(this,{audio,engine,bike,nodes:null,made:null,work:null,noises:null,beep:0})}
@@ -58,12 +60,14 @@ export class MotorcycleSound{
     const noises=this.noises={};
     this.work=(function*(){
       yield* makeNoises(bike,room,noises);
-      return {noises,steps:(yield* makeLoops(bike,{room})).steps}
+      return {noises,steps:yield* makeLoops(bike,room)}
     })();
     this.pump()
   }
+  // A slow computer comes back here only after each picture. There it works longer at a time.
   pump(){
-    this.later=setTimeout(()=>{if(!this.push(slice))this.pump()});
+    const then=performance.now();
+    this.later=setTimeout(()=>{if(!this.push(clamp((performance.now()-then)/2,4,12)))this.pump()});
     this.later.unref?.()
   }
   // Works for this many ms. True when all is done.
@@ -169,20 +173,22 @@ export class MotorcycleSound{
       const was=n.set.get(p);if(was===v)return;
       n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,from,time)
     };
-    const at=layers(load,ear);
+    const at=layers(load,ear),parts=shares(at,cut);
     go(n.away.gain,ear?at.far:mix(1,.5,ease(36,80,speed)),.1);
     this.starter(!running);
     if(made){
       const first=!n.crank;this.loops();
-      if(n.quiet)go(n.quiet.gain,0,.05);
+      if(n.hum){
+        go(n.quiet.gain,0,.05);
+        if(now>n.begin+.6){n.hum.end();n.hum=null}
+      }
       // Not before the loops begin.
       go(n.body.gain,running?1:0,first?.05:running?.03:.02,first?n.begin:now);
       go(n.revs.gain,rpm);go(n.wander.gain,rpm*mix(.007,.0015,clamp(rpm/limiter*2-.2)));
       blend(made.steps,rpm).forEach((w,i)=>go(n.steps[i].gain,w));
-      // Without spark or fuel only air is left. A quickshifter does that at once, a hand on the clutch does not.
-      const soon=quick?.005:.03,power=1-cut,[shut,open,intake,metal,plates]=n.parts;
-      go(shut.gain,mix(.4,at.shut,power),soon);go(open.gain,at.open*power,soon);
-      go(intake.gain,at.intake*mix(.5,1,power),.02);go(metal.gain,at.metal);
+      // A quickshifter takes the power away at once, a hand on the clutch does not.
+      const soon=quick?.005:.03,[shut,open,intake,metal,plates]=n.parts;
+      [shut,open,intake,metal].forEach((p,i)=>go(p.gain,parts[i],[soon,soon,.02,.02][i]));
       go(plates.gain,at.plates*Math.max(1-clutch,gear?0:.5)*clamp(1.4-speed/4)*clamp(2-rpm/5000));
       const since=now-(n.woke??-9);
       go(n.unrest.gain,mix(.10,.03,clamp(rpm/limiter*3-.3))+.3*Math.exp(-since/.35),.05);
@@ -192,7 +198,7 @@ export class MotorcycleSound{
       go(n.links.playbackRate,speed/chainAt);go(n.chain.gain,v.final.level*(speed/chainAt)**1.2*(.6+.4*load)*(ear?.5:1),.05);
       if(running)this.events(e,dt)
     }else{
-      this.hum();n.hum.follow(e,go);go(n.quiet.gain,running?1:0,.05)
+      this.hum();n.hum.follow(e,parts,go);go(n.quiet.gain,running?1:0,.05)
     }
     // Wind grows by about 10 dB from one speed to its double. Real wind grows faster still, and at
     // the end it covers most of the engine.
@@ -244,16 +250,17 @@ export class MotorcycleSound{
     this.stop();clearTimeout(this.later);
     this.made=this.work=this.noises=null;this.left=true
   }
-  // Two steady tones, one short friendly beep.
+  // Two steady tones, one short friendly beep. Louder over a loud engine, and through the same guard.
   horn(){
     if(!this.audible)return;
-    const {ctx,mix}=this.audio,now=ctx.currentTime;
+    const {audio:{ctx,mix:to},engine:{rpm,load,cut},bike,nodes}=this,now=ctx.currentTime;
     if(now<this.beep)return;
     this.beep=now+.3;
     const amp=ctx.createGain(),soft=ctx.createBiquadFilter();
     soft.type='lowpass';soft.frequency.value=1900;
-    amp.gain.value=0;amp.gain.setTargetAtTime(.034,now,.012);amp.gain.setTargetAtTime(0,now+.32,.03);
-    soft.connect(amp);amp.connect(mix);
+    const over=clamp(.6*(heard(bike,rpm,shares(layers(load),cut))+38.5),0,12);
+    amp.gain.value=0;amp.gain.setTargetAtTime(.034*10**(over/20),now,.012);amp.gain.setTargetAtTime(0,now+.32,.03);
+    soft.connect(amp);amp.connect(nodes?.all??to);
     const tones=this.bike.sound.horn.map(f=>{
       const o=ctx.createOscillator();
       o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(8),Float32Array.from([0,1,.55,.42,.24,.16,.1,.06])));

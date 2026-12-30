@@ -226,10 +226,11 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
 // ---- Until the loops are there
 // New: they take a moment to make, and until then the plain sound plays. The change is smooth.
 {
-  const r=start(new Engine(bike)),{sound}=r;sound.made=null;sound.prepare=()=>{};
+  const r=start(new Engine(bike)),{sound}=r,count=r=>r.ctx.sounding().length;sound.made=null;sound.prepare=()=>{};
   const before=hear(r,1,{speed:8,throttle:.6});assert(rms(before.subarray(24000))>.004,'nothing to hear without the loops');
   const loud=snap(before.subarray(24000));sound.made=made;
   const both=hear(r,.6,{speed:8,throttle:.6});
+  assert(r.sound.nodes.hum);hear(r,.2,{speed:8,throttle:.6});assert.equal(count(r),steps.length+3,'the plain sound goes on unheard');
   assert(rms(both.subarray(-9600))>.002&&snap(both)<Math.max(3*loud,2*snap(both.subarray(-9600))),'the change from the plain sound clicks');
   // The starter turns for the first second, so it may not wait for the loops. It is made first.
   const early=start(),turn=early.sound;turn.made=null;turn.prepare();clearTimeout(turn.later);
@@ -237,6 +238,10 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   assert(n<.02*pieces,`the starter comes after ${n} pieces`);
   assert(rms(hear(early,.5,{rpm:260,running:false}).subarray(9600))>.002,'the starter waits for the loops');
   turn.leave();
+  // It is as loud as the loops from idle to wide open, and as quiet while a gear changes.
+  const plain=values=>{const r=start();r.sound.made=null;r.sound.prepare=()=>{};return loudness(hear(r,1.2,values).subarray(19200))};
+  for(const values of [{rpm:idle},{rpm:limiter*.35,load:.25,gear:2},{rpm:limiter*.7,gear:2},{rpm:limiter*.7,load:.5,gear:2},{rpm:limiter*.95,load:1,gear:2},{rpm:limiter*.8,gear:2,cut:1}])
+    near(plain(values),loudness(steady(values)),3,'the plain sound with '+JSON.stringify(values));
   hear(r,2,t=>({speed:t*9,throttle:1}));assert(r.sound.engine.gear>1);
   // Nothing in the sound moves the engine. It would run twice as fast.
   const {engine}=r.sound,{time,rpm,gear}=engine;for(let i=0;i<30;i++)r.sound.update({},1/60);
@@ -300,10 +305,16 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   const q=hear(r,.8,null);
   assert(Math.abs(q[0])<1e-4&&top(q)>.02&&top(q)<.09,'horn '+top(q));assert(top(q.subarray(23000,24000))<.003);
   assert.equal(ctx.sounding().length,0);assert.equal([...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination).length,0);
-  sound.horn();assert.equal(ctx.sounding().length,2,'it can be used again')
+  sound.horn();assert.equal(ctx.sounding().length,2,'it can be used again');
+  // With the throttle open it is still heard over the engine, and the mixer still has room.
+  const wide={rpm:limiter*.96,load:1,gear:2},loud=start();hear(loud,.5,wide);loud.sound.horn();
+  const both=hear(loud,.34,wide),more=loudness(both.subarray(2400,14400))-loudness(steady(wide));
+  assert(more>2,`the horn adds ${more} dB to an open throttle`);
+  assert((top(both)+.354+.29)*.87<1,'peak '+top(both))
 }
 console.log(`${bike.id}: sound and gears passed, ${steps.length} loops in ${pieces} pieces, ${(bytes/1e6).toFixed(1)} MB, idle ${levels[bike.id].idle.toFixed(1)} and full ${levels[bike.id].full.toFixed(1)} dB`)
 });
-// The order of the real ones, standing at half their highest revs and wide open.
-for(const state of ['half','full'])order.filter(id=>levels[id]).forEach((id,i,all)=>assert(!i||levels[id][state]>levels[all[i-1]][state],`${id} should be louder than ${all[i-1]}: ${JSON.stringify(levels)}`));
+// The order of the real ones, at idle, at half their highest revs and wide open. An ear needs almost
+// 1 dB to hear a difference.
+for(const state of ['idle','half','full'])order.filter(id=>levels[id]).forEach((id,i,all)=>assert(!i||levels[id][state]>levels[all[i-1]][state]+(chosen.length===5?.7:0),`${id} should be louder than ${all[i-1]}: ${JSON.stringify(levels)}`));
 if(chosen.length>1)console.log('order of loudness passed')

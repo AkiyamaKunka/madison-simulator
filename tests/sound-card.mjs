@@ -50,8 +50,9 @@ class Node{
     if(to instanceof Param)to.inputs.add(edge);else to.inputs.push(edge);
     return to
   }
-  disconnect(){
-    for(const e of this.to)if(e.to instanceof Param)e.to.inputs.delete(e);else e.to.inputs=e.to.inputs.filter(i=>i!==e);
+  disconnect(from){
+    for(const e of this.to)if(from&&e.to!==from)continue;else if(e.to instanceof Param)e.to.inputs.delete(e);else e.to.inputs=e.to.inputs.filter(i=>i!==e);
+    if(from){for(const e of this.to)if(e.to===from)this.to.delete(e);return}
     this.to.clear();this.gone=true;this.ctx.nodes.delete(this)
   }
   // Everything that comes in, added up. One channel goes to both of two.

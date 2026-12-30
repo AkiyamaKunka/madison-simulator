@@ -68,7 +68,7 @@ export const sport=motorcycle({
   // turn apart, so the gaps between them are one to three. That uneven beat is
   // the voice of a twin. The rest feeds the filters of motorcycle-sound.js.
   sound:{fire:[[0,1],[.25,.733]],width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],
-    open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.029,.015,.008],horn:[415,500]},
+    open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13],level:[-27.2,9.2],horn:[415,500]},
   // How its engine sounds, for motorcycle-loops.js and motorcycle-noises.js. The lengths of pipes,
   // the revs, the gears and the notes are those of the real one as far as they are published, the
   // rest is set so that beat and tone agree with recordings.
@@ -88,7 +88,7 @@ export const sport=motorcycle({
     // two of the crank and how loud. rustle: chains and oil. All of it so many dB from idle.
     metal:{ring:[[1070,.7],[1190,1],[2700,.9],[5150,.8],[7460,.5]],tick:1,whine:[[84,.02]],rustle:.07,level:-6.25},
     // Loudness in dB at idle, more for each time the revs double, wide open at the limiter, less for each half.
-    loud:{idle:-42,climb:2.7,full:-26.7,fall:3.4},
+    loud:{idle:-42.4,climb:3.25,full:-26.7,fall:3.4},
     // Turns of the crank in a minute, hertz of its motor, how much it sings, grinds and breathes, how
     // far it gives way at each push, dB from idle.
     starter:{rpm:260,whine:1200,sing:.25,grind:.35,breath:.6,give:.12,level:2},

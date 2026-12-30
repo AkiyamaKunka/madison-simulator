@@ -76,7 +76,7 @@ export function* loudness(q){
 
 // The gas gets hotter with load and speed. Sound runs faster in it, and all pipes sound higher.
 export const heat=(load,r)=>Math.sqrt((620+250*load*(.3+.7*r)+80*r)/700);
-export const tones=[70,140,280,560,1120,2240,4480];
+const tones=[70,140,280,560,1120,2240,4480];
 // The silencer and the tone of the whole motorcycle, the same at every speed.
 export function* outside(q,{box,dull,tone},hot,open){
   yield* pass(filter('high',24,.7),q);
@@ -175,22 +175,26 @@ function* plates(bike,rpm,cycles,n,dice){
 
 // Crank speeds of the loops, from a little below idle to the limiter. Where the last gear may
 // rev higher, the last loop is played a little faster.
-export function speeds({engine:{idle,limiter:[limiter]}}){
+function speeds({engine:{idle,limiter:[limiter]}}){
   const low=idle*.94,high=limiter*1.01,n=Math.ceil(Math.log(high/low)/Math.log(1.16));
   return Array.from({length:n+1},(_,i)=>low*(high/low)**(i/n))
 }
 // How loud each layer is at a crank speed, in dB. What a closed flap will take from the engine at
-// idle is added before.
-export function levels(bike,rpm){
+// idle is added before, or left out for what is heard after it.
+function levels(bike,rpm,after=false){
   const {voice:{loud,intake,metal,flap},engine:{idle,limiter:[limiter],flap:opens}}=bike;
   const up=Math.log2(rpm/idle),open=loud.full-loud.fall*Math.log2(limiter/rpm);
-  return [loud.idle+loud.climb*up+(flap?flap.loss*(1-ease(...opens,rpm)):0),open,open+intake.level,loud.idle+metal.level+3.6*up,loud.idle+(metal.plates??0)+1.5*up]
+  return [loud.idle+loud.climb*up+(flap&&!after?flap.loss*(1-ease(...opens,rpm)):0),open,open+intake.level,loud.idle+metal.level+3.6*up,loud.idle+(metal.plates??0)+1.5*up]
 }
-// room(channels,n) gives the place for a loop, such as an AudioBuffer. only(rpm,i) picks steps.
-export function* makeLoops(bike,{room,only}){
+// How loud all of it is, in dB, with so much of each layer: exhaust shut and open, intake, metal.
+export function heard(bike,rpm,shares){
+  const all=levels(bike,rpm,true);
+  return 10*Math.log10(shares.reduce((sum,share,i)=>sum+share*share*10**(all[i]/10),1e-12))
+}
+// room(channels,n) gives the place for a loop, such as an AudioBuffer.
+export function* makeLoops(bike,room){
   const steps=[];
   for(const [s,rpm] of speeds(bike).entries()){
-    if(only&&!only(rpm,s))continue;
     // At least a second, at idle longer: nobody should hear it come round.
     const cycles=Math.max(9,Math.round(mix(1.7,1.05,ease(0,2,Math.log2(rpm/bike.engine.idle)))*rpm/120)),n=Math.round(cycles*120/rpm*rate);
     const dice=k=>chance(7919*s+104729*k+bike.id.length*31+bike.id.charCodeAt(0)),level=levels(bike,rpm);
@@ -204,5 +208,5 @@ export function* makeLoops(bike,{room,only}){
     }
     steps.push({rpm:cycles*120*rate/n,cycles,buffer})
   }
-  return {rate,steps}
+  return steps
 }
