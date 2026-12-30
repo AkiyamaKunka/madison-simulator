@@ -201,7 +201,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
     case 'locations':return ['Starting point',`<div class="choices">${PLACES.map(p=>`
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
     case 'bikes':return ['Motorcycles',`<div class="choices bikes">${BIKES.map(b=>`
-      <button data-bike="${b.id}" aria-pressed="${b.id===settings.bike}"><i style="--paint:${b.color}">${icon('Motorbike',21)}</i><span>${b.name}<small>${b.note}</small></span>${b.id===settings.bike?icon('Check',18,2.5):''}</button>`).join('')}</div>
+      <button data-bike="${b.id}" aria-pressed="${b.id===settings.bike}"><i style="--paint:${b.color}">${icon('Motorbike',21)}</i><span>${b.name}<small>${b.note.replace(/(\d) /,'$1&nbsp;')}</small></span>${b.id===settings.bike?icon('Check',18,2.5):''}</button>`).join('')}</div>
       <p class="note">All of them stay on public streets and go up to 45 mph.</p>`];
     case 'help':return ['Controls',controls(touch)];
     case 'options':return ['Settings',`

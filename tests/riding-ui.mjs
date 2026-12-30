@@ -244,6 +244,10 @@ try{
     await key('7');s=await get();assert.equal(s.panel,'bikes');
     assert.deepEqual(await page.locator('.bikes button').evaluateAll(list=>list.map(b=>b.dataset.bike)),BIKES.map(b=>b.id));
     assert.deepEqual(await page.locator('.bikes button span').evaluateAll(list=>list.map(b=>b.firstChild.data)),BIKES.map(b=>b.name));
+    // A narrow list breaks a line between words, not between a number and its word.
+    const notes=await page.locator('.bikes small').allTextContents();
+    assert(notes.every(t=>/\d\u00a0cylinders/.test(t)),notes.join());
+    assert.deepEqual(notes.map(t=>t.replace('\u00a0',' ')),BIKES.map(b=>b.note));
     assert.equal(await chosen(page),usual.id);
     for(const shut of ['7','Escape']){await key(shut);assert.equal((await get()).panel,null);await key('7')}
     await hit('.panel-x');s=await get();assert.deepEqual([s.panel,s.bike,s.view],[null,usual.id,'title']);
