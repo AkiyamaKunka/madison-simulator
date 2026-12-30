@@ -28,9 +28,9 @@ vec3 gauge(vec3 c,vec2 q){
   c=mix(c,mix(rest,lit,1.-smoothstep(revs-.04,revs+.04,k)),inside);
   float needle=(1.-smoothstep(.035,.035+max(.03,fwidth(k)),abs(k-revs)))*smoothstep(2.,4.,d)*(1.-smoothstep(deep+3.,deep+5.,d));
   c=mix(c,vec3(1.),needle);
-  // The blue line under the top row gets brighter up to the present speed.
+  // The blue line under the top row gets brighter up to the present speed. It is full at 200 mph.
   float row=1.-smoothstep(1.,1.+px,abs(q.y-41.));
-  return mix(c,vec3(.36,.78,.96),row*(1.-smoothstep(pace/100.*484.-3.,pace/100.*484.+3.,q.x-14.))*step(.5,pace));
+  return mix(c,vec3(.36,.78,.96),row*(1.-smoothstep(pace/200.*484.-3.,pace/200.*484.+3.,q.x-14.))*step(.5,pace));
 }`;
 // text(words,x,y,size,color,weight,align) and box(x,y,w,h,r,fill,line,thick)
 // draw on the canvas of W x H pixels. gear 0 is neutral, limit 0 shows no sign.

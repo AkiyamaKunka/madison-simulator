@@ -1,0 +1,244 @@
+// node tests/ride-fast.mjs
+// The motorcycle at up to 200 mph: what it sees ahead, dead ends and the edge of the map, cars and
+// people far away, friends, the streets that load around it, and the view from the seat.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as T from 'three';
+import {CampusLife} from '../src/life.js';
+import {Traffic} from '../src/life-traffic.js';
+import {People} from '../src/people.js';
+import {Roadside} from '../src/roadside.js';
+import {Street} from '../src/street.js';
+import {RAD,dist,random} from '../src/geo.js';
+import {mph} from '../src/streets.js';
+import {spare} from '../src/ride-ahead.js';
+import {BIKES,figures} from '../src/motorcycle-garage.js';
+import {drawn} from './motorcycle-dash-ink.mjs';
+import {chosen} from './motorcycles.mjs';
+import {bearing,course,hold,net,notes,rider,steer,w} from './riding.mjs';
+
+const near=(a,b,e,text='')=>assert.ok(Math.abs(a-b)<=e,`${text} ${a} is not near ${b}`);
+const top=200*mph,dt=1/60;
+// An open throttle that pushes at every speed, whatever the engine.
+const open=p=>{
+  const {ride}=p,begin=ride.begin;
+  ride.begin=(front,turn,boost,dt)=>{begin.call(ride,front,turn,boost,dt);if(boost&&front>.05){ride.aim=95;ride.rate=8}};
+  return p
+};
+
+// ---- It looks for cars and people only where they can be. The answer is the same as from every meter.
+{
+  const r=random(11),[s,p]=rider(-160,409,270),{ride}=p,{ahead}=ride;let held=0;
+  // Every meter for everybody, as it was up to 45 mph. The rules for a distance and a gap are the same.
+  const plain=v=>{
+    const {bike}=ride,{x,z,yaw}=s,u=Math.sin(yaw*RAD),q=-Math.cos(yaw*RAD);let safe=Infinity;
+    const pass=(it,ease,stop,then=()=>it)=>{
+      let last=spare(bike,it,x,z,u,q);
+      for(let d=1-p.distance%1,back=0;last>=0&&d<4+v*.4+v*v/12;back=d,d++){
+        const gap=spare(bike,then(d),x+u*d,z+q*d,u,q),far=gap<0?d+gap/(last-gap)*(d-back):d;
+        safe=Math.min(safe,Math.max(stop(far),gap>0?1.5+ease*gap:0));last=gap
+      }
+    };
+    for(const c of ride.nearby.cars)pass(c,24,d=>Math.sqrt(12*Math.max(0,d-1.2-v*.3)));
+    for(const o of ride.nearby.people)for(const t of [-.5,.5])pass(o,16,d=>Math.sqrt(10*Math.max(0,d-1)),d=>{
+      const k=Math.max(0,d/Math.max(v,1.5)+t);return {x:o.x+o.vx*k,z:o.z+o.vz*k}
+    });
+    return safe
+  };
+  for(let n=0;n<4000;n++){
+    const v=r()*20,some=(count,make)=>Array.from({length:Math.floor(r()*count)},()=>{
+      const d=r()*70-12,o=(r()-.5)*(r()<.5?8:40),a=s.yaw*RAD;return make(s.x+Math.sin(a)*d-Math.cos(a)*o*-1,s.z-Math.cos(a)*d+Math.sin(a)*o)
+    });
+    s.yaw=r()*360;p.distance=r()*50;ahead.reset();
+    ride.nearby={cars:some(5,(x,z)=>{const a=r()*7,bus=r()<.2;return {x,z,dx:Math.sin(a),dz:Math.cos(a),half:bus?6.12:2.23,width:bus?1.27:.954,speed:r()*9}}),
+      people:some(6,(x,z)=>{const a=r()*7,go=r()<.3?0:r()*4.6;return {x,z,vx:go*Math.sin(a),vz:go*Math.cos(a)}})};
+    // An answer well above the present speed slows nobody down.
+    const [a,b]=[plain(v),ahead.clear(v)].map(k=>Math.min(k,v+.5,20));
+    near(b,a,1e-9,`${v} m/s, scene ${n}`);if(a<v)held++
+  }
+  assert.ok(held>400,'the scenes hold hardly anyone: '+held)
+}
+// ---- A frame at 200 mph among 35 cars and 40 people leaves time for everything else.
+{
+  const r=random(3),all={cars:[],people:[]},[s,p]=rider(-160,409,270,'moto',()=>all);
+  for(let i=0;i<75;i++){
+    const d=r()*600,o=(i<35?6:9)*(r()<.5?-1:1)*(1+r()),a=s.yaw*RAD,x=s.x+Math.sin(a)*d+Math.cos(a)*o,z=s.z-Math.cos(a)*d+Math.sin(a)*o;
+    if(i<35)all.cars.push({x,z,y:s.foot,dx:Math.sin(a),dz:-Math.cos(a),half:2.23,width:.954,speed:8});
+    else all.people.push({x,z,y:s.foot,vx:1.3*Math.sin(a),vz:-1.3*Math.cos(a)})
+  }
+  const at={...s},frame=()=>{Object.assign(s,at);p.forward=top;const t=performance.now();p.tick(1/60);return performance.now()-t};
+  for(let i=0;i<60;i++)frame();
+  const times=Array.from({length:60},frame).sort((a,b)=>a-b);
+  assert.ok(times[30]<3,`a frame at 200 mph takes ${times[30]} ms`)
+}
+// ---- With an open throttle it still stops by itself where a street ends for good, at a dead end or
+// the edge of the map, also round a bend. Its rider reads why.
+{
+  let ends=0,fastest=0;
+  for(const last of net.pieces)for(const end of [0,1]){
+    if(!last.open[end])continue;
+    // Back along the street as far as it hardly bends.
+    let q=last,way=end?1:-1,far=0;const back=[];
+    while(far<620){
+      back.push([q,way]);far+=q.length;
+      const next=q.ends[way>0?0:1].map(([p,e])=>[p,e?1:-1]).find(([p,k])=>p!==q&&p.name===q.name&&way*k*(q.u*p.u+q.v*p.v)>.9995);
+      if(!next)break;[q,way]=next
+    }
+    if(far<150)continue;
+    const [x,z,u,v]=end?[last.c,last.d,last.u,last.v]:[last.a,last.b,-last.u,-last.v];
+    const line=[...back.reverse().flatMap(([s,way])=>{
+      const off=(s.way?0:s.half/2)*way,n=Math.ceil(s.length/4);
+      return Array.from({length:n},(_,i)=>{const f=(way>0?i:n-i)/n*s.length;return [s.a+s.u*f-s.v*off,s.b+s.v*f+s.u*off]})
+    }),[x+400*u,z+400*v]];
+    for(const {id,performance} of chosen){
+      const [s,p]=rider(-160,409,270,'moto',undefined,id),[a,b]=line[1],run={i:1};open(p);
+      Object.assign(s,{x:a,z:b,yaw:(bearing(line.slice(1))+360)%360,foot:w.floor(a,b)});notes.length=0;
+      let v=p.forward=Math.min(performance.top*mph,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
+      for(;t<40&&(v>.65||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
+      hold(p,'KeyW ShiftLeft',5);
+      const gap=Math.hypot(s.x-x,s.z-z),what=`${id} at the end of ${last.name}`;
+      assert.ok(gap<last.half+4&&s.speed<.65,`${what} stops ${gap} m away`);
+      assert.ok(hit<3,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
+    }
+    ends++
+  }
+  assert.ok(ends>14&&fastest>70,`${ends} ends, ${fastest/mph} mph`)
+}
+// ---- At 200 mph on Campus Drive, someone or something in the lane a third of a mile on, round a bend.
+// It stops short of them without a jolt, and rides past everyone who is not in its way.
+{
+  const start=net.pieces.filter(q=>q.name==='Regent Street').sort((a,b)=>Math.hypot(a.a+1049,a.b-1020)-Math.hypot(b.a+1049,b.b-1020))[0];
+  // Its lane, without the small corners of the map.
+  const lane=course(start,start.u>0?1:-1,1150),line=lane.map((_,i)=>{const n=Math.min(6,i,lane.length-1-i),part=lane.slice(i-n,i+n+1);return [0,1].map(k=>part.reduce((sum,p)=>sum+p[k],0)/part.length)});
+  const far=[0];for(let i=1;i<line.length;i++)far.push(far[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
+  const at=(d,side=0)=>{const i=far.findIndex(f=>f>=d),[a,b]=line[i-1],[c,e]=line[i],l=far[i]-far[i-1],u=(c-a)/l,v=(e-b)/l,f=d-far[i-1];return {x:a+u*f-v*side,z:b+v*f+u*side,u,v}};
+  const go=(id,all,from=20,seconds=24)=>{
+    const [s,p]=rider(-160,409,270,'moto',()=>all,id),a=at(from),run={i:0};open(p);
+    Object.assign(s,{x:a.x,z:a.z,yaw:(Math.atan2(a.u,-a.v)/RAD+360)%360,foot:w.floor(a.x,a.z)});let v=p.forward=top,jolt=0,least=99;
+    for(let t=0;t<seconds;t+=dt){
+      steer(p,line,run,dt,'KeyW ShiftLeft');if(Math.hypot(s.x-line.at(-1)[0],s.z-line.at(-1)[1])<30)break;
+      const u=Math.sin(s.yaw*RAD),q=-Math.cos(s.yaw*RAD);
+      for(const it of [...all.cars,...all.people])least=Math.min(least,spare(p.ride.bike,it,s.x,s.z,u,q));
+      // Only near them. Elsewhere it may touch the kerb.
+      for(const it of [...all.cars,...all.people]){
+        if(it.vx!==undefined){it.x+=it.vx*dt;it.z+=it.vz*dt}
+        if(Math.hypot(it.x-s.x,it.z-s.z)<60)jolt=Math.max(jolt,(v-p.forward)/dt)
+      }
+      v=p.forward
+    }
+    return {s,p,jolt,least,v}
+  };
+  const car=(d,side,way=1)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),dx:a.u*way,dz:a.v*way,half:2.23,width:.954,speed:0}};
+  const person=(d,side,vx=0,vz=0)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),vx,vz}};
+  const free=go('racer',{cars:[],people:[]}).v;assert.ok(free>top*.85,`only ${free} m/s on a free street`);
+  for(const {id} of chosen)for(const [what,all] of [['car',{cars:[car(720,0)],people:[]}],['person',{cars:[],people:[person(720,0)]}]]){
+    const {v,least,jolt}=go(id,all);
+    assert.ok(v<.2&&least>.3&&least<3,`${id} stops ${least} m from a ${what}, ${v} m/s`);assert.ok(jolt<18,`${id} brakes with ${jolt} for a ${what}`)
+  }
+  // One that comes the other way in its own lane, and people on both sides of the lane.
+  const past=go('racer',{cars:[car(600,-3.4,-1)],people:[person(500,2.6),person(800,-2.9)]}).v;
+  assert.ok(past>free*.9,`${past} m/s past others and ${free} without them`);
+  // Someone who walks across, whenever they start. Brakes and wind together take up to 16 m/s2.
+  for(let side=-14;side<=14;side+=2){
+    const a=at(500),k=-1.4*Math.sign(side),{least,jolt}=go('racer',{cars:[],people:[person(500,side,-a.v*k,a.u*k)]});
+    assert.ok(least>-.01&&jolt<18,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
+  }
+}
+// ---- The game puts people and cars on the street as far ahead as a fast rider has to see them. For
+// a slow one they come and go where they always did.
+{
+  const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},camera=new T.PerspectiveCamera(70,1.8,.07,10500);
+  const life=Object.assign(Object.create(CampusLife.prototype),{street:{update(){}}}),scene=new T.Scene();
+  life.people=new People(scene,w,light);life.traffic=new Traffic(scene,w,light,{uniforms:{wisconsin:{value:null}}});
+  const look=(x,z,yaw,v,q)=>{
+    const [s,p]=rider(x,z,yaw,'moto',()=>life.around(),'racer');let people=0,cars=0;p.ride.street=net.find(s.x,s.z,s.yaw,s.foot,null);
+    for(let i=0;i<90;i++){
+      p.forward=v;p.speed=v;p.ride.nearby=p.ride.lookout();p.camera(camera,true);life.update(camera,300+i/3,1/3,q,p.ride.body);
+      const all=life.around(),{ahead}=p.ride,far=it=>{const at=ahead.on(it.x,it.z,8);return at?at[0]:0};
+      people=Math.max(people,...all.people.map(far));cars=Math.max(cars,...all.cars.map(far))
+    }
+    return {people,cars}
+  };
+  for(const q of [0,1,2])for(const [x,z,yaw,cars] of [[-1040,1021.5,90,0],[625,343,290,300]]){
+    const fast=look(x,z,yaw,top,q),slow=look(x,z,yaw,11,q);
+    assert.ok(fast.people>300&&fast.cars>=cars,`at 200 mph and quality ${q} it sees ${JSON.stringify(fast)}`);
+    assert.ok(slow.people<110&&slow.cars<160,`at 25 mph and quality ${q} there is ${JSON.stringify(slow)}`)
+  }
+}
+// ---- Curbs, signs and lamps stand well ahead of a fast rider, at any quality. A slow one gets as
+// many as ever.
+{
+  const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},surface={uniforms:{campusSignals:{value:new T.Vector4()},time:{value:0}}};
+  const start=net.pieces.filter(q=>q.name==='Campus Drive').sort((a,b)=>dist(a.a,a.b,-871,395)-dist(b.a,b.b,-871,395))[0],
+    line=course(start,start.u<0?1:-1,900).filter(([x,z],i,all)=>!i||dist(x,z,...all[i-1])>1);
+  const [s,p]=rider(...line[1],bearing(line.slice(1)));
+  for(const q of [0,1,2]){
+    const seen=[20,top].map(v=>{
+      const roads=new Roadside(new T.Scene(),w,light),street=new Street(new T.Scene(),w,light,surface);let curbs=999,props=999,most=0;
+      for(let i=1,first=true;i<(v>20?160:40);i++){
+        // Three frames for the four meters from one point to the next at 200 mph.
+        Object.assign(s,{x:line[i][0],z:line[i][1],yaw:bearing(line.slice(i))});p.forward=v;
+        const {lead}=p.ride.body;let n=first?999:Math.round(240/v);
+        while(n--){roads.update(s.x,s.z,q,lead);street.update(s.x,s.z,q,0,lead);if(first&&!roads.jobs.length&&!street.todo.length)break}
+        first=false;most=Math.max(most,roads.active.size);
+        const [a,b]=line[i+1],l=dist(s.x,s.z,a,b),way=[(a-s.x)/l,(b-s.z)/l];
+        for(let d=0;d<400;d+=8){
+          const x=s.x+way[0]*d,z=s.z+way[1]*d,g=street.tiles;
+          if(!roads.active.has(Math.floor(x/32)+','+Math.floor(z/32)))curbs=Math.min(curbs,d);
+          if(g.get(x,z).length&&!street.visible.has(g.key(x,z)))props=Math.min(props,d)
+        }
+      }
+      return {curbs,props,most}
+    });
+    const [slow,fast]=seen;
+    assert.ok(fast.curbs>=slow.curbs+48&&fast.props>=slow.props+48,`at quality ${q} they stand ${JSON.stringify(seen)} m ahead`);
+    assert.ok(slow.most<=[17,27,38][q]&&fast.most<slow.most*1.8,`at quality ${q} there are ${JSON.stringify(seen)}`)
+  }
+}
+// ---- The list and the README tell the same figures of each one.
+{
+  const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+  for(const b of BIKES){
+    const {name,performance:{hp,sixty,top}}=b;
+    assert.ok(hp>=50&&hp<250&&hp%1===0&&top%1===0&&top>100&&top<=200&&Math.abs(sixty*10-Math.round(sixty*10))<1e-9,name);
+    assert.equal(figures(b).replaceAll('\u00a0',' '),`${hp} hp · 0–60 in ${sixty.toFixed(1)} s · ${top} mph`);
+    assert.ok(readme.includes(`| ${name} | ${hp} hp | ${sixty.toFixed(1)} s`)&&new RegExp(`\\| ${name} .*\\| ${top} mph \\|`).test(readme),name+' in the README')
+  }
+}
+// ---- Every dash has room for three digits beside the sign, and its scale ends beyond the top speed.
+for(const b of chosen){
+  const {top}=b.performance,{gauge}=await b.load();
+  for(const [mph,limit] of [[88,25],[100,25],[top,35],[top,0],[199,25]]){
+    const {texts,boxes}=await drawn(b,{mph,limit,gear:6,time:'12:41',trip:12.3}),{x,y,size,align}=texts.find(t=>t.text===String(mph));
+    // A bold digit is at most .6 of its size wide in the font of the game, and .72 of it high.
+    const wide=.6*size*String(mph).length,left=align==='right'?x-wide:x,all=[left,y-.72*size,left+wide,y];
+    assert.ok(left>0&&left+wide<b.dash[0],`${mph} does not fit the dash of ${b.name}`);
+    if(mph>99)for(const [a,c,w,h] of boxes)assert.ok(all[0]>a+w-2||all[2]<a+2||all[1]>c+h-2||all[3]<c+2,`${mph} covers something at ${a},${c} on the dash of ${b.name}`)
+  }
+  const [,dial]=gauge.match(/clamp\(pace,0\.,(\d+)\./)??[],[,line]=gauge.match(/pace\/(\d+)\./)??[];
+  assert.ok(!/\bpace\b/.test(gauge)||+(dial??line)>=top,`the scale of ${b.name} ends at ${dial??line} mph`)
+}
+// ---- From the seat: up to 45 mph the picture is as ever. Beyond, it gets wider little by little, and
+// shakes no faster than at 45 mph. With Reduce motion neither happens.
+{
+  const [s,p]=rider(-160,409,270),camera=new T.PerspectiveCamera(70,16/9,.07,10500),{ride}=p;ride.tuck=1;
+  const shot=(v,still=false)=>{p.speed=v;p.camera(camera,still);return {fov:camera.fov,y:camera.position.y-p.eye}};
+  p.bob=1;p.distance=3;
+  const wide=v=>64+5+Math.min(22,Math.max(0,v-4))*.45;
+  for(const v of [0,4,11.2,20.1,26])near(shot(v).fov,wide(v),1e-6,'the view angle');
+  let last=shot(26).fov;
+  for(let v=27;v<=89.4;v++){const {fov}=shot(v);assert.ok(fov>last&&fov-last<.2,`${fov} degrees at ${v} m/s`);last=fov}
+  assert.ok(last>wide(89)+3&&last<wide(89)+6,'the view angle at 200 mph is '+last);
+  near(shot(89,true).fov,69,1e-6,'still');near(shot(89,true).y,0,1e-9,'still');
+  near(shot(89).y,-.045,.0031,'behind the screen');near(shot(20).y,0,.0031,'upright in town');
+  // The shaking for each moment: at most a quarter of a turn from one frame to the next.
+  ride.tuck=0;
+  for(const v of [11.2,20.1,45,89.4]){
+    let most=0,before=null;p.distance=0;ride.over=0;
+    for(let i=0;i<240;i++){
+      p.speed=v;p.distance+=v*dt;ride.settleView(dt);const phase=ride.road*Math.PI/.89*.76;
+      if(before!==null)most=Math.max(most,phase-before);before=phase
+    }
+    near(most,Math.min(v,20.2)*dt*Math.PI/.89*.76,1e-6,`shaking at ${v} m/s`);assert.ok(most<Math.PI/2)
+  }
+}

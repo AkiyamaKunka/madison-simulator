@@ -21,6 +21,8 @@
 /* The rider reads the controls in a message. Messages stay high, below the route bar and clear of
    the handlebars, and between the minimap and the buttons. */
 #hud.moto #hint{display:none}
+/* Room for three digits from the start, so nothing moves at 100 mph. */
+#hud.moto #speed b{min-width:31px}
 body{--note-top:110px;--note-side:16px}
 @media(max-width:990px),(pointer:coarse){body{--note-side:calc(var(--edge) + var(--atlas-diameter) + 12px)}}
 @media(max-width:665px){body{--note-top:124px}}

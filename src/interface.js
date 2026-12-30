@@ -10,7 +10,7 @@ import {
 } from 'lucide';
 import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
-import {BIKES,bikeOf} from './motorcycle-garage.js';
+import {BIKES,bikeOf,figures} from './motorcycle-garage.js';
 import {characterPanel,mountProfile} from './character-panel.js';
 import {PLACES} from './places.js';
 
@@ -69,7 +69,7 @@ function sailingHelp(touch){
 function ridingHelp(touch){
   const keys=touch?`
     ${line('Ride at the posted limit','Push the stick up')}
-    ${line('Go up to 45 mph','Drag past the stick')}
+    ${line('Open the throttle all the way','Drag past the stick')}
     ${line('Brake','Pull the stick down, further to brake hard')}
     ${line('Back up','Stop, then pull down again')}
     ${line('Steer','Move the stick sideways')}
@@ -77,7 +77,7 @@ function ridingHelp(touch){
     ${line('Sound the horn','Tap the horn')}
     ${line('Choose another motorcycle','Tap Moto again')}`:`
     ${line('Ride at the posted limit',key('W'))}
-    ${line('Go up to 45 mph','Hold '+key('W','Shift'))}
+    ${line('Open the throttle all the way','Hold '+key('W','Shift'))}
     ${line('Brake / brake hard',key('S')+' / '+key('Space'))}
     ${line('Back up','Stop, then hold '+key('S'))}
     ${line('Steer',key('A','D')+' or '+key('Q','E'))}
@@ -201,8 +201,8 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
     case 'locations':return ['Starting point',`<div class="choices">${PLACES.map(p=>`
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
     case 'bikes':return ['Motorcycles',`<div class="choices bikes">${BIKES.map(b=>`
-      <button data-bike="${b.id}" aria-pressed="${b.id===settings.bike}"><i style="--paint:${b.color}">${icon('Motorbike',21)}</i><span>${b.name}<small>${b.note.replace(/(\d) /,'$1&nbsp;')}</small></span>${b.id===settings.bike?icon('Check',18,2.5):''}</button>`).join('')}</div>
-      <p class="note">All of them stay on public streets and go up to 45 mph.</p>`];
+      <button data-bike="${b.id}" aria-pressed="${b.id===settings.bike}"><i style="--paint:${b.color}">${icon('Motorbike',21)}</i><span>${b.name}<small>${b.note.replace(/(\d) /,'$1&nbsp;')}</small><small>${figures(b)}</small></span>${b.id===settings.bike?icon('Check',18,2.5):''}</button>`).join('')}</div>
+      <p class="note">Figures of the real ones, power at the crank, some estimated. All of them stay on public streets.</p>`];
     case 'help':return ['Controls',controls(touch)];
     case 'options':return ['Settings',`
       <label class="quality">Graphics

@@ -156,11 +156,14 @@ export class Landscape{
     this.fall=fallMaterial(light,this.grade);
     this.cells=new Map();this.px=this.pz=Infinity
   }
-  update(x,z,q=1,sync=false){
+  update(x,z,q=1,sync=false,speed=0){
+    // Single blades beside a street are a blur above 40 m/s, and gone before the next ones stand.
+    const blur=speed>(this.blur?34:40),same=blur===!!this.blur;
+    this.blur=blur;
     // Keep the grass radius ahead of its fade even at riding speed,
     // without rebuilding the shrub and fallen-leaf cells any sooner.
-    if(!sync&&q===this.q&&Math.hypot(x-this.px,z-this.pz)<.969)return false;
-    const all=sync||q!==this.q||Math.hypot(x-this.plantX,z-this.plantZ)>=2.45;
+    if(!sync&&same&&q===this.q&&Math.hypot(x-this.px,z-this.pz)<.969)return false;
+    const all=sync||!same||q!==this.q||Math.hypot(x-this.plantX,z-this.plantZ)>=2.45;
     this.px=x;this.pz=z;this.q=q;
     this.grade.update(this.w,x,z);
     this.drains?.update(x,z,q);
@@ -179,15 +182,19 @@ export class Landscape{
       this.plantX=x;this.plantZ=z;
       layer(16,q===0?39:q===1?59:79,0);
       layer(16,q===0?19:31,1);
-      layer(8,12.24,3)
+      if(!blur)layer(8,12.24,3)
     }
-    layer(4,[8.6,10.,11.7][q],2);
+    if(!blur)layer(4,[8.6,10.,11.7][q],2);
     const turfPrefix=q+'-2-';
     for(const [key,m] of this.cells)if((all||key.startsWith(turfPrefix))&&!seen.has(key)){
       if(m)release(m);this.cells.delete(key)
     }
     let changed=false;
+    // A fast rider gets them over a few frames, the nearest first.
+    const start=performance.now(),far=([,a,b,size])=>Math.hypot(a+size/2-x,b+size/2-z);
+    if(!sync&&speed>21)jobs.sort((a,b)=>far(a)-far(b));
     for(const [key,a,b,size,l] of jobs){
+      if(!sync&&speed>21&&performance.now()-start>2.5){this.px=this.plantX=Infinity;break}
       // The 16 m loose scatter always streams ahead of its four 8 m
       // pockets. Reserve even the leaves just outside each pocket.
       const parent=l===3?this.cells.get(q+'-1-'+Math.floor(a/16)+'_'+Math.floor(b/16)):null;

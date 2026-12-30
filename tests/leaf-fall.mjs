@@ -138,3 +138,14 @@ console.log('Species tint and LOD preservation',associated,set.count);
     assert.deepEqual(after.get(key),v,'scatter changed away from the wells')
   }
 }
+// Above 40 m/s nobody sees single blades. Below 34 they are back within a few frames, none of them
+// long. A picture always has them.
+{
+  const blades=()=>[...landscape.cells].filter(([k,m])=>m&&k.startsWith('1-2-')).length,dt=1/60;let x=-699;
+  const go=(v,n)=>{let most=0;for(;n--;){x+=v*dt;const t=performance.now();landscape.update(x,-100.7,1,false,v);most=Math.max(most,performance.now()-t)}return most};
+  go(20,30);const usual=blades();assert(usual>12);
+  go(39,30);assert(blades()>12,'no grass below 40 m/s');
+  go(60,1);assert.equal(blades(),0);go(36,20);assert.equal(blades(),0);
+  const most=go(30,12);assert(blades()>12,'the grass stays away: '+blades());assert(most<12,'a frame of '+most+' ms');
+  go(60,2);landscape.update(x,-100.7,1,false,0);assert(blades()>12,'no grass in a picture')
+}

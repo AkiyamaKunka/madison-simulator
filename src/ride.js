@@ -3,6 +3,7 @@ import {bridgeBlocked,bridgeFloor} from './park-bridge.js';
 import {Engine} from './motorcycle-engine.js';
 import {density,gravity,rider} from './motorcycle-frame.js';
 import {bikeOf} from './motorcycle-garage.js';
+import {Ahead,reach,room,spare} from './ride-ahead.js';
 import {bodyRadius,mph,streets} from './streets.js';
 
 // How the motorcycle rides: throttle, brakes, lean, the view from the seat and what is in its way.
@@ -25,31 +26,20 @@ const nobody={cars:[],people:[]};
 const walkBack=.6;
 // What a rider asks for in town, m/s2: pulling away, easing off, easing off in a corner, braking.
 const easy=4.2,ease=3,corner=4.5,soft=5;
-// From the sides of a car to the motorcycle, which is round at both ends. Circles cover it from one
-// end to the other, at most .3 m apart.
-function room({nose,tail,half},car,x,z,u,w){
-  if(Math.abs(car.x-x)>12||Math.abs(car.z-z)>12)return 9;
-  const from=half-tail,long=nose-half-from,n=Math.ceil(long/.3-.01);
-  let least=9;
-  for(let i=0;i<=n;i++){
-    const e=from+long*i/n,a=x+u*e-car.x,b=z+w*e-car.z;
-    const f=Math.abs(a*car.dx+b*car.dz)-car.half,o=Math.abs(b*car.dx-a*car.dz)-car.width;
-    least=Math.min(least,(f>0&&o>0?Math.hypot(f,o):Math.max(f,o))-half)
-  }
-  return least
-}
-const reach=({nose,tail},ahead,side)=>Math.hypot(ahead-clamp(ahead,-tail,nose),side);
-// How far a motorcycle at this spot keeps from a car or a person. Below 0 it is too close.
-const spare=(bike,it,x,z,u,w)=>it.half?room(bike,it,x,z,u,w)-.05:
-  reach(bike,(it.x-x)*u+(it.z-z)*w,(it.z-z)*u-(it.x-x)*w)-(bike.half+.22);
-// Friends see a bicycle, at the motorcycle's true place, heading and speed.
-export const forFriends=input=>input.state.mode==='moto'?{...input,state:{...input.state,mode:'bike'}}:input;
+// Friends see a bicycle, at the motorcycle's true place and heading. A message holds no speed above
+// 35 m/s. Whoever gets it works out a higher one from the places, see room-motion.js.
+export const forFriends=input=>{
+  const {state,player:p}=input;
+  if(state.mode!=='moto')return input;
+  const player=p?.forward>35?Object.create(p,{forward:{value:35}}):p;
+  return {...input,player,state:{...state,mode:'bike'}}
+};
 
 export class Ride{
   // around() lists the cars, people and friends nearby. The game sets it once its traffic exists.
   // news is true until ride-panel.js has named the street, or said that none is near. beer stays true
   // for the rest of the visit.
-  constructor(player){this.player=player;this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
+  constructor(player){this.player=player;this.ahead=new Ahead(this);this.over=0;this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
   get net(){return streets(this.player.world)}
   // The chosen one, see motorcycle-garage.js.
   get bike(){return bikeOf(this.player.state.bike)}
@@ -75,11 +65,14 @@ export class Ride{
     }
     return all
   }
-  // Who is about on this level. Nobody on a bridge above or a street below is in the way.
+  // Who is about on this level. Nobody on a bridge above or a street below is in the way. All of them
+  // count on the street ahead, and those that are returned close by.
   lookout(){
-    const {x,z,foot}=this.player.state,{cars,people}=this.scan();
-    const level=({x:a,z:b,y=foot})=>Math.abs(y-foot)<2.5+.05*Math.hypot(a-x,b-z);
-    return {cars:cars.filter(level),people:people.filter(level)}
+    const {state:{x,z,foot},forward}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
+    const level=({x:a,z:b,y=foot})=>Math.abs(y-foot)<2.5+.05*Math.hypot(a-x,b-z),here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
+    const all={cars:cars.filter(level),people:people.filter(level)};
+    this.ahead.survey(all.cars,all.people);
+    return {cars:all.cars.filter(here),people:all.people.filter(here)}
   }
   // Every way onto the motorcycle ends here, in the nearest clear lane. Out of reach, nothing changes.
   mount({x,z,yaw}){
@@ -150,11 +143,11 @@ export class Ride{
   }
   // From the seat. The motorcycle leans about its own length, whichever way the rider looks.
   view(cam,still,zoom){
-    const p=this.player,s=p.state,look=this.look*RAD,lean=still?0:p.tilt;
-    const bob=still?0:.003*Math.cos(p.distance*Math.PI/.89*.76)*p.bob;
+    const p=this.player,s=p.state,look=this.look*RAD,lean=still?0:p.tilt,fast=Math.max(0,p.speed-26);
+    const bob=still?0:.003*Math.cos(this.road*Math.PI/.89*.76)*p.bob-this.low;
     cam.position.set(s.x,p.eye+bob,s.z);
     cam.rotation.set(s.pitch*RAD+lean*Math.sin(look),-s.yaw*RAD-look,lean*Math.cos(look),'YXZ');
-    const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+5+(still?0:clamp(p.speed-4,0,22)*.45);
+    const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+5+(still?0:clamp(p.speed-4,0,22)*.45+5*(1-Math.exp(-fast/30)));
     cam.fov=2*Math.atan(Math.tan(fov*RAD/2)/zoom)/RAD;
     cam.near=.065+clamp(zoom-1,0,7)*.024;
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
@@ -254,32 +247,16 @@ export class Ride{
     this.lean+=clamp(more,-tip,tip);
     return mix(rate,gravity*Math.tan(this.lean*RAD)/Math.max(fast,1)/RAD*Math.sign(v),clamp((fast-5)/10))*delta
   }
-  // The speed from which the motorcycle can still stop for whatever is ahead. It looks at every meter
-  // of road, and goes past someone faster the more room there is. Whoever touches it already is not
-  // in its way, like a friend who arrives on the same spot.
-  clear(v){
-    const {bike}=this,{state:{x,z,yaw},distance}=this.player,u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
-    let safe=Infinity;
-    const pass=(it,ease,stop,then=()=>it)=>{
-      let last=spare(bike,it,x,z,u,w);
-      for(let d=1-distance%1,back=0;last>=0&&d<4+v*.4+v*v/12;back=d,d++){
-        const gap=spare(bike,then(d),x+u*d,z+w*d,u,w),far=gap<0?d+gap/(last-gap)*(d-back):d;
-        safe=Math.min(safe,Math.max(stop(far),gap>0?1.5+ease*gap:0));last=gap
-      }
-    };
-    for(const c of this.nearby.cars)pass(c,24,d=>Math.sqrt(12*Math.max(0,d-1.2-v*.3)));
-    // Where a person who crosses will be half a second before and after it gets there.
-    for(const p of this.nearby.people)for(const t of [-.5,.5])pass(p,16,d=>Math.sqrt(10*Math.max(0,d-1)),d=>{
-      const k=Math.max(0,d/Math.max(v,1.5)+t);
-      return {x:p.x+p.vx*k,z:p.z+p.vz*k}
-    });
-    return safe
-  }
+  // The speed from which the motorcycle can still stop for whatever is ahead, see ride-ahead.js.
+  clear(v){return this.ahead.clear(v)}
   // For people and drivers: place, heading, speed, how far it reaches, and the distance of a point
-  // from a motorcycle of usual width.
+  // from a motorcycle of usual width. far and way are the street it has to see ahead, on() finds a
+  // place there. lead is how far ahead the street has to be complete.
   get body(){
-    const {bike}=this,{nose,tail,half}=bike,{state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
-    return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4}
+    const {bike,ahead}=this,{nose,tail,half}=bike,{state:s,speed,forward,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
+    return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4,
+      far:forward>12?ahead.far:0,way:ahead.way,on:(x,z)=>ahead.on(x,z,8),
+      lead:[u,v].map(k=>k*Math.max(0,forward-21)*.9)}
   }
   // Why the motorcycle can't be at this spot, or null. If it ever stands off the street, any step
   // that leads back is fine. If someone is too close already, any step that is no closer to them is.
@@ -326,8 +303,14 @@ export class Ride{
     const s=this.player.state;
     this.look=clamp(this.look+dx,-150,150);s.pitch=clamp(s.pitch+dy,-60,60);this.rest=0
   }
+  // The road under the wheels, for all that shakes with it. From 45 mph on it shakes no faster, only
+  // stronger. A picture could not follow.
+  get road(){return this.player.distance-this.over}
+  // How far the head goes down behind the screen, in meters: with an open throttle at speed.
+  get low(){return .045*this.tuck*clamp((this.player.speed-30)/25)}
   settleView(dt){
     const {state:s,keys,speed}=this.player;
+    this.over+=Math.max(0,speed-20.2)*dt;
     this.rest=keys.has('PageUp')||keys.has('PageDown')?0:this.rest+dt;
     if(this.rest<1.2||speed<2)return;
     const k=1-Math.exp(-dt*2.4);

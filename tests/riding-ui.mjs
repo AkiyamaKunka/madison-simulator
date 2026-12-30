@@ -72,7 +72,7 @@ try{
     await start();
     let s=await get();
     assert.equal(s.mode,'moto');await says(/^Motorcycle · Langdon Street, \d+ m away$/);
-    await says(/^W to ride at the limit · Shift for 45 mph · Space to brake$/);
+    await says(/^W to ride at the limit · Shift for full throttle · Space to brake$/);
     assert.equal(s.limit,25);assert.equal(s.bell,'Sound horn');assert.ok(await onStreet(page));
     // W rides, a drag looks aside without steering, R sounds the horn and nothing rings the bell.
     await page.evaluate(()=>{const {audio,game}=tour;window.heard=[];audio.ring=()=>heard.push('bell');game.moto.horn=()=>heard.push('horn')});
@@ -189,7 +189,7 @@ try{
     await start();
     await page.evaluate(()=>tour.state.visited.delete('stadium'));
     let s=await get();assert.equal(s.mode,'moto');await says(/^Motorcycle · North Breese Terrace, \d+ m away$/);
-    await says(/^Stick up to ride · Further for 45 mph · Down to brake$/);await says(/^Discovered · Camp Randall Stadium$/);
+    await says(/^Stick up to ride · Further for full throttle · Down to brake$/);await says(/^Discovered · Camp Randall Stadium$/);
     await hit('#hud [data-do=walk]');assert.equal((await get()).mode,'walk');
     await hit('#hud [data-do=moto]');s=await get();assert.equal(s.mode,'moto');assert.ok(await onStreet(page));
     const box=await page.locator('#stick').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
@@ -245,7 +245,7 @@ try{
     assert.deepEqual(await page.locator('.bikes button').evaluateAll(list=>list.map(b=>b.dataset.bike)),BIKES.map(b=>b.id));
     assert.deepEqual(await page.locator('.bikes button span').evaluateAll(list=>list.map(b=>b.firstChild.data)),BIKES.map(b=>b.name));
     // A narrow list breaks a line between words, not between a number and its word.
-    const notes=await page.locator('.bikes small').allTextContents();
+    const notes=await page.locator('.bikes small:first-of-type').allTextContents();
     assert(notes.every(t=>/\d\u00a0cylinders/.test(t)),notes.join());
     assert.deepEqual(notes.map(t=>t.replace('\u00a0',' ')),BIKES.map(b=>b.note));
     assert.equal(await chosen(page),usual.id);
