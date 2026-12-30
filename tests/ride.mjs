@@ -211,7 +211,7 @@ for(const keys of ['KeyW','KeyW KeyD','KeyW ShiftLeft KeyD']){
       hold(p,keys,9,()=>{jolt=Math.max(jolt,v-s.speed);v=s.speed});
       assert.equal(s.speed,0,text+' does not stop');assert.equal(notes.length,1,text+': '+notes);
       // W knows where a street ends, not that a wall stands across it a little earlier.
-      if(keys==='KeyW')assert.ok(jolt<(notes[0]===blocked?4:2.5),text+' does not roll to a stop');
+      if(keys==='KeyW')assert.ok(jolt<2.5,text+' does not roll to a stop');
       leave(p,text);ends++
     }
   }

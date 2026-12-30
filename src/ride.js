@@ -51,7 +51,7 @@ export class Ride{
   }
   reset(){
     this.look=this.rest=0;this.street=null;this.nearby=nobody;
-    this.aim=this.pace=this.held=this.side=this.press=0;this.stop=null;this.reverse=this.back=this.scraped=false;
+    this.aim=this.pace=this.held=this.side=this.press=this.stuck=0;this.stop=null;this.reverse=this.back=this.scraped=false;
     this.lean=this.brake=this.wish=this.grab=this.tuck=this.grade=this.scrub=0;this.most=30;
     this.motor?.reset()
   }
@@ -129,9 +129,11 @@ export class Ride{
       if(way>1e-4)this.grade=mix(this.grade,clamp((s.foot-foot)/way*Math.sign(go),-.2,.2),1-Math.exp(-way/2));
       p.eye=mix(p.eye,s.foot+eye.y,1-Math.exp(-12*delta))
     }
+    this.stuck=ahead&&moved<.7*dt?this.stuck+dt:0;
     // Explain it also to a rider who keeps steering into a closed street.
+    if(ahead==='street'&&[[3,0],[-3,0],[0,3],[0,-3]].some(([a,b])=>w.collide(s.x+a,s.z+b,0)==='boundary'))ahead='boundary';
     const notice=ahead&&(notices[ahead]??obstacle);
-    if(notice&&(moved<.08*dt||this.press===1)&&performance.now()>p.lastNotice){
+    if(notice&&(moved<.08*dt||this.stuck>.4||this.press===1)&&performance.now()>p.lastNotice){
       p.notice(notice);p.lastNotice=performance.now()+5700
     }
     p.distance+=moved;
@@ -203,6 +205,11 @@ export class Ride{
     }
     // Looking ahead takes the longest. About sixty times a second is enough at any speed.
     if((this.glance-=delta)<0){this.safe=this.clear(v);this.glance=.016}
+    // Where the way ends, the engine idles and its rider only pushes on, until there is a way again.
+    if(this.stuck>.5&&this.aim>0){
+      this.engine.turn(0,0,delta);this.engine.push(0);this.wish=this.grab=0;
+      return Math.min(v+easy*delta,walkBack,this.safe)
+    }
     const n=Math.ceil(delta/.004);
     for(let i=0;i<n;i++)v=this.step(v,this.safe,delta/n);
     return v
@@ -238,6 +245,8 @@ export class Ride{
     if(this.pace||this.aim===null)this.wish=0;
     want=Math.min(want,room);firm=Math.min(firm,room);
     const push=Math.min(engine.push(mass*want+against),lift,hold),free=(push-against)/mass;
+    // At speed the air alone takes more than S asks for. The brakes still add to it.
+    if(this.stop===soft)firm=Math.min(firm,free-soft/2);
     const grab=clamp(free-firm,0,Math.max(0,braking*left+Math.min(0,push)/heavy));
     this.grab+=clamp(grab-this.grab,-braking*dt*8,braking*dt/b.brake[1]);
     return Math.max(0,v+(free-this.grab)*dt)
@@ -245,8 +254,6 @@ export class Ride{
   // It turns by leaning, and takes longer to tip into a bend the faster it goes. It comes up more
   // easily. In a street corner the bars do most of it.
   turning(turn,v,delta){
-    // At speed the air alone takes more than S asks for. The brakes still add to it.
-    if(this.stop===soft)firm=Math.min(firm,free-soft/2);
     const fast=Math.abs(v),rate=turn*turnRate(v,this.most),[calm,quick]=this.bike.ride.tip;
     const more=(Math.atan(v*rate*RAD/gravity)/RAD-this.lean)*(1-Math.exp(-delta*16));
     const tip=delta*(more*this.lean<0?1.7:1)*(calm+(quick-calm)*Math.exp(-fast/25))/(1+(fast/90)**2);

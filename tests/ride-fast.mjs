@@ -77,7 +77,7 @@ function road(start,way,length){
 // ---- With an open throttle it still stops by itself where a street ends for good, at a dead end or
 // the edge of the map, also round a bend. Its rider reads why.
 {
-  let ends=0,fastest=0;
+  let ends=0,edges=0,fastest=0;
   for(const last of net.pieces)for(const end of [0,1]){
     if(!last.open[end])continue;
     // Back along the street as far as it hardly bends.
@@ -98,14 +98,17 @@ function road(start,way,length){
       Object.assign(s,{x:a,z:b,yaw:(bearing(line.slice(1))+360)%360,foot:w.floor(a,b)});notes.length=0;
       let v=p.forward=Math.min(performance.top*mph,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
       for(;t<40&&(v>.65||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
-      hold(p,'KeyW ShiftLeft',5);
+      p.pad=[0,0];hold(p,'KeyW ShiftLeft',5);
       const gap=Math.hypot(s.x-x,s.z-z),what=`${id} at the end of ${last.name}`;
       assert.ok(gap<last.half+4&&s.speed<.65,`${what} stops ${gap} m away`);
-      assert.ok(hit<3,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
+      assert.ok(hit<3,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained');
+      // Held there, the engine idles. And the edge of the map is called that.
+      const {engine}=p.ride;assert.ok(engine.load<.05&&engine.rpm<p.ride.bike.engine.idle*1.1,`${what} the engine turns at ${engine.rpm}`);
+      if(w.collide(x+2*u,z+2*v,.3)==='boundary'){edges++;assert.match(notes[0],/edge of the campus/,what)}
     }
     ends++
   }
-  assert.ok(ends>14&&fastest>70,`${ends} ends, ${fastest/mph} mph`)
+  assert.ok(ends>14&&edges>9&&fastest>70,`${ends} ends, ${edges} times the edge of the map, ${fastest/mph} mph`)
 }
 // ---- At 200 mph on Campus Drive, someone or something in the lane a third of a mile on, round a bend.
 // It stops short of them without a jolt, and rides past everyone who is not in its way.
@@ -132,7 +135,7 @@ function road(start,way,length){
   const person=(d,side,vx=0,vz=0)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),vx,vz}};
   const free=go('racer',{cars:[],people:[]}).v;assert.ok(free>top*.85,`only ${free} m/s on a free street`);
   for(const {id} of chosen)for(const [what,all] of [['car',{cars:[car(720,0)],people:[]}],['person',{cars:[],people:[person(720,0)]}]]){
-    const {v,least,jolt}=go(id,all);
+    const {v,least,jolt}=go(id,all,20,28);
     assert.ok(v<.2&&least>.3&&least<3,`${id} stops ${least} m from a ${what}, ${v} m/s`);assert.ok(jolt<18,`${id} brakes with ${jolt} for a ${what}`)
   }
   // One that comes the other way in its own lane, and people on both sides of the lane.
