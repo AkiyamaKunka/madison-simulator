@@ -800,6 +800,7 @@ function physics(now){
     const {drone}=game,homing=drone.homing;
     // Leave the return paused while a photo is framed.
     if(!homing||view==='game')drone.tick(Math.min(.38,(now-lastTick)/1000));
+    if(state.mode==='moto')player.ride.wait((now-lastTick)/1000);
     lastTick=now;
     if(homing&&!drone.homing)pilot.returning(false);
     if(drone.homing?.done&&view==='game')land();

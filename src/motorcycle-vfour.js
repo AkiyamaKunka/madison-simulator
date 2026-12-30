@@ -45,9 +45,22 @@ export const vfour=motorcycle({
       [16000,85.1],[16250,83.8],[16500,82.2]],
     shut:[[2000,9],[6000,14],[10000,20],[14000,28],[16000,33]]},
   // Two quick pairs of beats, then a long gap: 0, 90, 290 and 380 degrees of 720.
-  sound:{fire:[[0,1],[.125,.96],[.4028,.93],[.5278,.97]],width:12,floor:38,
+  sound:{fire:[[0,1],[.125,.926],[.4028,1],[.5278,.955]],width:12,floor:38,
     peaks:[[820,.9,4],[360,1.1,4],[96,1.1,4]],
     open:[350,.16,2600],drive:[.42,.5],clip:2,hiss:[900,.13,.0025,.009],level:[.027,.016,.009],horn:[420,505]},
+  // What the numbers mean stands in motorcycle-sport.js.
+  voice:{
+    pipes:[[.449,0,2],[.526,1,3]],back:.526,box:[[134,1.66,7.03]],
+    rise:[16.5,.199],snap:.135,crack:[.17,.822],push:.286,loose:.197,rush:[.23,.237],
+    dull:[3970,8150],tone:[11.1,6.92,-3.38,-2.13,-.521,-4.96,-10.4],
+    intake:{length:.23,air:[[130,1.2,4]],rush:.3,level:-5},
+    metal:{ring:[[1350,1],[2250,.9],[3600,.8],[5600,.5]],tick:1,whine:[[60,.08],[22,.03]],rustle:.043,level:-13.5,plates:-8},
+    loud:{idle:-41.2,climb:3.7,full:-20.7,fall:3.4},
+    starter:{rpm:300,whine:1050,sing:.22,grind:.35,breath:.6,give:.13,level:1},
+    clunk:{heavy:.9,bright:1.3,level:1.1},final:{mesh:20.6,rattle:.5,level:.06},
+    limit:{hz:11,deep:.9,soft:.004},flap:{shut:900,open:9000,loss:5},
+    crackle:.8,screen:.9
+  },
   // Wet weight without fuel [o] and 17 l of it. down: what the wings press, N at 1 m/s, growing with the
   // square of the speed [e]. Top speed [o] and 0 to 60 mph of the 2019 bike [m] set air and lift.
   ride:{mass:199.2,front:.5,height:.67,base:1.477,radius:.328,wheels:9,air:[.33,.42],roll:[.014,3e-6],

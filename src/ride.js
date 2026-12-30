@@ -141,6 +141,8 @@ export class Ride{
     this.settleView(dt);
     return moved
   }
+  // Its rider flies the drone. It stands where it is and idles.
+  wait(dt){this.engine.update({},dt)}
   // From the seat. The motorcycle leans about its own length, whichever way the rider looks.
   view(cam,still,zoom){
     const p=this.player,s=p.state,look=this.look*RAD,lean=still?0:p.tilt,fast=Math.max(0,p.speed-26);

@@ -50,8 +50,21 @@ export const racer=motorcycle({
       [7000,.47],[7125,.46],[7500,.48],[8000,.55],[8500,.66],[9000,.75],[9500,.77],[10000,.8],[10500,.83],
       [11000,.86],[11500,.9],[12000,.93],[12500,.96],[13900,.96],[14600,1]]}},
   // Four even pulses in two turns of the crank, almost of one strength.
-  sound:{fire:[[0,1],[.25,.84],[.5,.97],[.75,.80]],width:16,floor:36,peaks:[[900,.8,6],[180,1.1,4]],
+  sound:{fire:[[0,1],[.25,.879],[.5,.951],[.75,.734]],width:16,floor:36,peaks:[[900,.8,6],[180,1.1,4]],
     open:[400,.14,2600],drive:[.40,.5],clip:1.5,hiss:[900,.12,.0022,.009],level:[.030,.015,.012],horn:[405,510]},
+  // What the numbers mean stands in motorcycle-sport.js.
+  voice:{
+    pipes:[[.53,0,2],[.403,1,3]],back:.3,box:[[77.2,1.17,4.02],[432,2.19,4.09],[443,1.71,3.12],[833,1.51,-5.68]],
+    rise:[14.9,.668],snap:.0818,crack:[.093,.285],push:.402,loose:.108,rush:[.246,.215],
+    dull:[4850,3140],tone:[7.5,-2.96,-2.09,-.938,-8.46,-10,-19.2],
+    intake:{length:.28,air:[[66,1.2,4]],rush:.25,level:-12},
+    metal:{ring:[[1250,1],[2100,.9],[3300,.8],[5200,.4]],tick:1,whine:[[92,.07]],rustle:.028,level:-17},
+    loud:{idle:-39.6,climb:2.4,full:-22.3,fall:3.6},
+    starter:{rpm:280,whine:1150,sing:.25,grind:.3,breath:.6,give:.12,level:2},
+    clunk:{heavy:.95,bright:1.1,level:1.1},final:{mesh:23,rattle:.5,level:.055},
+    limit:{hz:10,deep:.85,soft:.005},flap:{shut:1500,open:6000,loss:2.5},
+    crackle:2.5,screen:.9
+  },
   // 0 to 60 mph and brakes from Cycle World's test of the 2020 US bike [m].
   ride:{mass:198,front:.504,height:.68,base:1.456,radius:.318,wheels:10.4,air:[.37,.45],roll:[.014,3e-6],
     down:.0326,grip:1.1,lift:.82,brake:[.875,.15],lean:55,tip:[45,90]}
