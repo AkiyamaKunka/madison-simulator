@@ -6,6 +6,7 @@ import {RAD} from './geo.js';
 
 export const sport=motorcycle({
   id:'sport',name:'Kawasaki Ninja 650 KRT',note:'Lime green · 2 cylinders',
+  performance:{hp:67,sixty:3.5,top:120},
   color:'#3f8516',                     // in the list, dark enough for a white icon
   load:()=>import('./motorcycle-sport-model.js'),
   // Width over the mirrors, and without them over the ends of the bars.

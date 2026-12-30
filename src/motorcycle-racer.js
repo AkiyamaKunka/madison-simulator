@@ -7,6 +7,7 @@ import {RAD} from './geo.js';
 
 export const racer=motorcycle({
   id:'racer',name:'BMW S 1000 RR',note:'White, blue and red · 4 cylinders',
+  performance:{hp:205,sixty:3.1,top:188},
   color:'#2459a8',
   load:()=>import('./motorcycle-racer-model.js'),
   // Width over the mirrors, and without them over the ends of the bars.

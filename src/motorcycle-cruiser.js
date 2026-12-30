@@ -6,6 +6,7 @@ import {RAD} from './geo.js';
 
 export const cruiser=motorcycle({
   id:'cruiser',name:'Harley-Davidson Fat Boy',note:'Dark red and chrome · 2 cylinders',
+  performance:{hp:104,sixty:3.9,top:118},
   color:'#3f1b1a',
   load:()=>import('./motorcycle-cruiser-model.js'),
   // Its maker says 2.365 m and 1.12 m. On the maker's own photos it is 2.29 m

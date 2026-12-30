@@ -6,6 +6,7 @@ import {RAD} from './geo.js';
 
 export const tourer=motorcycle({
   id:'tourer',name:'Honda Gold Wing',note:'Candy red · 6 cylinders',
+  performance:{hp:125,sixty:4.2,top:112},
   color:'#8a1226',load:()=>import('./motorcycle-tourer-model.js'),
   size:{length:2.615,width:1.074,body:.905,height:1.44,wheelbase:1.695,seat:.745,rake:30.5*RAD,lock:30*RAD},
   nose:1.17,tail:1.45,

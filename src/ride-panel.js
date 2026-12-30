@@ -4,8 +4,8 @@ import {icon} from './interface.js';
 // What the rider of the motorcycle sees and reads: the limit beside the speed, the horn, the street
 // when getting on, the controls the first time and the way to other motorcycles the second time. ride.js moves the motorcycle.
 const controls={
-  keys:'W to ride at the limit · Shift for 45 mph · Space to brake',
-  touch:'Stick up to ride · Further for 45 mph · Down to brake'
+  keys:'W to ride at the limit · Shift for full throttle · Space to brake',
+  touch:'Stick up to ride · Further for full throttle · Down to brake'
 };
 const others={keys:'7 again for another motorcycle',touch:'Tap Moto again for another motorcycle'};
 export class RidePanel{

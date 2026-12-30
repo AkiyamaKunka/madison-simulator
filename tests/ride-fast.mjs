@@ -2,6 +2,7 @@
 // The motorcycle at up to 200 mph: what it sees ahead, dead ends and the edge of the map, cars and
 // people far away, friends, the streets that load around it, and the view from the seat.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {CampusLife} from '../src/life.js';
 import {Traffic} from '../src/life-traffic.js';
@@ -11,6 +12,8 @@ import {Street} from '../src/street.js';
 import {RAD,dist,random} from '../src/geo.js';
 import {mph} from '../src/streets.js';
 import {spare} from '../src/ride-ahead.js';
+import {BIKES,figures} from '../src/motorcycle-garage.js';
+import {drawn} from './motorcycle-dash-ink.mjs';
 import {chosen} from './motorcycles.mjs';
 import {bearing,course,hold,net,notes,rider,steer,w} from './riding.mjs';
 
@@ -190,5 +193,52 @@ const open=p=>{
     const [slow,fast]=seen;
     assert.ok(fast.curbs>=slow.curbs+48&&fast.props>=slow.props+48,`at quality ${q} they stand ${JSON.stringify(seen)} m ahead`);
     assert.ok(slow.most<=[17,27,38][q]&&fast.most<slow.most*1.8,`at quality ${q} there are ${JSON.stringify(seen)}`)
+  }
+}
+// ---- The list and the README tell the same figures of each one.
+{
+  const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+  for(const b of BIKES){
+    const {name,performance:{hp,sixty,top}}=b;
+    assert.ok(hp>=50&&hp<250&&hp%1===0&&top%1===0&&top>100&&top<=200&&Math.abs(sixty*10-Math.round(sixty*10))<1e-9,name);
+    assert.equal(figures(b).replaceAll('\u00a0',' '),`${hp} hp · 0–60 in ${sixty.toFixed(1)} s · ${top} mph`);
+    assert.ok(readme.includes(`| ${name} | ${hp} hp | ${sixty.toFixed(1)} s`)&&new RegExp(`\\| ${name} .*\\| ${top} mph \\|`).test(readme),name+' in the README')
+  }
+}
+// ---- Every dash has room for three digits beside the sign, and its scale ends beyond the top speed.
+for(const b of chosen){
+  const {top}=b.performance,{gauge}=await b.load();
+  for(const [mph,limit] of [[88,25],[100,25],[top,35],[top,0],[199,25]]){
+    const {texts,boxes}=await drawn(b,{mph,limit,gear:6,time:'12:41',trip:12.3}),{x,y,size,align}=texts.find(t=>t.text===String(mph));
+    // A bold digit is at most .6 of its size wide in the font of the game, and .72 of it high.
+    const wide=.6*size*String(mph).length,left=align==='right'?x-wide:x,all=[left,y-.72*size,left+wide,y];
+    assert.ok(left>0&&left+wide<b.dash[0],`${mph} does not fit the dash of ${b.name}`);
+    if(mph>99)for(const [a,c,w,h] of boxes)assert.ok(all[0]>a+w-2||all[2]<a+2||all[1]>c+h-2||all[3]<c+2,`${mph} covers something at ${a},${c} on the dash of ${b.name}`)
+  }
+  const [,dial]=gauge.match(/clamp\(pace,0\.,(\d+)\./)??[],[,line]=gauge.match(/pace\/(\d+)\./)??[];
+  assert.ok(!/\bpace\b/.test(gauge)||+(dial??line)>=top,`the scale of ${b.name} ends at ${dial??line} mph`)
+}
+// ---- From the seat: up to 45 mph the picture is as ever. Beyond, it gets wider little by little, and
+// shakes no faster than at 45 mph. With Reduce motion neither happens.
+{
+  const [s,p]=rider(-160,409,270),camera=new T.PerspectiveCamera(70,16/9,.07,10500),{ride}=p;ride.tuck=1;
+  const shot=(v,still=false)=>{p.speed=v;p.camera(camera,still);return {fov:camera.fov,y:camera.position.y-p.eye}};
+  p.bob=1;p.distance=3;
+  const wide=v=>64+5+Math.min(22,Math.max(0,v-4))*.45;
+  for(const v of [0,4,11.2,20.1,26])near(shot(v).fov,wide(v),1e-6,'the view angle');
+  let last=shot(26).fov;
+  for(let v=27;v<=89.4;v++){const {fov}=shot(v);assert.ok(fov>last&&fov-last<.2,`${fov} degrees at ${v} m/s`);last=fov}
+  assert.ok(last>wide(89)+3&&last<wide(89)+6,'the view angle at 200 mph is '+last);
+  near(shot(89,true).fov,69,1e-6,'still');near(shot(89,true).y,0,1e-9,'still');
+  near(shot(89).y,-.045,.0031,'behind the screen');near(shot(20).y,0,.0031,'upright in town');
+  // The shaking for each moment: at most a quarter of a turn from one frame to the next.
+  ride.tuck=0;
+  for(const v of [11.2,20.1,45,89.4]){
+    let most=0,before=null;p.distance=0;ride.over=0;
+    for(let i=0;i<240;i++){
+      p.speed=v;p.distance+=v*dt;ride.settleView(dt);const phase=ride.road*Math.PI/.89*.76;
+      if(before!==null)most=Math.max(most,phase-before);before=phase
+    }
+    near(most,Math.min(v,20.2)*dt*Math.PI/.89*.76,1e-6,`shaking at ${v} m/s`);assert.ok(most<Math.PI/2)
   }
 }

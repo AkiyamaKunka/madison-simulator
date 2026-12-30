@@ -7,6 +7,7 @@ import {RAD} from './geo.js';
 
 export const vfour=motorcycle({
   id:'vfour',name:'Ducati Panigale V4 R',note:'Red · 4 cylinders in a V',
+  performance:{hp:206,sixty:3.1,top:197},
   color:'#b3201a',load:()=>import('./motorcycle-vfour-model.js'),
   // Width over the mirrors, and without them over the ends of the bars.
   size:{length:2.112,width:.82,body:.748,height:1.188,wheelbase:1.477,seat:.859,rake:24*RAD,lock:24*RAD},
