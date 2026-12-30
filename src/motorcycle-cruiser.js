@@ -66,6 +66,6 @@ export const cruiser=motorcycle({
   },
   // The floorboards scrape at 25.6 degrees [o]. cap: its electronics hold 190 km/h [o], here in m/s.
   // Nobody has timed this one. Clutch, air and brakes follow from tests of its sisters, Cycle World [e].
-  ride:{mass:315,front:.435,height:.57,base:1.651,radius:.317,wheels:14,air:[.58,.62],roll:[.015,1e-6],
+  ride:{mass:315,front:.435,height:.57,radius:.317,wheels:14,air:[.58,.62],roll:[.015,1e-6],
     grip:1.1,lift:1,brake:[.8,.2],lean:25.6,tip:[20,25],cap:52.8}
 });

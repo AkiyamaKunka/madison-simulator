@@ -1,5 +1,6 @@
 // The motorcycle's sound, made in code and played through the game's mixer.
-//   const sound=new MotorcycleSound(audio,engine,bike); // audio is the game's Outdoors, engine is moved by ride.js
+//   const sound=new MotorcycleSound(audio,engine,bike); // audio is the game's Outdoors, ride.js moves
+//                                                       // the engine
 //   sound.update({ear},dt);                             // every frame while riding
 //   sound.stop();  sound.horn();  sound.leave();        // leave: for good, another one was chosen
 // ear is empty on the seat. For someone who listens from outside it is {far,behind}: meters, and

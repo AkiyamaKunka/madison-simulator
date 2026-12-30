@@ -92,8 +92,7 @@ await each(bike=>{
 }
 
 // ---- The loops
-// Before, the whole sound was three oscillators and this test looked at their waves. Now the
-// engine is a row of loops, so the test looks at the loops and then listens.
+// The engine is a row of loops. The test looks at them, and then listens.
 const audio=setup(),first=new MotorcycleSound(audio,new Stand(bike),bike);
 first.prepare();clearTimeout(first.later);
 let pieces=1;while(!first.push(0))pieces++;
@@ -121,8 +120,7 @@ const start=(engine=new Stand(bike))=>{const r=begin(bike,engine,false);r.sound.
 const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(19200);
 
 // ---- The tone
-// Before, the pulses of one wave were compared with the numbers they came from. Now what comes
-// out of the loudspeaker is compared with what recordings show, see motorcycle-tones.mjs.
+// What comes out of the loudspeaker is compared with what recordings show, see motorcycle-tones.mjs.
 {
   const missed=[];
   for(const state of ['idle','town','full']){
@@ -137,8 +135,7 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   for(const at of TONES[bike.id].also??[])assert.deepEqual(judgeAlso(at,measure(steady({rpm:at.rpm,load:at.load,gear:2}),at.rpm)),[])
 }
 // ---- Loudness
-// Before, none could be more than a quarter louder than the lime one. The real ones differ by 19 dB
-// when standing. The game keeps their order, over all motorcycles below, and squeezes the rest.
+// The real ones differ by 19 dB when standing. The game keeps their order, over all motorcycles below, and squeezes the rest.
 {
   const still=steady({rpm:idle}),wide=steady({rpm:limiter*.96,load:1,gear:2}),half=steady({rpm:limiter/2,load:.1});
   const l=levels[bike.id]={idle:loudness(still),half:loudness(half),full:loudness(wide)};
@@ -175,7 +172,7 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   for(const t of turns){const d=Math.abs(t-turns[0]);assert(Math.min(d,1-d)<1e-6,'the loops drift apart by '+d)}
 }
 // ---- No click
-// New: every change a rider can make, listened to sample by sample, twice. First with loops that
+// Every change a rider can make, listened to sample by sample, twice. First with loops that
 // hold one value and with all noises silent: then what comes out is how loud each moment is, and
 // no jump can hide behind the noise of an engine. After that with the real loops. Chance is
 // switched off so that a pop from the exhaust is not taken for a click.
@@ -224,7 +221,7 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   Math.random=chance
 }
 // ---- Until the loops are there
-// New: they take a moment to make, and until then the plain sound plays. The change is smooth.
+// They take a moment to make, and until then the plain sound plays. The change is smooth.
 {
   const r=start(new Engine(bike)),{sound}=r,count=r=>r.ctx.sounding().length;sound.made=null;sound.prepare=()=>{};
   const before=hear(r,1,{speed:8,throttle:.6});assert(rms(before.subarray(24000))>.004,'nothing to hear without the loops');
@@ -248,7 +245,7 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   assert.deepEqual([engine.time,engine.rpm,engine.gear],[time,rpm,gear])
 }
 // ---- Where one listens
-// New: the drone hears the motorcycle too.
+// The drone hears the motorcycle too.
 {
   const p={state:{x:10,z:20,yaw:90},eye:1.4};
   const back=earOf({x:4,y:1.4,z:20},p),front=earOf({x:16,y:1.4,z:20},p);
@@ -262,7 +259,7 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   const r=start(),{sound,ctx,audio}=r,ride={rpm:idle*3,load:.5,gear:2,speed:11};
   hear(r,.2,ride);const count=ctx.made,sources=ctx.sounding().length;hear(r,1.5,ride);
   assert.equal(ctx.made,count,'the graph is built once');
-  // Before, there were three sources. Now it is one for each step, and noise, chain and unrest.
+  // One source for each step, and noise, chain and unrest.
   assert.equal(sources,steps.length+3);
   // Everything leads to the game's own mixer and nothing goes round it.
   const inner=[...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination);

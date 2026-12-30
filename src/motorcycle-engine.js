@@ -2,7 +2,8 @@
 // its dash follow them. The gearbox shifts by itself, so there is nothing to learn.
 //   const engine=new Engine(bike);                  // bike from motorcycle-garage.js
 //   engine.turn(speed,pace,dt);                     // a small step: gear, clutch, revs. m/s and s
-//   engine.push(force);                             // open the throttle for this push of the rear wheel, in N. Returns what comes of it
+//   engine.push(force);                             // open the throttle for this push of the rear
+//                                                   // wheel, in N. Returns what comes of it
 //   engine.update({speed,throttle,brake,pace},dt);  // both, where the speed is given
 // pace is 0 in town, 1 with an open throttle and -1 for braking hard.
 // To read: rpm, gear (0 neutral), load (0 shut to 1 wide open), clutch (0 open to 1 closed), cut (1

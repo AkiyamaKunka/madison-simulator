@@ -62,7 +62,7 @@ await each(async(b,model)=>{
   for(const [k,n] of [['open',3],['drive',2],['hiss',2],['level',2],['horn',2]])numbers(sound[k],n,'sound.'+k);
   for(const f of sound.horn)between(f,300,600,'horn');for(const p of sound.peaks)numbers(p,3,'a peak');
   numbers([ride.mass,ride.front,ride.height,ride.base,ride.radius,ride.wheels,ride.grip,ride.lift,ride.lean],9,'ride');for(const k of ['air','roll','brake','tip'])numbers(ride[k],2,'ride.'+k);
-  near(ride.base,size.wheelbase,.006,'wheelbase');between(ride.radius/wheels.rear.r,.95,1.01,'a loaded tire is a little smaller');
+  between(ride.radius/wheels.rear.r,.95,1.01,'a loaded tire is a little smaller');
   between(b.braking,7.2,9.5,'brakes');between(b.lean[1],25,56,'most lean');assert(b.lean[0]<b.lean[1]&&Math.abs(b.lean[1]-ride.lean)<.05);assert(ride.tip[0]<=ride.tip[1]);
   // Its shapes come through one door.
   for(const k of ['machine','fixed','steered','face'])assert.equal(typeof model[k],'function',k+'()');

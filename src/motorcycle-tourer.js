@@ -57,6 +57,6 @@ export const tourer=motorcycle({
     crackle:0,screen:.6
   },
   // cap: its electronics hold 180 km/h [o], here in m/s. Brakes from Cycle World's test of 2020 [m].
-  ride:{mass:383,front:.435,height:.57,base:1.695,radius:.306,wheels:12,air:[.6,.6],roll:[.016,1e-6],
+  ride:{mass:383,front:.435,height:.57,radius:.306,wheels:12,air:[.6,.6],roll:[.016,1e-6],
     grip:1.1,lift:1,brake:[.825,.2],lean:33,tip:[30,45],cap:50}
 });

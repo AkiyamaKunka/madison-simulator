@@ -122,11 +122,11 @@ for(const s of [1,-1]){
 // What is in the picture. The camera below is the game's own on a motorcycle.
 let draws=0;
 const renderer={autoClear:true,clearDepth(){},render(){draws++}},world=new T.PerspectiveCamera();
-const rider={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,turn:0,distance:0,bob:0,ride:{lean:0,look:0,values:{speed:0,throttle:0,brake:0,limit:25}}};
+const rider={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,turn:0,distance:0,bob:0,ride:{lean:0,look:0,values:{brake:0,limit:25}}};
 const view=(w,h,{speed=0,lean=0,look=0,pitch=-4,turn=0,reduced=false}={})=>{
   world.aspect=w/h;world.fov=(world.aspect<.9?82:world.aspect>2.1?64:69)+Math.max(0,speed-4)*.45;
   world.position.set(0,eye.y,0);world.rotation.set(pitch*RAD,-look*RAD,0,'YXZ');world.updateMatrixWorld(true);world.updateProjectionMatrix();
-  Object.assign(rider,{speed,turn});rider.state.pitch=pitch;Object.assign(rider.ride,{lean,look});rider.ride.values.speed=speed;
+  Object.assign(rider,{speed,turn});rider.state.pitch=pitch;Object.assign(rider.ride,{lean,look});
   seat.raising=1;seat.lastYaw=null;
   seat.render(renderer,world,rider,0,false,reduced);
   seat.scene.updateMatrixWorld(true);seat.cam.updateMatrixWorld(true)

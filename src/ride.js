@@ -342,5 +342,5 @@ export class Ride{
     }))
   }
   // For the sound and the dash: meters per second, 0 to 1, 0 to 1, miles per hour.
-  get values(){return {speed:Math.abs(this.player.forward),throttle:this.engine.load,brake:this.brake,limit:this.limit}}
+  get values(){return {brake:this.brake,limit:this.limit}}
 }

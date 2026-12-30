@@ -6,7 +6,7 @@
 import {TAU,clamp} from './geo.js';
 import {rate,piece,chance,filter,pass,pipe,push,outside,loudness,heat} from './motorcycle-loops.js';
 
-export const slow=8000; // samples a second of the signals that only move a gain
+const slow=8000; // samples a second of the signals that only move a gain
 const fit=(q,most)=>{let top=0;for(const v of q)top=Math.max(top,Math.abs(v));for(let i=0;i<q.length;i++)q[i]*=most/top};
 function* level(q,want){const g=10**((want-(yield* loudness(q)))/20);for(let i=0;i<q.length;i++)q[i]*=g}
 

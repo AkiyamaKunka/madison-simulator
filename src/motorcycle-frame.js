@@ -21,7 +21,7 @@ const reach=[[-146.7,-10.2,-27.4],[-116.4,-10.2,-44],[-54.1,-9.9,-57.5],[17.2,-7
 export const gravity=9.81,rider=80,density=1.2,growth=2.8e-6;
 
 export function motorcycle(b){
-  const {size,wheels,trail,engine,ride}=b,[near,far]=b.grips;
+  const {size,wheels,trail,engine}=b,ride={...b.ride,base:b.size.wheelbase},[near,far]=b.grips;
   // Millimetres along the grip to its end, up from it and back to the elbow,
   // as on the other cockpits. s is 1 for the right hand, on the negative side.
   const centre=plus(near,far).map(v=>v/2),along=unit(vec(near,far)),above=unit(plus([0,1,0],along,-along[1])),back=cross(above,along);
@@ -35,7 +35,7 @@ export function motorcycle(b){
     // A black jacket with a band in the color of the helmet's stripe.
     jacket:{cloth:[.040,.040,.044],band:tint(b.helmet.stripe),line:[.86,.86,.86]},
     lever:reach.map(p=>bar(-1,p)),
-    ...b,
+    ...b,ride,
     size:{body:size.width,...size},
     // How far forward the line is about which the bars turn, at a height.
     stem:y=>wheels.front.z+trail-slope*y,
