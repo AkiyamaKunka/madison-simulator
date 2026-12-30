@@ -208,7 +208,7 @@ void main(){
   vec3 N=toWorld(n),r=reflect(-toWorld(view),N);
   float fres=pow(1.-sat(dot(view,n)),4.),a=sat(dot(sun,r));
   float red=reds(albedo);
-  vec3 c=cloth?lit(albedo,N,sh):albedo*daylight(lit(vec3(1.),N,sh),albedo,red),shine=glare();
+  vec3 day=lit(vec3(1.),N,sh),c=albedo*(cloth?day:daylight(day,albedo,red)),shine=glare();
   if(cloth){
     c+=vec3(.671,.757,.837)*(.019+.13*fres)*(.63+.37*n.y);
     c+=shine*wear*sh*(.224*pow(a,23.)+.113*pow(a,6.));

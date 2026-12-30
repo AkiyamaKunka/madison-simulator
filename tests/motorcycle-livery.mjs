@@ -105,12 +105,12 @@ try{
     const light=new Light(renderer,palette,0);light.updateShadow(new T.Scene(),new T.Vector3(),true);
     const bike=bikeOf('sport'),{paint}=await bike.load(),scene=new T.Scene(),{front}=bike.wheels,out={};
     // A picture of what stands in the scene: w by h millimetres round a place, seen from a direction, k pixels each.
-    const shoot=(name,at,from,w,h,k=2)=>{
+    const shoot=(name,at,from,w,h,k=2,draw)=>{
       const cam=new T.OrthographicCamera(-w/2000,w/2000,h/2000,-h/2000,.01,9);
       cam.position.set(...at).addScaledVector(new T.Vector3(...from),2);if(from[1]>.9)cam.up.set(0,0,1);cam.lookAt(...at);
       for(const shade of [0,1]){
         light.u.shadeOn.value=-shade;
-        renderer.setSize(w*k,h*k);renderer.setClearColor(0xffffff);renderer.clear();renderer.render(scene,cam);
+        renderer.setSize(w*k,h*k);renderer.setClearColor(0xffffff);renderer.clear();draw?draw():renderer.render(scene,cam);
         const p=new Uint8Array(4*w*h*k*k);gl.readPixels(0,0,w*k,h*k,gl.RGBA,gl.UNSIGNED_BYTE,p);
         out[name+(shade?' in the shade':'')]={w:w*k,h:h*k,k,p:btoa(Array.from(p,v=>String.fromCharCode(v)).join(''))}
       }
@@ -131,6 +131,14 @@ try{
       patch(name,m=>S.rotor(m,front,.1,.15,.11,1,1,color),0,[.1,front.y,front.z],[1,0,0],320,320);
     patch('chain',m=>S.block(m,[.1,y,0],[.010,.012,.2],0,0x8d8f90,S.chain),0,[.1,y,0],[1,0,0],180,16,5);
     patch('tire',m=>S.tire(m,front,2,.22),0,[0,front.y,front.z],[0,0,1],100,240);
+    // The same paint from the seat: a wall of it before the rider's eyes, no hands and no screen in its middle.
+    const [{MotorcycleCockpit},{Engine},{MotorcycleMirrors}]=await Promise.all(['motorcycle-cockpit','motorcycle-engine','motorcycle-mirrors'].map(load)),{fixed,screen,...model}=await bike.load();
+    for(const [name,color] of [['candy',0x6e0a1c],['dark red',0x3f1b1a],['lime',S.lime]]){
+      const seat=new MotorcycleCockpit(light,new Engine(bike),bike,{...model,steered(){},fixed:m=>S.shell(m,[[-3,-2,1],[3,-2,1],[3,4,1],[-3,4,1]],[[0,1,2,3]],color,S.paint,{about:[0,1,2]})},new MotorcycleMirrors(undefined,bike.mirrorsOnBars));
+      const cam=new T.PerspectiveCamera(70,1,.05,99),still={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,ride:{}};
+      cam.position.set(0,1.5,0);cam.updateMatrixWorld(true);seat.raising=1;
+      shoot(name+' from the seat',[0,1.5,0],[0,0,1],200,200,1,()=>seat.render(renderer,cam,still,0,false,true));seat.dispose()
+    }
     // The shadow of the machine from above, with and without a foot on the road.
     light.sun.set(0,1,0);
     const cast=new MotorcycleShadow(scene,light,bike),[x,,z]=bike.pose.rest;
@@ -145,10 +153,10 @@ try{
   const pixels=name=>{const {w,h,at}=picture(name);return Array.from({length:w*h},(_,i)=>at(i%w,Math.floor(i/w)))};
   const dusk=' in the shade',most=(name,limit,what)=>{const c=pixels(name),m=middle(c.map(gray)),b=blue(c.filter(q=>gray(q)>=m));assert(b<limit,`${name} is ${what}: ${b.toFixed(3)}`)};
   // The shade is blue, and still no red turns purple and no metal blue. The lime stays lime.
-  for(const n of ['candy','dark red']){const k=blue(pixels(n+dusk))/blue(pixels(n));assert(k<1.1,`${n} turns purple in the shade: ${k.toFixed(3)}`)}
+  for(const n of ['candy','dark red','candy from the seat','dark red from the seat']){const k=blue(pixels(n+dusk))/blue(pixels(n));assert(k<1.1,`${n} turns purple in the shade: ${k.toFixed(3)}`)}
   for(const n of ['metal','casting','plate'])most(n+dusk,1.12,'blue');
   for(const n of ['vinyl','fins','tire'])most(n+dusk,1.2,'blue');
-  for(const n of ['lime','lime'+dusk]){const [r,g,b]=average(pixels(n));assert(g>1.7*r&&g>1.7*b,n+' is not lime')}
+  for(const n of ['lime','lime'+dusk,'lime from the seat','lime from the seat'+dusk]){const [r,g,b]=average(pixels(n));assert(g>1.7*r&&g>1.7*b,n+' is not lime')}
   // Glass of the mirrors: a pale sky, wherever it points.
   for(let i=0;i<8;i++)for(const by of ['',dusk]){const c=average(pixels('glass '+i+by));assert(gray(c)>.4&&c[2]>=c[0],`mirror glass ${45*i} degrees round${by}: ${c.map(v=>v.toFixed(2))}`)}
   // Vinyl has no blotches a centimetre wide. A radiator has lines that lie, none that stand.
