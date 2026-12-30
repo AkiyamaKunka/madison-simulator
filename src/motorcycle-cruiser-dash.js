@@ -27,12 +27,12 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   // The posted limit as the sign at the roadside, amber when over it.
   if(limit){
     const over=mph>limit+2;
-    box(88,350,59,74,9,'#f4f4ef',over?'#f0a63a':'#16181b',over?9:4);
-    text(limit,117.5,403,44,'#16181b',700,'center')
+    box(85,352,53,70,8,'#f4f4ef',over?'#f0a63a':'#16181b',over?8:4);
+    text(limit,111.5,401,40,'#16181b',700,'center')
   }
-  text(mph,345,436,mph>99?104:146,'#f4f6f7',700,'right');
-  text('mph',355,356,27,'#c3cad0',600);
-  text(gear||'N',388,436,68,gear?'#f4f6f7':'#5fd28a',700,'center');
+  text(mph,353,439,mph>99?112:164,'#f4f6f7',700,'right');
+  text('mph',361,354,25,'#c3cad0',600);
+  text(gear||'N',391,438,64,gear?'#f4f6f7':'#5fd28a',700,'center');
   text(time,144,482,44,'#e4e8eb',600);
   text(trip.toFixed(1),368,482,44,'#e4e8eb',600,'right')
 }

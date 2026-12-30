@@ -26,10 +26,10 @@ export const cruiser=motorcycle({
     foot:[.300,.3535,.150],toe:[-.18,.16],knee:.27,
     rest:[.335,.083,-.02],kneeRest:.30,
     hand:[.350,1.066,.096],arm:.42},
-  elbow:[.388,.924,-.160],shoulder:[.236,.790,-.706],
+  elbow:[.324,.854,-.160],shoulder:[.167,.701,-.688],
   // The gauge stands on the tank, lower than on other machines. So the camera
   // looks further down, over the bars and the lamp.
-  view:{y:1.48,z:-.345,down:[11,11],back:.688,pivot:.28,end:[.75,-.13],shade:[.70,.92]},
+  view:{y:1.48,z:-.395,down:[11,11],back:.646,pivot:.28,end:[.75,-.13],shade:[.70,.92]},
   // Lower x, y, z, upper x, y, z, half the width and half the length. Rider included.
   shadow:[[0,.16,-.09,0,.7,.15,.26,.44],[0,.7,.04,0,.93,.19,.18,.23],[0,.48,-.69,0,.78,-.63,.15,.38],
     [0,.6,.88,0,.65,.8,.09,.19],[0,.61,.68,0,1,.46,.19,.07],[0,.58,-.22,0,1.35,-.38,.27,.13],
