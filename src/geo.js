@@ -1,3 +1,6 @@
+import {gradePond,bridgeFloor,pondMaple} from './pond-site.js';
+import {gradePergola,gardenFloor} from './garden-site.js';
+import {ecbId,ecbFootprint,ecbTrees,skywalkId} from './ecb-site.js';
 import {markCourts,gradeCourts} from './rec-courts.js';
 import {prepareFields,reserveFields} from './lakeshore-fields.js';
 import {weeksTrees} from './weeks-site.js';
@@ -148,6 +151,7 @@ export class Campus {
     hospitalTrees(this.trees);
     weeksTrees(this.trees);
     loftsTrees(this.trees);
+    ecbTrees(this.trees);
     yield;
     restoreLinks(this);
     this.hillWalks=hillWalks(this.roads);
@@ -203,6 +207,8 @@ export class Campus {
     reserveSpans(this.paved);
     reserveFields(this);
     gradeCourts(this);
+    gradePergola(this);
+    gradePond(this);
     yield;
     gradePorticoes(this);
     gradeDairy(this);
@@ -229,6 +235,11 @@ export class Campus {
       const [x,z,X,Z]=bbox(b[6][0]);
       b.x=(x+X)/2;b.z=(z+Z)/2;b.r=Math.hypot(X-x,Z-z)*.5;
       if(b.sharedFacade)continue;
+      // A fully elevated link still belongs in the drawing and roof
+      // grids. An empty set of ground rings has no street contact.
+      if(b[0]===skywalkId&&b[6][0].length===8)b.groundRings=[];
+      if(b.groundRings?.length===0)continue;
+      if(b[0]===ecbId&&b[6][0].length===40)b.groundRings=[ecbFootprint(b[6][0])];
       // At street level the canopy has only a glass back and open ends.
       // Street furniture supplies the posts, benches and waste bin.
       if(b[0]===eastStop)b.groundRings=[backScreen(eastFrame)];
@@ -246,7 +257,8 @@ export class Campus {
     this.grovesGrid=new Grid(16);
     if(a===-3584&&b===-1792){
       this.addShoreGroves();
-      labTrees(this)
+      labTrees(this);
+      pondMaple(this)
     }
   }
   // Supplemental trees share the spatial and collision indices of
@@ -303,6 +315,8 @@ export class Campus {
   }
   floor(x,z){
     const y=this.altitude(x,z);
+    if(x> -1127&&x< -1096&&z>23&&z<36)return bridgeFloor(x,z,y);
+    if(x> -1121&&x< -1097&&z> -29&&z<13)return gardenFloor(x,z,y);
     if(x> -115&&x< -108&&z>44&&z<55)return courtFloor(x,z,y);
     if(x> -1790&&x< -1726&&z> -106&&z<178)return creekLevel(x,z,y);
     return unionFloor(x,z,driveFloor(x,z,Math.max(y,this.deck(x,z))));

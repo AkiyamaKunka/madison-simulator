@@ -1,5 +1,7 @@
+import {ecbId,northDoor} from '../src/ecb-site.js';
 // Run with node tests/district-geometry.mjs. Geometry, doorway projection
 // and pedestrian continuity. No renderer, external data or GPU required.
+import {checkMedicalCenter} from './district-medical-center.mjs';
 import {checkLanding,checkLandings} from './academic-landings.mjs';
 import {checkAcademicWalks} from './academic-walks.mjs';
 import assert from 'node:assert/strict';
@@ -27,6 +29,7 @@ import {checkChildrens} from './district-childrens.mjs';
 import {middletonId,entrance,lobby} from '../src/district-middleton-site.js';
 import {checkMiddleton} from './district-middleton.mjs';
 import {checkDeluca} from './district-deluca.mjs';
+import {checkRennebohm} from './district-rennebohm.mjs';
 import {checkHeights} from './district-heights.mjs';
 import {checkNielsen} from './district-nielsen.mjs';
 import {gym,farm,upper,lower,lateral,henry,plaza} from '../src/district-climbs.js';
@@ -58,7 +61,9 @@ const w=new Campus(JSON.parse(load('campus')),new Int16Array(height.buffer,heigh
 // The district worker passes a reduced environment to the building modules.
 const env={altitude:(x,z)=>w.altitude(x,z),floor:(x,z)=>w.floor(x,z),street:w.street};
 const mat=new T.MeshBasicMaterial({side:T.DoubleSide}),ray=new T.Raycaster();
+const pharmacy=[];
 const models=new Map(),community=[],office=[],deluca=[],nielsen=[];
+const center=[];
 const medical=new Map([[107463303,[]],[870590652,[]]]);
 const sideDoors=new Set([37749300,37727228,37751511]);
 const focus=new Set([56997838,1543013592,295708135,-18849422,49982700,38856039,37748615,39201160,39015616,37749302,39201161,38953076,1391651477,1531310168]);
@@ -70,9 +75,8 @@ const fitted=new Set([-19566386,37516020,37550804,37550805,37550807,37550815,377
 const budget=[0,0,0];
 let count=0,doors=0,walked=0,treads=0;
 for(const b of w.buildings){
-  // The Extension Building and Hamel Music Center have separate
-  // street-specific exteriors. Their directory stops remain valid.
-  const id=b[0],portal=id!==101606150&&id!==484383229&&academicDoors[id];
+  // The Extension Building uses a separate street-specific exterior.
+  const id=b[0],portal=id!==101606150&&academicDoors[id];
   const site=focus.has(id)||rises[id]||decks[id]||districtStyles.has(id);
   if(!site&&!portal&&!sideDoors.has(id))continue;
   let entry;
@@ -106,7 +110,9 @@ for(const b of w.buildings){
         m.ns[i]**2+m.ns[i+1]**2+m.ns[i+2]**2>.95,b[1]+' zero normal'
       )
     }
+    if(id===-19566386)center.push(m.mesh(mat));
     if(medical.has(id))medical.get(id).push(m.mesh(mat));
+    if(id===107463313)pharmacy.push(m.mesh(mat));
     if(id===37516023)deluca.push(m.mesh(mat));
     if(id===36969789)community.push(m.mesh(mat));
     if(id===38064535)nielsen.push(m.mesh(mat));
@@ -116,10 +122,10 @@ for(const b of w.buildings){
       // A door has handles and several real panes very close to its
       // anchor. A flat wall, or a stale fallback on a second elevation,
       // must not pass this check.
-      // Four entries have doors behind the mapped roof outline.
+      // These doors sit behind the mapped roof outline.
       const [x,z]=id===38953076?farm.point(0,-3.818):id===chemistryId?[mills.x,mills.z]:
         id===middletonId?[entrance[0],lobby.south]:id===weeksId?museumDoor:
-        id===loftsId?artEntrance:entry;
+        id===loftsId?artEntrance:id===ecbId?northDoor:entry;
       const Y=id===38953076?henry.h:w.altitude(x,z),{tile,pos}=m;
       let n=0;
       for(let k=0;k<tile.length;k++){
@@ -292,10 +298,12 @@ for(const [id,x,z,dx,dz] of [
   assert.equal(hit.tile,GLASS,'door glazing '+id);
   near(hit.depth,.998,.106,'door setback')
 }
+checkRennebohm(w,pharmacy);
 checkDeluca(w,deluca);
 checkHeights(w,community);
 checkNielsen(w,nielsen);
 checkChildrens(w,medical);
+checkMedicalCenter(w,center,walk);
 checkAcademicWalks(w);
 checkMiddleton(w,office);
 assert.equal(fitted.size,0,'untested landings '+[...fitted]);
