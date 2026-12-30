@@ -187,10 +187,14 @@ void main(){
     n=surfaceNormal(vPosition,n,grain.g,.00030);
     albedo*=.86+.28*grain.r;
   }else if(id==4.){
-    // The grip: a slotted collar, then four pads cut apart at a slant, each
-    // with one long slot on every side.
+    // The grip: a collar, slotted on some, then four pads cut apart at a slant,
+    // each with one long slot on every side.
+    float slot=1.;
+    #ifdef OWN_COLLAR
+      slot=smoothstep(.10,.16,abs(fract(uv.x*OWN_COLLAR)-.5));
+    #endif
     float a=uv.x*6.2832,k=(uv.y-.15)/.215+.13*sin(a+1.),pad=floor(k);
-    float slot=smoothstep(.10,.16,abs(fract(uv.x*16.)-.5)),dash=smoothstep(.02,.05,abs(fract(uv.x*3.+sign(at.x)*(.20-.30*(fract(k)-.5)))-.5));
+    float dash=smoothstep(.02,.05,abs(fract(uv.x*3.+sign(at.x)*(.20-.30*(fract(k)-.5)))-.5));
     dash=max(dash,smoothstep(.30,.34,abs(fract(k)-.5)));
     float collar=1.-step(.13,uv.y),fade=1.-smoothstep(.012,.05,max(fwidth(uv.y),.3*fwidth(uv.x)));
     float knob=mix(dash*smoothstep(.02,.07,abs(fract(k+.5)-.5)),slot,collar);

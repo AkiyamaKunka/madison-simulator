@@ -97,7 +97,7 @@ try{
   await page.goto(home);
   const shots=await page.evaluate(async home=>{
     const load=n=>import(home+'src/'+n+'.js'),T=await import('three');
-    const [{Light},{Motorcycles},{bikeOf},{MotorcycleShadow},S]=await Promise.all(['light','motorcycle','motorcycle-garage','motorcycle-shadow','motorcycle-shape'].map(load));
+    const [{Light},{Motorcycles},{bikeOf,BIKES},{MotorcycleShadow},S]=await Promise.all(['light','motorcycle','motorcycle-garage','motorcycle-shadow','motorcycle-shape'].map(load));
     const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,preserveDrawingBuffer:true}),gl=renderer.getContext();
     renderer.outputColorSpace=T.LinearSRGBColorSpace;
     // Plain noise stands in for the pictures of the game, one blue for its sky.
@@ -146,6 +146,14 @@ try{
       shoot(name+' from the seat',[0,1.5,0],[0,0,1],200,200,1,()=>seat.render(renderer,cam,still,0,false,true));seat.dispose()
     }
     light.u.skyDome.value=sky;
+    // The inner end of a grip on every motorcycle, rolled out on the wall once round.
+    for(const machine of BIKES){
+      const seat=new MotorcycleCockpit(light,new Engine(bike),bike,{...model,...await machine.load().then(({paint,gauge})=>({paint,gauge})),steered(){},
+        fixed:m=>S.shell(m,[[-3,-2,1],[3,-2,1],[3,4,1],[-3,4,1]],[[0,1,2,3]],0x222326,S.rubber,{about:[0,1,2],uv:p=>[p[0]/1.4,.07]})},new MotorcycleMirrors(undefined,bike.mirrorsOnBars));
+      const cam=new T.PerspectiveCamera(70,1,.05,99),still={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,ride:{}};
+      cam.position.set(0,1.5,0);cam.updateMatrixWorld(true);seat.raising=1;
+      shoot('collar '+machine.id,[0,1.5,0],[0,0,1],200,200,1,()=>seat.render(renderer,cam,still,0,false,true));seat.dispose()
+    }
     // The left hand of every character on its own, first as on foot, then as a rider: 60 mm round the wrist and the fingers.
     const [{People,animateStudent},{decodeVisitors},{CHARACTERS,characterStyle},{Helmet,seatRider},{imageFromBlob}]=await Promise.all(['people','visitor-library','characters','motorcycle-rider','game-assets'].map(load));
     light.visitors=decodeVisitors(await (await fetch(home+'public/world/visitors.gz')).arrayBuffer());
@@ -161,7 +169,7 @@ try{
       for(const gloves of [0,1]){if(gloves)helmet.wear(actor);actor.visitor.update(actor,0);shoot(`hand ${id} ${gloves}`,[x,y-.01,z+.05],[.2,.9,.3],80,80)}
       actor.mesh.removeFromParent();riders.push(id)
     }
-    out.riders=riders;own.dispose();shop.dispose();
+    out.riders=riders;out.bikes=BIKES.map(b=>b.id);own.dispose();shop.dispose();
     // The shadow of the machine from above, with and without a foot on the road.
     light.sun.set(0,1,0);
     const cast=new MotorcycleShadow(scene,light,bike),[x,,z]=bike.pose.rest;
@@ -184,6 +192,12 @@ try{
   {
     const [plain,stripes]=['casting from the seat','casting under stripes from the seat'].map(n=>pixels(n).map(gray)),apart=Math.max(...plain.map((v,i)=>Math.abs(v-stripes[i])));
     assert(apart<.02,'clouds on satin metal '+apart.toFixed(3))
+  }
+  // Only the lime machine has slots round the inner end of its grips.
+  for(const id of shots.bikes){
+    const {w,h,at}=picture('collar '+id),row=Array.from({length:w},(_,x)=>mean(Array.from({length:40},(_,y)=>gray(at(x,h-60+y))))),m=middle(row);
+    const slots=row.filter((v,x)=>v<.8*m&&!(row[x-1]<.8*m)).length;
+    assert(id==='sport'?slots>=14&&slots<=18:!slots,`${slots} slots round the grip of ${id}`)
   }
   // Glass of the mirrors: a pale sky, wherever it points.
   for(let i=0;i<8;i++)for(const by of ['',dusk]){const c=average(pixels('glass '+i+by));assert(gray(c)>.4&&c[2]>=c[0],`mirror glass ${45*i} degrees round${by}: ${c.map(v=>v.toFixed(2))}`)}

@@ -8,11 +8,13 @@
 //   vec3 livery(vec3 b,vec3 p)      the enamel: b its tint, p the place on the machine
 //   vec4 lamp(vec3 b,vec2 uv,vec3 p)   color of a lamp, and in w how much it glows
 // and may define OWN_RIM with vec3 rimPaint(vec3 b,vec2 uv), uv.y the radius,
-// and OWN_SEAM as the ends of a seam in the cover of the seat.
+// OWN_SEAM as the ends of a seam in the cover of the seat, and OWN_COLLAR as the
+// number of slots round the inner end of a grip.
 import {lime} from './motorcycle-shape.js';
 
 const glsl=c=>`vec3(${[16,8,0].map(s=>((c>>s&255)/255).toFixed(3))})`;
 export const paint=`
+#define OWN_COLLAR 16.
 const vec3 ebony=vec3(.055,.053,.058),pearl=vec3(.91,.92,.93),gold=vec3(.96,.63,.13),yellow=vec3(.98,.80,.20);
 // How far one pixel reaches along a direction, given as [forward, up].
 float reach(vec2 way,mat2 px){return max(dot(abs(way*px),vec2(1.)),.0002);}
