@@ -69,6 +69,7 @@ near(span(points(t=>t.id!==tread&&t.joint!==2),2)[0],-.998,.012,'the plate arm e
   for(const s of [-1,1]){
     assert(!(look([s*.260,.6183,3],[0,0,-1])?.at[2]>0),'the wing is closed at one end');
     assert(white(look([s*.260,.6183,.70],[s,0,0])),'the wing has no outer plate');assert(white(look([s*.260,.6183,.70],[0,1,0])),'the wing has no top');
+    const inside=ahead(s*.19,.63).color;assert(s>0?inside[2]>2*inside[0]:inside[0]>2*inside[2],'inside the wings it is blue on the left and red on the right');
     const under=look([s*.260,.6183,.70],[0,-1,0]);assert(white(under)&&under.at[1]>.55,'the wing has no floor')
   }
   assert(x1>span(points(t=>t.id===paint&&t.p.every(p=>p[1]>.78&&p[2]>.4)),0)[1]+.03,'the wings are wider than the fairing');
@@ -88,6 +89,7 @@ for(const s of [-1,1]){
   }
   for(const [z,y,what] of [[.30,.30,'pan'],[.40,.20,'point of the pan'],[.15,.88,'pad beside the tank'],[-.70,.90,'side of the tail']])assert(dark(beside(s,z,y)),what+' is not black')
 }
+assert(white(beside(-1,.305,.625))&&!white(beside(1,.305,.625)),'the lower panel reaches farther back on the right');
 assert(!beside(1,.415,.30)&&!beside(1,.415,.37)&&beside(1,.385,.30),'the pan starts just behind the front wheel');
 { // Round black covers: the clutch high on the right, the generator low on the left. Silver cylinders over them.
   const right=beside(-1,.014,.50),left=beside(1,.112,.413);
@@ -135,7 +137,8 @@ for(const s of [-1,1]){const t=beside(s,.574,.351);assert(t.color[2]>2*t.color[0
   const field=model.paint.indexOf('ownIn(ownField('),before=model.paint.slice(0,field);assert(/if\(left&&p\.y<1\.\)\{[^}]*$/.test(before),'black on the left only');
   for(const [x,y] of [[.08,.82],[.14,.87],[.20,.90],[.22,.85]]){assert(holds('ownField',x,y),'the black field is too small');assert(white(ahead(x,y))&&white(ahead(-x,y)),'no paint for the black field at '+[x,y])}
   assert(/if\(!left&&[^{]*\{\s*\/\/ Three gills/.test(model.paint),'the gills are on the right only');
-  assert(holds('ownTank',0,.30)&&holds('ownTank',-.06,.29),'a flash in three colors ahead of the filler cap')
+  assert(/if\(!left&&[^{]*\{\s*\/\/ Small letters/.test(model.paint)&&model.paint.split('ownIn(ownWord(').length===3,'small letters on the right, and on the nose');
+  assert(holds('ownTank',0,.30)&&holds('ownTank',-.06,.29)&&model.paint.includes('ownIn(ownTank('),'a flash in three colors ahead of the filler cap')
 }
 
 // ---- Red leaves behind, clear signals in the backs of the mirrors
@@ -169,7 +172,8 @@ for(const s of [-1,1]){ // Flat shields with six corners, pointed at the outer e
   const face=points(t=>t.id===visor,front),[x0,x1]=span(face,0),[y0,y1]=span(face,1),[z0,z1]=span(face,2),tall=Math.hypot(y1-y0,z1-z0);
   near(Math.hypot(x1-x0,tall)/.0254,6.9,.5,'the screen in inches');near((x1-x0)/tall,1.85,.12,'shape of the screen');
   near(Math.atan2(z1-z0,y1-y0)*180/Math.PI,43,3,'the screen leans back');near((y0+y1)/2,.955,.025,'height of the screen');near((z0+z1)/2,.590,.025,'place of the screen');
-  near(bike.dash[0]/bike.dash[1],(x1-x0)/tall,.02,'the picture fits the screen')
+  near(bike.dash[0]/bike.dash[1],(x1-x0)/tall,.02,'the picture fits the screen');
+  assert(points(t=>t.id===visor&&t.p[0][1]>.9).length,'others see the screen too')
 }
 { // Black yoke with a silver nut in the middle, yellow cap left, red cap right, a brown cup beside the red one.
   const color=(test,s)=>turned.filter(t=>test(t.color)&&t.p.every(p=>Math.abs(p[0]*s-.10)<.03&&p[1]>.95)).length;
@@ -197,6 +201,10 @@ function show(state){
   scale.slice(1).forEach((w,i)=>assert(w.x>scale[i].x+.05&&w.y<=scale[i].y+.01,'the band does not climb at '+w.t));
   assert(scale[0].y>.6&&scale[1].y>.6&&scale[7].y<.35&&scale[3].y-scale[4].y>2*(scale[6].y-scale[7].y),'a curve that is steep in the middle');assert(scale[7].color!==scale[6].color,'red from 14 thousand');
   const still=show({mph:0,gear:0,limit:0,time:'1:00',trip:0}),n=still.find(w=>w.t==='N'),[,r,q]=n.color.match(/#(..)(..)/).map(v=>parseInt(v,16));assert(q>1.5*r,'N is green');assert(!still.some(w=>w.t==='LIMIT'),'no sign without a limit');
+  const ink=(mph,limit)=>show({mph,gear:2,limit,time:'1:00',trip:0}).find(w=>w.t===String(mph)).color;
+  assert(ink(27,25)===ink(60,0)&&ink(28,25)!==ink(27,25),'the speed changes color above the limit');
+  assert([...model.gauge.matchAll(/k>([\d.]+)\?hot/g)].map(m=>+m[1]).every((k,_,all)=>all.length===2&&Math.abs(k-14)<.05),'the band is red from 14 thousand');
+  const [,full,wide,from]=model.gauge.match(/pace\/([\d.]+)\*([\d.]+)-3\..*?q\.x-([\d.]+)\)/);assert(+full===100&&+from+ +wide===bike.dash[0]-from,'the speed line fills the width at 100 mph');
   for(const moves of ['revs','pace'])assert(new RegExp('\\b'+moves+'\\b').test(model.gauge),`nothing follows the ${moves}`)
 }
 
