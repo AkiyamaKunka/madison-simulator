@@ -112,6 +112,24 @@ for(const v of [20,34,50,70,89]){
     assert(n>200&&off<.24&&back<.01&&slow<.11,`${v} m/s every ${every} ms: ${off} s off, ${back} s back, ${slow} too slow`)
   }
 }
+// A message through the room can be a quarter of a second late and the next one on time. The friend
+// rides on and does not start over in another place, at any speed only a motorcycle has.
+for(const v of [22,34,36,60,89]){
+  const friend=new FriendMotion(),late=[30,40,260,30,90,210,20,280,60],mail=[];
+  for(let n=0;n<40;n++)mail.push([n*275+late[n%late.length],n+1,v*n*.275]);
+  let last=null,step=0;
+  for(let now=0;now<10500;now+=1000/60){
+    while(mail[0]?.[0]<=now){
+      const [,n,x]=mail.shift(),count=friend.samples.length,{player:p,state:s}=forFriends({state:{...state,mode:'moto',x,z:0,yaw:90},player:{...player,forward:v,side:0}});
+      friend.receive(sample(n,s,p,0,0,false,false),now,false);assert(friend.samples.length>=Math.min(14,count+1),`${v} m/s: starts over at message ${n}`)
+    }
+    const at=friend.read(now);
+    if(now>1500&&last!==null)step=Math.max(step,Math.abs(at.x-last)/v);
+    last=at?.x??null
+  }
+  // Catching up after a late message is the same in seconds at every speed. Starting over takes .3.
+  assert(step<.15,`${v} m/s: ${step} s in one picture`)
+}
 // Whoever travels to another place does not glide there, not even from a fast motorcycle.
 {
   const friend=new FriendMotion(),at=(n,x,forward,ms)=>friend.receive(sample(n,forFriends({state:{...state,mode:'moto',x,z:0}}).state,{forward,side:0},0,0,false,true),ms,true);
