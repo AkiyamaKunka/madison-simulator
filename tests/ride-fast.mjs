@@ -244,7 +244,7 @@ function road(start,way,length){
     const {name,performance:{hp,sixty,top}}=b;
     assert.ok(hp>=50&&hp<250&&hp%1===0&&top%1===0&&top>100&&top<=200&&Math.abs(sixty*10-Math.round(sixty*10))<1e-9,name);
     assert.equal(figures(b).replaceAll('\u00a0',' '),`${hp} hp · 0–60 in ${sixty.toFixed(1)} s · ${top} mph`);
-    assert.ok(readme.includes(`| ${name} | ${hp} hp | ${sixty.toFixed(1)} s`)&&new RegExp(`\\| ${name} .*\\| ${top} mph \\|`).test(readme),name+' in the README')
+    assert.ok(readme.includes(`| ${name} | ${hp} hp | ${sixty.toFixed(1)} s`)&&new RegExp(`\\| ${name} .*\\| ${top} mph( \\(estimate\\))? \\|`).test(readme),name+' in the README')
   }
 }
 // ---- On every dash the speed stands clear of the sign, border and all, and the scale ends beyond the top speed.

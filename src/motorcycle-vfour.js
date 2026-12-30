@@ -7,7 +7,7 @@ import {RAD} from './geo.js';
 
 export const vfour=motorcycle({
   id:'vfour',name:'Ducati Panigale V4 R',note:'Red · 4 cylinders in a V',
-  performance:{hp:206,sixty:3.1,top:197},
+  performance:{hp:206,sixty:3.1,top:186},
   color:'#b3201a',load:()=>import('./motorcycle-vfour-model.js'),
   // Width over the mirrors, and without them over the ends of the bars.
   size:{length:2.112,width:.82,body:.748,height:1.188,wheelbase:1.477,seat:.859,rake:24*RAD,lock:24*RAD},
@@ -32,17 +32,18 @@ export const vfour=motorcycle({
     [0,.46,-.19,0,1.36,-.28,.24,.12],[0,1.24,-.35,0,1.75,-.29,.10,.14],[.34,0,-.13,.16,1.20,-.24,.06,.09]],
   dash:[512,232],
   helmet:{color:0xe9e7e1,stripe:0xc4231c},
-  // Overall gearing [o], very tall: first gear alone reaches 106 mph. The dyno chart of the 2019
-  // bike, Cycle World [m], with the changes that its maker names for 2026 and the power of the US version
-  // [e]. The limiter lets the last gear rev higher [o]. The flap in its silencer opens between these revs [e].
+  // Overall gearing [o], very tall: first gear alone passes 100 mph. The shape of the 2019 bike's
+  // dyno chart, Cycle World [m], brought to what a tuner measured on the US version of 2026: 175 hp and
+  // 75 lb-ft at the wheel in SAE, and less near the redline [m], how much less is judged [e]. The limiter
+  // lets the last gear rev higher [o]. The flap in its silencer opens between these revs [e].
   engine:{idle:1500,redline:16000,limiter:[16000,16500],ratios:[11.61,9.675,8.402,7.371,6.597,5.937],shift:[34,48,64,82,98],
-    best:15750,gap:.06,quick:true,clutch:[9500,.35,.3],fuel:[2500,2000],inertia:[.012,4],flap:[3300,3700],
-    torque:[[1000,24.6],[1500,35.7],[2000,45.1],[2400,51.6],[2800,58.5],[3200,65.4],[3600,68.3],[4000,71.2],
-      [4400,73.9],[4800,75.8],[5200,77.3],[5600,79.3],[6000,80.6],[6400,80.8],[6800,77.6],[7000,77],
-      [7400,77.2],[8000,80.3],[8400,83.5],[8800,87],[9200,90.4],[9600,93.8],[10000,94.1],[10400,94.7],
-      [10800,97.4],[11200,100.3],[11600,103.1],[12000,104.7],[12300,106],[12600,103.9],[13000,102.1],
-      [13250,101],[13600,98.9],[14000,97.1],[14400,94.5],[14800,92],[15200,89.6],[15600,87.3],[15820,86.1],
-      [16000,85.1],[16250,83.8],[16500,82.2]],
+    best:15200,gap:.06,quick:true,clutch:[9500,.35,.3],fuel:[2500,2000],inertia:[.012,4],flap:[3300,3700],
+    torque:[[1000,23.6],[1500,34.3],[2000,43.3],[2400,49.5],[2800,56.2],[3200,62.8],[3600,65.6],[4000,68.4],
+      [4400,70.9],[4800,72.8],[5200,74.2],[5600,76.1],[6000,77.4],[6400,77.6],[6800,74.5],[7000,73.9],
+      [7400,74.1],[8000,77.1],[8400,80.2],[8800,83.5],[9200,86.8],[9600,90],[10000,90.3],[10400,90.9],
+      [10800,93.5],[11200,96.3],[11600,99],[12000,100.5],[12300,101.3],[12600,98.9],[13000,95.9],
+      [13250,94],[13600,89.3],[14000,84.2],[14400,79.3],[14800,74.7],[15200,70.4],[15600,66.2],
+      [15820,64],[16000,62.3],[16250,60],[16500,57.7]],
     shut:[[2000,9],[6000,14],[10000,20],[14000,28],[16000,33]]},
   // Two quick pairs of beats, then a long gap: 0, 90, 290 and 380 degrees of 720.
   sound:{fire:[[0,1],[.125,.926],[.4028,1],[.5278,.955]],width:12,floor:38,
@@ -62,7 +63,8 @@ export const vfour=motorcycle({
     crackle:.8,screen:.9
   },
   // Wet weight without fuel [o] and 17 l of it. down: what the wings press, N at 1 m/s, growing with the
-  // square of the speed [e]. Top speed [o] and 0 to 60 mph of the 2019 bike [m] set air and lift.
+  // square of the speed [e]. The top speed of the European version, 197 mph with 218 hp [o], and 0 to 60 mph
+  // of the 2019 bike [m] set air and lift. With the power of the US version that air allows 186 mph [e].
   ride:{mass:199.2,front:.5,height:.67,base:1.477,radius:.328,wheels:9,air:[.33,.42],roll:[.014,3e-6],
     down:.0424,grip:1.1,lift:.82,brake:[.81,.15],lean:55,tip:[45,90]}
 });

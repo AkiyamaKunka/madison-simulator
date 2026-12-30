@@ -94,9 +94,11 @@ There are five motorcycles: a lime green sport bike with two cylinders, a candy 
 | --- | --- | --- | --- |
 | Kawasaki Ninja 650 KRT | 67 hp | 3.5 s | 120 mph |
 | Honda Gold Wing | 125 hp | 4.2 s | 112 mph |
-| Ducati Panigale V4 R | 206 hp | 3.1 s | 197 mph |
+| Ducati Panigale V4 R | 206 hp | 3.1 s (estimate) | 186 mph (estimate) |
 | BMW S 1000 RR | 205 hp | 3.1 s | 188 mph |
 | Harley-Davidson Fat Boy | 104 hp | 3.9 s (estimate) | 118 mph |
+
+Ducati writes the power of its American version as 208.4 hp, in metric horsepower. The 197 mph it is known for belong to the European version, which has about 10 hp more. The times count from the first foot on, as on a drag strip.
 
 Every dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright and the view steady.
 

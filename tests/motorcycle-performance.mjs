@@ -10,11 +10,12 @@ import {Streets} from '../src/streets.js';
 const mph=.44704,foot=.3048;
 const near=(a,b,tol,text)=>assert.ok(Math.abs(a-b)<=tol,`${text}: ${a}, not ${b} +- ${tol}`);
 // Seconds to 60 and 100 mph, seconds and mph at the quarter mile, top speed in mph, feet from 60 mph.
+// on and far: from 60 to 130 and from 100 to 150 mph, both by GPS from the same tuner.
 const targets={
   sport:{sixty:[3.5,.3],hundred:[10.7,.8],quarter:[12.41,.3],trap:[103,3],top:[120,3],stop:[132,7]},
   tourer:{sixty:[4.17,.35],hundred:[11.29,.7],quarter:[12.91,.35],trap:[104.9,2.5],top:[112,1],stop:[126.6,7]},
-  vfour:{sixty:[3.1,.25],hundred:[5.4,.3],quarter:[10,.25],trap:[156,4],top:[197,3],stop:[129.2,6]},
-  racer:{sixty:[3.15,.25],hundred:[5.7,.3],quarter:[10.35,.25],trap:[149.7,3],top:[188,4],stop:[124.9,6]},
+  vfour:{sixty:[3.1,.25],hundred:[5.4,.3],quarter:[10,.25],trap:[149,4],top:[186,3],stop:[129.2,6],on:[5,.35],far:[5.6,.8]},
+  racer:{sixty:[3.15,.25],hundred:[5.7,.3],quarter:[10.35,.25],trap:[149.7,3],top:[188,4],stop:[124.9,6],on:[4.9,.35]},
   cruiser:{sixty:[3.9,.4],hundred:[10.8,.8],quarter:[12.7,.4],trap:[104.5,4],top:[118,2],stop:[130,7]}
 };
 // slope is how far it climbs in a meter, limit the sign in mph.
@@ -38,11 +39,11 @@ function measure(bike,fps){
   hold(p,'KeyW ShiftLeft',90,t=>{
     const far=-5-s.z,fast=p.forward,when=(from,to,goal)=>t-dt+dt*(goal-from)/(to-from);
     if(start===undefined&&far>=foot)start=t-dt+dt*Math.sqrt((foot-x)/(far-x));
-    for(const [name,goal] of [['sixty',60],['hundred',100]])if(!(name in m)&&fast>=goal*mph)m[name]=when(v,fast,goal*mph)-start;
+    for(const [name,goal] of [['sixty',60],['hundred',100],['b130',130],['b150',150]])if(!(name in m)&&fast>=goal*mph)m[name]=when(v,fast,goal*mph)-start;
     if(!m.quarter&&far>=402.336+foot){m.quarter=when(x,far,402.336+foot)-start;m.trap=fast/mph}
     x=far;v=fast
   },dt);
-  m.top=v/mph;
+  m.top=v/mph;if(m.b150){m.on=m.b130-m.sixty;m.far=m.b150-m.hundred}
   const q=straight(bike);q.forward=62*mph;let z=q.state.z,from;v=q.forward;
   hold(q,'Space',9,()=>{
     if(from===undefined&&q.forward<=60*mph)from=z+(q.state.z-z)*(v-60*mph)/(v-q.forward);
@@ -59,7 +60,7 @@ for(const {id} of BIKES){
     for(const value of list)near(value,goal,off,id+' '+name);
     assert.ok(Math.max(...list)<Math.min(...list)*1.01,`${id} ${name} depends on the frame rate: ${list}`)
   }
-  table[id]=Object.fromEntries(Object.entries(runs[2]).map(([name,value])=>[name,+value.toFixed(2)]))
+  table[id]=Object.fromEntries(Object.entries(runs[2]).filter(([name])=>name[0]!=='b').map(([name,value])=>[name,+value.toFixed(2)]))
 }
 for(const bike of BIKES){
   const {id,ride:b,engine:{idle,best,gap,limiter,clutch:[launch],ratios}}=bike,last=ratios.length;
