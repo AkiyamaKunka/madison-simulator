@@ -3,9 +3,10 @@
 // every motorcycle. The numbers here were read from drawings, photos and data sheets of
 // the real machine, not from its files. Meters, +z forward, +y up, +x the rider's left.
 import assert from 'node:assert/strict';
+import * as T from 'three';
 import {bikeOf} from '../src/motorcycle-garage.js';
 import {Engine} from '../src/motorcycle-engine.js';
-import {Shape,paint,plastic,metal,steel,lamp,amber,chain,disc,tread,mirror,visor} from '../src/motorcycle-shape.js';
+import {Shape,steering,paint,plastic,metal,steel,lamp,amber,chain,disc,tread,mirror,visor} from '../src/motorcycle-shape.js';
 
 const near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
 const bike=bikeOf('tourer'),model=await bike.load(),chrome=21;
@@ -138,6 +139,24 @@ const only=test=>near2.filter(test).flatMap(t=>t.p);
 { // The console below it: silver rails and one big round knob in the middle.
   const knob=only(t=>[metal,steel,chrome].includes(t.id)&&t.p.every(p=>Math.abs(p[0])<.045&&p[2]>.20&&p[2]<.31&&p[1]>1.03));
   assert(knob.length>60,'the big knob is missing');near(span(knob,0)[1],.037,.006,'size of the knob');near((span(knob,0)[1]+span(knob,0)[0]),0,.002,'the knob is in the middle')
+}
+{ // The bars turn to both stops without going through the dash or the console.
+  const turning=new Shape();model.steered(turning,[]);
+  const list=({pos,idx},m=new T.Matrix4())=>Array.from({length:idx.length/3},(_,k)=>{const p=[0,1,2].map(e=>new T.Vector3().fromArray(pos,3*idx[3*k+e]).applyMatrix4(m));return {p,box:new T.Box3().setFromPoints(p)}});
+  const ray=new T.Ray(),hit=new T.Vector3(),through=(a,b)=>[0,1,2].some(k=>{
+    const from=a[k],to=a[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());
+    return ray.intersectTriangle(...b,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
+  });
+  // Sorted from right to left, so that each triangle meets only its neighbors.
+  const still=list(seat).sort((a,b)=>a.box.min.x-b.box.min.x),wide=Math.max(...still.map(t=>t.box.max.x-t.box.min.x));
+  for(const angle of [0,.25,-.25,bike.size.lock,-bike.size.lock]){
+    const m=new T.Matrix4();steering(m,angle,bike);
+    for(const {p,box} of list(turning,m)){
+      let low=0,high=still.length;while(low<high){const k=low+high>>1;if(still[k].box.min.x<box.min.x-wide)low=k+1;else high=k}
+      for(;still[low]?.box.min.x<=box.max.x;low++)if(box.intersectsBox(still[low].box))
+        assert(!through(p,still[low].p)&&!through(still[low].p,p),`turned by ${angle.toFixed(2)} the bars go through a fixed part at ${p[0].toArray().map(v=>v.toFixed(3))}`)
+    }
+  }
 }
 
 // ---- The dash: what is written where

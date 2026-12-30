@@ -12,7 +12,7 @@ export function bars(m,level=2,levers){
   const n=[4,5,10,20][level],fine=level>1,close=level>2;
   both(s=>{
     const f=([x,y,z])=>[s*x,y,z];
-    sweep(m,[[.215,1.083,.188],[.168,1.055,.222],[.110,1.020,.255],[.052,.985,.276]].map(f),t=>.0165+.004*t,0x1d1e20,metal,fine?5:2,n);
+    sweep(m,[[.215,1.083,.188],[.172,1.050,.222],[.128,.985,.260],[.060,.940,.290]].map(f),t=>.0165+.004*t,0x1d1e20,metal,fine?5:2,n);
     rod(m,f(from),f(to),.017,0x1a1a1c,rubber,fine?Math.max(12,n):n);
     if(close)for(const t of [.005,.965])rod(m,f(along(t)),f(along(t+.030)),.0190,0x17181a,plastic,n);
     const end=[.4355,1.0388,.0661],way=[s*.864,-.183,-.497];
@@ -43,9 +43,9 @@ export function bars(m,level=2,levers){
       const pot=(k,y)=>[[-1,-.5],[-.6,-1],[.6,-1],[1,-.5],[1,.5],[.6,1],[-.6,1],[-1,.5]].map(([a,b])=>[s*(.207+.050*k*a),y,.243+.034*k*b]);
       hull(m,[pot(.80,1.074),pot(.94,1.086),pot(.94,1.120),pot(1.02,1.122),pot(1.02,1.132),pot(.94,1.137)].filter((_,i)=>fine||i===0||i===5).map(r=>fine?r:r.filter((_,i)=>i%2)),0x1e1f21,plastic,{only:1,crease:.5});
       if(close)lidOfPot(m,s);
-      if(fine)sweep(m,[[.180,1.080,.262],[.150,1.040,.330],[.120,.985,.345],[.100,.930,.330]].map(f),.0048,0x141516,plastic,close?12:4,close?6:4)
+      if(fine)sweep(m,[[.180,1.080,.250],[.155,1.040,.278],[.125,.980,.290],[.100,.930,.290]].map(f),.0048,0x141516,plastic,close?12:4,close?6:4)
     }
   });
   // Clamp in the middle, under the console.
-  if(level)block(m,[0,.972,.268],[.130,.050,.070],-.52,0x1c1d1f,metal,fine?.010:0)
+  if(level)block(m,[0,.940,.290],[.130,.044,.050],-.52,0x1c1d1f,metal,fine?.010:0)
 }
