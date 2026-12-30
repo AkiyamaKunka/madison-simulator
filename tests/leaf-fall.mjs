@@ -138,16 +138,22 @@ console.log('Species tint and LOD preservation',associated,set.count);
     assert.deepEqual(after.get(key),v,'scatter changed away from the wells')
   }
 }
-// Above 40 m/s nobody sees single blades. Below 34 they are back within a few frames, none of them
-// long. A picture always has them.
+// Above 40 m/s nobody sees single blades. Below 34 they are back within a few frames, only a few
+// pieces of ground in each. A picture always has them. The clock here counts pieces, not time, so a
+// busy computer changes nothing.
 {
-  const blades=()=>[...landscape.cells].filter(([k,m])=>m&&k.startsWith('1-2-')).length,dt=1/60;let x=-699;
-  const go=(v,n)=>{let most=0;for(;n--;){x+=v*dt;const t=performance.now();landscape.update(x,-100.7,1,false,v);most=Math.max(most,performance.now()-t)}return most};
+  const {cells}=landscape,blades=()=>[...cells].filter(([k,m])=>m&&k.startsWith('1-2-')).length,dt=1/60,{now}=performance;
+  let x=-699,made=0,long=1;
+  cells.set=function(...it){made++;return Map.prototype.set.apply(this,it)};performance.now=()=>made*long;
+  const go=(v,n)=>{let most=0;for(;n--;){x+=v*dt;const was=made;landscape.update(x,-100.7,1,false,v);most=Math.max(most,made-was)}return most};
   go(20,30);const usual=blades();assert(usual>12);
   go(39,30);assert(blades()>12,'no grass below 40 m/s');
   go(60,1);assert.equal(blades(),0);go(36,20);assert.equal(blades(),0);
-  // Three times, because a busy computer can hold up any one of them.
-  const from=x,most=Math.min(...[0,1,2].map(()=>{x=from;go(60,2);const ms=go(30,12);assert(blades()>12,'the grass stays away: '+blades());return ms}));
-  assert(most<6,'a frame of '+most+' ms');
-  go(60,2);landscape.update(x,-100.7,1,false,0);assert(blades()>12,'no grass in a picture')
+  const from=x;
+  for(const [ms,pieces,frames] of [[.6,5,12],[1.2,3,20],[3,1,60]]){
+    x=from-frames*30*dt;go(60,2);long=ms;const most=go(30,frames);
+    assert(most<=pieces,`${most} pieces of ${ms} ms in one frame`);assert(blades()>12,`the grass stays away for ${frames} frames of pieces of ${ms} ms: ${blades()}`)
+  }
+  go(60,2);landscape.update(x,-100.7,1,false,0);assert(blades()>12,'no grass in a picture');
+  performance.now=now
 }
