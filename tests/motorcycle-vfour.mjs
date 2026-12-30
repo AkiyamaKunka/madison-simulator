@@ -155,7 +155,7 @@ for(const s of [1,-1]){
   near(engine.redline,16000,1,'limiter');near(engine.idle,1400,60,'idle');assert.equal(engine.ratios.length,6);
   assert.deepEqual(sound.fire.map(([t])=>Math.round(t*720)),[0,90,290,380],'firing order in degrees');
   // Even beats would leave only every fourth part of the tone. Here just that part is missing.
-  const part=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>sound.fire.reduce((n,[t,w])=>n+w*f(2*Math.PI*k*t),0)));
+  const part=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>sound.fire.reduce((n,[t,w])=>n+w*f(2*Math.PI*k*t),0)))*Math.exp(-((k/sound.width)**1.15));
   const loud=Array.from({length:16},(_,i)=>part(i+1)),most=Math.max(...loud);
   assert(loud[3]<.05*most,'the fourth part of the tone is missing');for(const k of [2,7,8])assert(loud[k-1]>.6*most,`part ${k} of the tone leads`);
   // First gear alone reaches 107 mph. In town it stays in the lower gears.

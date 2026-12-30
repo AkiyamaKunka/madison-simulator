@@ -213,7 +213,7 @@ function show(state){
   const {fire}=bike.sound;assert.equal(fire.length,4);fire.forEach(([at],i)=>near(at,i/4,1e-6,'a pulse every half turn'));
   const tone=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>fire.reduce((n,[at,v])=>n+v*f(2*Math.PI*k*at),0)));
   for(const k of [1,2,3])assert(tone(k)<.15*tone(4),`tone ${k} breaks the hum`);
-  near(4*bike.engine.idle/120,42.3,1,'hum at idle in Hz');assert.equal(bike.engine.redline,14600);{const {from,to}=bike.sound.flap;assert(from>5000&&to>from&&to<bike.engine.redline,'its exhaust opens up with the revs')}
+  near(4*bike.engine.idle/120,42.3,1,'hum at idle in Hz');assert.equal(bike.engine.redline,14600);assert(bike.sound.open[1]>=.12,'it opens up with the revs');
   // From the data sheet: 45, 46, 38, 33, 34 and 29 teeth on 17, 22, 22, 22, 25 and 23.
   [45/17,46/22,38/22,33/22,34/25,29/23].forEach((v,i)=>near(bike.engine.ratios[i],v*1.652*46/17,.02,'gear '+(i+1)));
   const motor=new Engine(bike),run=mph=>{for(let i=0;i<400;i++)motor.update({speed:mph*.44704,throttle:.3},.05);return motor};

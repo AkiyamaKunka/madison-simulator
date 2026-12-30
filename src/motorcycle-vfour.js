@@ -34,22 +34,22 @@ export const vfour=motorcycle({
   // Overall gearing, very tall: first gear alone would reach 107 mph.
   engine:{idle:1400,redline:16000,slip:2200,ratios:[11.61,9.68,8.40,7.37,6.60,5.94],shift:[34,48,64,82,98]},
   // Two quick pairs of beats, then a long gap: 0, 90, 290 and 380 degrees of 720.
-  // The flap in the silencer keeps it down at low revs. rattle is the dry clutch.
-  // What the numbers mean is in motorcycle-sport.js.
-  sound:{
-    fire:[[0,1],[.125,.96],[.4028,.93],[.5278,.97]],range:{idle:1500,limiter:16000},
-    cylinder:{volume:2.49e-4,squeeze:14,valve:6e-4,opens:125,shuts:392},
-    gas:[600,1100],push:[2.24,6.8],vary:[.202,.0507],rush:[.0493,.00609],steep:.468,gain:.0126,
-    pipes:[[1,'f',.493,.04],[2,'r',.467,.04],[3,'f',.493,.04],[4,'r',.467,.04],['f','x',.2,.052],
-      ['r','x',.28,.052],['x','y',.204,.232,2760],['y','',.195,.06],['x','y',.26,.0192,5520]],
-    intake:{length:.23,wide:.056,box:90,ring:2,level:.192},
-    metal:{level:1.32,grow:1.03,knock:1,fade:.002,teeth:30,whine:.0446,rings:[[750,3,.437],[1500,5,1],[3100,4,.8],[5200,4,.6]]},
-    tone:[['lowshelf',170,.7,-5.14],['peaking',300,.8,-1.43],['peaking',640,.8,13.2],['peaking',1700,.7,-6.35],['highshelf',4200,.7,5.08]],
-    flap:{from:3000,to:5500,at:500,cut:5.01},
-    starter:{rpm:300,whine:900,rough:.4,thump:.4,level:.07},bark:{start:.25,shift:.35},
-    shift:{hz:[220,420,800],ring:.012,click:.5,level:.2},limiter:{hz:12,depth:.8},
-    drive:{hz:20.6,rough:.5,tone:2100,level:.04},rattle:.06,
-    crackle:{from:4000,rate:1,seconds:1.5,level:.1},horn:[420,505],
-    first:{width:12,floor:38,peaks:[[820,.9,4],[360,1.1,4],[96,1.1,4]],open:[350,.16,2600],drive:[.42,.5],clip:2,hiss:[900,.13,.0025,.009],level:[.0432,.0256,.0144]}},
+  sound:{fire:[[0,1],[.125,.96],[.4028,.93],[.5278,.97]],width:12,floor:38,
+    peaks:[[820,.9,4],[360,1.1,4],[96,1.1,4]],
+    open:[350,.16,2600],drive:[.42,.5],clip:2,hiss:[900,.13,.0025,.009],level:[.027,.016,.009],horn:[420,505]},
+  // What the numbers mean stands in motorcycle-sport.js.
+  voice:{
+    limiter:16000,fuel:[2000,2500],
+    pipes:[[.46,0,2],[.5,1,3]],back:.443,box:[[120,1.2,4]],
+    rise:[18.1,.211],snap:.12,crack:[.174,.8],push:.288,loose:.167,rush:[.291,.186],
+    dull:[4390,7150],tone:[11.6,5.75,-2.58,-3.57,-1.28,-4.44,-8.66],
+    intake:{length:.23,air:[[130,1.2,4]],rush:.3,level:-7.88},
+    metal:{ring:[[1350,1],[2250,.9],[3600,.8],[5600,.5]],tick:1,whine:[[60,.06],[22,.03]],rustle:.043,level:-13.5,plates:-8},
+    loud:{idle:-37,climb:2.8,full:-21,fall:3.4},
+    starter:{rpm:300,whine:1050,sing:.22,grind:.35,breath:.6,give:.13,level:1},
+    clunk:{heavy:.9,bright:1.3,level:1.1},final:{mesh:20.6,rattle:.5,level:.06},
+    limit:{hz:11,deep:.9,soft:.004},flap:{shut:900,open:9000,opens:[3000,5500],loss:5},
+    quick:true,crackle:.8,screen:.9
+  },
   ride:{lean:[32,45],quick:16,pull:[5,8],brake:8.8}
 });

@@ -1,214 +1,225 @@
 // The motorcycle's sound, made in code and played through the game's mixer.
 //   const sound=new MotorcycleSound(audio,engine,bike); // audio is the game's Outdoors
-//   sound.update({speed,throttle,brake,limit},dt);   // every frame while riding
-//   sound.update(values,dt,{far:12,behind:1});       // heard from the drone, meters away
-//   sound.stop();  sound.horn();  sound.dispose();   // dispose() for another motorcycle
-// update() starts the engine when needed. It follows the sound switch, and it
-// falls silent by itself soon after the updates end: on pause, indoors, in
-// photo mode or in a hidden tab. No sound is fetched. motorcycle-loops.js works
-// out what every engine sounds like, which takes a few seconds beside the game.
-// Until then a simple voice plays. What sets one motorcycle apart is in the sound
-// numbers of its file, see motorcycle-sport.js.
-import {TAU,clamp,mix} from './geo.js';
-import {LoopBank,STEPS} from './motorcycle-loops.js';
-import {hush} from './motorcycle-pipes.js';
+//   sound.update({speed,throttle,brake,limit,ear},dt);  // every frame while riding
+//   sound.stop();  sound.horn();  sound.leave();        // leave: for good, another one was chosen
+// ear is empty on the seat. For someone who listens from outside it is {far,behind}: meters, and
+// from 1 behind the motorcycle to -1 before it.
+// update() starts the engine when needed. It follows the sound switch, and it falls silent by
+// itself soon after the updates end: on pause, indoors, in photo mode or in a hidden tab. No sound
+// is fetched. The engine is a row of loops, one for each speed of the crank, from
+// motorcycle-loops.js. All of them run together from the same moment, driven by one signal, so
+// they never fall out of step, and only the two next to the present speed are heard. They are made
+// in small pieces after the first update. Until then motorcycle-hum.js plays.
+// Read from the engine: rpm, gear, load, clutch, cut, limiting, running, speed, flap.
+import {clamp,mix} from './geo.js';
+import {makeLoops,flapOf,ease,rate} from './motorcycle-loops.js';
+import {makeNoises,popLong,chainAt} from './motorcycle-noises.js';
+import {Hum} from './motorcycle-hum.js';
 
-// Changes are booked a moment ahead, so that all loops hear of them at once and
-// stay in step, whatever the browser is doing.
-const LEAD=.012;
-const go=(p,v,t,ease=.03)=>p.setTargetAtTime(v,t,ease);
-
-// One pulse for each cylinder in two turns of the crank. When they come and how
-// strong they are makes the voice of the engine.
-function pulses(ctx,parts,width,fire){
-  const re=new Float32Array(parts+1),im=new Float32Array(parts+1);
-  for(let k=1;k<=parts;k++){
-    const a=Math.exp(-((k/width)**1.15));
-    re[k]=a*fire.reduce((sum,[when,strength])=>sum+strength*Math.cos(TAU*k*when),0);
-    im[k]=a*fire.reduce((sum,[when,strength])=>sum+strength*Math.sin(TAU*k*when),0)
+const slice=4; // ms of work at a time
+const loud=db=>10**(db/20);
+// Steady noise for air and road, one for each ear, the same on every start.
+function hush(ctx){
+  const n=42000,buffer=ctx.createBuffer(2,n,24000);
+  let seed=77031;
+  for(const ear of [0,1]){
+    const q=buffer.getChannelData(ear);
+    for(let i=0;i<n;i++){seed=Math.imul(seed^seed>>>15,2246822519)+i|0;q[i]=(seed>>>0)/3037000500-.7071}
   }
-  return ctx.createPeriodicWave(re,im)
+  return buffer
 }
-function soften(bite,n=513){
-  return Float32Array.from({length:n},(_,i)=>Math.tanh(bite*(2*i/(n-1)-1))/Math.tanh(bite))
+// Leaves everything alone up to a peak of .36 and never lets more than .5 through. That is the
+// room which the loudest trees and the lake leave.
+const guard=Float32Array.from({length:1025},(_,i)=>{const x=i/512-1,a=Math.abs(x);return a<.36?x:Math.sign(x)*(.36+.14*Math.tanh((a-.36)/.14))});
+// How much of each loop, with neighbors that are half alike.
+export function blend(steps,rpm){
+  const last=steps.length-1;let k=0;
+  while(k<last-1&&steps[k+1].rpm<rpm)k++;
+  const u=clamp(Math.log(rpm/steps[k].rpm)/Math.log(steps[k+1].rpm/steps[k].rpm)),even=1/Math.sqrt((1-u)**2+u*u+u*(1-u));
+  return steps.map((_,i)=>i===k?(1-u)*even:i===k+1?u*even:0)
 }
-// Straight up to .4 and never over .5, so that nothing in the game can clip.
-const guard=Float32Array.from({length:2049},(_,i)=>{
-  const v=i/1024-1,a=Math.abs(v);
-  return a<.4?v:Math.sign(v)*(.4+.1*Math.tanh((a-.4)/.1))
+// The layers by load, and where one listens.
+export const layers=(load,ear)=>({
+  shut:1-load**.9,open:load**.85,intake:load**.9*(ear?.3:1),metal:(1+.2*load)*(ear?.4:1),plates:ear?.6:1,
+  near:ear?12000:7000,back:ear?.8+.2*ear.behind:1,far:ear?Math.min(1.2,3/Math.max(1,ear.far)):1
 });
 
-// ---- The simple voice of the first seconds
-function hum({ctx,node,noise},{sound:{fire,first},engine:{redline}},to){
-  const {width,peaks,clip,floor:deep,drive,open,level,hiss}=first;
-  // Exhaust: the pulses, a soft clip that bites with load, then the pipe.
-  const tone=node('Gain',{gain:0},to),floor=node('BiquadFilter',{type:'highpass',frequency:deep,Q:.6},tone);
-  const pipe=peaks.reduce((out,[frequency,Q,gain])=>node('BiquadFilter',{type:'peaking',frequency,Q,gain},out),floor);
-  const low=node('BiquadFilter',{type:'lowpass',frequency:500,Q:.5},pipe);
-  const shape=node('WaveShaper',{curve:soften(clip)},low),push=node('Gain',{gain:.5},shape);
-  const beat=node('Oscillator',{frequency:11},push);beat.setPeriodicWave(pulses(ctx,128,width,fire));
-  // Intake hiss that breathes with the same beat.
-  const soft=node('Gain',{gain:0},to),gate=node('Gain',{gain:.35},soft),band=node('BiquadFilter',{type:'bandpass',frequency:900,Q:.7},gate);
-  noise.connect(band);
-  const breath=node('Oscillator',{frequency:11},node('Gain',{gain:.5},gate.gain));breath.setPeriodicWave(pulses(ctx,24,8,fire));
-  return {
-    sources:[beat,breath],
-    set({rpm,load,awake},t){
-      go(beat.frequency,rpm/120,t);go(breath.frequency,rpm/120,t);
-      go(push.gain,drive[0]+drive[1]*load,t);
-      go(low.frequency,open[0]+rpm*open[1]+open[2]*load,t,.05);
-      go(tone.gain,awake*(level[0]+level[1]*load+level[2]*rpm/redline),t,.05);
-      go(band.frequency,hiss[0]+rpm*hiss[1],t);go(soft.gain,awake*(hiss[2]+hiss[3]*load),t,.05)
-    }
-  }
-}
-
-// ---- The real one: loops by revs and by load, all in step with one crank
-function motor({ctx,node},{sound:q},bank,to){
-  const flap=node('BiquadFilter',{type:'highshelf',frequency:q.flap?.at??500,gain:0},to),all=node('Gain',{gain:0},flap);
-  // The limiter drops cylinders some twelve times a second.
-  const skip=node('Gain',{gain:0},all.gain),beat=node('Oscillator',{frequency:q.limiter.hz},skip);
-  beat.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(8),Float32Array.from([0,1,0,.3,0,.12,0,.04])));
-  const loops=bank.loops.map(({rpm,buffer,gains:loud})=>{
-    const sides=ctx.createChannelSplitter(2),gains=[0,1].map(i=>{const g=node('Gain',{gain:0},all);sides.connect(g,i);return g});
-    node.keep(sides);
-    return {rpm,loud,gains,now:[0,0],source:node('BufferSource',{buffer,loop:true},sides)}
-  });
-  const low=loops[0].rpm,step=Math.log(loops.at(-1).rpm/low)/(STEPS-1);
-  return {
-    all,sources:[beat,...loops.map(l=>l.source)],
-    tune(rpm){for(const l of loops)l.source.playbackRate.value=rpm/l.rpm},
-    set({rpm,load,cut,limiting,awake,flap:open},t){
-      const at=clamp(Math.log(rpm/low)/step,0,STEPS-1),i=Math.min(Math.floor(at),STEPS-2),u=clamp((at-i-.2)/.6),wide=load**.7;
-      loops.forEach((l,k)=>{
-        go(l.source.playbackRate,rpm/l.rpm,t,.02);
-        const near=(k===i?1-u:k===i+1?u:0)**.75;
-        l.gains.forEach((g,side)=>{
-          const v=l.loud[side]*near*(side?wide:1-wide);
-          if(v!==l.now[side]){l.now[side]=v;go(g.gain,v,t,.025)}
-        })
-      });
-      const drop=limiting?q.limiter.depth/2:0;
-      go(all.gain,awake*(1-.9*cut)*(1-drop),t,cut>.5?.005:.014);go(skip.gain,drop*awake,t,.02);
-      if(q.flap)go(flap.gain,-q.flap.cut*(1-open),t,.05)
-    }
-  }
-}
-
 export class MotorcycleSound{
-  constructor(audio,engine,bike){Object.assign(this,{audio,engine,bike,nodes:null,beep:0,time:0,hot:9,chance:.37})}
+  constructor(audio,engine,bike){Object.assign(this,{audio,engine,bike,nodes:null,made:null,work:null,noises:null,beep:0})}
   // The same conditions under which the rest of the game may be heard.
   get audible(){
     const a=this.audio;
     return !!(a?.enabled&&a.zone==='game'&&a.ctx&&a.mix&&a.ctx.state==='running'&&!globalThis.document?.hidden)
   }
+  // ---- Making the loops
+  prepare(){
+    if(this.made||this.work||this.left)return;
+    const {bike,audio:{ctx}}=this,room=(channels,n,fs=rate)=>ctx.createBuffer(channels,n,fs);
+    const noises=this.noises={};
+    this.work=(function*(){
+      yield* makeNoises(bike,room,noises);
+      return {noises,steps:(yield* makeLoops(bike,{room})).steps}
+    })();
+    this.pump()
+  }
+  pump(){
+    this.later=setTimeout(()=>{if(!this.push(slice))this.pump()});
+    this.later.unref?.()
+  }
+  // Works for this many ms. True when all is done.
+  push(ms){
+    const end=performance.now()+ms;let part;
+    do part=this.work.next();while(!part.done&&performance.now()<end);
+    if(part.done){this.made=part.value;this.work=null}
+    return part.done
+  }
+  // ---- The graph
   start(){
     if(this.nodes||!this.audible)return;
-    const {ctx,mix}=this.audio,made=[],{bike}=this;
-    if(this.bank?.ctx!==ctx){this.bank?.dispose();this.bank=new LoopBank(bike.sound,ctx)}
-    this.bank.start();
+    const {ctx,mix:to}=this.audio,made=[],sources=[];
     const node=(kind,set={},...to)=>{
       const n=ctx['create'+kind]();made.push(n);
       for(const [k,v] of Object.entries(set))if(n[k]?.setTargetAtTime)n[k].value=v;else n[k]=v;
       for(const t of to)n.connect(t);
       return n
     };
-    node.keep=n=>made.push(n);
-    const out=node('Gain',{gain:0},node('WaveShaper',{curve:guard},mix));
-    // Where one hears it from: the seat, or the drone somewhere around it.
-    const far=node('BiquadFilter',{type:'lowpass',frequency:18000,Q:-3},out),side=node('BiquadFilter',{type:'highshelf',frequency:700,gain:0},far);
-    const body=node('Gain',{gain:1},side);
-    const noise=node('BufferSource',{buffer:this.hush??=this.steady(ctx),loop:true});
-    // Air over the helmet, and tires on the road.
-    const wind=node('Gain',{gain:0},out),air=node('BiquadFilter',{type:'lowpass',frequency:420,Q:.4},wind);noise.connect(air);
-    const tires=node('Gain',{gain:0},side),road=node('BiquadFilter',{type:'bandpass',frequency:760,Q:.5},tires);noise.connect(road);
-    const n=this.nodes={ctx,node,made,noise,out,far,side,body,wind,air,tires,sources:[noise],extras:{}};
-    if(!this.bank.ready){
-      const from=made.length;
-      n.voice=this.speak(hum(n,bike,body));n.voice.nodes=made.slice(from)
+    const out=node('Gain',{gain:0},to),all=node('WaveShaper',{curve:guard},out);
+    const noise=node('BufferSource',{buffer:this.hush??=hush(ctx),loop:true});sources.push(noise);
+    // The whole motorcycle, as far away as it is.
+    const away=node('Gain',{gain:1},all);
+    // Air over the helmet, low and high, and tires on the road.
+    const wind=node('Gain',{gain:0},all),air=node('BiquadFilter',{type:'lowpass',frequency:420,Q:.4},wind);noise.connect(air);
+    const gale=node('Gain',{gain:0},all),edge=node('BiquadFilter',{type:'bandpass',frequency:1500,Q:.5},gale);noise.connect(edge);
+    const tires=node('Gain',{gain:0},all),road=node('BiquadFilter',{type:'bandpass',frequency:860,Q:.5},tires);noise.connect(road);
+    noise.start();
+    this.nodes={ctx,node,made,sources,out,all,away,wind,air,gale,tires,set:new Map()};
+    this.watch()
+  }
+  // The plain sound, until the loops are there.
+  hum(){
+    const {nodes:n,bike}=this;
+    if(n.hum||n.crank)return;
+    n.quiet=n.node('Gain',{gain:0},n.away);n.set.set(n.quiet.gain,0);
+    n.hum=new Hum(n.node,n.ctx,n.quiet,bike,n.sources[0]);
+    for(const s of n.hum.sources){s.start();n.sources.push(s)}
+  }
+  loops(){
+    const {nodes:n,made:{steps,noises}}=this,{node,ctx,all}=n;
+    if(n.crank)return;
+    const loop=(buffer,...to)=>{const s=node('BufferSource',{buffer,loop:true},...to);n.sources.push(s);return s};
+    const body=n.body=node('Gain',{gain:0},n.away);n.set.set(body.gain,0);
+    // Exhaust: cut and limiter, the flap, and the way to the ear. It is loudest from behind.
+    n.place=node('Gain',{gain:1},body);
+    n.ear=node('BiquadFilter',{type:'lowpass',frequency:7000,Q:-3},n.place);
+    n.flap=node('BiquadFilter',{type:'lowpass',frequency:9000,Q:-3},n.ear);
+    n.exhaust=node('Gain',{gain:1},n.flap);
+    const parts=n.parts=[n.exhaust,n.exhaust,body,body,body].map(to=>node('Gain',{gain:0},to));
+    const split=node('ChannelSplitter');parts.slice(0,steps[0].buffer.numberOfChannels).forEach((p,i)=>split.connect(p,i));
+    // One signal turns all loops. Slow unrest makes it wander, and the limiter bites into the exhaust.
+    n.crank=node('Gain',{gain:1});
+    n.revs=node('Gain',{gain:this.engine.rpm},n.crank);n.wander=node('Gain',{gain:0},n.crank);
+    n.unrest=node('Gain',{gain:0},n.exhaust.gain);n.bite=node('Gain',{gain:0},n.exhaust.gain);
+    n.gust=node('Gain',{gain:0},n.wind.gain);n.squall=node('Gain',{gain:0},n.gale.gain);
+    const signals=node('ChannelSplitter');
+    signals.connect(n.revs,0);signals.connect(n.wander,1);signals.connect(n.unrest,1);signals.connect(n.bite,2);
+    signals.connect(n.gust,1);signals.connect(n.squall,1);
+    const turning=[loop(noises.signals,signals)];
+    n.steps=steps.map(({buffer,rpm})=>{
+      const share=node('Gain',{gain:0},split),s=loop(buffer,share),turn=node('Gain',{gain:1/rpm},s.playbackRate);
+      s.playbackRate.value=0;n.crank.connect(turn);turning.push(s);
+      return share
+    });
+    n.chain=node('Gain',{gain:0},body);n.links=loop(noises.chain,n.chain);n.links.playbackRate.value=0;turning.push(n.links);
+    // From one moment on, so that all are at the same point of the cycle for ever.
+    n.begin=ctx.currentTime+.01;
+    for(const s of turning)s.start(n.begin)
+  }
+  // One short noise.
+  once(buffer,to,level,{rate=1,from=0,long=buffer.duration,at=0}={}){
+    const {ctx}=this.nodes,s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime+at;
+    s.buffer=buffer;s.playbackRate.value=rate;g.gain.value=level;s.connect(g);g.connect(to);
+    s.start(t,from,long);s.onended=()=>{s.disconnect();g.disconnect()}
+  }
+  pop(level,at=0){
+    const {pops}=this.made.noises,k=Math.floor(Math.random()*3);
+    this.once(pops,this.nodes.ear,level*(.7+.6*Math.random()),{rate:.85+.35*Math.random(),from:k*popLong,long:popLong,at})
+  }
+  starter(on){
+    const {nodes:n}=this,now=n.ctx.currentTime;
+    if(on===!!n.starter||!(this.made??this).noises?.starter)return;
+    if(on){
+      const g=n.ctx.createGain(),s=n.ctx.createBufferSource();
+      s.buffer=(this.made??this).noises.starter;s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,now,.012);
+      // It comes up to speed.
+      s.playbackRate.value=.45;s.playbackRate.setTargetAtTime(1,now,.05);
+      s.connect(g);g.connect(n.away);s.start(now);n.starter=[s,g];n.sources.push(s);n.made.push(s,g)
+    }else{
+      const [s,g]=n.starter;n.starter=null;n.woke=now;
+      g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.03);s.stop(now+.25)
     }
-    noise.start();this.watch()
   }
-  steady(ctx){
-    const q=hush(ctx.sampleRate*2),b=ctx.createBuffer(1,q.length,ctx.sampleRate);
-    b.getChannelData(0).set(q);return b
-  }
-  speak(voice){
-    const n=this.nodes,t=n?.ctx.currentTime??0;
-    for(const s of voice.sources)s.start(t+.02);
-    n?.sources.push(...voice.sources);
-    return voice
-  }
-  update(values={},dt=0,ear){
+  update(values={},dt=0){
     const e=this.engine.update(values,dt);
     if(!this.audible)return this.stop();
-    this.start();
-    const n=this.nodes,now=n.ctx.currentTime,t=now+LEAD,{sound:q}=this.bike;
-    // An engine that knows less than the newest one says less.
-    const {rpm,load,gear,cut=0,limiting=false,running=true,clutch=gear?1:0}=e,v=Math.abs(e.speed??values.speed??0);
-    const flap=e.flap??(q.flap?clamp(Math.max((rpm-q.flap.from)/(q.flap.to-q.flap.from),load>.9?rpm/q.flap.to:0)):1);
-    this.time+=dt;
-    if(!n.motor&&this.bank.ready){
-      const first=n.voice;
-      n.motor=motor(n,this.bike,this.bank,n.body);n.motor.tune(rpm);n.voice=this.speak(n.motor);
-      if(first){
-        first.set({rpm,load,awake:0},t);for(const s of first.sources)s.stop(now+.6);
-        first.sources[0].onended=()=>{for(const m of first.nodes)m.disconnect()}
-      }
+    this.prepare();this.start();
+    const {nodes:n,bike,made}=this,{voice:v}=bike,now=n.ctx.currentTime,{ear}=values;
+    const {rpm,load=0,gear=0,clutch=gear?1:0,cut=0,limiting=false,running=true,flap=flapOf(bike,rpm)}=e,speed=Math.abs(e.speed??values.speed??0);
+    // Only what changes is sent on. The first number counts at once, while nothing is heard yet.
+    const go=(p,v,time=.02,from=now)=>{
+      const was=n.set.get(p);if(was===v)return;
+      n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,from,time)
+    };
+    const at=layers(load,ear);
+    go(n.away.gain,ear?at.far:mix(1,.5,ease(36,80,speed)),.1);
+    this.starter(!running);
+    if(made){
+      const first=!n.crank;this.loops();
+      if(n.quiet)go(n.quiet.gain,0,.05);
+      // Not before the loops begin.
+      go(n.body.gain,running?1:0,first?.05:running?.03:.02,first?n.begin:now);
+      go(n.revs.gain,rpm);go(n.wander.gain,rpm*mix(.007,.0015,clamp(rpm/v.limiter*2-.2)));
+      blend(made.steps,rpm).forEach((w,i)=>go(n.steps[i].gain,w));
+      // Without spark or fuel only air is left. A quickshifter does that at once, a hand on the clutch does not.
+      const quick=v.quick?.005:.03,power=1-cut,[shut,open,intake,metal,plates]=n.parts;
+      go(shut.gain,mix(.4,at.shut,power),quick);go(open.gain,at.open*power,quick);
+      go(intake.gain,at.intake*mix(.5,1,power),.02);go(metal.gain,at.metal);
+      go(plates.gain,at.plates*Math.max(1-clutch,gear?0:.75)*clamp(1.4-speed/4)*clamp(2-rpm/5000));
+      const since=now-(n.woke??-9);
+      go(n.unrest.gain,mix(.10,.03,clamp(rpm/v.limiter*3-.3))+.3*Math.exp(-since/.35),.05);
+      go(n.bite.gain,limiting?-v.limit.deep:0,.012);
+      go(n.flap.frequency,v.flap?v.flap.shut*(v.flap.open/v.flap.shut)**clamp(flap):12000,.05);
+      go(n.ear.frequency,at.near,.1);go(n.place.gain,at.back,.1);
+      go(n.links.playbackRate,speed/chainAt);go(n.chain.gain,v.final.level*(speed/chainAt)**1.2*(.6+.4*load)*(ear?.5:1),.05);
+      if(running)this.events(e,{rpm,load,gear,cut,power},dt)
+    }else{
+      this.hum();n.hum.follow(e,go);go(n.quiet.gain,running?1:0,.05)
     }
-    n.voice.set({rpm,load,cut,limiting,flap,awake:running?1:0},t);
-    this.events({rpm,load,gear,cut,running,clutch,v},dt,t);
-    // Twice the speed is 15 dB more wind at the ear. Three quarters of that are left here.
-    // In town it is nearly nothing, and at the top speed it covers most of the engine.
-    const {far=0,behind=1}=ear??{},away=far?1/(1+far/2.5):1,gust=1+.16*Math.sin(this.time*2.3)*Math.sin(this.time*.71+1)+.08*Math.sin(this.time*7.1);
-    go(n.wind.gain,far?0:.38*Math.min(1.8,(v/53.6)**1.9)*gust,t,.15);go(n.air.frequency,260+13*v,t,.2);
-    go(n.tires.gain,.018*clamp(v/36)*away,t,.12);
-    go(n.body.gain,away*(1-(far?0:.45*clamp((v-34)/50))),t,.08);
-    go(n.side.gain,far?mix(-8,3,behind):0,t,.08);go(n.far.frequency,far?clamp(20000/(1+far/45),1500,18000):18000,t,.08);
+    // Wind grows by about 10 dB from one speed to its double. Real wind grows faster still, and at
+    // the end it covers most of the engine.
+    const pace=speed/27,open=ear?0:v.screen,wind=.15*open*pace**1.45,gale=.062*open*pace**1.6;
+    go(n.wind.gain,wind,.2);go(n.air.frequency,Math.min(1200,330+260*pace),.2);go(n.gale.gain,gale,.2);
+    if(n.gust){go(n.gust.gain,.3*wind,.2);go(n.squall.gain,.35*gale,.2)}
+    go(n.tires.gain,.02*Math.min(pace,2.4)**1.2*(ear?at.far*1.6:1),.12);
     // Fade out by itself if the next update never comes.
     const {gain}=n.out;
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(1,now,.07);gain.setTargetAtTime(0,now+.3,.07);
     this.heard=now
   }
-  // Everything beside the steady engine: starter, gear changes, pops, clutch and drive.
-  events({rpm,load,gear,cut,running,clutch,v},dt,t){
-    const n=this.nodes,{shots}=this.bank,{sound:q}=this.bike,{extras}=n,before=this.was??{gear,cut,running,load};
-    const layer=(key,buffer,...to)=>{
-      if(extras[key]||!buffer)return extras[key];
-      const gain=n.node('Gain',{gain:0},...to),source=n.node('BufferSource',{buffer,loop:true},gain);
-      source.start(t);n.sources.push(source);return extras[key]={gain:gain.gain,source}
-    };
-    if(!running&&shots.starter)go(layer('starter',shots.starter,n.body).gain,q.starter.level,t,.012);
-    else if(extras.starter&&!extras.starter.done){
-      const {gain,source}=extras.starter;extras.starter.done=true;
-      go(gain,0,t,.03);source.stop(t+.3);source.onended=()=>{delete extras.starter};
-      this.shot(shots.pops?.[0],q.bark.start,.8,t)
+  // What happens at once: gears, the bark when the power is back, pops with a shut throttle.
+  events(e,{rpm,load,gear,cut},dt){
+    const {nodes:n,bike:{voice:v}}=this,{noises}=this.made,was=n.was??={gear,cut,hot:0};
+    if(gear!==was.gear){
+      const first=!was.gear||!gear;
+      this.once(noises.clunk,n.parts[3],loud(v.loud.idle)*v.clunk.level*(first?1.5:1)*(.85+.3*Math.random()),{rate:.94+.12*Math.random()})
     }
-    if(gear!==before.gear&&gear&&running)this.shot(shots.clunk,q.shift.level*(gear>before.gear?1:.6),.93+.14*this.luck(),t,n.side);
-    // The spark returns: a short bark through the same pipes.
-    if(before.cut>.5&&cut<=.5&&load>.45)this.shot(shots.pops?.[1],q.bark.shift*clamp(rpm/q.range.limiter),.95+.2*this.luck(),t);
-    this.hot=load>.6?0:this.hot+dt;
-    if(load<.12&&this.hot<q.crackle.seconds&&rpm>q.crackle.from&&this.luck()<q.crackle.rate*dt)
-      this.shot(shots.pops?.[this.luck()>.5?1:0],q.crackle.level*(.35+.65*this.luck()),.85+.5*this.luck(),t);
-    if(q.rattle&&shots.rattle){
-      const {gain,source}=layer('rattle',shots.rattle,n.side);
-      go(source.playbackRate,rpm/q.range.idle,t,.02);
-      go(gain,running?q.rattle*(1-clutch)*clamp(1.5-rpm/q.range.idle/4):0,t,.04)
-    }
-    if(q.drive.hz&&shots.drive){
-      if(!extras.drive){n.tooth=n.node('BiquadFilter',{type:q.drive.rough?'bandpass':'lowpass',frequency:q.drive.tone,Q:.6},n.side)}
-      const {gain,source}=layer('drive',shots.drive,n.tooth);
-      go(source.playbackRate,clamp(v/10,.02,6),t,.04);go(gain,q.drive.level*clamp(v/16)*clamp(1.6-v/45)*(.6+.4*load),t,.06)
-    }
-    this.was={gear,cut,running,load}
-  }
-  luck(){return this.chance=(this.chance*9301+.49297)%1}
-  shot(buffer,level,rate,t,to=this.nodes.body){
-    if(!buffer||!level)return;
-    const {ctx}=this.nodes,gain=ctx.createGain(),s=ctx.createBufferSource();
-    gain.gain.value=level;s.buffer=buffer;s.playbackRate.value=rate;s.connect(gain);gain.connect(to);s.start(t);
-    s.onended=()=>{s.disconnect();gain.disconnect()}
+    const full=loud(v.loud.full);
+    if(v.quick&&was.cut>.5&&cut<=.5&&load>.4)this.pop(full*2.2*clamp(rpm/v.limiter+.2));
+    // Fuel left in hot pipes goes off for a moment after the throttle shuts.
+    was.hot=load>.5?Math.min(1,was.hot+dt*3):Math.max(0,was.hot-dt/1.6);
+    const r=rpm/v.limiter;
+    if(load<.08&&was.hot>.05&&r>.28&&r<.85&&Math.random()<v.crackle*was.hot*dt*1.6)this.pop(full*mix(.5,1.6,Math.random()));
+    was.gear=gear;was.cut=cut
   }
   // Let go of the silent graph once the updates have ended for good.
   watch(){
@@ -222,14 +233,17 @@ export class MotorcycleSound{
   stop(){
     const n=this.nodes;
     if(!n)return;
-    this.nodes=this.was=null;clearTimeout(this.timer);
+    this.nodes=null;clearTimeout(this.timer);
     const now=n.ctx.currentTime,{gain}=n.out;
     gain.cancelScheduledValues(now);gain.setTargetAtTime(0,now,.04);
-    n.noise.onended=()=>{for(const m of n.made)m.disconnect()};
+    n.sources[0].onended=()=>{for(const m of n.made)m.disconnect()};
     for(const s of n.sources)s.stop(now+.3)
   }
-  // Another motorcycle was chosen: what was worked out for this one goes too.
-  dispose(){this.stop();this.bank?.dispose();this.bank=null}
+  // Another motorcycle was chosen. Its loops take the place of these.
+  leave(){
+    this.stop();clearTimeout(this.later);
+    this.made=this.work=this.noises=null;this.left=true
+  }
   // Two steady tones, one short friendly beep.
   horn(){
     if(!this.audible)return;

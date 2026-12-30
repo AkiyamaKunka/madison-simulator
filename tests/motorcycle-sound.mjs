@@ -1,41 +1,73 @@
 // node tests/motorcycle-sound.mjs, or BIKE=<id> node tests/motorcycle-sound.mjs
-// Gears and revs of each motorcycle, and its sound: the loops of motorcycle-loops.js, and
-// what a listener hears of them through the whole graph, worked out here sample by sample.
+// Gears and revs of each motorcycle, and its sound, listened to on the sound card of
+// sound-card.mjs. What the numbers must be comes from recordings of the real ones.
 import assert from 'node:assert/strict';
 import {Engine} from '../src/motorcycle-engine.js';
-import {MotorcycleSound} from '../src/motorcycle-sound.js';
-import {LoopBank,STEPS,speeds} from '../src/motorcycle-loops.js';
-import {EngineLoop} from '../src/motorcycle-pipes.js';
-import {chosen,each} from './motorcycles.mjs';
-import {SoundGraph} from './motorcycle-graph.mjs';
-import {TONES,judge,loudness,measure} from './motorcycle-tones.mjs';
+import {MotorcycleSound,blend} from '../src/motorcycle-sound.js';
+import {filter,pass} from '../src/motorcycle-loops.js';
+import {earOf} from '../src/motorcycle-seat.js';
+import {SoundCard} from './sound-card.mjs';
+import {each,chosen} from './motorcycles.mjs';
 
 const mph=.44704,near=(a,b,e,text)=>assert(Math.abs(a-b)<=e,`${text}: ${a}, not ${b}`);
-const {max,min,abs}=Math,most=x=>x.reduce((a,v)=>max(a,abs(v)),0);
-// An engine that does what the test says.
-const engine=(bike,set={})=>({rpm:bike.sound.range.idle,load:.05,gear:0,clutch:0,cut:0,limiting:false,running:true,speed:0,...set,
-  update(values,dt){this.script?.(this,dt);return this},reset(){}});
-const listen=ctx=>{const mix=ctx.createGain();mix.connect(ctx.destination);return {enabled:true,zone:'game',ctx,mix}};
-// Pictures of the game and the sound between them, one after the other.
-const play=({sound,audio:{ctx}},seconds,{ear,each,dt=1/60}={})=>{
-  const parts=[];
-  for(let i=0;i<Math.round(seconds/dt);i++){each?.(i*dt);sound.update({},dt,ear);parts.push(ctx.render(dt))}
-  const x=new Float32Array(parts.reduce((n,p)=>n+p.length,0));let o=0;
-  for(const p of parts){x.set(p,o);o+=p.length}
-  return x
+const db=v=>20*Math.log10(v+1e-12);
+// The beat of each engine at a town speed. Order k is k beats in two turns of the crank, in dB
+// below the strongest. strong ones reach -12, weak ones stay that far below, a hole is that
+// much lower than its neighbors. idle and full are the loudest a place on the seat should get.
+const beats={
+  sport:{rpm:4000,strong:[4],between:{2:[-55,-6],6:[-55,-4]},limp:[1,3,5,7]},
+  tourer:{rpm:2100,strong:[6],weak:9,between:{5:[-28,-9],7:[-28,-9]}},
+  vfour:{rpm:4000,strong:[2,3,7],hole:4},
+  racer:{rpm:4000,strong:[4],weak:8,between:{2:[-20,-8]}},
+  cruiser:{rpm:2000,strong:[2,3,4],hole:8}
 };
-// How rough the sound is in one place against the sound around it. A click is a corner in
-// the wave that the engine itself does not have.
-const corners=(x,from,to)=>{let m=0;for(let i=max(3,from|0);i<min(x.length,to|0);i++)m=max(m,abs(x[i]-3*x[i-1]+3*x[i-2]-x[i-3]));return m};
-const click=(x,at,around=.25,wide=.04)=>{
-  const i=at*48000,w=wide*48000,s=around*48000;
-  return corners(x,i-w/4,i+w)/max(1e-4,corners(x,i-s,i-w/4),corners(x,i+w,i+s))
+// From quiet to loud when standing, as published, and how much louder wide open is than idle.
+const order=['tourer','sport','cruiser','racer','vfour'];
+const rise={tourer:15,sport:20,cruiser:16,racer:22,vfour:24};
+// An engine that does what the test says. The real one has the same fields.
+class Stand{
+  constructor(bike){this.rest={rpm:bike.engine.idle,load:0,gear:0,clutch:1,cut:0,limiting:false,running:true,speed:0};this.update()}
+  update(values){return Object.assign(this,this.rest,values)}
+}
+const setup=()=>{const ctx=new SoundCard(48000),mix=ctx.createGain();mix.connect(ctx.destination);return {enabled:true,zone:'game',ctx,mix}};
+const begin=(bike,engine=new Stand(bike),ready=true)=>{
+  const audio=setup(),sound=new MotorcycleSound(audio,engine,bike);
+  if(ready){sound.prepare();clearTimeout(sound.later);while(!sound.push(50));}
+  return {audio,sound,ctx:audio.ctx}
 };
+const join=parts=>{const all=new Float32Array(parts.reduce((n,q)=>n+q.length,0));let at=0;for(const q of parts){all.set(q,at);at+=q.length}return all};
+// Rides for so many seconds, 60 pictures each, and returns what came out.
+const hear=({sound,ctx},seconds,values,each)=>join(Array.from({length:Math.round(seconds*60)},(_,i)=>{
+  const now=typeof values==='function'?values(i/60):values;
+  if(now)sound.update(now,1/60);each?.(i/60);return ctx.play(1/60)[0]
+}));
+const rms=q=>Math.sqrt(q.reduce((s,v)=>s+v*v,0)/q.length);
+const top=q=>q.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
+// Strength of the first orders in dB below the strongest.
+function orders(q,rpm){
+  const hz=rpm/120,n=Math.floor(Math.floor(q.length*hz/48000)*48000/hz);
+  const all=Array.from({length:16},(_,k)=>{
+    let re=0,im=0;const w=2*Math.PI*(k+1)*hz/48000;
+    for(let i=0;i<n;i++){const x=q[i]*(1-Math.cos(2*Math.PI*i/n));re+=x*Math.cos(w*i);im+=x*Math.sin(w*i)}
+    return db(Math.hypot(re,im)/n)
+  }),most=Math.max(...all);
+  return all.map(v=>Math.round(v-most))
+}
+// A click is a jump from one sample to the next that the engine itself never makes. Returns the
+// largest one, after taking away what the ear would not call a click: everything below 5 kHz.
+function snap(q){
+  let most=0;
+  for(let i=4;i<q.length;i++)most=Math.max(most,Math.abs(q[i]-4*q[i-1]+6*q[i-2]-4*q[i-3]+q[i-4]));
+  return most
+}
+{
+  const calm=Float32Array.from({length:4800},(_,i)=>.3*Math.sin(i*.05)),cut=calm.map((v,i)=>i<2415?v:0);
+  assert(snap(cut)>100*snap(calm),'the test does not find a click')
+}
+// How loud the ear finds it, in dB: the usual A curve.
+const curve=[['high',20.6,.5],['high',281.9,.333],['low',12194,.5]].map(([kind,hz,q])=>filter(kind,hz,q,0,48000));
+function heard(q){const x=q.slice();for(const f of curve)for(const _ of pass(f,x));return db(rms(x))+2}
 const levels={};
-// Of about 31 numbers per motorcycle this many may be off. The pictures they come from are no better.
-const MISSES=2;
-// Revs of the noise test in their papers: 88, 90, 107, 98 and 96 dB at half a meter.
-const PAPERS={tourer:2750,sport:4000,vfour:7875,racer:6750,cruiser:2510};
 
 await each(bike=>{
 // ---- Gears
@@ -79,222 +111,207 @@ await each(bike=>{
   e.update();e.update({},0);e.update({speed:-.6,throttle:0},9);assert(Number.isFinite(e.rpm)&&e.rpm>=.85*idle)
 }
 
-// ---- What is worked out before it is heard
-const {sound:q}=bike,{range:{idle,limiter},fire}=q,ctx=new SoundGraph();
-{
-  // Each cylinder leads through its pipes to the open air, and none of its numbers is odd.
-  const apart=fire.map(([t],i)=>(fire[i+1]?.[0]??1+fire[0][0])-t),out=name=>name===''||q.pipes.some(([a,b])=>a===name&&out(b));
-  assert(fire.every(([t,s])=>t>=0&&t<1&&s>.5&&s<=1)&&apart.every(d=>d>.05),'the numbers of the pulses');
-  assert(fire.every((_,i)=>out(i+1)),'a cylinder without a way out');
-  fire.forEach((_,i)=>assert.equal(q.pipes[i][0],i+1));
-  assert(q.pipes.every(([,,long,wide])=>long>.05&&long<1.2&&wide>.005&&wide<.3),'pipes no motorcycle has')
-}
-// It is made in pieces so short that no picture of the game waits, also on a phone that needs
-// 3 microseconds for a sample. This clock is counted, so that a busy computer changes nothing.
-const bank=new LoopBank(q,ctx);
-{
-  const {performance:real}=globalThis,{run}=EngineLoop.prototype;let now=0,slices=0;
-  Object.defineProperty(globalThis,'performance',{value:{now:()=>now},configurable:true});
-  EngineLoop.prototype.run=function(count){now+=min(count,this.N-this.k)*.003;return run.call(this,count)};
-  while(!bank.work(4)){slices++;assert(slices<9000)}
-  Object.defineProperty(globalThis,'performance',{value:real,configurable:true});EngineLoop.prototype.run=run;
-  assert(slices>200&&bank.longest<6,`${slices} slices, the longest ${bank.longest} ms`);
-  // A busy browser must not wait long for its turn, and dispose() takes the turn back.
-  const old=[globalThis.requestIdleCallback,globalThis.cancelIdleCallback],asked=[],taken=[],busy=new LoopBank(q,ctx);
-  globalThis.requestIdleCallback=(go,{timeout})=>asked.push({go,timeout});globalThis.cancelIdleCallback=id=>taken.push(id);
-  busy.start();asked[0].go({timeRemaining:()=>0});busy.dispose();
-  [globalThis.requestIdleCallback,globalThis.cancelIdleCallback]=old;
-  assert(asked.length===2&&asked.every(a=>a.timeout<=40)&&busy.spent>0,'a turn at least every 40 ms');assert.deepEqual(taken,[2])
-}
-{
-  const {loops,shots}=bank,want=speeds(q);
-  assert.equal(loops.length,STEPS);assert.equal(STEPS,17);
-  near(want[0],idle,.01,'first loop');near(want.at(-1),limiter,.01,'last loop');
-  const buffers=[shots.starter,shots.clunk,shots.drive,shots.rattle,...shots.pops,...loops.map(l=>l.buffer)].filter(Boolean);
-  assert(buffers.reduce((n,b)=>n+4*b.length*b.numberOfChannels,0)<11e6,'too much memory');
-  for(const b of buffers)for(const side of b.data)assert(side.every(Number.isFinite)&&most(side)<20);
-  loops.forEach(({rpm,seams,buffer:{data,length}},i)=>{
-    near(rpm,want[i],.01*want[i],'revs of loop '+i);
-    const cycle=48000*120/rpm;near(length/cycle,Math.round(length/cycle),1e-6,'whole cycles');assert(length/cycle>5.9);
-    for(const [side,x] of data.entries()){
-      // Its end runs into its start, which the motorcycle hears about every second: there is no
-      // corner that the other cycles do not have at the same moment of the crank.
-      const turns=Math.round(length/cycle);
-      const three=Float32Array.from([...x.slice(-3000),...x,...x.slice(0,3000)]),at=n=>corners(three,3000+(seams[side]+n*cycle)%length-20,3000+(seams[side]+n*cycle)%length+20);
-      const others=Array.from({length:turns-1},(_,n)=>at(n+1));
-      assert(at(0)<1.4*max(...others)+.002*most(x),`a click in loop ${i}, side ${side}: ${at(0)}, ${max(...others)}`);
-      // No two cycles are alike.
-      const n=Math.floor(cycle),a=x.subarray(0,n);let off=0,all=0;
-      for(let k=0;k<n;k++){off+=(x[k]-x[Math.round(k+cycle)])**2;all+=a[k]**2}
-      assert(off>1e-4*all,'two cycles are the same')
-    }
-  })
-}
-const on=(set,b=bike,audio=listen(ctx))=>{const e=engine(b,set),sound=new MotorcycleSound(audio,e,b);sound.bank=bank;return {sound,engine:e,audio}};
-const away=({sound,audio:{ctx}})=>{sound.stop();return ctx.render(.5)};
-// ---- The tone at idle, in town and at full throttle against real engines of its kind
-{
-  const missed=[],loud=levels[bike.id]={};let count=0;
-  for(const state of ['idle','town','full']){
-    // From idle up to these revs, so that loops which lose their step on the way are heard.
-    const {rpm,load}=TONES[bike.id][state],s=on({load,gear:1,clutch:1}),{engine:e}=s;
-    play(s,.9,{each:t=>e.rpm=idle+(rpm-idle)*min(1,t/.4)});e.rpm=rpm;
-    const x=play(s,2.02),r=judge(bike.id,state,measure(x,rpm));
-    assert.deepEqual(r.beat,[],'not the beat of its engine');
-    missed.push(...r.tone.map(t=>state+' '+t));count+=r.count;loud[state]=loudness(x);assert(most(x)<.5,'peak '+most(x));away(s)
+// ---- The loops
+// Before, the whole sound was three oscillators and this test looked at their waves. Now the
+// engine is a row of loops, so the test looks at the loops and then listens.
+const audio=setup(),first=new MotorcycleSound(audio,new Stand(bike),bike);
+first.prepare();clearTimeout(first.later);
+let pieces=1;while(!first.push(0))pieces++;
+const {made}=first,{steps,noises}=made,{idle}=bike.engine,{limiter}=bike.voice;
+// Every piece is a bit of the work, so a picture never waits for it.
+assert(pieces>15000,'the work comes in only '+pieces+' pieces');
+assert(steps[0].rpm<idle&&steps.at(-1).rpm>limiter&&steps.every((s,i)=>!i||s.rpm/steps[i-1].rpm<1.2),'the loops leave a gap');
+const bytes=[...steps.map(s=>s.buffer),...Object.values(noises)].reduce((n,b)=>n+4*b.length*b.numberOfChannels,0);
+assert(bytes<16e6,`the loops take ${(bytes/1e6).toFixed(1)} MB`);
+for(const {rpm,cycles,buffer} of steps){
+  assert(Number.isInteger(cycles)&&cycles>8);near(cycles*120/rpm,buffer.duration,1e-6,'whole cycles');
+  for(const q of buffer.data){
+    assert(q.every(Number.isFinite)&&top(q)>1e-5&&top(q)<1,`loop at ${rpm}: ${top(q)}`);
+    // Where a loop starts again it is as smooth as anywhere else.
+    const ring=join([q.subarray(-8),q.subarray(0,8)]);
+    assert(snap(ring)<=1.001*snap(q),`the loop at ${Math.round(rpm)} clicks`)
   }
-  assert(missed.length<=MISSES,`${missed.length} of ${count} numbers are off: ${missed.join('; ')}`);
-  near(loud.full-loud.idle,TONES[bike.id].louder,5,'from idle to full throttle');assert(loud.town>loud.idle&&loud.full>loud.town);
-  // At the revs of the noise test that its papers name.
-  const s=on({rpm:PAPERS[bike.id],load:.12,gear:1,clutch:1});play(s,.6);loud.papers=loudness(play(s,1));away(s)
 }
-// Up through the revs it grows evenly. Two loops that cancel each other, or pipes that ring too
-// much, would make a hole or a boom. A shut throttle is softer everywhere.
-{
-  const sweep=load=>{
-    const s=on({load,gear:1,clutch:1}),l=[];play(s,.3);
-    for(let i=0;i<=32;i++){s.engine.rpm=idle*(limiter/idle)**(i/32);play(s,.1);l.push(loudness(play(s,.25)))}
-    away(s);return l
-  },open=sweep(1),shut=sweep(0);
-  open.forEach((v,i)=>{
-    if(i&&i<32)near(v,(open[i-1]+open[i+1])/2,2.6,'loudness on the way up, place '+i);
-    assert(shut[i]<v-1.5,`shut ${shut[i]}, open ${v} at place ${i}`)
-  });
-  assert(open[32]>open[0]+9)
+for(const b of [noises.starter,noises.chain])assert(snap(join([b.data[0].subarray(-8),b.data[0].subarray(0,8)]))<=1.001*snap(b.data[0]),'a noise clicks');
+for(let rpm=idle*.8;rpm<limiter*1.05;rpm*=1.013){
+  const w=blend(steps,rpm),near_=blend(steps,rpm*1.0005);
+  assert(w.filter(Boolean).length<3&&w.every((v,i)=>v>=0&&v<=1.0001&&Math.abs(v-near_[i])<.02),'the fade between two loops jumps')
 }
-// ---- A ride: nothing clicks, whatever happens
-const silentShots={...bike,sound:{...q,shift:{...q.shift,level:0},bark:{start:0,shift:0},crackle:{...q.crackle,rate:0},starter:{...q.starter,level:0}}};
+const start=(engine=new Stand(bike))=>{const r=begin(bike,engine,false);r.sound.made=made;return r};
+const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(19200);
+
+// ---- The beat
+// Before, the pulses of one wave were compared with the numbers they came from. Now what comes
+// out of the loudspeaker is compared with what recordings show.
 {
-  // This finds a click where there is one.
-  const s=on({rpm:idle*1.5,load:.1,gear:2,clutch:1});play(s,.5);const x=play(s,1),cut=x.slice();
-  let i=20000;for(let k=i;k<28000;k++)if(abs(x[k])>abs(x[i]))i=k;
-  cut.fill(0,i,i+1000);assert(click(cut,i/48000)>2.5,'the test is deaf: '+click(cut,i/48000));
-  for(const at of [.3,.5,.7])assert(click(x,at)<1.6);
-  away(s)
+  const {rpm,strong,weak,hole,between={},limp}=beats[bike.id],q=steady({rpm,load:.3,gear:2,speed:0}),o=orders(q,rpm),text=' in '+o.join(' ');
+  for(const k of strong)assert(o[k-1]>=-12,`order ${k} is too weak${text}`);
+  if(weak)assert(Math.max(...o.filter((_,i)=>(i+1)%strong[0]))<=-weak,'the beat is uneven'+text);
+  if(hole)assert((o[hole-2]+o[hole])/2-o[hole-1]>=8,`order ${hole} should be missing${text}`);
+  for(const [k,[low,high]] of Object.entries(between))assert(o[k-1]>=low&&o[k-1]<=high,`order ${k}${text}`);
+  if(limp)assert(limp.some(k=>o[k-1]>=-14),'it does not limp'+text);
+  // No turn of the engine is like the one before, and yet they are of one kind.
+  const long=Math.round(48000*120/rpm);let like=0,n=0;
+  for(let a=0;a+2*long<q.length;a+=long,n++){let xy=0,xx=0,yy=0;for(let i=a;i<a+long;i++){xy+=q[i]*q[i+long];xx+=q[i]**2;yy+=q[i+long]**2}like+=xy/Math.sqrt(xx*yy)}
+  assert(like/n>.5&&like/n<.995,'one turn is like the next to '+like/n)
 }
+// ---- Loudness
+// Before, none could be more than a quarter louder than the lime one. The real ones differ by 19 dB
+// when standing. The game keeps their order, over all motorcycles below, and squeezes the rest.
 {
-  const s=on({running:false,rpm:0},silentShots),{engine:e}=s,quick=q.bark.shift>0,starts=[],marks={};let t=0;
-  const target=[[1,idle],[2.2,idle],[2.5,idle*3.5],[3.2,idle*1.1],[3.6,limiter*.5],[4.6,limiter*.95],[4.8,limiter*.7],
-    [5.8,limiter*.99],[6.6,limiter*.99],[6.7,limiter*.8],[7.8,limiter*.5],[8.4,idle],[9,idle]];
-  e.script=(e,dt)=>{
-    t+=dt;e.running=t>1;
-    const i=max(1,target.findIndex(p=>p[0]>t)),[[a,u],[b,v]]=[target[i-1]??target[0],target[i]??target.at(-1)];
-    e.rpm=t<1?250:u+(v-u)*min(1,max(0,(t-a)/(b-a)));e.load=t<2.2?.05:t<2.5?.9:t<3.3?0:t<6.6?1:t<7.8?0:.05;
-    const shift=t>4.6&&t<4.75;e.gear=t<3.3?0:t<4.62?1:t<8.3?2:0;e.clutch=e.gear&&(quick||!shift)?1:0;e.cut=quick&&shift?1:0;
-    if(shift&&!quick)e.load=0;e.limiting=t>5.8&&t<6.6;e.speed=e.gear?t*5:0
+  const still=steady({rpm:idle}),wide=steady({rpm:limiter*.96,load:1,gear:2}),half=steady({rpm:limiter/2,load:.1});
+  const l=levels[bike.id]={idle:heard(still),half:heard(half),full:heard(wide)};
+  near(l.full-l.idle,rise[bike.id],6,'dB between idle and wide open');
+  // Trees reach a peak of .354 and the lake .29, and the mixer turns all down to .87. That leaves
+  // room for .5, also in a storm of wind at the highest speed.
+  const storm=steady({rpm:limiter*.96,load:1,gear:2,speed:90});
+  for(const q of [wide,storm])assert((top(q)+.354+.29)*.87<1,'peak '+top(q));
+  // Up there the wind covers most of the engine.
+  const only=(...off)=>{
+    const r=start(),q=hear(r,2,()=>{if(r.sound.nodes?.crank)for(const n of off)r.sound.nodes[n].gain.value=0;return {rpm:limiter*.96,load:1,gear:2,speed:85}});
+    return heard(q.subarray(38400))
   };
-  const x=play(s,9.2);
-  assert(x.every(Number.isFinite)&&most(x)<.5,'peak '+most(x));
-  const moments={'the first beat':1,'opening up':2.2,closing:2.5,'first gear':3.3,'the shift':4.6,'the end of the shift':4.75,'the limiter':5.8,'letting go':6.6,neutral:8.3};
-  for(const [name,at] of Object.entries(moments))
-    assert(click(x,at,.3)<1.7,`${name} clicks: ${click(x,at,.3)}`);
-  const part=(a,b)=>{let e=0;for(let i=a*48000|0;i<b*48000;i++)e+=x[i]**2;return 10*Math.log10(e/(b-a)/48000)};
-  if(quick)assert(part(4.66,4.74)<part(4.3,4.55)-6,`the spark is not cut: ${part(4.66,4.74)}, ${part(4.3,4.55)}`);
-  // The limiter drops cylinders again and again: the loudness goes up and down as often.
-  const swing=(a,b)=>{
-    let re=0,im=0,all=0;
-    for(let i=a*48000|0;i<b*48000;i++){const w=2*Math.PI*q.limiter.hz*i/48000,v=x[i]**2;re+=v*Math.cos(w);im+=v*Math.sin(w);all+=v}
-    return Math.hypot(re,im)/all
-  };
-  const cycles=6/q.limiter.hz;
-  assert(swing(5.95,5.95+cycles)>swing(5.2,5.2+cycles)+.1,`the limiter cannot be heard: ${swing(5.95,5.95+cycles)}, ${swing(5.2,5.2+cycles)}`);
-  // It ends when the updates end: on pause, in photo mode, in a hidden tab. One slow picture is no end.
-  const still=ctx.render(.2),later=ctx.render(.8),end=ctx.render(.3);
-  assert(most(still)>.4*most(x.subarray(-9600)),'one slow picture must not interrupt it');
-  assert(most(end)<.002,'it should fall silent by itself');
-  assert(click(Float32Array.from([...x.slice(-24000),...still,...later]),.7,.3)<1.6,'it ends with a click');
-  away(s);assert.equal(ctx.sounding.length,0)
+  const air=only('body'),engine=only('wind','gust','gale','squall','tires');
+  assert(air>engine+2,`wind of ${air} and an engine of ${engine} dB at 190 mph`);
+assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
 }
+// ---- In step
+// All loops run from one moment on, driven by one signal, so two neighbors never drift apart.
 {
-  // The throttle opens and closes at once, forty times at low revs: never rougher than open.
-  const s=on({rpm:idle*1.4,load:.6,gear:1,clutch:1}),{engine:e}=s;play(s,.5);
-  const open=play(s,1.5),x=play(s,4,{each:t=>e.load=t%.1<.05?.6:0});
-  assert(corners(x,0,x.length)<1.25*corners(open,0,open.length),`the throttle clicks: ${corners(x,0,x.length)/corners(open,0,open.length)}`);
-  away(s)
+  const r=start(),{ctx}=r;
+  hear(r,5,t=>({rpm:idle+(limiter-idle)*(.5-.5*Math.cos(t*2.1)),load:.5+.5*Math.sin(t*5),gear:2,speed:9}));
+  const turns=[...ctx.sources].filter(s=>steps.some(t=>t.buffer===s.buffer)).map(s=>{const t=steps.find(t=>t.buffer===s.buffer);return s.at/s.buffer.length*t.cycles%1});
+  assert.equal(turns.length,steps.length);
+  for(const t of turns){const d=Math.abs(t-turns[0]);assert(Math.min(d,1-d)<1e-6,'the loops drift apart by '+d)}
 }
-// The first seconds have today's voice. The change to the loops is smooth and changes little.
+// ---- No click
+// New: every change a rider can make, listened to sample by sample, twice. First with loops that
+// hold one value and with all noises silent: then what comes out is how loud each moment is, and
+// no jump can hide behind the noise of an engine. After that with the real loops. Chance is
+// switched off so that a pop from the exhaust is not taken for a click.
 {
-  const audio=listen(ctx),e=engine(bike,{rpm:idle*1.6,load:.2,gear:1,clutch:1}),sound=new MotorcycleSound(audio,e,bike);
-  sound.bank=new LoopBank(q,ctx);sound.bank.start=()=>{};
-  const first=play({sound,audio},1.5);assert(!sound.nodes.motor&&most(first)>.01,'silent before the loops are ready');
-  sound.bank=bank;const second=play({sound,audio},1.5);assert(sound.nodes.motor);
-  assert(click(Float32Array.from([...first,...second]),first.length/48000,.3)<1.7,'the loops start with a click');
-  near(loudness(second.subarray(24000)),loudness(first.subarray(24000)),7,'the change of loudness');
-  // Pause and back, again and again: smooth and nothing stays behind.
-  for(let i=0;i<4;i++){
-    // It is cut off in the middle of a beat.
-    let before=play({sound,audio},.4),last;
-    do{last=play({sound,audio},1/60);before=Float32Array.from([...before,...last])}while(abs(last.at(-1))<.4*most(before));
-    sound.stop();sound.stop();const gone=ctx.render(.5);
-    assert(most(gone.subarray(-6000))<.001);assert(click(Float32Array.from([...before,...gone]),before.length/48000,.2)<1.3,'it stops with a click')
+  const chance=Math.random;Math.random=()=>.5;
+  const flat=(b,v)=>{const c={...b,data:b.data.map((q,i)=>new Float32Array(q.length).fill(Array.isArray(v)?v[i]:v))};c.getChannelData=i=>c.data[i];return c};
+  const {signals}=noises,still_=flat(signals,[1,0,0]);still_.data[2]=signals.data[2];
+  const plain={steps:steps.map(s=>({...s,buffer:flat(s.buffer,[.05,.2,.05,.01,.01])})),
+    noises:{...Object.fromEntries(Object.entries(noises).map(([k,b])=>[k,flat(b,k==='starter'?.05:0)])),signals:still_}};
+  const wide=snap(steady({rpm:limiter*.96,load:1,gear:2})),part=snap(steady({rpm:limiter*.7,load:1,gear:2})),slow=snap(steady({rpm:idle}));
+  for(const [loops,loud,quiet] of [[plain,.0045,.0045],[made,1.3*Math.max(wide,part),1.3*slow]]){
+    const audio=setup(),{ctx}=audio,r={ctx},silent=ctx.createBuffer(2,480,24000);
+    const next=()=>{r.sound=new MotorcycleSound(audio,new Stand(bike),bike);r.sound.made=loops;if(loops===plain)r.sound.hush=silent;return r.sound};
+    let sound=next();
+    // The end of the last part belongs to it, since a jump likes to sit between two of them.
+    let last=new Float32Array(8);
+    const calm=(what,most,seconds,values)=>{const q=hear(r,seconds,values),s=snap(join([last,q]));last=q.slice(-8);assert(s<most,`${what} clicks${loops===plain?' (one value)':''}: ${s} over ${most}`);return q};
+    const still={rpm:idle,load:0,gear:0},ride=(rpm,load,more)=>({rpm,load,gear:2,speed:15,...more});
+    const starting=calm('the starter',Math.max(loud,3*quiet),1,{...still,running:false});
+    assert(top(starting)>.005,'the starter is silent');
+    calm('waking up',2*quiet,.6,still);
+    calm('a blip',loud,.8,t=>({rpm:idle+(limiter-idle)*.6*Math.sin(Math.min(1,t/.7)*Math.PI),load:t<.25?.9:0,gear:0}));
+    calm('pulling away',1.2*loud,1.2,t=>ride(idle+(limiter*.95-idle)*t/1.2,1,{clutch:Math.min(1,t)}));
+    const long=bike.voice.quick?.06:.3,cut=calm('a gear change',1.6*loud,1,t=>{
+      const s=(t-.4)/long,inside=s>0&&s<1;
+      return ride(limiter*(s<0?.95:s<1?.95-.2*s:.75),!inside||bike.voice.quick?1:0,{cut:inside?1:0,gear:s<.5?2:3,clutch:inside&&!bike.voice.quick?0:1})
+    });
+    // While it changes gear there is less to hear.
+    const at=.4+long*.75;assert(rms(cut.subarray(48000*at-240,48000*at+240))<.6*rms(cut.subarray(9600,16800)),'no gap in a gear change');
+    const limit=calm('the limiter',1.6*loud,1,ride(limiter,1,{limiting:true}));
+    const parts=Array.from({length:40},(_,i)=>rms(limit.subarray(9600+i*960,10560+i*960)));
+    assert(Math.min(...parts)<.75*Math.max(...parts),'the limiter does not stutter');
+    calm('a shut throttle',1.2*loud,1,t=>ride(limiter*(.9-.3*t),0));
+    calm('coming to a stop',2*quiet,.6,still);
+    // Pause, the sound switch and another motorcycle, all in the middle of a pull.
+    const q=calm('getting on again',loud,.5,ride(limiter*.7,1));assert(top(q)>.05);
+    calm('the end of the updates',loud,.8,null);
+    calm('going on',loud,.5,ride(limiter*.7,1));sound.stop();const end=calm('a pause',loud,.6,null);
+    assert(top(end.subarray(-4800))<1e-6,'still sounding after a pause');
+    calm('the end of the pause',loud,.5,ride(limiter*.7,1));sound.leave();
+    assert(!sound.made&&!sound.work,'the loops of the last motorcycle are kept');
+    sound=next();calm('another motorcycle',loud,.6,still);
+    // The drone takes the ear far away at once, and back.
+    calm('a pull',loud,.5,ride(limiter*.7,1));calm('the start of the drone',loud,.5,ride(limiter*.7,1,{ear:{far:40,behind:1}}));calm('its landing',loud,.5,ride(limiter*.7,1))
   }
-  sound.stop();ctx.render(.5);assert.equal(ctx.sounding.length,0);assert(!ctx.nodes.some(n=>n.to.has(audio.mix)),'nodes are left connected')
+  Math.random=chance
 }
-// Another motorcycle was chosen: its loops are gone, and what was still being made is not finished.
+// ---- Until the loops are there
+// New: they take a moment to make, and until then the plain sound plays. The change is smooth.
 {
-  const s=on({});play(s,.1);const own=s.sound.bank=new LoopBank(q,ctx);own.start();s.sound.dispose();
-  assert(own.gone&&!own.job&&!own.loops.length&&s.sound.bank===null);ctx.render(.5);assert.equal(ctx.sounding.length,0)
+  const r=start(new Engine(bike)),{sound}=r;sound.made=null;sound.prepare=()=>{};
+  const before=hear(r,1,{speed:8,throttle:.6});assert(rms(before.subarray(24000))>.004,'nothing to hear without the loops');
+  const loud=snap(before.subarray(24000));sound.made=made;
+  const both=hear(r,.6,{speed:8,throttle:.6});
+  assert(rms(both.subarray(-9600))>.002&&snap(both)<Math.max(3*loud,2*snap(both.subarray(-9600))),'the change from the plain sound clicks');
+  // The starter turns for the first second, so it may not wait for the loops. It is made first.
+  const early=start(),turn=early.sound;turn.made=null;turn.prepare();clearTimeout(turn.later);
+  let n=0;while(!turn.noises.starter){turn.push(0);n++}
+  assert(n<.02*pieces,`the starter comes after ${n} pieces`);
+  assert(rms(hear(early,.5,{rpm:260,running:false}).subarray(9600))>.002,'the starter waits for the loops');
+  turn.leave();
+  // The engine as it is today has only gear, revs and load. The rest is worked out.
+  hear(r,2,t=>({speed:t*9,throttle:1}));assert(r.sound.engine.gear>1)
 }
-// ---- Around the engine
+// ---- Where one listens
+// New: the drone hears the motorcycle too.
 {
-  // The starter whirrs before the engine runs.
-  const s=on({running:false,rpm:0});play(s,.3);assert(loudness(play(s,.5))>-60,'no starter');away(s)
+  const p={state:{x:10,z:20,yaw:90},eye:1.4};
+  const back=earOf({x:4,y:1.4,z:20},p),front=earOf({x:16,y:1.4,z:20},p);
+  near(back.far,6,1e-9,'distance');near(back.behind,1,1e-9,'behind');near(front.behind,-1,1e-9,'before');
+  const from=ear=>rms(steady({rpm:idle*2,load:.4,ear},.6)),behind=from({far:6,behind:1});
+  assert(behind>1.2*from({far:6,behind:-1}),'the pipes point backward');
+  assert(from({far:60,behind:1})<.15*behind&&from({far:1000,behind:1})<.01*behind,'it does not fade with distance')
 }
+// ---- The graph
 {
-  // Farther away it is softer and duller, and louder behind the pipes than in front.
-  const hear=ear=>{const s=on({rpm:limiter*.6,load:1,gear:2,clutch:1});play(s,.5,{ear});const x=play(s,.6,{ear});away(s);return x};
-  const seat=hear(),close=hear({far:4,behind:1}),front=hear({far:4,behind:0}),far=hear({far:80,behind:1});
-  const [a,b,c,d]=[seat,close,front,far].map(loudness);
-  assert(b<a-3&&c<b-.5&&d<b-10,`from the seat ${a}, behind ${b}, in front ${c}, far away ${d}`);
-  assert(measure(far.subarray(0,28000),limiter*.6).center<measure(close.subarray(0,28000),limiter*.6).center)
-}
-{
-  // Wind: nearly nothing in town, and at 130 mph more than the engine on a steady throttle.
-  const wind=(speed,rpm=0,load=0)=>{const s=on({running:rpm>0,rpm,load,gear:4,clutch:1,speed},silentShots);play(s,1.2);const l=loudness(play(s,1));away(s);return l};
-  const top=min(130*mph,bike.sound.range.limiter/bike.perMeter.at(-1)),engineOnly=wind(0,limiter*.75,.5);
-  assert(wind(25*mph)<-38&&wind(top)>engineOnly-4&&wind(top)>wind(50*mph)+9,`wind ${wind(25*mph)}, ${wind(top)}, engine ${engineOnly}`)
-}
-{
-  // Only a dry clutch rattles, and only while it is open.
-  const high=clutch=>{const s=on({clutch,gear:0});play(s,.5);const x=play(s,1),m=measure(x,idle);away(s);return loudness(x)+max(m.bands[3],m.bands[4])};
-  assert(bike.id==='vfour'?high(0)>high(1)+3:abs(high(0)-high(1))<.5,`open ${high(0)}, closed ${high(1)}`)
+  const r=start(),{sound,ctx,audio}=r,ride={rpm:idle*3,load:.5,gear:2,speed:11};
+  hear(r,.2,ride);const count=ctx.made,sources=ctx.sounding().length;hear(r,1.5,ride);
+  assert.equal(ctx.made,count,'the graph is built once');
+  // Before, there were three sources. Now it is one for each step, and noise, chain and unrest.
+  assert.equal(sources,steps.length+3);
+  // Everything leads to the game's own mixer and nothing goes round it.
+  const inner=[...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination);
+  assert.equal(inner.filter(n=>[...n.to].some(e=>e.to===audio.mix)).length,1);
+  assert(!inner.some(n=>[...n.to].some(e=>e.to===ctx.destination)));
+  // One slow picture must not interrupt it. If no other follows, it ends by itself.
+  const {gain}=sound.nodes.out;hear(r,.15,null);assert(gain.value>.8);
+  hear(r,.7,null);assert(gain.value<.01,'it should fall silent by itself');
+  sound.stop();hear(r,.5,null);assert.equal(ctx.sounding().length,0);
+  assert.equal([...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination).length,0,'nodes are left connected')
 }
 // The sound switch, pause, the title, a suspended context and a hidden tab
-// end it. It returns on the next picture.
+// end it. It returns on the next picture, and leaves nothing behind.
 {
-  const s=on({}),{sound,audio}=s;
+  const r=start(),{sound,ctx,audio}=r,ride={rpm:idle*2,load:.5,gear:2,speed:9};
   const off=[()=>{audio.enabled=false;return ()=>audio.enabled=true},()=>{audio.zone='pause';return ()=>audio.zone='game'},
     ()=>{audio.zone='title';return ()=>audio.zone='game'},()=>{ctx.state='suspended';return ()=>ctx.state='running'},
     ()=>{globalThis.document={hidden:true};return ()=>delete globalThis.document}];
   for(const silence of off){
-    play(s,.1);const count=ctx.sounding.length;assert(count>STEPS);
-    const back=silence();sound.update({},1/60);
-    assert(!sound.nodes);sound.horn();assert(ctx.sounding.length<=count,'a horn in silence');
-    ctx.render(.5);assert.equal(ctx.sounding.length,0,'still sounding');back()
+    hear(r,.1,ride);const n=ctx.sounding().length;assert(n>steps.length);
+    const back=silence();hear(r,1/60,ride);
+    assert(!sound.nodes);sound.horn();assert(ctx.sounding().length<=n,'a horn in silence');
+    hear(r,.5,null);assert.equal(ctx.sounding().length,0,'still sounding');back()
   }
-  // Without any audio, for a visitor who keeps it off, nothing happens.
+  for(let i=0;i<5;i++){hear(r,.05,ride);sound.stop();sound.stop();hear(r,.4,null)}
+  assert.equal([...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination).length,0,'nodes are left connected');
+  // Without any audio, for a visitor who keeps it off, nothing happens and nothing is made.
   for(const none of [null,undefined,{},{enabled:true,zone:'game'}]){
-    const s=new MotorcycleSound(none,new Engine(bike),bike);s.start();s.update({speed:11},1/60);s.horn();s.stop();s.dispose();assert(s.engine.rpm>0)
+    const s=new MotorcycleSound(none,new Engine(bike),bike);
+    s.start();s.update({speed:9,throttle:.5},1/60);s.horn();s.stop();assert(s.engine.rpm>0&&!s.work&&!s.made)
   }
 }
 // The horn: two steady tones, once per press.
 {
-  const {sound,audio}=on({});
+  const r=begin(bike,new Stand(bike),false),{sound,ctx,audio}=r;
   sound.horn();sound.horn();
-  const tones=ctx.nodes.filter(n=>n.kind==='oscillator'&&!n.over);
+  const tones=ctx.sounding();
   assert.equal(tones.length,2);
-  for(const t of tones){const f=t.frequency.value;assert(f>=300&&f<=600)}
-  ctx.render(.15);const loud=most(ctx.render(.1));assert(loud>.03&&loud<.1,'horn '+loud);
-  ctx.render(.3);assert(most(ctx.render(.05))<.003);
-  ctx.render(.4);assert.equal(ctx.sounding.length,0);assert(!ctx.nodes.some(n=>n.to.has(audio.mix)));
-  sound.horn();assert.equal(ctx.sounding.length,2,'it can be used again');ctx.render(1)
+  for(const t of tones)assert(t.frequency.value>=300&&t.frequency.value<=600);
+  const q=hear(r,.8,null);
+  assert(Math.abs(q[0])<1e-4&&top(q)>.02&&top(q)<.09,'horn '+top(q));assert(top(q.subarray(23000,24000))<.003);
+  assert.equal(ctx.sounding().length,0);assert.equal([...ctx.nodes].filter(n=>n!==audio.mix&&n!==ctx.destination).length,0);
+  sound.horn();assert.equal(ctx.sounding().length,2,'it can be used again')
 }
-console.log(bike.id+': sound and gears passed')
+console.log(`${bike.id}: sound and gears passed, ${steps.length} loops in ${pieces} pieces, ${(bytes/1e6).toFixed(1)} MB, idle ${levels[bike.id].idle.toFixed(1)} and full ${levels[bike.id].full.toFixed(1)} dB`)
 });
-// From soft to loud as their papers say: the touring machine, the lime twin, the cruiser, the
-// white four and the V4. The distances are smaller than in reality.
-if(chosen.length===5)for(const state of ['papers','full']){
-  const order=['tourer','sport','cruiser','racer','vfour'].map(id=>levels[id][state]);
-  assert(order.every((v,i)=>!i||v>order[i-1]+.8),`${state}: ${JSON.stringify(levels)}`);
-  assert(order[4]-order[0]>6&&order[4]-order[0]<13,`${state} from ${order[0]} to ${order[4]}`)
-}
+// The order of the real ones, standing at half their highest revs and wide open.
+for(const state of ['half','full'])order.filter(id=>levels[id]).forEach((id,i,all)=>assert(!i||levels[id][state]>levels[all[i-1]][state],`${id} should be louder than ${all[i-1]}: ${JSON.stringify(levels)}`));
+if(chosen.length>1)console.log('order of loudness passed')

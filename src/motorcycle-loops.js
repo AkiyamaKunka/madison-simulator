@@ -1,198 +1,208 @@
-// All the sounds of one motorcycle, made a few milliseconds at a time.
-//   const bank=new LoopBank(bike.sound,ctx);
-//   bank.start();      // works whenever the browser has nothing better to do
-//   bank.ready         // true once everything is there
-//   bank.loops         // [{rpm,buffer,gains}], gains for the left and the right channel
-//   bank.dispose();    // another motorcycle was chosen
-// Loops: 17 speeds of the engine with a shut throttle in the left channel and a
-// wide open one in the right. Shots are short sounds that play once.
+// The engine of a motorcycle as loops of sound, worked out from its numbers. No recordings.
+//   const work=makeLoops(bike,{room});   // a generator: next() does a small piece of the work
+//   while(!(part=work.next()).done);      // at the end part.value.steps is [{rpm,cycles,buffer}]
+// Each step is one speed of the crank: whole cycles, so its end fits its start, and none of them
+// like the next. All steps begin at the same point of the cycle. Played at rpm/step.rpm they stay
+// together, and motorcycle-sound.js fades from one to the next. Its layers are the exhaust with a
+// shut throttle, the exhaust wide open, the intake wide open, the metal parts, and for a dry clutch
+// its plates. What the numbers in voice:{} mean stands in motorcycle-sport.js.
 import {TAU,clamp,mix} from './geo.js';
-import {EngineLoop,RATE,dice,strokes,biquad} from './motorcycle-pipes.js';
 
-export const STEPS=17;
-// A real engine is some 30 to 40 dB louder at full throttle than at idle. The game
-// keeps half of that, and about half of the 19 dB between the motorcycles. Where the
-// pipes ring at some revs, a quarter is left. A shut throttle is always softer.
-const SQUEEZE=.5,RING=.25,SHUT=3;
-// Close enough to the A curve of a sound level meter.
-const ear=[biquad('highpass',107,0),biquad('highpass',600,-9),biquad('lowpass',12000,0)];
-
-export const speeds=({range:{idle,limiter}})=>Array.from({length:STEPS},(_,i)=>idle*(limiter/idle)**(i/(STEPS-1)));
-// Long at idle, where a short loop would be noticed, and never under six cycles.
-const cyclesAt=(rpm,i)=>Math.max(6,Math.round(rpm/120*(i<1?3.2:i<2?2:i<4?1.4:1)));
-
-// How loud a loop is to the ear, a piece at a time.
-function* level(x){
-  const z=new Float64Array(6);let sum=0;
-  for(const count of [0,1])for(let k=0;k<x.length;){
-    for(const end=Math.min(x.length,k+600);k<end;k++){
-      let v=x[k];
-      for(let i=0;i<3;i++){const f=ear[i],w=f[0]*v+z[2*i];z[2*i]=f[1]*v-f[3]*w+z[2*i+1];z[2*i+1]=f[2]*v-f[4]*w;v=w}
-      sum+=count*v*v
-    }
+export const rate=32000;
+export const piece=2048; // samples between two pauses
+const settle=3600; // samples until a filter has forgotten its start
+export const ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+// The same numbers on every device. uneven() is spread like a bell, about 1 wide.
+export function chance(seed){
+  const next=()=>{
+    seed=seed+0x9e3779b9|0;let t=Math.imul(seed^seed>>>16,0x21f0aaad);t=Math.imul(t^t>>>15,0x735a2d97);
+    return ((t^t>>>15)>>>0)/2147483648-1
+  };
+  return {next,uneven:()=>(next()+next()+next()+next())*.866}
+}
+// Second order filters as in the Web Audio API, on a loop: it hears the end before the start.
+export function filter(type,hz,q=.707,gain=0,fs=rate){
+  const w=TAU*Math.min(hz,fs*.46)/fs,c=Math.cos(w),s=Math.sin(w)/(2*q),A=10**(gain/40);
+  const [b0,b1,b2,a0,a2]={
+    low:[(1-c)/2,1-c,(1-c)/2,1+s,1-s],high:[(1+c)/2,-1-c,(1+c)/2,1+s,1-s],band:[s,0,-s,1+s,1-s],
+    peak:[1+s*A,-2*c,1-s*A,1+s/A,1-s/A]}[type];
+  return [b0/a0,b1/a0,b2/a0,-2*c/a0,a2/a0]
+}
+export function* pass([b0,b1,b2,a1,a2],from,to=from,share=0){
+  const n=from.length;let x1=0,x2=0,y1=0,y2=0;
+  for(let i=-Math.min(settle,n);i<0;i++){
+    const x=from[n+i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y
+  }
+  for(let o=0;o<n;o+=piece){
+    const end=Math.min(n,o+piece);
+    if(share)for(let i=o;i<end;i++){const x=from[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;to[i]+=share*y}
+    else for(let i=o;i<end;i++){const x=from[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;to[i]=y}
     yield
   }
-  return Math.sqrt(sum/x.length)
 }
-function* engine(q,set,pace){
-  const loop=new EngineLoop(q,set);
-  yield;
-  while(!loop.run(pace.count))yield pace;
-  // Bring it near 1 for a buffer. gains() decides how loud it is played.
-  const {out}=loop,size=yield* level(out);
-  for(let k=0;k<out.length;k++)out[k]*=.1/size;
-  yield;
-  return {out,rpm:loop.rpm,late:loop.late,cycles:set.cycles,level:20*Math.log10(size)}
+// A pipe, shut at one end and open at the other: what comes back is upside down and duller.
+export function* pipe(q,delay,back,soft){
+  const n=q.length,whole=Math.floor(delay),part=delay-whole,ring=new Float32Array(whole+2);let at=0,held=0;
+  const run=x=>{
+    let a=at+1;if(a>=ring.length)a=0;
+    let b=a+1;if(b>=ring.length)b=0;
+    held+=soft*(ring[b]+(ring[a]-ring[b])*part-held);
+    // a is the oldest but one, whole+1 samples ago; b is a sample younger.
+    const y=ring[at]=x-back*held;at=a;return y
+  };
+  for(let i=-Math.min(settle,n);i<0;i++)run(q[n+i]);
+  for(let o=0;o<n;o+=piece){for(let i=o,end=Math.min(n,o+piece);i<end;i++)q[i]=run(q[i]);yield}
 }
-// Two loops that sound together must not cancel each other, so each begins at the place
-// of the crank where it is most like the one before, both throttles by the same step.
-// The two turns of a cycle have 256 places.
-const PLACES=256,REACH=32;
-function beat({out,cycles}){
-  const q=new Float64Array(PLACES),step=PLACES*cycles/out.length;
-  for(let k=0;k<out.length;k++)q[k*step&PLACES-1]+=out[k];
-  return q
+// A push that comes fast and goes slowly: x e^(1-x), at its highest after rise samples.
+export function push(q,start,rise,size){
+  const n=q.length,first=Math.ceil(start),step=1/rise,fall=Math.exp(-step);
+  let x=(first-start)*step,e=size*Math.exp(1-x),i=((first%n)+n)%n;
+  for(let k=Math.ceil(9*rise);k>0;k--){q[i]+=x*e;x+=step;e*=fall;if(++i===n)i=0}
 }
-function ahead(q,like){
-  let best=0,most=-Infinity;
-  for(let d=-REACH;d<=REACH;d++){
-    let s=0;for(let i=0;i<PLACES;i++)s+=like[i]*q[i+d&PLACES-1];
-    if(s>most){most=s;best=d}
+// A slow swell, half a sine long.
+function swell(q,start,long,size){
+  const n=q.length,first=Math.ceil(start),k=2*Math.cos(Math.PI/long),t=(first-start)/long*Math.PI;
+  let a=Math.sin(t-Math.PI/long),b=Math.sin(t),i=((first%n)+n)%n;
+  for(let m=Math.floor(long-(first-start));m>0;m--){q[i]+=size*b;const c=k*b-a;a=b;b=c;if(++i===n)i=0}
+}
+// How loud the ear finds it, in dB: the usual A curve.
+const ear=[filter('high',20.6,.5),filter('high',281.9,.333),filter('low',12194,.5)];
+export function* loudness(q){
+  const heard=q.slice();
+  for(const f of ear)yield* pass(f,heard);
+  let sum=0;for(const v of heard)sum+=v*v;
+  return 10*Math.log10(sum/q.length*1.59+1e-20)
+}
+
+// The gas gets hotter with load and speed. Sound runs faster in it, and all pipes sound higher.
+export const heat=(load,r)=>Math.sqrt((620+250*load*(.3+.7*r)+80*r)/700);
+export const tones=[70,140,280,560,1120,2240,4480];
+// The silencer and the tone of the whole motorcycle, the same at every speed.
+export function* outside(q,{box,dull,tone},hot,open){
+  yield* pass(filter('high',24,.7),q);
+  for(const [hz,width,gain] of box)yield* pass(filter('peak',hz*hot,width,gain),q);
+  yield* pass(filter('low',mix(dull[0],dull[1],open)*hot,.6),q);
+  for(let i=0;i<tones.length;i++)if(tone[i])yield* pass(filter('peak',tones[i],i&&i<tones.length-1?1:.7,tone[i]),q)
+}
+function* exhaust(bike,rpm,cycles,n,open,dice){
+  const {voice:v,sound:{fire}}=bike,{limiter,fuel}=v,r=rpm/limiter,long=n/cycles,degree=long/720;
+  const hot=heat(open,r),out=new Float32Array(n);
+  // Shut at speed the fuel is off and the pistons only push air. Near idle it still fires.
+  const lit=open?1:1-ease(fuel[0],fuel[1],rpm),calm=ease(.05,.45,r);
+  const body=mix(.3,1,lit),snap=(open?mix(v.crack[0],v.crack[1],ease(.1,.8,r)):v.crack[0]*mix(.2,1,lit)),slow=mix(.8,v.push,lit);
+  const vary=open?mix(.08,.035,calm):mix(.10,v.loose,lit),shake=open?mix(.8,.25,calm):mix(.5,1.6,lit);
+  const rush=open?v.rush[1]*mix(.4,1,ease(.05,.8,r)):v.rush[0];
+  for(const [length,...cylinders] of v.pipes){
+    const q=new Float32Array(n),air=new Float32Array(n);
+    for(const i of cylinders){
+      const [when,strength]=fire[i];
+      for(let c=0;c<cycles;c++){
+        const a=strength*Math.max(.15,1+vary*dice.uneven()),start=(c+when+.19)*long+shake*degree*dice.uneven();
+        const rise=(v.rise[0]*degree+v.rise[1]*rate/1000)*(1+vary*dice.uneven());
+        push(q,start,rise,a*body);push(air,start,rise*1.3,a*body);
+        push(q,start,v.snap*rate/1000,a*snap);
+        swell(q,start,235*degree,a*slow*.35);swell(air,start,235*degree,a*slow*.25);
+        if(c%9===8)yield
+      }
+      yield
+    }
+    // Gas that rushes out is rough, and only while it rushes.
+    for(let i=0,low=0;i<n;i++){if(i%piece===0)yield;low+=.3*(dice.next()-low);q[i]+=air[i]*low*rush*2}
+    yield;
+    yield* pipe(q,2*(length+.03)/(20.05*Math.sqrt(700)*hot)*rate,v.back,.55);
+    // What the ear gets from an outlet is the change of the flow.
+    let was=q[n-1];for(let i=0;i<n;i++){const y=q[i];out[i]+=y-was;was=y}
+    yield
   }
-  return best
-}
-function turned({out},start){
-  const n=out.length,x=new Float32Array(n);
-  x.set(out.subarray(start));x.set(out.subarray(0,start),n-start);
-  return x
-}
-// What each loop is played with. Loudness follows a straight line over the revs.
-function gains(loops,gain){
-  const x=loops.map(l=>Math.log(l.rpm)),mean=v=>v.reduce((a,b)=>a+b)/v.length,mx=mean(x);
-  const [shut,open]=[0,1].map(side=>{
-    const y=loops.map(l=>l.levels[side]),my=mean(y),slope=mean(x.map((v,i)=>(v-mx)*(y[i]-my)))/mean(x.map(v=>(v-mx)**2));
-    return y.map((v,i)=>{const line=my+slope*(x[i]-mx);return SQUEEZE*line+RING*(v-line)})
-  });
-  loops.forEach((l,i)=>{l.gains=[Math.min(shut[i],open[i]-SHUT),open[i]].map(v=>10*gain*10**(v/20))})
-}
-// One pulse of late burning through the same pipes: a pop, or the bark after a shift.
-function* pop(q,seed,pace){
-  const loop=new EngineLoop(q,{rpm:q.range.idle*3,load:1,cycles:Math.ceil(q.range.idle*3/120*.32),seed,pop:1});
-  while(!loop.run(pace.count))yield pace;
-  const {out}=loop,most=out.reduce((a,v)=>Math.max(a,Math.abs(v)),1e-9),n=out.length;
-  for(let k=0;k<n;k++)out[k]*=Math.min(1,(n-k)/2000)/most;
+  yield* outside(out,v,hot,open);
   return out
 }
-// The starter pushes against every compression and slows down a little each time.
-function* cranking({starter:{rpm,whine,rough,thump},fire},r){
-  const n=RATE,q=new Float32Array(n),pushes=Math.round(rpm/120*fire.length),low=biquad('bandpass',whine*2.2,.8);
-  let turn=0,a=0,b=0;
-  for(let k=0;k<n;k++){
-    const t=k/n,at=(t*pushes)%1,hold=Math.exp(-(((at-.55)/.2)**2)),f=whine*(1-.13*hold);
-    turn+=f/RATE;
-    const tone=Math.sin(TAU*turn)+.6*Math.sin(TAU*2*turn+.4)+.35*Math.sin(TAU*3.02*turn)+.25*Math.sin(TAU*5*turn);
-    const hiss=2*r()-1,w=low[0]*hiss+a;a=-low[3]*w+b;b=low[2]*hiss-low[4]*w;
-    q[k]=(tone*.16+w*rough)*(.55+.6*hold)+thump*Math.sin(TAU*(62-20*at)*at/pushes*2.2)*Math.exp(-at*7)*Math.min(1,at*40);
-    if(k%600===599)yield
+function* intake(bike,rpm,cycles,n,dice){
+  const {voice:v,sound:{fire}}=bike,{length,air,rush}=v.intake,long=n/cycles,degree=long/720,r=rpm/v.limiter;
+  const q=new Float32Array(n),flow=new Float32Array(n);
+  for(const [when,strength] of fire){
+    for(let c=0;c<cycles;c++)swell(flow,(c+when+.47)*long+.6*degree*dice.uneven(),235*degree,(.6+.4*strength)*(1+.03*dice.uneven()));
+    yield
   }
-  // Its end runs into its start.
-  for(let k=0;k<400;k++)q[n-400+k]=mix(q[n-400+k],q[k]*k/400,k/400);
+  for(let i=0,last=0;i<n;i++){if(i%piece===0)yield;const w=dice.next();q[i]=flow[i]*(1+rush*(.4+.6*r)*(w-.7*last));last=w}
+  yield* pipe(q,2*length/345*rate,.62,.4);
+  let was=q[n-1];for(let i=0;i<n;i++){const y=q[i];q[i]=y-was;was=y}
+  yield* pass(filter('high',45,.7),q);
+  for(const [hz,width,gain] of air)yield* pass(filter('peak',hz,width,gain),q);
+  yield* pass(filter('low',2600,.5),q);
   return q
 }
-// Dogs that fall into the next gear: a dull knock with a click on top.
-function* clunk({shift:{hz,ring,click}},r){
-  const n=RATE*.16|0,q=new Float32Array(n);let dull=0;
-  for(let k=0;k<n;k++){
-    const t=k/RATE;let v=0;dull+=.3*(2*r()-1-dull);
-    for(let i=0;i<hz.length;i++)v+=Math.sin(TAU*hz[i]*t+i)*Math.exp(-t*(1+i*.6)/ring);
-    q[k]=Math.min(1,t*2500,(.16-t)*60)*(v*.42+click*1.8*dull*Math.exp(-t/.004));
-    if(k%600===599)yield
+// Valves and chains tick, gears sing. The metal rings at its own notes, whatever the speed.
+function* metal(bike,rpm,cycles,n,dice){
+  const {voice:v,sound:{fire}}=bike,{ring,tick,whine,rustle}=v.metal,long=n/cycles,r=rpm/v.limiter;
+  const hits=new Float32Array(n),q=new Float32Array(n);
+  const hit=(at,size,length=14)=>{
+    let i=Math.round(at)%n;
+    for(let k=0,e=size;k<length*4;k++,e*=1-1/length){hits[i]+=e*dice.next();if(++i===n)i=0}
+  };
+  for(let c=0;c<cycles;c++)for(const [when] of fire){
+    if(c%9===0)yield;
+    hit((c+when+.51)*long,tick*(1+.5*dice.uneven()));hit((c+when+.82)*long,tick*(.8+.5*dice.uneven()));
+    hit((c+when+.012)*long,tick*.7*(1+.4*dice.uneven()),30)
+  }
+  yield;
+  for(const [hz,gain] of ring)yield* pass(filter('band',hz,9),hits,q,gain);
+  for(let i=0,low=0;i<n;i++){if(i%piece===0)yield;low+=.35*(dice.next()-low);q[i]+=.12*hits[i]+rustle*low*(.6+.4*Math.sin(TAU*2*cycles*i/n))}
+  yield;
+  for(const [order,gain] of whine){
+    // Never above what the loop can hold.
+    if(order*cycles/n>.45)continue;
+    const g=gain*(.3+.7*r),wave=.2*dice.next();
+    for(let o=0;o<n;o+=piece){
+      for(let i=o,end=Math.min(n,o+piece);i<end;i++){const t=TAU*cycles*i/n;q[i]+=g*(1+.35*Math.sin(2*t+wave)+.15*Math.sin(t))*Math.sin(order*t)}
+      yield
+    }
   }
   return q
 }
-// One second of the drive at 10 m/s: the links of a chain meeting the sprocket, or the teeth of a shaft.
-function* drive({drive:{hz,rough}},r){
-  const n=RATE,q=new Float32Array(n),teeth=Math.round(hz*10),size=Array.from({length:teeth},()=>1+rough*(2*r()-1));
-  for(let k=0;k<n;k++){
-    const x=k/n*teeth,i=x|0,u=x-i;
-    q[k]=rough?size[i]*Math.exp(-u*5)*(.45*Math.sin(TAU*u*2)+.55*(2*r()-1)):Math.sin(TAU*u)+.3*Math.sin(TAU*2*u);
-    if(k%1200===1199)yield
+// The plates of a dry clutch, loose while it is open: each push of the engine throws them about.
+function* plates(bike,rpm,cycles,n,dice){
+  const {sound:{fire}}=bike,long=n/cycles,hits=new Float32Array(n),q=new Float32Array(n);
+  for(let c=0;c<cycles;c++,yield)for(const [when] of fire)for(let k=2+Math.floor(2.5*(1+dice.next()));k>0;k--){
+    let i=Math.round((c+when+.06+.07*Math.abs(dice.uneven())+.012*k)*long)%n;
+    for(let m=0,e=(.5+.5*Math.abs(dice.uneven()));m<18;m++,e*=.8){hits[i]+=e*dice.next();if(++i===n)i=0}
   }
-  return q
-}
-// The plates of a dry clutch, thrown about by every firing. Twelve cycles at idle.
-function* rattle({fire,range:{idle}},r){
-  const n=Math.round(12*RATE*120/idle),q=new Float32Array(n),rings=[2150,3300,4700,5900].map(f=>biquad('bandpass',f,9)),z=new Float64Array(8);
-  let most=0;
-  const hits=[];
-  for(let j=0;j<12;j++)for(const [at] of fire)for(const late of [0,.018+.02*r(),.05+.03*r()])hits.push([(j+at+.2+late)/12*n%n|0,(late?.45:1)*(.35+.9*r())]);
-  const blow=new Float32Array(n);for(const [at,size] of hits)for(let i=0;i<90;i++)blow[(at+i)%n]+=size*(2*r()-1)*Math.exp(-i/25);
-  for(let lap=0;lap<2;lap++)for(let k=0;k<n;k++){
-    let v=0;
-    for(let i=0;i<4;i++){const f=rings[i],w=f[0]*blow[k]+z[2*i];z[2*i]=-f[3]*w+z[2*i+1];z[2*i+1]=f[2]*blow[k]-f[4]*w;v+=w}
-    q[k]=v;most=Math.max(most,lap*Math.abs(v));if(k%600===599)yield
-  }
-  for(let k=0;k<n;k++)q[k]/=most;
+  yield;
+  for(const [hz,gain] of [[1830,.5],[2370,1],[3140,.9],[3890,.8],[4760,.6],[5930,.5]])yield* pass(filter('band',hz,TAU*hz*.004),hits,q,gain);
   return q
 }
 
-export class LoopBank{
-  constructor(q,ctx,seed=1){
-    Object.assign(this,{q,ctx,seed,loops:[],shots:{},ready:false,spent:0,longest:0});
-    this.pace={count:24};this.job=this.make()
-  }
-  buffer(...sides){
-    const b=this.ctx.createBuffer(sides.length,sides[0].length,RATE);
-    sides.forEach((s,i)=>b.getChannelData(i).set(s));
-    return b
-  }
-  *make(){
-    const {q,pace,shots}=this,r=dice(this.seed);
-    strokes(q);yield;
-    shots.starter=this.buffer(yield* cranking(q,r));yield;
-    shots.clunk=this.buffer(yield* clunk(q,r));yield;
-    if(q.drive.hz)shots.drive=this.buffer(yield* drive(q,r));
-    if(q.rattle)shots.rattle=this.buffer(yield* rattle(q,r));
-    shots.pops=[];
-    for(const seed of [3,8])shots.pops.push(this.buffer(yield* pop(q,seed,pace)));
-    // A short and a long one would drift apart, so both throttles share their length.
-    let like;
-    for(const [i,rpm] of speeds(q).entries()){
-      const set={rpm,cycles:cyclesAt(rpm,i),seed:this.seed+i};
-      const shut=yield* engine(q,{...set,load:0},pace),open=yield* engine(q,{...set,load:1},pace);
-      const wave=beat(open),step=like?ahead(wave,like):0,n=open.out.length,start=Math.round((step/PLACES/set.cycles+1)*n)%n;
-      like=wave.map((_,i)=>wave[i+step&PLACES-1]);yield;
-      this.loops.push({rpm:shut.rpm,levels:[shut.level,open.level],seams:[shut,open].map(l=>(2*n-start-l.late)%n),buffer:this.buffer(turned(shut,start),turned(open,start))});yield
+// Crank speeds of the loops, from a little below idle to the limiter.
+export function speeds({voice:{limiter,ratio=1.16},engine:{idle}}){
+  const low=idle*.94,n=Math.ceil(Math.log(limiter*1.01/low)/Math.log(ratio));
+  return Array.from({length:n+1},(_,i)=>low*(limiter*1.01/low)**(i/n))
+}
+// How far the flap in the exhaust is open when nobody says so.
+export const flapOf=({voice:{flap}},rpm)=>flap?ease(...flap.opens,rpm):1;
+// How loud each layer is at a crank speed, in dB. What a closed flap will take from the engine at
+// idle is added before.
+export function levels(bike,rpm){
+  const {voice:{loud,limiter,intake,metal,flap},engine:{idle}}=bike;
+  const up=Math.log2(rpm/idle),open=loud.full-loud.fall*Math.log2(limiter/rpm);
+  return [loud.idle+loud.climb*up+(flap?.loss??0)*(1-flapOf(bike,rpm)),open,open+intake.level,loud.idle+metal.level+3.6*up,loud.idle+(metal.plates??0)+1.5*up]
+}
+// room(channels,n) gives the place for a loop, such as an AudioBuffer. only(rpm,i) picks steps.
+export function* makeLoops(bike,{room,only}){
+  const steps=[];
+  for(const [s,rpm] of speeds(bike).entries()){
+    if(only&&!only(rpm,s))continue;
+    // At least a second, at idle longer: nobody should hear it come round.
+    const cycles=Math.max(9,Math.round(mix(1.7,1.05,ease(0,2,Math.log2(rpm/bike.engine.idle)))*rpm/120)),n=Math.round(cycles*120/rpm*rate);
+    const dice=k=>chance(7919*s+104729*k+bike.id.length*31+bike.id.charCodeAt(0)),level=levels(bike,rpm);
+    const made=[exhaust(bike,rpm,cycles,n,0,dice(1)),exhaust(bike,rpm,cycles,n,1,dice(2)),intake(bike,rpm,cycles,n,dice(3)),metal(bike,rpm,cycles,n,dice(4))];
+    if(bike.voice.metal.plates!==undefined)made.push(plates(bike,rpm,cycles,n,dice(5)));
+    const buffer=room(made.length,n);
+    for(const [i,work] of made.entries()){
+      const q=yield* work,g=10**((level[i]-(yield* loudness(q)))/20),to=buffer.getChannelData(i);
+      for(let k=0;k<n;k++)to[k]=g*q[k];
+      yield
     }
-    gains(this.loops,q.gain)
+    steps.push({rpm:cycles*120*rate/n,cycles,buffer})
   }
-  // Work for so many milliseconds. True when all is done.
-  work(ms){
-    const {pace}=this,start=performance.now();
-    let last=start,now=start;
-    while(!this.ready&&now-start<ms){
-      const {done,value}=this.job.next();
-      this.ready=!!done;now=performance.now();
-      // Pieces of about half a millisecond, also on a slow phone and before the browser has warmed up.
-      const took=now-last;last=now;
-      if(value)pace.count=Math.round(clamp(pace.count*(took>.7?.6:took<.35?1.25:1),16,1500))
-    }
-    this.spent+=now-start;this.longest=Math.max(this.longest,now-start);
-    if(this.ready)this.job=null;
-    return this.ready
-  }
-  start(){
-    if(this.ready||this.next||this.gone)return;
-    const go=idle=>{
-      this.next=0;
-      if(!this.gone&&!this.work(clamp((idle?.timeRemaining?.()??5)-1,3,4)))this.start()
-    };
-    // A busy computer never has nothing to do. There it takes its 3 ms every other picture or so.
-    this.next=globalThis.requestIdleCallback?requestIdleCallback(go,{timeout:30}):setTimeout(go,12)||1;
-    this.next?.unref?.()
-  }
-  dispose(){
-    this.gone=true;this.job=null;this.loops=[];this.shots={};
-    if(this.next)(globalThis.cancelIdleCallback??clearTimeout)(this.next)
-  }
+  return {rate,steps}
 }

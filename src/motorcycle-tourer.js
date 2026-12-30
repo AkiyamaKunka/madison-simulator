@@ -32,22 +32,22 @@ export const tourer=motorcycle({
   engine:{idle:730,redline:6000,slip:700,ratios:[10.04,6.47,4.73,3.75,3.04,2.38],shift:[18,34,48,64,84]},
   // Six even beats in two turns. Cylinders 2 and 3, fourth and fifth in turn, have
   // narrower pipes: a soft throb in the hum. Two and three times the beat stay
-  // strong, because small loudspeakers cannot play its 36 Hz at idle. What the
-  // numbers mean is in motorcycle-sport.js.
-  sound:{
-    fire:[[0,1],[1/6,1],[1/3,1],[.5,.6399],[2/3,.6399],[5/6,1]],range:{idle:730,limiter:6230},
-    cylinder:{volume:3.05e-4,squeeze:10.5,valve:4.5e-4,opens:140,shuts:368},
-    gas:[600,1000],push:[2.6,5.56],vary:[.178,.0125],rush:[.02,9.72e-4],steep:.233,gain:.00747,
-    pipes:[[1,'r',.528,.027],[2,'l',.414,.027],[3,'r',.325,.027],[4,'l',.512,.0238],[5,'r',.426,.0238],
-      [6,'l',.315,.027],['r','x',.55,.04],['l','x',.6,.04],['x','y',.238,.118,6390],['y','z',.1,.0459],
-      ['z','w',.256,.135,6390],['w','',.221,.037],['x','w',.5,.0201,12800]],
-    intake:{length:.35,wide:.05,box:80,ring:1.5,level:.553},
-    metal:{level:1.11,grow:.611,knock:1,fade:.002,teeth:44,whine:.00692,rings:[[330,2,4.71],[1300,5,1],[2600,4,.6],[4800,4,.4]]},
-    tone:[['peaking',112,2,7,1],['peaking',375,1.5,-7,1],['peaking',520,4,-7,1],['lowshelf',170,.7,-7.1],['peaking',300,.8,2.64],['peaking',640,.8,12.6],['peaking',1700,.7,-9.6],['highshelf',4200,.7,-9.54]],
-    starter:{rpm:280,whine:373,rough:.12,thump:.4,level:.03},bark:{start:.06,shift:0},
-    shift:{hz:[90,170,300],ring:.03,click:.15,level:.05},limiter:{hz:12,depth:.5},
-    drive:{hz:17.7,rough:0,tone:900,level:.004},
-    crackle:{from:0,rate:0,seconds:0,level:0},horn:[340,425],
-    first:{width:13,floor:30,peaks:[[350,.9,3],[180,.9,2],[73,1,3]],open:[250,.06,500],drive:[.4,.34],clip:1.2,hiss:[500,.1,9e-4,.0028],level:[.0512,.0224,.0192]}},
+  // strong, because small loudspeakers cannot play its 36 Hz at idle.
+  sound:{fire:[[0,1],[1/6,1],[2/6,1],[3/6,.64],[4/6,.66],[5/6,1]],width:13,floor:30,peaks:[[350,.9,3],[180,.9,2],[73,1,3]],
+    open:[250,.06,500],drive:[.40,.34],clip:1.2,hiss:[500,.10,.0009,.0028],level:[.032,.014,.012],horn:[340,425]},
+  // What the numbers mean stands in motorcycle-sport.js.
+  voice:{
+    limiter:6230,fuel:[1150,1500],
+    pipes:[[.45,0,3],[.35,1,4],[.25,2,5]],back:.413,box:[[117,2.5,8],[394,2.2,-7],[549,4,-9],[888,3,-8]],
+    rise:[22,.304],snap:.18,crack:[.058,.327],push:.677,loose:.046,rush:[.884,.414],
+    dull:[400,900],tone:[2.99,-2.77,-7.06,-5.97,-11.4,-15.2,-15.5],
+    intake:{length:.35,air:[[80,1.2,5]],rush:.15,level:-11},
+    metal:{ring:[[900,1],[1500,.8],[2600,.7],[4300,.5]],tick:.7,whine:[[88,.03]],rustle:.112,level:-16.6},
+    loud:{idle:-44,climb:3,full:-29.5,fall:3.4},
+    starter:{rpm:280,whine:373,sing:.35,grind:.06,breath:.7,give:.04,level:0},
+    clunk:{heavy:1.2,bright:.4,level:1},final:{mesh:17.7,rattle:.05,level:.015},
+    limit:{hz:12,deep:.4,soft:.03},
+    crackle:0,screen:.6
+  },
   ride:{lean:[28,32],quick:8,pull:[4,6],brake:7.6}
 });

@@ -53,26 +53,40 @@ export const sport=motorcycle({
   engine:{idle:1300,redline:10000,slip:1700,ratios:[15.66,11.02,8.57,7.14,6.2,5.47],shift:[20,33,47,60,75]},
   // Each cylinder's beat in two turns of the crank and how strong it is: half a
   // turn apart, so the gaps between them are one to three. That uneven beat is
-  // the voice of a twin. motorcycle-pipes.js works out the rest from sizes in
-  // meters. Volume, compression and valve times are published. The pipes are partly
-  // known and partly estimated: [from, to, length, width, above how many hertz the
-  // packing swallows sound], where a number is a cylinder and '' the open air. The
-  // tone and all that nobody publishes were set once for all revs, until idle, town
-  // and full throttle came close to recordings of such engines. The numbers for that
-  // are in tests/motorcycle-tones.mjs. first is the simple voice of the first seconds.
-  sound:{
-    fire:[[0,1],[.25,.6196]],range:{idle:1300,limiter:9550},
-    cylinder:{volume:3.25e-4,squeeze:10.8,valve:5.5e-4,opens:133,shuts:379},
-    gas:[600,1050],push:[2.8,6.8],vary:[.119,.011],rush:[.235,.00288],steep:.349,gain:.00809,
-    pipes:[[1,'a',.59,.035],[2,'a',.51,.035],['a','b',.167,.148,1300],['b','c',.08,.0423],
-      ['c','d',.0905,.148,1300],['d','',.0967,.036],['a','d',.36,.0217,2610]],
-    intake:{length:.3,wide:.04,box:100,ring:2,level:7.42},
-    metal:{level:4,grow:.784,knock:1,fade:.002,teeth:42,whine:.00497,rings:[[830,5,.561],[1190,6,1],[2700,5,.8],[5150,4,.6]]},
-    tone:[['lowshelf',170,.7,-9.84],['peaking',300,.8,-2.74],['peaking',640,.8,13.9],['peaking',1700,.7,.353],['highshelf',4200,.7,-8.14]],
-    starter:{rpm:260,whine:1150,rough:.35,thump:.35,level:.055},bark:{start:.12,shift:0},
-    shift:{hz:[180,310,520],ring:.018,click:.35,level:.08},limiter:{hz:12,depth:.6},
-    drive:{hz:23.5,rough:.5,tone:1900,level:.03},
-    crackle:{from:3000,rate:.3,seconds:3,level:.05},horn:[415,500],
-    first:{width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.0464,.024,.0128]}},
+  // the voice of a twin. The rest feeds the filters of motorcycle-sound.js.
+  sound:{fire:[[0,1],[.25,.72]],width:21,floor:42,peaks:[[640,.9,4],[310,1.1,4],[112,1.1,3]],
+    open:[390,.075,1500],drive:[.42,.5],clip:1.8,hiss:[700,.13,.0025,.008],level:[.029,.015,.008],horn:[415,500]},
+  // How its engine sounds, for motorcycle-loops.js and motorcycle-noises.js. The lengths of pipes,
+  // the revs, the gears and the notes are those of the real one as far as they are published, the
+  // rest is set so that beat and tone agree with recordings.
+  voice:{
+    // Where the revs end, and between which revs the fuel is shut off with the throttle.
+    limiter:9550,fuel:[1800,2300],
+    // Each pipe: meters, then its cylinders. How much comes back from its end. The silencer:
+    // hertz, width, dB.
+    pipes:[[.55,0],[.53,1]],back:.422,box:[[85,1.2,3],[600,1.5,2]],
+    // The push of one cylinder: how long it rises, in degrees of the crank and in ms, a sharp part
+    // of so many ms, and how strong that is at low and at high revs. Then the slow push of the piston,
+    // how uneven the beat is with a shut throttle, and how rough the gas is, shut and open.
+    rise:[20.5,.241],snap:.14,crack:[.177,.575],push:1.02,loose:.112,rush:[.358,.14],
+    // What is above this many hertz gets lost, shut and open. dB at 70, 140, 280 … 4480 hertz.
+    dull:[2470,2820],tone:[5.73,6.28,.173,2.89,-3.33,-6.14,-9.44],
+    // The way in: its length in meters, the notes of the airbox, how it hisses, dB below the exhaust.
+    intake:{length:.3,air:[[100,1.2,5]],rush:.25,level:-7.45},
+    // The notes of the metal and how strong they are, ticks of the valves, gears that sing: turns in
+    // two of the crank and how loud. rustle: chains and oil. All of it so many dB from idle.
+    metal:{ring:[[1070,.7],[1190,1],[2700,.9],[5150,.8],[7460,.5]],tick:1,whine:[[84,.05]],rustle:.057,level:-5.51},
+    // Loudness in dB at idle, more for each time the revs double, wide open at the limiter, less for each half.
+    loud:{idle:-42,climb:2.7,full:-27,fall:3.4},
+    // Turns of the crank in a minute, hertz of its motor, how much it sings, grinds and breathes, how
+    // far it gives way at each push, dB from idle.
+    starter:{rpm:260,whine:1200,sing:.25,grind:.35,breath:.6,give:.12,level:2},
+    // A gear that locks: heavy ones sound lower. The chain or shaft: waves for each meter.
+    clunk:{heavy:1,bright:1,level:1.3},final:{mesh:23.5,rattle:.5,level:.05},
+    // The limiter: how often in a second, how much it takes away and how softly.
+    limit:{hz:12,deep:.55,soft:.02},
+    // Pops in a second after the throttle shuts, and how much wind gets past the screen.
+    crackle:.3,screen:.95
+  },
   ride:{lean:[30,40],quick:14,pull:[4.5,6.5],brake:8.4}
 });

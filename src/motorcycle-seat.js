@@ -2,7 +2,8 @@
 //   const moto=new MotorcycleSeat(light,audio);             // builds nothing yet
 //   moto.game=runtime;                                      // whose street the mirrors show
 //   moto.wear(id);                                          // sleeves of the chosen character
-//   moto.render(renderer,camera,player,dt,photo,reduced);   // every frame, in every mode
+//   moto.render(renderer,camera,player,dt,hidden,reduced,photo); // every frame, in every mode.
+//                                                           // hidden: no view from the seat, photo: no sound
 //   moto.raising=1;                                         // after a jump, no fade
 //   moto.horn();  moto.dispose();
 // The view is made when the rider first gets on, and again after choosing another
@@ -15,12 +16,12 @@ import {MotorcycleMirrors} from './motorcycle-mirrors.js';
 import {bikeOf} from './motorcycle-garage.js';
 import {RAD} from './geo.js';
 
+// Where someone in the air is: how far, and from 1 behind the motorcycle to -1 before it.
+export function earOf({x,y,z},{state,eye=1.4}){
+  const dx=x-state.x,dy=y-eye,dz=z-state.z,far=Math.max(1,Math.hypot(dx,dy,dz)),a=state.yaw*RAD;
+  return {far,behind:(dz*Math.cos(a)-dx*Math.sin(a))/far}
+}
 const frame=()=>new Promise(next=>(globalThis.requestAnimationFrame??setTimeout)(next));
-// How far the drone is from the rider, and how much it is behind the motorcycle, 0 to 1.
-const heardFrom=(drone,{x,z,yaw},eye=0)=>{
-  const dx=drone.x-x,dz=drone.z-z,flat=Math.hypot(dx,dz),a=yaw*RAD;
-  return {far:Math.hypot(flat,drone.y-eye),behind:.5-.5*(dx*Math.sin(a)-dz*Math.cos(a))/Math.max(flat,1)}
-};
 
 export class MotorcycleSeat{
   constructor(light,audio,mode='moto'){
@@ -28,7 +29,7 @@ export class MotorcycleSeat{
     this.fit(bikeOf())
   }
   fit(bike){
-    this.sound?.dispose();
+    this.sound?.leave();
     this.bike=bike;this.engine=new Engine(bike);this.sound=new MotorcycleSound(this.audio,this.engine,bike)
   }
   // What is still being built belongs to nobody now. build() clears it away.
@@ -55,16 +56,18 @@ export class MotorcycleSeat{
     this.job=null
   }
   wear(id){this.character=id;this.view?.wear(id)}
-  render(renderer,cam,p,dt,photo,reduced){
+  render(renderer,cam,p,dt,hidden,reduced,photo=hidden){
     const riding=p.state.mode===this.mode,bike=bikeOf(p.state.bike);
     if(bike!==this.bike){
       // The next one rises into view like after getting on.
       if(this.view)this.raising=0;
       this.release();this.fit(bike)
     }
-    const drone=this.game?.drone,flying=drone?.flying&&!this.game.pilot?.dancing;
-    if(riding&&(!photo||flying))this.sound.update(p.ride?.values,dt,flying?heardFrom(drone,p.state,p.eye):undefined);
-    else{
+    if(riding&&!photo){
+      // The drone hears the motorcycle that waits below, from where it hovers.
+      const drone=this.game?.drone,values=p.ride?.values;
+      this.sound.update(drone?.flying?{...values,ear:earOf(drone,p)}:values,dt)
+    }else{
       this.sound.stop();
       if(!riding)this.engine.reset()
     }
@@ -73,9 +76,9 @@ export class MotorcycleSeat{
       return
     }
     this.view.raising=this.raising;
-    this.view.render(renderer,cam,p,dt,photo,reduced);
+    this.view.render(renderer,cam,p,dt,hidden,reduced);
     this.raising=this.view.raising
   }
   horn(){this.sound.horn()}
-  dispose(){this.sound.dispose();this.release()}
+  dispose(){this.sound.leave();this.release()}
 }

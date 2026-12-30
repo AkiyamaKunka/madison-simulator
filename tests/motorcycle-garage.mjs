@@ -54,11 +54,8 @@ await each(async(b,model)=>{
   for(const [list,sign] of [[engine.ratios,-1],[engine.shift,1]])assert(list.every((v,i)=>!i||sign*(v-list[i-1])>0),'gears out of order');
   numbers([engine.idle,engine.redline,engine.slip],3,'engine');
   assert(sound.fire.every(([when,strength])=>when>=0&&when<1&&strength>0&&strength<=1)&&sound.fire[0][0]===0);
-  // The voice until the real one is worked out, then the numbers its engine is worked out from.
-  for(const [k,n] of [['open',3],['drive',2],['hiss',4],['level',3]])numbers(sound.first[k],n,'sound.first.'+k);
-  numbers(sound.horn,2,'horn');for(const k of ['gas','push','vary','rush'])numbers(sound[k],2,'sound.'+k);
-  numbers(Object.values(sound.range),2,'range');numbers(Object.values(sound.cylinder),5,'cylinder');numbers(Object.values(sound.intake),5,'intake');
-  for(const f of sound.horn)between(f,300,600,'horn');for(const p of sound.first.peaks)numbers(p,3,'a peak');
+  for(const [k,n] of [['open',3],['drive',2],['hiss',4],['level',3],['horn',2]])numbers(sound[k],n,'sound.'+k);
+  for(const f of sound.horn)between(f,300,600,'horn');for(const p of sound.peaks)numbers(p,3,'a peak');
   between(ride.brake,7.2,9,'brake');between(ride.lean[0],28,45,'usual lean');between(ride.lean[1],Math.max(30,ride.lean[0]),45,'most lean');
   between(ride.pull[0],3.5,6,'usual pull');between(ride.pull[1],5,9,'pull with Shift');between(ride.quick,8,16,'quick');
   // Its shapes come through one door.
@@ -79,7 +76,7 @@ await each(async(b,model)=>{
     const {texts,lines,fills}=await drawn({...b,dash:[512,512]},{mph:23,gear:2,limit:25,time:'9:41',trip:1.2});assert(texts.length>4,'an empty dash');
     const own={...Object.fromEntries([0,1,2].flatMap(n=>[['machine at level '+n,points(machine(n))],['glazing at level '+n,points(glazing?.(n))]])),
       'parts before the rider':build(fixed),'handlebars':build(steered,[]),'windscreen':screen&&build(screen,2),paint,'face of the dash':JSON.stringify([texts,lines,fills]),'gauge of the dash':gauge,
-      ...Object.fromEntries(Object.entries({size,wheels,pose,ratios:engine.ratios,sound,'firing order':sound.fire,'sound of the exhaust':sound.pipes,horn:sound.horn}).map(([k,v])=>[k,JSON.stringify(v)]))};
+      ...Object.fromEntries(Object.entries({size,wheels,pose,ratios:engine.ratios,sound,'firing order':sound.fire,'sound of the exhaust':sound.peaks,horn:sound.horn}).map(([k,v])=>[k,JSON.stringify(v)]))};
     for(const [what,value] of Object.entries(own))if(value){
       const key=what+' '+value;assert(!known.has(key),`${b.id} still has the ${what} of ${known.get(key)}`);known.set(key,b.id)
     }
