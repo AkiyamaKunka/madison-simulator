@@ -1,8 +1,9 @@
 // The flat six of the red touring motorcycle with its covers and pipes, the
 // silver frame plates, pegs and pedals. The right cylinders sit 28 mm further
 // forward than the left ones.
-import {solid,block,rod,sweep,plastic,metal,steel,rubber,lamp} from './motorcycle-shape.js';
-import {skin,hull,thin,knob,face,both,chrome,silver,polished,strip,coal,dark} from './motorcycle-tourer-kit.js';
+import {solid,block,rod,sweep,plastic,metal,steel,rubber,lamp,chrome} from './motorcycle-shape.js';
+import {skin,hull,thin,knob,face,both,silver,polished,strip,coal,dark} from './motorcycle-tourer-kit.js';
+import {tourer} from './motorcycle-tourer.js';
 import {TAU} from './geo.js';
 
 const ahead=s=>s>0?0:.028;
@@ -111,7 +112,7 @@ export function chassis(m,level=2){
       knob(m,[s*.224,.362,-.255],[s,0,0],fine?[[.023,0],[.023,.004],[.018,.006],[.017,.003],[0,.004]]:[[.023,0],[.020,.005],[0,.005]],fine?14:7,0xa5a7a8,metal);
       // Rubber pegs for the rider, black pads for the passenger.
       rod(m,[s*.200,.245,-.05],[s*.355,.250,-.05],.0105,0x8d8f91,metal,fine?7:4,.0105,fine);
-      hull(m,[[.226,.250],[.350,.256]].map(([x,y])=>[[s*x,y-.012,-.076],[s*x,y,-.0785],[s*x,y+.004,-.050],[s*x,y,-.0215],[s*x,y-.012,-.024]]),0x18191a,rubber,{only:1,crease:.6});
+      hull(m,tourer.pegs.map(([x,y,z])=>[[s*x,y-.010,z-.026],[s*x,y+.002,z-.0285],[s*x,y+.006,z],[s*x,y+.002,z+.0285],[s*x,y-.010,z+.026]]),0x18191a,rubber,{only:1,crease:.6});
       hull(m,[[[.290,.300,-.550],[.290,.340,-.545],[.290,.345,-.640],[.290,.292,-.640]],[[.345,.288,-.560],[.345,.342,-.552],[.345,.346,-.650],[.345,.286,-.650]],[[.384,.296,-.604],[.384,.338,-.600],[.384,.342,-.644],[.384,.292,-.644]]].map(r=>r.map(([x,y,z])=>[s*x,y,z])),0x1b1c1e,plastic,{only:1,crease:.5})
     }
     if(fine)for(const [z,y] of [[-.300,.424],[-.236,.424],[-.302,.364],[-.232,.312]])bolt(m,s,.223,y,z,.0055,0x8c8e90,.003)

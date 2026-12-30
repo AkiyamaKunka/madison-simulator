@@ -2,6 +2,7 @@
 // touring motorcycle.
 import {solid,block,rod,sweep,spun,loft,paint,plastic,metal,steel,rubber,amber,disc,tread} from './motorcycle-shape.js';
 import {skin,hull,thin,flop,knob,face,both,candy,silver,dark} from './motorcycle-tourer-kit.js';
+import {tourer} from './motorcycle-tourer.js';
 import {TAU} from './geo.js';
 
 // Tire outline: share of the half width and of the radius. The shader of the
@@ -63,7 +64,7 @@ const leg=[[.663,.655],[.690,.601],[.777,.473],[.845,.372],[.880,.338],[.878,.30
 const brace=[[.800,.360],[.838,.300],[.820,.280],[.742,.262],[.712,.258],[.706,.282],[.768,.306],[.782,.330],[.752,.372],[.770,.388]];
 const caliper=[[.679,.400],[.720,.408],[.752,.394],[.748,.330],[.744,.250],[.700,.238],[.682,.250],[.668,.335]];
 export function fork(m,level=2){
-  const fine=level>1,first=m.tile.length;
+  const fine=level>1,first=m.tile.length,axle=tourer.wheels.front;
   skin(m,level?arc:thin(arc,[0,2,4,6]),candy,paint,{mid:true,along:fine?2:1,across:1,crease:.69,about:[0,.40,.83]});flop(m,first);
   if(fine)skin(m,arc.map((r,i)=>r.slice(1).map(([x,y,z])=>[x-.007,y-.007,z-(i?.002:.022)])),dark,plastic,{crease:1,about:[.3,.75,.85]});
   // The upper arm of the wheel's holder leans outward toward the top.
@@ -80,7 +81,7 @@ export function fork(m,level=2){
     }
     face(m,[[.905,.578],[.880,.579],[.803,.521],[.838,.515]].map(([z,y])=>[s*(.1175+.09*(.58-y)+.05*(.88-z)),y,z]),[s,.1,0],dark,plastic);
     solid(m,caliper,s*.090,s*.132,0xa4a5a5,metal,{bevel:fine?.009:.006,crease:.45});
-    knob(m,[s*.118,.320,.8475],[s,0,0],fine?[[.026,-.02],[.026,.010],[.019,.014],[.017,.006],[0,.006]]:[[.024,-.02],[.024,.012],[0,.012]],fine?12:6,0xb4b5b5,metal);
+    knob(m,[s*.118,axle.y,axle.z],[s,0,0],fine?[[.026,-.02],[.026,.010],[.019,.014],[.017,.006],[0,.006]]:[[.024,-.02],[.024,.012],[0,.012]],fine?12:6,0xb4b5b5,metal);
     if(fine){
       for(const y of [.372,.268])knob(m,[s*.132,y,.708],[s,0,0],[[.012,0],[.011,.004],[0,.004]],8,0x7d7f80,metal);
       sweep(m,[[s*.128,.405,.700],[s*.136,.455,.676],[s*.132,.500,.650],[s*.118,.560,.590]],.0055,0x17181a,rubber,8,5);

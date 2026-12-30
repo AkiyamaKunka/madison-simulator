@@ -5,9 +5,6 @@ import {shell,net,whole,loft,flow,bend,both,paint} from './motorcycle-shape.js';
 import {rgb} from './mesh.js';
 import {TAU,clamp} from './geo.js';
 
-// Moving groups, one transform each in the vertex shader. Bright chrome is a
-// surface of its own.
-export const joints={body:0,front:1,rear:2,head:3},chrome=21;
 export const candy=0x6e0a18,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
   gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,dark=0x0c0c0d;
 
@@ -71,7 +68,8 @@ export function crate(m,rings,color,id,{crease=.42,caps=true}={}){
 }
 // Leave out rows or columns far away.
 export const thin=(list,keep)=>keep.map(i=>list.at(i));
-// A round part along any direction. Rows are [radius, height].
+// A round part along any direction, also sideways, which dial() cannot do. Rows
+// are [radius, height].
 export function knob(m,at,axis,rows,n,color,id){
   const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0);
   if(Math.abs(up.x)>.9)x.set(0,0,1);

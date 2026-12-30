@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {bikeOf} from '../src/motorcycle-garage.js';
 import {Engine} from '../src/motorcycle-engine.js';
-import {Shape,steering,paint,plastic,metal,steel,lamp,amber,chain,disc,tread,mirror,visor} from '../src/motorcycle-shape.js';
+import {Shape,steering,paint,plastic,metal,steel,lamp,amber,chain,disc,tread,mirror,visor,chrome} from '../src/motorcycle-shape.js';
 
 const near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
-const bike=bikeOf('tourer'),model=await bike.load(),chrome=21;
+const bike=bikeOf('tourer'),model=await bike.load();
 
 // Corners and triangles of a part, with its surface and color.
 function read({position,tint,tile,joint},index,scale=1){

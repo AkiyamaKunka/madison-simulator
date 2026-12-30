@@ -4,8 +4,7 @@
 // real machine: luggage in one block behind, a flat six beside the shins, a
 // pointed face with two wide lamps and mirrors like small wings.
 import * as T from 'three';
-import {Shape} from './motorcycle-shape.js';
-import {joints} from './motorcycle-tourer-kit.js';
+import {Shape,joints} from './motorcycle-shape.js';
 import {tourer} from './motorcycle-tourer.js';
 import {fairing,mirrors,screen} from './motorcycle-tourer-fairing.js';
 import {clocks} from './motorcycle-tourer-dash.js';

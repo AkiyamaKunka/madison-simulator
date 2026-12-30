@@ -4,12 +4,13 @@
 // their ticks are shapes. face() paints what stands still on one canvas and
 // gauge() turns the needles.
 import {plastic,metal,steel,visor} from './motorcycle-shape.js';
-import {skin,hull,thin,face as flat,both,dark} from './motorcycle-tourer-kit.js';
+import {skin,thin,face as flat,dark} from './motorcycle-tourer-kit.js';
+import {tourer} from './motorcycle-tourer.js';
 
 // The face leans back. [x,y] on it, x to the rider's right, and a height above it.
 const tilt=y=>.431+.37*(y-1.144),on=([x,y],d=0)=>[-x,y+.35*d,tilt(y)-d];
 // The clocks and what they count: degrees clockwise from straight down for 0 and for one step.
-export const clock={x:.1155,y:1.1435,r:.050,speed:[0,1.58],revs:[148,15]};
+const clock={x:.1155,y:1.1435,r:.050,speed:[0,1.58],revs:[148,15]};
 const frame=[[0,1.232],[.135,1.220],[.248,1.137],[.259,1.097],[.120,1.062],[.064,1.099],[0,1.099]];
 const inner=[[0,1.2205],[.131,1.2095],[.228,1.1300],[.2375,1.1075],[.125,1.0865],[.0745,1.1110],[0,1.1110]];
 // Both halves, from the top in the middle over the rider's left.
@@ -23,7 +24,6 @@ const panes={
   right:{x:.0785,y:1.2145,w:.161,h:.1282,at:[256,292],scale:[px,rows]}};
 const place=({x,y,at:[a,b],scale:[u,v]},[X,Y])=>[a+(X-x)*u,b+(y-Y)*v];
 const hubs=[place(panes.left,[-clock.x,clock.y]),place(panes.right,[clock.x,clock.y])];
-export const size=[512,512];
 
 export function clocks(m,level=2){
   const fine=level>1,close=level>2,put=(ring,d)=>round(ring).map(p=>on(p,d));
@@ -40,7 +40,7 @@ export function clocks(m,level=2){
     if(close){
       flat(m,put(inner,-.0125),[0,.35,-1],0x0d0e10,plastic);
       const pane=(p,ring,d)=>flat(m,ring.map(q=>on(q,d)),[0,.35,-1],0x101216,visor,([x,y,z])=>{
-        const [u,v]=place(p,[-x,y-.35*d]);return [u/size[0],1-v/size[1]]
+        const [u,v]=place(p,[-x,y-.35*d]);return [u/tourer.dash[0],1-v/tourer.dash[1]]
       });
       const {x,y,w,h}=panes.screen;
       pane(panes.screen,[[x,y],[x+w,y],[x+w,y-h],[x,y-h]],-.0085);
