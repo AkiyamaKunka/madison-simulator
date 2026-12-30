@@ -141,8 +141,23 @@ assert.ok(wheels>6e5&&off/wheels<.0025,`${off} of ${wheels}`);
     assert.ok(Math.abs(b.y-world.floor(b.x,b.z))<.4&&b.x===b.boxes[0].x&&b.half===b.boxes[0].half);
     assert.ok(b.sign?.label&&b.doors.right>=0&&Number.isFinite(b.turn))
   }
+  // An hour later there are no more bodies than buses at one time.
+  for(let k=0;k<3600;k++)go(-60,415,1,1);
+  assert.ok(scene.getObjectByName('Buses').children.length<12,'bodies are not used again');
+  // Eight stops have their platform on the left.
+  for(const id of ['10057','10071']){
+    const {line:l,n,s}=net.stop.get(id).calls[0],{left}=l.stops[n],{x,z}=l.at(s);
+    let open;for(let k=0;k<4000&&!open;k++){
+      go(x+9,z+9,1,.2);open=fleet.near.find(b=>b.line===l&&b.door===1&&Math.abs(b.s-s)<2)
+    }
+    assert.deepEqual(open.doors,left?{right:0,left:1}:{right:1,left:0},id);
+    assert.equal(left,id==='10057')
+  }
+  // With a camera of its own the visitor is the walker, not the camera.
+  go(-60,415,1);traffic.update(camera,time+=DT,DT,1,nobody,{x:5,y:9,z:7});
+  assert.equal(fleet.me.x,5);go(-60,415,300);
   // whoever is inside a bus sees the street, not its back side
-  const b=seen[0];camera.position.set(b.x,b.y+1.7,b.z);traffic.update(camera,time,0,1,nobody);
+  const b=fleet.near.find(b=>b.fade===1);camera.position.set(b.x,b.y+1.7,b.z);traffic.update(camera,time,0,1,nobody);
   assert.ok(!b.skin.mesh.visible||b.fade===0,'camera in a bus');
   // from a drone or a footbridge above it, or below a bridge, one sees it
   for(const up of [7,5.1,-3.4]){
@@ -151,7 +166,7 @@ assert.ok(wheels>6e5&&off/wheels<.0025,`${off} of ${wheels}`);
   }
   // on the bridge of Campus Drive a bus stands on the deck
   const l=net.lines.find(l=>l.key==='A west'),p=l.at(3462);let high=0;
-  for(let k=0;k<4000;k++){
+  for(let k=0;k<12000&&high<9;k++){
     fleet.step(time+=DT,DT,nobody,eyes(p.x+30,p.z+30));
     for(const o of fleet.near)if(o.line===l&&Math.abs(o.s-3462)<20){
       assert.ok(Math.abs(o.y-upperLevel(o.x,o.z))<.2);

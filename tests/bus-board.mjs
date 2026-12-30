@@ -219,6 +219,15 @@ for(const [sign,name] of [['80 MEMORIAL UNION','80 Memorial Union'],['1-SUN PRAI
 for(const r of net.runs)assert.match(placeName(r.text),/^(UW |McKee|[A-Z][a-z]+)/);
 assert.deepEqual(printed(net.runs.find(r=>r.route==='80'),1e6).to,undefined);
 
+// The card belongs to the sign, which may stand some metres from the stop.
+{
+  const [a,b]=['0010','2125'].map(id=>net.stop.get(id)),card=new StopCard({stops:[a,b]});
+  card.hud={querySelector:()=>null,matches:()=>false};
+  const stop=(x,z)=>card.find.call(Object.assign(card,{x,z,stop:null}),0);
+  assert.equal(stop(a.x+8,a.z),a);
+  a.sign={x:a.x-12,z:a.z};assert.equal(stop(a.x+8,a.z),null);assert.equal(stop(a.x-20,a.z),a);
+  a.sign=null
+}
 // The other checks read this file too: without a page it does nothing.
 new StopCard(net).update({x:0,z:0},{clock:madison(0),duties:[]});
 console.log(`bus card: ${cards} cards, ${shown} times that Metro prints, ${cases.length+1} cases`);

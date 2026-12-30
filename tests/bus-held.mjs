@@ -2,11 +2,12 @@
 // No bus waits for ever, none stands in another one, none jumps, and cars
 // and buses let each other go. node tests/bus-held.mjs
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {world,net,duties,light,buses,eyes} from './bus-near.mjs';
 import {at} from '../src/bus-plan.js';
 import {overlap} from '../src/bus-chassis.js';
-import {Bus} from '../src/bus-driver.js';
+import {Bus,untie} from '../src/bus-driver.js';
 import {upperLevel} from '../src/overpasses.js';
 import {Traffic} from '../src/life-traffic.js';
 import {TrafficFlow} from '../src/life-traffic-flow.js';
@@ -35,7 +36,9 @@ for(const id of ['10071','10061','2938','2164','0716','0200','0049']){
   const {t,d}=next(l,s,43200),fleet=buses(t-20),me=eyes(p.x-p.dz*edge,p.z+p.dx*edge);
   let time=0,stood=0,bus;
   while(time<240&&!(bus&&(bus.line!==l||bus.s>s+12))){
-    fleet.step(time+=DT,DT,nobody,me);bus=fleet.near.find(b=>b.duty===d)??bus;
+    const lines=net.lines.filter(l=>l.x).length;fleet.step(time+=DT,DT,nobody,me);
+    assert.ok(net.lines.filter(l=>l.x).length<lines+3,'unfolds many lines at once');
+    bus=fleet.near.find(b=>b.duty===d)??bus;
     stood=Math.max(stood,...fleet.near.map(b=>b.why==='person'?b.stuck:0))
   }
   assert.ok(time<239&&stood<6,`${id}: ${time|0} s, ${stood|0} s for the visitor`)
@@ -54,8 +57,28 @@ for(const id of ['10071','10061','2938','2164','0716','0200','0049']){
   assert.ok(meets(12,0,8)&&meets(30,2.8,10)&&meets(12,NaN,8));
   assert.ok(!meets(12,4.7,8)&&!meets(6,-5,8)&&!meets(20,4.7,8));
   assert.ok(meets(-.5,0,.5)&&!meets(-.5,0,3)&&!meets(-5,0,.5));
-  assert.ok(!meets(-.5,0,.5,{ridden:true}))
+  assert.ok(!meets(-.5,0,.5,{ridden:true}));
+  // a car beside it that comes into the same lane goes first
+  for(const [aside,first] of [[3.4,true],[-3.4,true],[9,false]]){
+    bus.speed=6;bus.look();const {fx,fz,dx,dz}=bus,u=Math.sign(aside)*.2;
+    bus.follows({x:fx+dz*aside,z:fz-dx*aside,dx:dx-dz*u,dz:dz+dx*u,speed:9,width:.95});
+    assert.equal(bus.gap<2,first,`car at ${aside}`)
+  }
 }
+// Buses that wait for each other: first one goes on, then it takes less
+// room, then it leaves.
+{
+  const a={id:1,why:'bus',gap:1},b={id:2,why:'meet',to:a,gap:5},c={id:3,why:'full',by:b,gap:3};a.by=c;
+  for(const o of [a,b,c])Object.assign(o,{bus:true,stuck:4});
+  const go=stuck=>{for(const o of [a,b,c])Object.assign(o,{stuck,push:0});for(const o of [a,b,c])untie(o)};
+  go(2);assert.ok(!a.push&&!b.push&&!c.push);
+  go(4);assert.ok(b.push>0&&!b.thin&&!a.push&&!c.push);
+  go(10);assert.ok(b.thin>0&&!b.quit);go(23);assert.ok(b.quit||a.quit||c.quit);
+  c.by=null;b.quit=a.quit=c.quit=false;go(23);assert.ok(!a.quit&&!b.quit&&!c.quit,'no ring')
+}
+// The buses find these three by name.
+for(const [file,name] of [['hotdog-vehicle','Hotdog mobile'],['people','People'],['drone-pilot','You']])
+  assert.ok(readFileSync(new URL(`../src/${file}.js`,import.meta.url),'utf8').includes(`'${name}'`),name);
 
 // ---- the visitor flies a drone: buses see the visitor, not the drone
 {
