@@ -5,18 +5,17 @@
 // three-quarter photos. Numbers and axes: motorcycle-racer.js.
 import * as T from 'three';
 import {Shape,shell,net,bend,sheet,loft,block,both,rod,sweep,spun,plastic,metal,rubber,steel,paint,
-  lamp,brake,amber,vinyl,fins,disc,plate,chain,shellPaint,tread} from './motorcycle-shape.js';
+  lamp,brake,amber,vinyl,fins,disc,plate,chain,shellPaint,tread,joints} from './motorcycle-shape.js';
 import {TAU} from './geo.js';
 import {racer} from './motorcycle-racer.js';
 import {fairing,tank,pair,middle,slab,thin,dial,bolt,white,sky,navy,red,matte,coal} from './motorcycle-racer-fairing.js';
 import {screen,handlebars,mirrors,clocks,fork} from './motorcycle-racer-front.js';
 
-// Moving groups, the same numbers as on every motorcycle.
-const joints={body:0,front:1,rear:2};
 const {front,rear}=racer.wheels;
 const gloss=0x141416,arm=0x6b6b64,bare=0xb4b3b1,pipe=0x87817b,cast=0x2a2b2e,links=0xa3956f;
 
-// ---- Wheels
+// ---- Wheels. The tire and the round discs have fewer corners than the shared
+// ones, so that seven spokes and three colors of tape fit in.
 const around=(hub,q,t,x=0)=>[x,hub.y+q*Math.cos(t),hub.z+q*Math.sin(t)];
 function tire(m,hub,level,rim){
   const {y,z,r,w}=hub,from=m.tile.length,n=[12,18,36][level];
