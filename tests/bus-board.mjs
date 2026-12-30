@@ -175,6 +175,11 @@ const cases=[
     'No buses here today. UW is on break. First one on January 19:',
     '82 Memorial Union via Observatory/Breese |  | Leaves Walnut at Observatory 6:58 pm',
     '8:00 pm in Madison, Weekday, UW break',live]],
+  // The last Thursday of the term: the late buses stay away.
+  ['0025','2026-12-17T20:00',['Langdon at N Lake / Bus stop 0025',
+    'No buses here today. Route 81 does not run on this date. First one on January 19:',
+    '81 Memorial Union via Johnson/Washington |  | Leaves Langdon at N Park 6:35 pm',
+    '8:00 pm in Madison, Weekday',live]],
   // Martin Luther King Jr. Day.
   ['0010','2027-01-18T12:00',[union,
     '80 Memorial Union via Eagle Heights (round trip) | 12:12 pm | then 12:24 pm',

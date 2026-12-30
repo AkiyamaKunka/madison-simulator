@@ -56,7 +56,7 @@ function visits(stops,duties,off){
 function nextDay(stops,net,date){
   const calls=stops.flatMap(o=>o.calls);
   const runs=net.runs.filter(r=>calls.some(c=>c.line===r.line));
-  for(let n=1;n<60;n++){
+  for(let n=1;n<120;n++){
     const on=addDays(date,n),{kind,off}=dayKind(on,net.calendar),first=new Map();
     for(const run of runsOf({runs},kind))for(const {line,s} of calls){
       if(line!==run.line||off.includes(run.route)||
@@ -102,17 +102,19 @@ function words(v,second,b){
 const name=(date,style)=>new Intl.DateTimeFormat('en-US',
   {timeZone:'UTC',...style}).format(Date.parse(date));
 const weekday=date=>name(date,{weekday:'long'});
-function reason(day,date){
+function reason(stops,day,date){
   if(day.holiday)return ' It is a holiday.';
+  const off=stops.flatMap(o=>o.routes).filter(r=>day.off.includes(r));
+  if(off.length)return ` Route ${off[0]} does not run on this date.`;
   const free=/saturday|sunday/.test(day.kind)&&'it is '+weekday(date);
   const rest=day.kind.startsWith('break')&&'UW is on break';
   const text=[free,rest].filter(Boolean).join(' and ');
   return text&&` ${text[0].toUpperCase()+text.slice(1)}.`
 }
 /** Why no bus is here soon, and what the rows below it show. */
-function explain({come,starts,next,second,day,date}){
+function explain({stops,come,starts,next,second,day,date}){
   const today=second>=86400?'tonight':'today';
-  const ones=n=>n>1?'ones':'one',why=reason(day,date);
+  const ones=n=>n>1?'ones':'one',why=reason(stops,day,date);
   if(come.length)return come[0]===starts[0]?
     `No buses here yet ${second<43200?'this morning':today}. First:`:
     `No bus here for a while.${why} Next:`;
@@ -164,7 +166,7 @@ export function cardText(stop,second,net,{date,duties,near=[]}){
   let note='';
   if(!come.length&&kept.next===undefined)kept.next=nextDay(stops,net,date);
   if(!come.length||wait(come[0])>SOON)
-    note=explain({come,starts,next:kept.next,second,day,date});
+    note=explain({stops,come,starts,next:kept.next,second,day,date});
   if(!come.length)rows=(kept.next?.list??[]).map(p=>
     row(p,p.here?{when:clock(p),more:''}:{when:'',more:elsewhere(p)}));
   const station=stops.filter(rapid),other=stops.filter(o=>!rapid(o));
