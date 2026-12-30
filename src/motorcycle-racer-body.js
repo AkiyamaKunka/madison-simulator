@@ -4,11 +4,11 @@
 // air over the wide rear tire. Shapes and places follow side, front and
 // three-quarter photos. Numbers and axes: motorcycle-racer.js.
 import * as T from 'three';
-import {Shape,shell,net,bend,sheet,solid,bolt,loft,block,both,rod,sweep,spun,plastic,metal,rubber,steel,paint,
+import {Shape,shell,net,bend,sheet,solid,bolt,loft,block,both,rod,sweep,spun,dial,plastic,metal,rubber,steel,paint,
   lamp,brake,amber,vinyl,fins,disc,plate,chain,shellPaint,tread,joints} from './motorcycle-shape.js';
 import {TAU} from './geo.js';
 import {racer} from './motorcycle-racer.js';
-import {fairing,tank,pair,middle,thin,dial,white,sky,navy,red,matte,coal} from './motorcycle-racer-fairing.js';
+import {fairing,tank,pair,middle,thin,white,sky,navy,red,matte,coal} from './motorcycle-racer-fairing.js';
 import {screen,handlebars,mirrors,clocks,fork} from './motorcycle-racer-front.js';
 
 const {front,rear}=racer.wheels;

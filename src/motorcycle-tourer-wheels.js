@@ -1,7 +1,7 @@
 // Wheels, fender and the broad cast arm that holds the front wheel of the red
 // touring motorcycle.
-import {solid,block,rod,sweep,spun,loft,paint,plastic,metal,steel,rubber,amber,disc,tread} from './motorcycle-shape.js';
-import {skin,hull,thin,flop,knob,face,both,candy,silver,dark} from './motorcycle-tourer-kit.js';
+import {solid,block,rod,sweep,spun,loft,paint,plastic,metal,steel,rubber,amber,disc,tread,dial} from './motorcycle-shape.js';
+import {skin,hull,thin,flop,face,both,candy,silver,dark} from './motorcycle-tourer-kit.js';
 import {tourer} from './motorcycle-tourer.js';
 import {TAU} from './geo.js';
 
@@ -81,11 +81,11 @@ export function fork(m,level=2){
     }
     face(m,[[.905,.578],[.880,.579],[.803,.521],[.838,.515]].map(([z,y])=>[s*(.1175+.09*(.58-y)+.05*(.88-z)),y,z]),[s,.1,0],dark,plastic);
     solid(m,caliper,s*.090,s*.132,0xa4a5a5,metal,{bevel:fine?.009:.006,crease:.45});
-    knob(m,[s*.118,axle.y,axle.z],[s,0,0],fine?[[.026,-.02],[.026,.010],[.019,.014],[.017,.006],[0,.006]]:[[.024,-.02],[.024,.012],[0,.012]],fine?12:6,0xb4b5b5,metal);
+    dial(m,[s*.118,axle.y,axle.z],[s,0,0],fine?[[.026,-.02],[.026,.010],[.019,.014],[.017,.006],[0,.006]]:[[.024,-.02],[.024,.012],[0,.012]],fine?12:6,0xb4b5b5,metal);
     if(fine){
-      for(const y of [.372,.268])knob(m,[s*.132,y,.708],[s,0,0],[[.012,0],[.011,.004],[0,.004]],8,0x7d7f80,metal);
+      for(const y of [.372,.268])dial(m,[s*.132,y,.708],[s,0,0],[[.012,0],[.011,.004],[0,.004]],8,0x7d7f80,metal);
       sweep(m,[[s*.128,.405,.700],[s*.136,.455,.676],[s*.132,.500,.650],[s*.118,.560,.590]],.0055,0x17181a,rubber,8,5);
-      knob(m,[s*.114,.622,.700],[s,0,0],[[.007,0],[.006,.004],[0,.004]],6,0xb4b5b5,steel)
+      dial(m,[s*.114,.622,.700],[s,0,0],[[.007,0],[.006,.004],[0,.004]],6,0xb4b5b5,steel)
     }
   });
   // Joint above the wheel, two pairs of arms and the upright that turns them.

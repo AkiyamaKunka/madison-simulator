@@ -1,8 +1,8 @@
 // What only the rider of the red touring motorcycle sees close up: the keys on
 // both switch blocks, the lids of the fluid pots, the big knob with its keys on
 // the console and the two loudspeakers beside it.
-import {shell,plastic,metal,steel,paint} from './motorcycle-shape.js';
-import {knob,face,both,silver,polished,shadow} from './motorcycle-tourer-kit.js';
+import {shell,plastic,metal,steel,paint,dial} from './motorcycle-shape.js';
+import {face,both,silver,polished,shadow} from './motorcycle-tourer-kit.js';
 
 const white=0xe9ebec,pale=0xb4b7b9,well=0x0b0c0d,keycap=0x2e3033;
 const cut=(w,h,c=0)=>c?[[-w+c,-h],[w-c,-h],[w,-h+c],[w,h-c],[w-c,h],[-w+c,h],[-w,h-c],[-w,-h+c]]:[[-w,-h],[w,-h],[w,h],[-w,h]];
@@ -53,11 +53,11 @@ export function lidOfPot(m,s){
   const on=(a,b,h)=>[s*(.207+a),1.137+h,.243+b];
   key(m,on,[0,0],cut(.0390,.0225,.0110),.0013,0x2b2c2f);
   key(m,on,[.004,0],cut(.0180,.0060,.002),.0020,0x1d1e20);
-  for(const a of [-.0290,.0290])knob(m,on(a,0,.001),[0,1,0],[[.0042,0],[.0036,.0016],[0,.0014]],8,pale,steel)
+  for(const a of [-.0290,.0290])dial(m,on(a,0,.001),[0,1,0],[[.0042,0],[.0036,.0016],[0,.0014]],8,pale,steel)
 }
 // at(x,z,up) is a place on the console.
 export function controls(m,at){
-  const up=[0,.88,-.48],n=26,ring=(rows,color,id=metal)=>knob(m,at(0,.255,-.001),up,rows,n,color,id);
+  const up=[0,.88,-.48],n=26,ring=(rows,color,id=metal)=>dial(m,at(0,.255,-.001),up,rows,n,color,id);
   // The big knob: a bright flange, a black dish, a collar to turn and a cap.
   ring([[.0378,0],[.0374,.0055],[.0355,.0080],[.0325,.0074]],polished);
   ring([[.0325,.0074],[.0275,.0052],[.0205,.0052]],well,plastic);
@@ -75,8 +75,8 @@ export function controls(m,at){
   }
   key(m,on,[0,.1300],cut(.0370,.0100,.002),.0012,0x3c3d40);
   // The ignition switch.
-  knob(m,at(0,.332,0),up,[[.0195,0],[.0190,.012],[.0170,.014],[.0120,.0135]],18,0x202124,plastic);
-  knob(m,at(0,.332,0),up,[[.0120,.0135],[.0115,.017],[0,.017]],14,well,plastic);
+  dial(m,at(0,.332,0),up,[[.0195,0],[.0190,.012],[.0170,.014],[.0120,.0135]],18,0x202124,plastic);
+  dial(m,at(0,.332,0),up,[[.0120,.0135],[.0115,.017],[0,.017]],14,well,plastic);
   key(m,(a,b,h)=>at(a,.332+b,.017+h),[0,0],cut(.0012,.0060),.0008,pale)
 }
 export function speakers(m){

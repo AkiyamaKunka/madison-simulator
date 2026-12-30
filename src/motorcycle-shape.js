@@ -349,7 +349,10 @@ export function spun(m,x,y,z,s,profile,n,color,id){
 }
 // A round part about any direction: rows are [radius, height].
 export function dial(m,at,axis,rows,n,color,id,crease=.5){
-  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0),z=x.clone().cross(up).normalize();x.copy(up).cross(z);
+  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0);
+  // Across the machine, x itself cannot tell which way is round.
+  if(Math.abs(up.x)>.9)x.set(0,0,1);
+  const z=x.clone().cross(up).normalize();x.copy(up).cross(z);
   const points=[],faces=[],lift=(a,h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
   for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(a,h,r*Math.cos(a),r*Math.sin(a)))}
   for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,...(rows[j][0]?[j*n+b]:[]),j*n+i])}

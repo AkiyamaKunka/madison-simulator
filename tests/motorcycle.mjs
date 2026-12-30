@@ -13,7 +13,7 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider,helmet,shield} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {WRIST} from '../src/drone-controller.js';
-import {joints,Shape,solid,shell,block,net,chain} from '../src/motorcycle-shape.js';
+import {joints,Shape,solid,shell,block,net,dial,chain} from '../src/motorcycle-shape.js';
 import {vec,unit,plus,cross} from '../src/mesh.js';
 import {chosen,each} from './motorcycles.mjs';
 
@@ -38,6 +38,18 @@ for(const side of [1,-1]){
     const out=a.dot(b.cross(c));assert(out>-1e-12,'a face of the plate looks inward');volume+=out/6
   }
   near(volume,.001,1e-6,'the plate')
+}
+// A round part keeps its shape about any direction, also straight across the machine, where most
+// axles and bolts lie: every corner at its radius and height, and closed but for the bottom.
+for(const axis of [[1,0,0],[-1,0,0],[0,1,0],[0,0,-1],[.9,.1,0],[.6,-.5,.62]]){
+  const m=new Shape(),at=[.1,.4,-.2],rows=[[.03,0],[.03,.01],[.02,.014],[0,.014]],up=unit(axis);dial(m,at,axis,rows,12,0xffffff,1);
+  let bottom=0;
+  for(let i=0;i<m.idx.length;i+=3){
+    const [a,b,c]=[0,1,2].map(k=>vec(at,m.pos.slice(3*m.idx[i+k],3*m.idx[i+k]+3)));bottom+=cross(vec(a,b),vec(a,c)).reduce((s,v,k)=>s+v*up[k],0)/2;
+    for(const p of [a,b,c]){const h=p.reduce((s,v,k)=>s+v*up[k],0),r=Math.hypot(...p.map((v,k)=>v-h*up[k]));assert(rows.some(([q,g])=>Math.abs(q-r)<1e-9&&Math.abs(g-h)<1e-9),`a corner out of round about ${axis}`)}
+  }
+  // Seen from above, twelve triangles of a full disk.
+  assert.equal(m.idx.length/3,60,'faces are missing about '+axis);near(bottom,6*.03**2*Math.sin(Math.PI/6),1e-9,'the round part about '+axis)
 }
 // Every part of a chain knows its place on it in metres, or its links would be stretched: a
 // straight run at any slope, and the arc round a sprocket.

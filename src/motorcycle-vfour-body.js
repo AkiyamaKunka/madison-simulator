@@ -34,10 +34,10 @@ function wheel(m,hub,level){
     const rows=[[.036,0,.017,1.15],[.080,.28,.0118,.98],[.172,.90,.0100,.75],[.1975,1,.026,.70]].filter((_,j)=>level>1||j!==1);
     loft(m,rows.map(([q,t,h,k])=>{const s=ring(q,a+t*sweepBack,h,deep*k);return level>1?s:s.filter((_,j)=>j%2===0)}),black,shellPaint,{caps:false,crease:.45})
   }
-  if(level)spun(m,0,y,z,1,(own?[[-.066,.012],[-.066,.034],[-.045,.040],[.045,.040],[.066,.034],[.066,.012]]:[[-.085,.012],[-.085,.036],[-.05,.046],[.05,.046],[.085,.040],[.085,.012]]).slice(...level>1?[]:[1,5]),level>1?12:5,0x1f2023,metal);
+  if(level)spun(m,0,y,z,1,(own?[[-.066,.012],[-.066,.034],[-.045,.040],[.045,.040],[.066,.034],[.066,.012]]:[[-.085,.012],[-.085,.036],[-.05,.046],[.05,.046],[.085,.040],[.085,.012]]).slice(...level>1?[]:[1,5]),level>1?10:5,0x1f2023,metal);
   const rotor=(x,outer,inner,s)=>{
     // Round discs, not the wavy ones of motorcycle-shape.js.
-    const k=[10,16,36][level],ring=0x747b82;
+    const k=[10,16,32][level],ring=0x747b82;
     spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,ring,disc);
     if(level>1){
       spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,ring,disc);
@@ -51,7 +51,7 @@ function wheel(m,hub,level){
       for(const h of level>1?[-1,1]:[0])shell(m,[far(q,h*.05-.045,.0028),far(q,h*.05+.045,.0028),far(.042,h*.30+.12,.0028),far(.042,h*.30-.12,.0028)],[[0,1,2,3]],0x222428,metal,on);
       if(level<2)continue;
       shell(m,[far(inner+.002,-.15,.0032),far(inner+.002,.15,.0032),far(inner-.016,.08,.0032),far(inner-.016,-.08,.0032)],[[0,1,2,3]],ring,steel,on);
-      bolt(m,s,s*x+.0050,...at(q,a).slice(1),.0090,0xb9bcbd,steel,7)
+      bolt(m,s,s*x+.0050,...at(q,a).slice(1),.0090,0xb9bcbd,steel,6)
     }
   };
   if(own){both(s=>rotor(s*.074,.165,.123,s));return}
@@ -298,7 +298,7 @@ function rearEnd(m,level){
   // Shock with its gold reservoir, left of the middle.
   if(level){
     rod(m,[.095,.596,-.262],[.095,.634,-.344],.0215,gold,steel,level>1?14:7);
-    if(level>1){rod(m,[.095,.588,-.244],[.095,.6005,-.2712],.0235,0x1b1c1e,metal,12);block(m,[.088,.580,-.212],[.036,.052,.040],.4,0xa9acae,metal,.006);for(const [y,z] of [[.552,-.246],[.616,-.238]])dial(m,[.115,y,z],[1,0,0],[[.013,0],[.013,.011],[0,.012]],9,gold,steel)}
+    if(level>1){rod(m,[.095,.588,-.244],[.095,.6005,-.2712],.0235,0x1b1c1e,metal,12);block(m,[.088,.580,-.212],[.036,.052,.040],.4,0xa9acae,metal,.006);for(const [y,z] of [[.552,-.246],[.616,-.238]])dial(m,[.115,y,z],[1,0,0],[[.013,0],[.013,.011],[0,.012]],7,gold,steel)}
     rod(m,[.070,.625,-.170],[.070,.480,-.235],.028,0x8f9294,metal,level>1?12:6)
   }
   // Chain: two straight runs and the bend round the sprocket.
@@ -308,7 +308,7 @@ function rearEnd(m,level){
   // Rear caliper under the disc.
   if(level){
     solid(m,[[-.690,.262],[-.700,.292],[-.745,.300],[-.775,.268],[-.770,.226],[-.735,.205],[-.695,.220]],-.090,-.136,cast,metal,{bevel:cut(.008)});
-    if(level>1)for(const z of [-.715,-.752])dial(m,[-.135,.250,z],[-1,0,0],[[.013,0],[.013,.006],[0,.008]],8,0x8d9093,metal)
+    if(level>1)for(const z of [-.715,-.752])dial(m,[-.135,.250,z],[-1,0,0],[[.013,0],[.013,.006],[0,.008]],7,0x8d9093,metal)
   }
 }
 
@@ -326,7 +326,7 @@ const crownRows=[
 const legRows=[ // y, front, back, how far the outside reaches
   [.537,.812,.670,.1205],[.515,.803,.676,.1295],[.490,.800,.690,.1315],[.440,.809,.716,.132],[.380,.815,.740,.132],[.332,.808,.760,.130],[.306,.790,.768,.125]];
 function frontEnd(m,level){
-  const n=[5,8,15][level],cut=v=>level>1?v:0,{middle,panel}=panels(m,level),fine=level>1?2:1;
+  const n=[5,8,12][level],cut=v=>level>1?v:0,{middle,panel}=panels(m,level),fine=level>1?2:1;
   handlebars(m,level);
   block(m,[0,.765,stem(.765)+.016],[.280,.040,.075],-vfour.size.rake,0x1c1d20,metal);
   both(s=>{
@@ -340,14 +340,14 @@ function frontEnd(m,level){
     rod(m,at(.394),at(.318),.0255,foot,metal,n,.0280);
     const axle=s>0?.141:.131;
     rod(m,[s*.090,front.y,front.z],[s*axle,front.y,front.z],.026,foot,metal,n,.023);
-    if(level)dial(m,[s*axle,front.y,front.z],[s,0,0],few(level,[[.0195,-.004],[.0195,.004],[.0120,.004],[.0110,-.001],[0,-.001]],1,4),level>1?10:6,0xb9bcbd,steel);
+    if(level>1)dial(m,[s*axle,front.y,front.z],[s,0,0],[[.0195,-.001],[.0195,.004],[.0120,.004],[.0110,.0005],[0,.0005]],8,0xb9bcbd,steel);
     if(level)solid(m,[[.712,.382],[.596,.416],[.592,.396],[.708,.350]],s*.092,s*.114,foot,metal,{bevel:cut(.004)});
     if(level)solid(m,[[.735,.288],[.560,.276],[.556,.294],[.655,.306],[.715,.322]],s*.092,s*.116,foot,metal,{bevel:cut(.004)});
     // Caliper: a slim body along the disc, open toward the arms.
     solid(m,few(level,[[.612,.408],[.590,.424],[.566,.418],[.552,.380],[.540,.330],[.531,.294],[.546,.277],[.578,.281],[.588,.318],[.597,.360]],0,1,3,5,6,8),s*.088,s*.131,0x75787c,metal,{bevel:cut(.009)});
     if(level>1){
       solid(m,[[.618,.395],[.594,.392],[.584,.310],[.604,.305]],s*.088,s*.110,0x111214,plastic);
-      for(const [z,y] of [[.561,.316],[.578,.378]])dial(m,[s*.1305,y,z],[s,0,0],[[.0150,0],[.0145,.003],[0,.004]],9,0x5c5f63,metal);
+      for(const [z,y] of [[.561,.316],[.578,.378]])dial(m,[s*.1305,y,z],[s,0,0],[[.0150,0],[.0145,.003],[0,.004]],7,0x5c5f63,metal);
       sweep(m,[[s*.104,.415,.585],[s*.116,.465,.562],[s*.092,.560,.560],[s*.070,.700,.520]],.0045,0x131415,rubber,5,4);
       // A flat reflector on the fork, as on the road.
       cover(m,s,.139,.440,.655,[[0,.020],[.004,.019],[.004,0]],12,0xa34a18,amber)

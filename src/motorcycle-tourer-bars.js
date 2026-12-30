@@ -1,7 +1,7 @@
 // Handlebar of the red touring motorcycle: grips, levers, switches and the two
 // fluid pots, drawn for both views.
-import {block,rod,sweep,plastic,metal,rubber,gripRadius} from './motorcycle-shape.js';
-import {hull,knob,both,silver} from './motorcycle-tourer-kit.js';
+import {block,rod,sweep,plastic,metal,rubber,gripRadius,dial} from './motorcycle-shape.js';
+import {hull,both,silver} from './motorcycle-tourer-kit.js';
 import {switches,lidOfPot} from './motorcycle-tourer-seat.js';
 import {tourer} from './motorcycle-tourer.js';
 
@@ -16,7 +16,7 @@ export function bars(m,level=2,levers){
     rod(m,f(from),f(to),gripRadius,0x1a1a1c,rubber,fine?Math.max(12,n):n);
     if(close)for(const t of [.005,.965])rod(m,f(along(t)),f(along(t+.030)),.0190,0x17181a,plastic,n);
     const end=[.4355,1.0388,.0661],way=[s*.864,-.183,-.497];
-    if(level)knob(m,f(to),way,[[.0165,0],[.0180,.002],[.0180,.0150],[.0145,.0185],[0,.0185]],n,0x141516,metal);
+    if(level)dial(m,f(to),way,[[.0165,0],[.0180,.002],[.0180,.0150],[.0145,.0185],[0,.0185]],n,0x141516,metal);
     else rod(m,f(to),f(end),.0175,0x141516,metal,n);
     // Switches: a cut box along the grip.
     const at=(u,v,w)=>[s*(.254+.858*u+.472*w),1.071-.19*u+v,.168-.480*u+.862*w];

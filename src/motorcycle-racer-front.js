@@ -1,9 +1,9 @@
 // Clear screen, bars, mirrors and dash of the white sport motorcycle, for the
 // view from outside and from its seat. Level 0 is the cheapest, 2 is for a
 // machine close by and 3 for the parts right under the rider's eyes.
-import {shell,net,whole,solid,loft,block,both,rod,sweep,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
+import {shell,net,whole,solid,loft,block,both,rod,sweep,dial,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
 import {racer} from './motorcycle-racer.js';
-import {skin,middle,dial,coal} from './motorcycle-racer-fairing.js';
+import {skin,middle,coal} from './motorcycle-racer-fairing.js';
 
 const {rake}=racer.size,tall=Math.cos(rake),slant=Math.sin(rake);
 // The fork legs stand just ahead of the steering line.

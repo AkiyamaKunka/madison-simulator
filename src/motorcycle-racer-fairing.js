@@ -3,9 +3,8 @@
 // lamps, closed wings, and a side that differs from left to right. Places are
 // measured in side and front photos. A third value in a [z,y] outline marks a
 // seam with the next panel. Axes and sizes: motorcycle-racer.js.
-import {shell,net,whole,sheet,bend,both,block,sweep,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
+import {shell,net,whole,sheet,bend,both,block,sweep,dial,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
 import {vec,cross,unit,rgb} from './mesh.js';
-import {TAU} from './geo.js';
 
 // The decor is drawn on white alone, not on the slightly darker plain white.
 export const white=0xf0f0f3,plain=0xe3e3e6,sky=0x3b8ad8,blue=0x2f6fc2,navy=0x13205a,red=0xe0362a,silver=0x9d9c95,matte=0x25262a,coal=0x141517,pads=0x2c2c2f;
@@ -37,16 +36,6 @@ export const thin=(rows,level,cols=false)=>{
   const some=r=>r.filter((_,i)=>i%2===0||i===r.length-1);
   return level?rows:some(rows).map(r=>cols?some(r):r)
 };
-// A round part about any direction: rows are [radius, height]. The shared one
-// falls flat when its axis lies across the machine, and most of these do.
-export function dial(m,at,axis,rows,n,color,id){
-  const l=Math.hypot(...axis),up=axis.map(v=>v/l),far=Math.abs(up[0])>.9?[0,0,1]:[1,0,0];
-  let z=cross(far,up);const k=Math.hypot(...z);z=z.map(v=>v/k);
-  const x=cross(up,z),points=[],faces=[],put=(h,p,q)=>at.map((v,i)=>v+up[i]*h+x[i]*p+z[i]*q);
-  for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(put(h,r*Math.cos(a),r*Math.sin(a)))}
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,j*n+b,j*n+i])}
-  shell(m,points,faces,color,id,{crease:.5,about:put(-.2,0,0)})
-}
 
 // ---- Nose: half of it, rows from the lamp up to the screen, columns from the
 // air slot out to the edge beside the rider's hands.

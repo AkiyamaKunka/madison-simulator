@@ -1,9 +1,9 @@
 // What only the rider sees of the white sport motorcycle, up close: the keys
 // on both switch housings, the key in its lock, hoses and wiring.
-import {shell,loft,block,both,rod,sweep,plastic,metal,steel,shellPaint} from './motorcycle-shape.js';
+import {shell,loft,block,both,rod,sweep,dial,plastic,metal,steel,shellPaint} from './motorcycle-shape.js';
 import {vec,unit,cross,plus} from './mesh.js';
 import {racer} from './motorcycle-racer.js';
-import {fairing,tank,dial,pair,matte,coal} from './motorcycle-racer-fairing.js';
+import {fairing,tank,pair,matte,coal} from './motorcycle-racer-fairing.js';
 import {handlebars,mirrors,clocks,plate,screen as pane} from './motorcycle-racer-front.js';
 
 // A point beside a grip: u outward along it from its inner end, v up from it

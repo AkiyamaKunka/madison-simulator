@@ -1,9 +1,8 @@
 // Drawing helpers and colors of the red touring motorcycle. The general ones
 // are in motorcycle-shape.js. Axes: meters, +z forward, +y up, +x the rider's left.
-import * as T from 'three';
 import {shell,net,whole,loft,flow,bend,both,paint} from './motorcycle-shape.js';
 import {rgb} from './mesh.js';
-import {TAU,clamp} from './geo.js';
+import {clamp} from './geo.js';
 
 export const candy=0x6e0a18,silver=0x989590,polished=0xe4e7ea,strip=0xd4d6d6,coal=0x2b2c2e,shadow=0x131416,
   gray=0x2e2e30,ash=0x4a4b4f,hide=0x232324,dark=0x0c0c0d;
@@ -68,17 +67,6 @@ export function crate(m,rings,color,id,{crease=.42,caps=true}={}){
 }
 // Leave out rows or columns far away.
 export const thin=(list,keep)=>keep.map(i=>list.at(i));
-// A round part along any direction, also sideways, which dial() cannot do. Rows
-// are [radius, height].
-export function knob(m,at,axis,rows,n,color,id){
-  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0);
-  if(Math.abs(up.x)>.9)x.set(0,0,1);
-  const z=x.clone().cross(up).normalize();x.copy(up).cross(z);
-  const points=[],faces=[],lift=(h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
-  for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(h,r*Math.cos(a),r*Math.sin(a)))}
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;const a=(j-1)*n,c=j*n;faces.push(rows[j][0]?[a+i,a+b,c+b,c+i]:[a+i,a+b,c+i])}
-  shell(m,points,faces,color,id,{crease:.5,about:lift(-.2,0,0)})
-}
 // A flat face with corners given in order, turned toward `way`.
 export function face(m,points,way,color,id,uv){
   const [x,y,z]=points[0];

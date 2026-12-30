@@ -329,8 +329,8 @@ function forks(m,level){
     rod(m,at(.610),at(.300),.0265,0x37373a,metal,n,.0285);
     // A round reflector in a black cup, over the end of the mudguard's leg.
     if(level){
-      if(level>1)dial(m,[s*.133,.438,.688],[s,.01,0],[[.029,-.024],[.029,0],[.0265,.001]],16,0x17181a,plastic);
-      dial(m,[s*.133,.438,.688],[s,.01,0],[[level>1?.0265:.029,.0008],[0,.0014]],level>1?16:6,0xc8702a,shellPaint)
+      if(level>1)dial(m,[s*.133,.438,.688],[s,0,0],[[.029,-.024],[.029,0],[.0265,.001]],16,0x17181a,plastic);
+      dial(m,[s*.133,.438,.688],[s,0,0],[[level>1?.0265:.029,.0008],[0,.0014]],level>1?16:6,0xc8702a,shellPaint)
     }
     rod(m,[s*.084,front.y,front.z],[s*.128,front.y,front.z],.027,0x232427,metal,n);
     if(level>1)rod(m,[s*.120,front.y,front.z],[s*.134,front.y,front.z],.013,0x9ea1a3,steel,10);

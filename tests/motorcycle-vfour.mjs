@@ -63,6 +63,7 @@ for(const s of [1,-1]){
   assert(from.front(s*.343,.68).red,what+'end plate');
   // Gold fork, two big discs in front, and an open outlet at the back of the silencer.
   assert(from.front(s*.111,.60).gold,what+'gold fork leg');
+  const axle=side(wheels.front.z,wheels.front.y+.016);assert(axle.id===steel&&axle.pale&&s*axle.x>.13,what+'bright ring of the front axle');
   const plate=part(disc,p=>p.z>0&&p.x*s>0);near((plate.max.z-plate.min.z)/2,.165,.003,what+'front disc');
   const out=from.back(s*.12,.20);assert(out.dark&&out.z<-.33&&out.z>-.43,what+'outlet of the silencer');
   // A black arm on both sides of the rear wheel, each with a long opening.

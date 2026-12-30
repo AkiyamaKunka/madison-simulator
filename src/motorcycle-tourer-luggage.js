@@ -1,7 +1,7 @@
 // Everything from the bars back on the red touring motorcycle: the narrow
 // middle, both seats, side cases, trunk and the passenger's armchair.
-import {sheet,block,paint,plastic,metal,vinyl,lamp,brake,plate} from './motorcycle-shape.js';
-import {skin,hull,crate,thin,curved,flop,knob,face,both,candy,silver,gray,ash,hide,dark} from './motorcycle-tourer-kit.js';
+import {sheet,block,paint,plastic,metal,vinyl,lamp,brake,plate,dial} from './motorcycle-shape.js';
+import {skin,hull,crate,thin,curved,flop,face,both,candy,silver,gray,ash,hide,dark} from './motorcycle-tourer-kit.js';
 import {controls} from './motorcycle-tourer-seat.js';
 
 // ---- Middle, half rows from the console back to the seat.
@@ -49,8 +49,8 @@ export function pulpit(m,level=2){
   both(s=>hull(m,rail.map(([z,x,w])=>[at(s*x,z,-.008),at(s*(x+.003),z,-.004),at(s*(x-.006),z,.004),at(s*(x-w),z,.002)]),silver,metal,{only:1,crease:.4}));
   if(level>2)return controls(m,at);
   const up=[0,.88,-.48];
-  knob(m,at(0,.255,-.002),up,[[.044,0],[.043,.005],[.037,.007],[.036,.021],[.030,.024],[.029,.017],[.022,.017],[.021,.026],[0,.027]].filter((_,i)=>fine||i%4===0),fine?14:8,silver,metal);
-  knob(m,at(0,.332,0),up,[[.019,0],[.018,.013],[0,.014]],fine?10:6,0x202124,plastic);
+  dial(m,at(0,.255,-.002),up,[[.044,0],[.043,.005],[.037,.007],[.036,.021],[.030,.024],[.029,.017],[.022,.017],[.021,.026],[0,.027]].filter((_,i)=>fine||i%4===0),fine?14:8,silver,metal);
+  dial(m,at(0,.332,0),up,[[.019,0],[.018,.013],[0,.014]],fine?10:6,0x202124,plastic);
   if(fine)for(const x of [-1,0,1])for(let i=0;i<3;i++){const z=.196-.021*i-(x?0:.006);block(m,at(x*.031,z,.002),[.026,.006,.0155],-.535,0x34363a,plastic)}
 }
 
