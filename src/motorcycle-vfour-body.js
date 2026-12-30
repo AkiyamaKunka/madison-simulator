@@ -235,7 +235,7 @@ const muffler=[ // z, bottom, left: side top, chamfer; right: side top, chamfer;
   [-.235,.157,.250,.294,.280,.346,.150],[-.290,.158,.248,.290,.272,.330,.150],[-.345,.160,.244,.284,.246,.292,.146],[-.390,.190,.236,.276,.234,.276,.132],[-.405,.212,.232,.262,.228,.258,.118]];
 function silencer(m,level){
   const rows=muffler.filter((_,i)=>level>1||(level?i!==2&&i!==5:[0,3,4,6,8].includes(i)));
-  loft(m,rows.map(([z,b,l,L,r,R,w])=>[[-w+.040,b,z],[w-.040,b,z],[w,b+.030<l-.004?b+.030:l-.004,z],[w,l,z],[w-.045,L,z],[.020,(L+R)/2+.004,z],[-w+.045,R,z],[-w,r,z],[-w,b+.030<r-.004?b+.030:r-.004,z]]),0x222326,metal,{crease:.42});
+  loft(m,rows.map(([z,b,l,L,r,R,w])=>[[-w+.040,b,z],[w-.040,b,z],[w,b+.030<l-.004?b+.030:l-.004,z],[w,l,z],[w-.045,L,z],[.020,(L+R)/2+.004,z],[-w+.045,R,z],[-w,r,z],[-w,b+.030<r-.004?b+.030:r-.004,z]]),0x2c2d30,metal,{crease:.42});
   // An opening on each side at the rear, facing back.
   if(level)both(s=>{
     solid(m,[[-.340,.166],[-.386,.190],[-.408,.214],[-.399,.236],[-.360,.226],[-.330,.190]],s*.118,s*.151,0x232326,metal,{bevel:level>1?.004:0});
