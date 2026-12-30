@@ -1,21 +1,13 @@
 // A sign at every real stop: its routes, its place, and the old poles that
 // stay until the new ones are there. No GPU required.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {Campus,closest} from '../src/geo.js';
+import {world as w,net} from './bus-near.mjs';
+import {closest} from '../src/geo.js';
 import {Street} from '../src/street.js';
-import {network} from '../src/bus-net.js';
 import {ROUTES,StopPoles,isRapid,routesAt} from '../src/bus-stops.js';
 
-const load=n=>{
-  const b=gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
-  return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
-};
-const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
-const w=new Campus(json('campus'),new Int16Array(load('height')));
-const net=network(json('bus-lines')),scene=new T.Scene();
+const scene=new T.Scene();
 const light={u:{},sun:new T.Vector3(.62,.64,.47)},street=new Street(scene,w,light);
 
 // ---- the poles of the map go when ours come, and nothing else goes

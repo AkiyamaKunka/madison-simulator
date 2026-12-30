@@ -1,19 +1,11 @@
 // Shapes and route signs of the two buses, without a GPU.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {network} from '../src/bus-net.js';
+import {net} from './bus-near.mjs';
 import {vehicles} from '../src/bus-chassis.js';
 import {coachGeometry,coaches,HUB} from '../src/bus-coach.js';
 import {coachFace,SignSheet,STRIPS} from '../src/bus-signs.js';
 
-const load=n=>{
-  const b=gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
-  return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
-};
-const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
-const net=network(json('bus-lines'),json('bus-times'));
 const v3=(a,i)=>new T.Vector3().fromBufferAttribute(a,i);
 
 // ---- shapes: the wheels are where the chassis has its axles

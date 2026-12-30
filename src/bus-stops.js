@@ -59,7 +59,7 @@ function sheet(){
 /** Where the sign of a stop stands: beside the front bumper of a bus with
  *  open doors, off the road and clear of the mirrors, facing the bus that
  *  comes. On a narrow walk it stands closer to other things. */
-export function placeSign(w,tiles,stop){
+function placeSign(w,tiles,stop){
   const {line,n,s}=stop.calls[0],{left}=line.stops[n],side=left?-1:1;
   const wide=isRapid(stop),from=HALF+(wide?1.1:.75);
   const nose=s+line.kind.front+(wide?-1:.3),p={},q={},ahead={};

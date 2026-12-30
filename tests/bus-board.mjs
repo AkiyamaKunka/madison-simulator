@@ -1,19 +1,11 @@
 // The texts of the card at a bus stop, against the printed trips.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
+import {net,duties as dutiesOf} from './bus-near.mjs';
 import {addDays,clockText,dayKind,dayKinds,madison} from '../src/bus-clock.js';
-import {network,runsOf} from '../src/bus-net.js';
-import {at,readPlan} from '../src/bus-plan.js';
+import {runsOf} from '../src/bus-net.js';
+import {at} from '../src/bus-plan.js';
 import {cardText,placeName,printed,StopCard} from '../src/bus-board.js';
 
-const raw=name=>{
-  const b=gunzipSync(readFileSync(new URL(`../public/world/${name}.gz`,import.meta.url)));
-  return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
-};
-const words=name=>JSON.parse(new TextDecoder().decode(raw(name)));
-const net=network(words('bus-lines'),words('bus-times')),days={};
-const dutiesOf=kind=>days[kind]??=readPlan(raw('bus-'+kind),net).duties;
 const time=/\d+:\d\d [ap]m/g,seconds=(text,after)=>{
   const [,h,m,half]=text.match(/(\d+):(\d\d) ([ap])m/);
   let s=((h%12)+(half==='p'?12:0))*3600+m*60;if(s<after)s+=86400;return s

@@ -3,6 +3,7 @@
 // drives by itself, as the script did that made the day, until it has caught
 // up. It is never ahead of the stored day.
 import {body,follow,place,discs,side} from './bus-chassis.js';
+import {clamp} from './geo.js';
 import {PAD} from './bus-net.js';
 import {at} from './bus-plan.js';
 import {signalPhase} from './road-controls.js';
@@ -12,7 +13,6 @@ const FASTER=1.1,SLOWER=1.2,CALLED=1.6,HARD=3.4,HARDEST=6.5;
 const NEAR=2.95;                 // two middles of buses keep this far apart
 const BEHIND=10,AHEAD=36,END=BEHIND+AHEAD; // its way in steps of 2 m
 const DOORS=1.3,BOARDING=6,FREE=1e9;
-const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 
 /** The stands with open doors of a trip: [{s, from, until}]. */
 function stands(leg){
@@ -204,8 +204,7 @@ export function untie(b){
 }
 
 /** Moves one bus by dt. second: the time of the day after that step, phase:
- *  the clock of the signals. waiting: where the visitor
- *  stands still. */
+ *  the clock of the signals, waiting: where the visitor stands still. */
 export function drive(b,second,phase,dt,waiting){
   const plan=at(b.duty,second,b.plan),{kind}=b,v0=b.speed;
   let safe=FREE,hold=FREE,why='';

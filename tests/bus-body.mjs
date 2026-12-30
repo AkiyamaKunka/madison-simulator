@@ -1,23 +1,13 @@
 // Paint, pose and shadows of the buses around the visitor, without a GPU.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {Campus} from '../src/geo.js';
+import {world as w,net} from './bus-near.mjs';
 import {upperLevel} from '../src/overpasses.js';
-import {network} from '../src/bus-net.js';
 import {body,place,follow,stand,vehicles} from '../src/bus-chassis.js';
 import {coaches} from '../src/bus-coach.js';
 import {edit,coachFinish} from '../src/bus-paint.js';
 import {Coaches} from '../src/bus-body.js';
 
-const load=n=>{
-  const b=gunzipSync(readFileSync(new URL('../public/world/'+n+'.gz',import.meta.url)));
-  return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
-};
-const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
-const w=new Campus(json('campus'),new Int16Array(load('height')));
-const net=network(json('bus-lines'),json('bus-times'));
 const line=key=>net.lines.find(l=>l.key===key);
 
 // ---- the shader is made by edits of the traffic shader

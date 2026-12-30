@@ -76,6 +76,7 @@ export class Traffic{
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
+    // Buses drive on all streets, not only where there are cars.
     (this.buses??=new Buses(this)).update(...arguments);
     if(!this.group.visible)return;
     if(!this.flow)this.begin(time);

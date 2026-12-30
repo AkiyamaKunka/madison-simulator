@@ -1,5 +1,5 @@
-// What bus-late.mjs and bus-street.mjs share: the map, the lines, the stored
-// days and a set of buses with a clock that the test turns.
+// What the tests of the buses share: the map, the lines, the stored days and
+// a set of buses with a clock that the test turns.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
@@ -12,7 +12,7 @@ export const load=n=>{
   const b=gunzipSync(readFileSync(new URL(`../public/world/${n}.gz`,import.meta.url)));
   return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
 };
-const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
+export const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
 export const world=new Campus(json('campus'),new Int16Array(load('height')));
 export const net=network(json('bus-lines'),json('bus-times'));
 const days=new Map();

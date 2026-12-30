@@ -1,9 +1,7 @@
 // The stored days of the buses, as the game plays them, checked from the
 // shipped files alone.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import {Campus} from '../src/geo.js';
+import {world as w,net,load,json} from './bus-near.mjs';
 import {upperLevel} from '../src/overpasses.js';
 import {dayKinds} from '../src/bus-clock.js';
 import {network,runsOf,PAD} from '../src/bus-net.js';
@@ -11,14 +9,7 @@ import {body,place,follow,stand,overlap,vehicles} from '../src/bus-chassis.js';
 import {readPlan,at,roughly,drive,driven,STEP} from '../src/bus-plan.js';
 import {check} from '../scripts/bus/check.mjs';
 
-const file=n=>new URL('../public/world/'+n+'.gz',import.meta.url);
-const load=n=>{
-  const b=gunzipSync(readFileSync(file(n)));
-  return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
-};
-const json=n=>JSON.parse(new TextDecoder().decode(load(n)));
-const w=new Campus(json('campus'),new Int16Array(load('height')));
-const lines=json('bus-lines'),times=json('bus-times'),net=network(lines,times);
+const lines=json('bus-lines'),times=json('bus-times');
 const line=key=>net.lines.find(l=>l.key===key);
 
 // ---- lines and trips
