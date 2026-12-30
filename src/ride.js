@@ -34,7 +34,7 @@ export class Ride{
   // around() lists the cars, people and friends nearby. The game sets it once its traffic exists.
   // news is true until ride-panel.js has named the street, or said that none is near. beer stays true
   // for the rest of the visit.
-  constructor(player){this.player=player;this.ahead=new Ahead(this);this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
+  constructor(player){this.player=player;this.ahead=new Ahead(this);this.over=0;this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
   get net(){return streets(this.player.world)}
   // The chosen one, see motorcycle-garage.js.
   get bike(){return bikeOf(this.player.state.bike)}
@@ -126,11 +126,11 @@ export class Ride{
   }
   // From the seat. The motorcycle leans about its own length, whichever way the rider looks.
   view(cam,still,zoom){
-    const p=this.player,s=p.state,look=this.look*RAD,lean=still?0:p.tilt;
-    const bob=still?0:.003*Math.cos(p.distance*Math.PI/.89*.76)*p.bob;
+    const p=this.player,s=p.state,look=this.look*RAD,lean=still?0:p.tilt,fast=Math.max(0,p.speed-26);
+    const bob=still?0:.003*Math.cos(this.road*Math.PI/.89*.76)*p.bob-this.low;
     cam.position.set(s.x,p.eye+bob,s.z);
     cam.rotation.set(s.pitch*RAD+lean*Math.sin(look),-s.yaw*RAD-look,lean*Math.cos(look),'YXZ');
-    const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+5+(still?0:clamp(p.speed-4,0,22)*.45);
+    const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+5+(still?0:clamp(p.speed-4,0,22)*.45+5*(1-Math.exp(-fast/30)));
     cam.fov=2*Math.atan(Math.tan(fov*RAD/2)/zoom)/RAD;
     cam.near=.065+clamp(zoom-1,0,7)*.024;
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
@@ -238,8 +238,14 @@ export class Ride{
     const s=this.player.state;
     this.look=clamp(this.look+dx,-150,150);s.pitch=clamp(s.pitch+dy,-60,60);this.rest=0
   }
+  // The road under the wheels, for all that shakes with it. From 45 mph on it shakes no faster, only
+  // stronger. A picture could not follow.
+  get road(){return this.player.distance-this.over}
+  // How far the head goes down behind the screen, in meters: with an open throttle at speed.
+  get low(){return .045*(this.tuck||0)*clamp((this.player.speed-30)/25)}
   settleView(dt){
     const {state:s,keys,speed}=this.player;
+    this.over+=Math.max(0,speed-20.2)*dt;
     this.rest=keys.has('PageUp')||keys.has('PageDown')?0:this.rest+dt;
     if(this.rest<1.2||speed<2)return;
     const k=1-Math.exp(-dt*2.4);
