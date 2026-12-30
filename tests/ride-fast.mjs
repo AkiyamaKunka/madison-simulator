@@ -94,11 +94,11 @@ const open=p=>{
       const [s,p]=rider(-160,409,270,'moto',undefined,id),[a,b]=line[1],run={i:1};open(p);
       Object.assign(s,{x:a,z:b,yaw:(bearing(line.slice(1))+360)%360,foot:w.floor(a,b)});notes.length=0;
       let v=p.forward=Math.min(performance.top*mph,Math.sqrt(12*(Math.hypot(a-x,b-z)-20))),hit=0,t=0;fastest=Math.max(fastest,v);
-      for(;t<40&&(v>.6||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
+      for(;t<40&&(v>.65||t<1);t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');if(v-p.forward>18*dt&&Math.hypot(s.x-x,s.z-z)<40)hit=Math.max(hit,v);v=p.forward}
       hold(p,'KeyW ShiftLeft',5);
       const gap=Math.hypot(s.x-x,s.z-z),what=`${id} at the end of ${last.name}`;
-      assert.ok(gap<last.half+4&&s.speed<.6,`${what} stops ${gap} m away`);
-      assert.ok(hit<4,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
+      assert.ok(gap<last.half+4&&s.speed<.65,`${what} stops ${gap} m away`);
+      assert.ok(hit<3,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained')
     }
     ends++
   }

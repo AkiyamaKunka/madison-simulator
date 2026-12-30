@@ -81,8 +81,9 @@ export class Ahead{
   clear(v){
     const {ride:{bike,nearby,player:{state:{x,z,yaw},distance}},hard}=this,u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
     const most=Math.min(near,4+v*.4+v*v/12),first=1-distance%1,V=Math.max(v,1.5),gone=(x-this.x)*u+(z-this.z)*w;
-    // At walking pace it touches the end of the street, and then the rider reads why.
-    let safe=stop(12,hard,this.end-gone-v*.12)+.5;
+    // At walking pace it touches the end of the street, and then the rider reads why. Any slower and it
+    // would stop short, start again and creep.
+    let safe=stop(12,hard,this.end-gone-v*.25)+.62;
     if(v>quick)for(const [rule,d,gap] of this.list)if(d>gone)safe=Math.min(safe,rule(hard,d-gone,v,gap));
     // at is how far ahead it can be near, close how far either way.
     const look=(it,rule,at,close,then)=>{
