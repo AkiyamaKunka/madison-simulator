@@ -684,13 +684,20 @@ function pass(pt,agent,x,z,dt,from){
 // walk around it once it stands. It stops for those who cross in front, so they just walk on.
 const hearing=moto=>3.4+moto.speed*1.4,earshot=moto=>Math.max(6,hearing(moto));
 function giveWay(pt,agent,x,z,dt,from,moto){
-  const {dx,dz}=pt,X=pt.x-x,Z=pt.z-z,ahead=X*moto.u+Z*moto.v;
-  const along=dx*moto.u+dz*moto.v,cross=dz*moto.u-dx*moto.v,still=moto.speed<1.5;
-  const reach=hearing(moto),far=Math.hypot(X,Z);
+  const {dx,dz}=pt,X=pt.x-x,Z=pt.z-z,reach=hearing(moto),far=Math.hypot(X,Z),still=moto.speed<1.5;
   if(far>=earshot(moto))return 0;
+  let {u,v}=moto,ahead=X*u+Z*v,side=Z*u-X*v;
+  // A fast one is heard from beyond the next bend. It comes along the street, not straight at them, and
+  // whoever is not on its way stays there.
+  if(moto.speed>15&&moto.on&&ahead>0){
+    const at=moto.on(pt.x,pt.z);
+    if(!at||at[0]<=0)return from;
+    const [,,q,way]=at;[ahead,side]=at;u=way*q.u;v=way*q.v
+  }
+  const along=dx*u+dz*v,cross=dz*u-dx*v;
   if(!still&&Math.abs(along)<.5)return from*clamp((reach-far)/3);
   const wait=clamp(ahead/Math.max(.5,moto.speed-agent.speed*along),0,3);
-  const offset=still?Z*dx-X*dz:(Z*moto.u-X*moto.v+agent.speed*cross*wait)/along;
+  const offset=still?Z*dx-X*dz:(side+agent.speed*cross*wait)/along;
   const room=still?1.25+.6*Math.abs(cross):1.25/Math.abs(along);
   // It can ride past them in photo mode as well.
   if(!dt||!(Math.abs(from)>.2))agent.passSide=offset+from<0?-1:1;

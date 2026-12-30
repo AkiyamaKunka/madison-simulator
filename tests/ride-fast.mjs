@@ -19,6 +19,15 @@ import {bearing,course,hold,net,notes,rider,steer,w} from './riding.mjs';
 
 const near=(a,b,e,text='')=>assert.ok(Math.abs(a-b)<=e,`${text} ${a} is not near ${b}`);
 const top=200*mph,dt=1/60;
+// The lane from here on, without the small corners of the map: its points, how far on each is, and
+// the place at a distance along it and so far to the right.
+function road(start,way,length){
+  const lane=course(start,way,length);
+  const line=lane.map((_,i)=>{const n=Math.min(6,i,lane.length-1-i),part=lane.slice(i-n,i+n+1);return [0,1].map(k=>part.reduce((sum,p)=>sum+p[k],0)/part.length)});
+  const far=[0];for(let i=1;i<line.length;i++)far.push(far[i-1]+dist(...line[i-1],...line[i]));
+  const at=(d,side=0)=>{const i=far.findIndex(f=>f>=d)||1,[a,b]=line[i-1],[c,e]=line[i],l=far[i]-far[i-1],u=(c-a)/l,v=(e-b)/l,f=d-far[i-1];return {x:a+u*f-v*side,z:b+v*f+u*side,u,v}};
+  return {line,far,at}
+}
 
 // ---- It looks for cars and people only where they can be. The answer is the same as from every meter.
 {
@@ -102,10 +111,7 @@ const top=200*mph,dt=1/60;
 // It stops short of them without a jolt, and rides past everyone who is not in its way.
 {
   const start=net.pieces.filter(q=>q.name==='Regent Street').sort((a,b)=>Math.hypot(a.a+1049,a.b-1020)-Math.hypot(b.a+1049,b.b-1020))[0];
-  // Its lane, without the small corners of the map.
-  const lane=course(start,start.u>0?1:-1,1150),line=lane.map((_,i)=>{const n=Math.min(6,i,lane.length-1-i),part=lane.slice(i-n,i+n+1);return [0,1].map(k=>part.reduce((sum,p)=>sum+p[k],0)/part.length)});
-  const far=[0];for(let i=1;i<line.length;i++)far.push(far[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
-  const at=(d,side=0)=>{const i=far.findIndex(f=>f>=d),[a,b]=line[i-1],[c,e]=line[i],l=far[i]-far[i-1],u=(c-a)/l,v=(e-b)/l,f=d-far[i-1];return {x:a+u*f-v*side,z:b+v*f+u*side,u,v}};
+  const {line,at}=road(start,start.u>0?1:-1,1150);
   const go=(id,all,from=20,seconds=24)=>{
     const [s,p]=rider(-160,409,270,'moto',()=>all,id),a=at(from),run={i:0};
     Object.assign(s,{x:a.x,z:a.z,yaw:(Math.atan2(a.u,-a.v)/RAD+360)%360,foot:w.floor(a.x,a.z)});let v=p.forward=top,jolt=0,least=99;
@@ -137,6 +143,32 @@ const top=200*mph,dt=1/60;
     const a=at(500),k=-1.4*Math.sign(side),{least,jolt}=go('racer',{cars:[],people:[person(500,side,-a.v*k,a.u*k)]});
     assert.ok(least>-.01&&jolt<18,`${least} m from someone who walks across from ${side} m, brakes with ${jolt}`)
   }
+}
+// ---- People beside the street hear a fast motorcycle from beyond a bend. They stay where they are, and
+// those in its lane step out of it.
+{
+  const light={solid:new T.ShaderMaterial(),u:{},sun:new T.Vector3(.62,.64,.47)},camera=new T.PerspectiveCamera(70,1.8,.07,10500);
+  const start=net.pieces.filter(q=>q.name==='Campus Drive').sort((a,b)=>dist(a.a,a.b,-2976,297)-dist(b.a,b.b,-2976,297))[0];
+  let most=0,met=0;
+  for(const way of [1,-1]){
+    const {far,at}=road(start,way,700);
+    for(let there=110;there<far.at(-1)-10;there+=15)for(const side of [-4,-2.6,-.3,.3,2.6,4]){
+      const people=new People(new T.Scene(),w,light),{x,z,u,v}=at(there,side),walk=there%2?1:-1;
+      const agent={ride:false,style:3,scale:1,seed:3,speed:1.2,lane:0,start:20},[s,p]=rider(x,z,0,'moto',undefined,'vfour');
+      Object.assign(people,{routes:[{length:40,agents:[agent],line:[-20,20].map(d=>({x:x+u*d*walk,z:z+v*d*walk,s:d+20}))}]});
+      people.clearance.blocked=()=>false;
+      for(let back=100;back>8;back-=4){
+        const a=at(there-back);Object.assign(s,{x:a.x,z:a.z,yaw:(Math.atan2(a.u,-a.v)/RAD+360)%360,foot:w.floor(a.x,a.z)});p.forward=p.speed=60;
+        p.ride.street=net.find(a.x,a.z,s.yaw,s.foot,p.ride.street);p.ride.nearby=p.ride.lookout();
+        people.lastX=a.x;people.lastZ=a.z;camera.position.set(a.x,p.eye,a.z);people.update(camera,0,1/15,2,p.ride.body);
+        most=Math.max(most,Math.abs((a.u*u+a.v*v)<.9998?Math.acos(a.u*u+a.v*v)/RAD:0));
+        const now=side+(agent.slide||0)*walk;
+        if(Math.abs(side)>2)assert.ok(Math.abs(now)>Math.abs(side)-.5,`${there} m on, someone ${side} m beside the motorcycle steps to ${now} m`);
+        else if(back<13){assert.ok(Math.abs(now)>.7,`${there} m on, someone in the lane stays ${now} m beside the line`);met++}
+      }
+    }
+  }
+  assert.ok(most>10&&met>50,`bends of ${most} degrees, ${met} times someone in the lane`)
 }
 // ---- The game puts people and cars on the street as far ahead as a fast rider has to see them. For
 // a slow one they come and go where they always did.
