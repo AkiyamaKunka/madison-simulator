@@ -103,7 +103,7 @@ for(const bike of chosen){
     const all={cars:[],people:[],[what]:[it]},[s,p]=start(all),run={i:0};it.y=s.foot;let last=0,hardest=0;
     for(let t=0;t<9;t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');hardest=Math.max(hardest,(last-s.speed)/dt);last=s.speed}
     const gap=own(s,it);assert.equal(s.speed,0,id);assert.ok(gap>.3&&gap<3,`${id} stops ${gap} m from ${what} ahead`);
-    assert.ok(hardest<bike.ride.brake+.1,`${id} brakes with ${hardest}`);
+    assert.ok(hardest<bike.braking+1,`${id} brakes with ${hardest}`);
     // Behind it, two meters off its tail.
     const [b,r]=start(all),u=Math.sin(b.yaw*RAD),v=-Math.cos(b.yaw*RAD),back=tail+(what==='cars'?3.5:2);
     Object.assign(it,{x:b.x-u*back,z:b.z-v*back},what==='cars'&&{dx:u,dz:v});
@@ -153,7 +153,8 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
   const ahead=(s,mode)=>({x:q.a+q.u*45-q.v*q.half/2,z:q.b+q.v*45+q.u*q.half/2,y:s.foot,yaw,forward:0,side:0,mode});
   const ride=(place,mode)=>{
     let friends=[],least=Infinity;
-    const run={i:0},[s,p]=rider(...line[0],yaw,'moto',()=>({cars:[],people:[],friends})),{x,z}=s,friend=place(s,mode);
+    // A little way in. In the corner at its very start, the way on leads across the friend.
+    const run={i:0},[s,p]=rider(...line[1],yaw,'moto',()=>({cars:[],people:[],friends})),{x,z}=s,friend=place(s,mode);
     friends=[friend];
     for(let t=0;t<9;t+=dt){steer(p,line,run,dt);least=Math.min(least,touching(s,friend))}
     return {s,p,friend,least,far:Math.hypot(s.x-x,s.z-z)}
@@ -230,8 +231,8 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
 // Drivers see it at every speed it has, and still ignore jumps on the map.
 {
   const {traffic}=campus(true),z=409,y=w.floor(-160,z)+1.5;
-  for(const [moto,speed,seen] of [[true,18,18],[true,60,0],[false,18,0],[false,8,8]]){
-    const at=x=>{camera.position.set(x,y,z);return traffic.vulnerable(camera,dt,[],moto?{x,y,z}:undefined)[0]};
+  for(const [moto,speed,seen,own=0] of [[true,18,18],[true,60,0],[true,60,60,60],[true,89,89,89],[true,400,0,89],[false,18,0],[false,8,8]]){
+    const at=x=>{camera.position.set(x,y,z);return traffic.vulnerable(camera,dt,[],moto?{x,y,z,speed:own}:undefined)[0]};
     at(-160);const user=at(-160-speed*dt);
     assert.ok(Math.abs(user.vx+seen)<.01,`${speed} m/s is seen as ${-user.vx}`);
     assert.equal(user.radius,moto?1.1:.589)

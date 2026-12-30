@@ -204,7 +204,7 @@ function show(state){
   const ink=(mph,limit)=>show({mph,gear:2,limit,time:'1:00',trip:0}).find(w=>w.t===String(mph)).color;
   assert(ink(27,25)===ink(60,0)&&ink(28,25)!==ink(27,25),'the speed changes color above the limit');
   assert([...model.gauge.matchAll(/k>([\d.]+)\?hot/g)].map(m=>+m[1]).every((k,_,all)=>all.length===2&&Math.abs(k-14)<.05),'the band is red from 14 thousand');
-  const [,full,wide,from]=model.gauge.match(/pace\/([\d.]+)\*([\d.]+)-3\..*?q\.x-([\d.]+)\)/);assert(+full===100&&+from+ +wide===bike.dash[0]-from,'the speed line fills the width at 100 mph');
+  const [,full,wide,from]=model.gauge.match(/pace\/([\d.]+)\*([\d.]+)-3\..*?q\.x-([\d.]+)\)/);assert(+full===200&&+from+ +wide===bike.dash[0]-from,'the speed line fills the width at 200 mph');
   for(const moves of ['revs','pace'])assert(new RegExp('\\b'+moves+'\\b').test(model.gauge),`nothing follows the ${moves}`)
 }
 
@@ -217,6 +217,6 @@ function show(state){
   // From the data sheet: 45, 46, 38, 33, 34 and 29 teeth on 17, 22, 22, 22, 25 and 23.
   [45/17,46/22,38/22,33/22,34/25,29/23].forEach((v,i)=>near(bike.engine.ratios[i],v*1.652*46/17,.02,'gear '+(i+1)));
   const motor=new Engine(bike),run=mph=>{for(let i=0;i<400;i++)motor.update({speed:mph*.44704,throttle:.3},.05);return motor};
-  for(const [mph,gears,revs] of [[25,[2,3],2528],[45,[4,5],3583]]){const m=run(mph);assert(gears.includes(m.gear),`gear ${m.gear} at ${mph} mph`);near(m.rpm,revs,60,`revs at ${mph} mph`)}
+  for(const [mph,gears,revs] of [[25,[2,3],2591],[45,[4,5],3673]]){const m=run(mph);assert(gears.includes(m.gear),`gear ${m.gear} at ${mph} mph`);near(m.rpm,revs,60,`revs at ${mph} mph`)}
 }
 console.log('The white sport motorcycle: outline, open wings, face, decor, engine, wheels, mirrors, dash and firing order are its own')

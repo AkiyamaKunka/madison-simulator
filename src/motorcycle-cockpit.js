@@ -338,7 +338,7 @@ export class MotorcycleCockpit{
       if(p.state.mode!==this.mode)this.mirrors.rest();
       return
     }
-    const {state,speed=0,distance=0,ride={}}=p,{values={}}=ride,{engine,bike:{view,size:{wheelbase}}}=this;
+    const {state,speed=0,distance=0,ride={}}=p,{values={},road=distance}=ride,{engine,bike:{view,size:{wheelbase}}}=this;
     const aspect=cam.aspect,narrow=clamp(1.04-aspect),yaw=state.yaw*RAD,fresh=this.lastYaw===null||!dt;
     const soft=(k,still=1)=>fresh?1:still*(1-Math.exp(-k*dt));
     const c=Math.cos(yaw),s=Math.sin(yaw);
@@ -364,8 +364,10 @@ export class MotorcycleCockpit{
     // The picture already takes part of the lean. The machine takes the rest.
     const lean=reduced?0:(ride.lean??(p.turn||0)*clamp(speed/9)*26)*RAD;
     this.time+=dt;
-    const shake=reduced?0:.00035+.00025*engine.load,t=this.time;
-    const rumble=reduced?0:(p.bob||0)*clamp(speed/12)*(.0011*Math.cos(distance*8.5)+.0007*Math.sin(distance*11.1));
+    // From 55 mph on the wind pulls at the machine, more and more. The horizon stays still.
+    const wind=reduced?0:clamp((speed-25)/65)**2,low=reduced?0:ride.low||0,t=this.time;
+    const shake=reduced?0:.00035+.00025*engine.load+.0008*wind,gust=.0022*wind*Math.sin(7.3*t)*Math.sin(4.1*t+1);
+    const rumble=reduced?0:(p.bob||0)*clamp(speed/12)*(.0011*Math.cos(road*8.5)+.0007*Math.sin(road*11.1));
 
     // Look down at the dash while riding and level out when slow, so that a
     // stop line stays in sight above it. Less so on a phone held sideways,
@@ -373,11 +375,11 @@ export class MotorcycleCockpit{
     const look=ride.look||0,aside=Math.abs(look),still=view.down[0]+2*clamp((aspect-1.85)*4);
     const tilt=(mix(still,view.down[1],ease(clamp(speed/9)))-5*narrow/.58)*RAD,pitch=((state.pitch??-4)+4)*RAD;
     this.cam.aspect=aspect;
-    this.cam.fov=78+10*narrow/.58+(reduced?0:clamp(speed-4,0,22)*.2);
+    this.cam.fov=78+10*narrow/.58+(reduced?0:clamp(speed-4,0,22)*.2+2.5*(1-Math.exp(-Math.max(0,speed-26)/30)));
     // On an upright screen the eyes move back until both hands fit. From there
     // looking down must not show the end of the tank, where the seat would be.
     const room=view.back*narrow/.58*(1-ease(clamp(aside/40))),[high,rear]=view.end;
-    const end=Math.atan2(view.y-high,Math.max(.01,room+rear-view.z));
+    const end=Math.atan2(view.y-low-high,Math.max(.01,room+rear-view.z));
     const slope=(this.grade<0?view.downhill??.6:.6)*this.grade;
     const down=Math.max(-tilt+this.raising*clamp(.66*pitch-slope,-.22,.5),this.cam.fov*RAD/2-end);
     this.cam.rotation.set(down,-look*RAD,0,'YXZ');
@@ -386,9 +388,9 @@ export class MotorcycleCockpit{
     // way when the rider looks over a shoulder.
     const {pivot}=view,gone=1-this.raising+ease(clamp((aside-40)/30));
     this.tip.position.set(0,-pivot-gone+rumble,0);
-    this.tip.rotation.set(.010*this.dive,0,-lean*.58,'YXZ');
-    this.machine.position.set(shake*Math.sin(131*t),pivot-view.y+shake*Math.sin(97*t),view.z-room);
-    this.mirrors.turn(view.y,view.z-room);
+    this.tip.rotation.set(.010*this.dive+gust,0,-lean*.58+1.6*gust,'YXZ');
+    this.machine.position.set(shake*Math.sin(131*t),pivot-view.y+low+shake*Math.sin(97*t),view.z-room);
+    this.mirrors.turn(view.y-low,view.z-room);
 
     const u=this.uniforms;
     u.direction.value.set(c,s);u.rider.value.copy(cam.position);u.revs.value=engine.rpm/1000;

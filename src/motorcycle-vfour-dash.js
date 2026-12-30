@@ -43,10 +43,10 @@ vec3 gauge(vec3 c,vec2 q){
   vec3 lit=k<16.5?cool:hot,rest=k<16.5?vec3(.115,.125,.135):hot*.32;
   float fine=.75+.25*step(.16,fract(k*2.));
   c=mix(c,mix(rest,lit,step(k,revs))*fine,bar);
-  // The ring round the gear lights up with the speed, once round at 120 mph.
+  // The ring round the gear lights up with the speed, once round at 200 mph.
   vec2 d=q-vec2(${ring});float r=length(d),turn=fract(atan(d.x,-d.y)/6.2832+.5);
   float ring=1.-smoothstep(3.-.5*e,3.+e,abs(r-55.));
-  return mix(c,mix(vec3(.36,.045,.04),vec3(1.,.20,.15),step(turn,pace/120.)),ring);
+  return mix(c,mix(vec3(.36,.045,.04),vec3(1.,.20,.15),step(turn,pace/200.)),ring);
 }`;
 // text(words,x,y,size,color,weight,align) and box(x,y,w,h,r,fill,line,thick)
 // draw on the canvas of W x H pixels. gear 0 is neutral, limit 0 shows no sign.
@@ -59,7 +59,7 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
     c.save();c.transform(1,0,-.2,1,.2*y,0);
     text(k,x,y,k<9?15:21,k>16?'#f0453a':white,700,'center');c.restore()
   }
-  text(mph,218,164,136,white,700,'right');
+  text(mph,218,164,mph>99?112:136,white,700,'right');
   text('mph',218,190,23,gray,600,'right');
   // The posted limit as the sign at the roadside, amber when over it.
   if(limit){

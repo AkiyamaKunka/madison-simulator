@@ -52,12 +52,18 @@ await each(async(b,model)=>{
   assert([b.helmet.color,b.helmet.stripe].every(Number.isInteger));for(const part of ['cloth','band','line'])numbers(b.jacket[part],3,'jacket.'+part);
   assert.equal(engine.shift.length,engine.ratios.length-1);
   for(const [list,sign] of [[engine.ratios,-1],[engine.shift,1]])assert(list.every((v,i)=>!i||sign*(v-list[i-1])>0),'gears out of order');
-  numbers([engine.idle,engine.redline,engine.slip],3,'engine');
+  // What moves it, see tests/motorcycle-performance.mjs for what comes of it.
+  numbers([engine.idle,engine.best,engine.redline,...engine.limiter],5,'engine');numbers(engine.clutch,3,'clutch');numbers(engine.fuel,2,'fuel');numbers(engine.inertia,2,'inertia');
+  assert(engine.idle<engine.clutch[0]&&engine.clutch[0]<engine.best&&engine.best<=engine.redline&&engine.best<engine.limiter[0]&&engine.limiter[0]<=engine.limiter[1]);
+  assert.equal(typeof engine.quick,'boolean');between(engine.gap,.05,.5,'time of a shift');
+  for(const list of [engine.torque,engine.shut,...(engine.gearCut?[engine.gearCut.share]:[])]){assert(list.length>2);list.forEach((p,i)=>{numbers(p,2,'a point of a curve');assert(!i||p[0]>list[i-1][0],'revs out of order')})}
+  assert(engine.torque[0][0]<=engine.idle&&engine.torque.at(-1)[0]>=engine.limiter[1],'a curve from idle to the limiter');
   assert(sound.fire.every(([when,strength])=>when>=0&&when<1&&strength>0&&strength<=1)&&sound.fire[0][0]===0);
-  for(const [k,n] of [['open',3],['drive',2],['hiss',4],['level',3],['horn',2]])numbers(sound[k],n,'sound.'+k);
+  for(const [k,n] of [['open',3],['drive',2],['hiss',2],['level',2],['horn',2]])numbers(sound[k],n,'sound.'+k);
   for(const f of sound.horn)between(f,300,600,'horn');for(const p of sound.peaks)numbers(p,3,'a peak');
-  between(ride.brake,7.2,9,'brake');between(ride.lean[0],28,45,'usual lean');between(ride.lean[1],Math.max(30,ride.lean[0]),45,'most lean');
-  between(ride.pull[0],3.5,6,'usual pull');between(ride.pull[1],5,9,'pull with Shift');between(ride.quick,8,16,'quick');
+  numbers([ride.mass,ride.front,ride.height,ride.base,ride.radius,ride.wheels,ride.grip,ride.lift,ride.lean],9,'ride');for(const k of ['air','roll','brake','tip'])numbers(ride[k],2,'ride.'+k);
+  between(ride.radius/wheels.rear.r,.95,1.01,'a loaded tire is a little smaller');
+  between(b.braking,7.2,9.5,'brakes');between(b.lean[1],25,56,'most lean');assert(b.lean[0]<b.lean[1]&&Math.abs(b.lean[1]-ride.lean)<.05);assert(ride.tip[0]<=ride.tip[1]);
   // Its shapes come through one door.
   for(const k of ['machine','fixed','steered','face'])assert.equal(typeof model[k],'function',k+'()');
   for(const k of ['glazing','screen'])assert(!model[k]||typeof model[k]==='function',k+'()');

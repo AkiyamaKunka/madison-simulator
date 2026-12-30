@@ -122,11 +122,11 @@ for(const s of [1,-1]){
 // What is in the picture. The camera below is the game's own on a motorcycle.
 let draws=0;
 const renderer={autoClear:true,clearDepth(){},render(){draws++}},world=new T.PerspectiveCamera();
-const rider={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,turn:0,distance:0,bob:0,ride:{lean:0,look:0,values:{speed:0,throttle:0,brake:0,limit:25}}};
+const rider={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:0,turn:0,distance:0,bob:0,ride:{lean:0,look:0,values:{brake:0,limit:25}}};
 const view=(w,h,{speed=0,lean=0,look=0,pitch=-4,turn=0,reduced=false}={})=>{
   world.aspect=w/h;world.fov=(world.aspect<.9?82:world.aspect>2.1?64:69)+Math.max(0,speed-4)*.45;
   world.position.set(0,eye.y,0);world.rotation.set(pitch*RAD,-look*RAD,0,'YXZ');world.updateMatrixWorld(true);world.updateProjectionMatrix();
-  Object.assign(rider,{speed,turn});rider.state.pitch=pitch;Object.assign(rider.ride,{lean,look});rider.ride.values.speed=speed;
+  Object.assign(rider,{speed,turn});rider.state.pitch=pitch;Object.assign(rider.ride,{lean,look});
   seat.raising=1;seat.lastYaw=null;
   seat.render(renderer,world,rider,0,false,reduced);
   seat.scene.updateMatrixWorld(true);seat.cam.updateMatrixWorld(true)
@@ -305,6 +305,26 @@ for(const [w,h] of sizes){
   const still=(rider.speed=0,rider.ride.lean=0,ride(false,1),[0,1,2].map(()=>{seat.render(renderer,world,rider,1/60,false,false);return pose()[13]}));
   assert(new Set(still).size>1&&Math.max(...still)-Math.min(...still)<.0015,'the engine should shake the machine a little')
 }
+// At high speed the wind pulls at the machine, the view is wider, and a head behind the screen brings
+// the bars closer to the eyes. With Reduce motion none of it happens.
+{
+  const at=(speed,low,reduced=false)=>{
+    const seen=[];seat.engine.load=1;
+    for(let i=0;i<150;i++){
+      Object.assign(rider,{speed,turn:0,bob:0,distance:0});Object.assign(rider.ride,{lean:0,look:0,low});rider.state.pitch=-4;
+      seat.raising=1;seat.render(renderer,world,rider,1/60,false,reduced);if(i>60)seen.push([...bars(),seat.cam.fov])
+    }
+    const range=i=>Math.max(...seen.map(p=>p[i]))-Math.min(...seen.map(p=>p[i]));
+    return {sway:range(0),height:seen.at(-1)[1],fov:seen.at(-1)[2]}
+  };
+  const bars=()=>{seat.scene.updateMatrixWorld(true);const [a,b]=[1,-1].map(s=>V(...bar(s,[0,0,0])).applyMatrix4(solid.matrixWorld));return [a.y-b.y,(a.y+b.y)/2]};
+  const slow=at(24,0),fast=at(85,0),low=at(85,.12),calm=at(85,.12,true),rest=at(0,0,true);
+  assert(fast.sway>slow.sway*3+1e-4&&fast.sway<.02,`the wind moves the bars by ${fast.sway}, ${slow.sway} m when slow`);
+  assert(fast.fov>slow.fov+1.5&&fast.fov<slow.fov+4,`a view of ${fast.fov}, ${slow.fov} degrees when slow`);
+  assert(low.height>fast.height+.1,`with a low head the bars stand at ${low.height}, not ${fast.height}`);
+  assert(calm.sway<1e-6&&Math.abs(calm.fov-rest.fov)<1e-6&&Math.abs(calm.height-rest.height)<.05,'Reduce motion: '+JSON.stringify([calm,rest]));
+  rider.ride.low=0
+}
 // Leaning right lowers the right end of the bars. Steering follows the bend.
 {
   view(1280,720,{speed:11,lean:25});
@@ -341,7 +361,7 @@ for(const [w,h] of sizes){
 // the game goes on, and the view is there at once after a jump.
 {
   let ready,compiled=0;draws=0;
-  const later={...renderer,compileAsync:scene=>{compiled+=+!!scene.getObjectByName('Own arms');return new Promise(r=>ready=r)}},moto=new MotorcycleSeat(light,null);rider.state.bike=bike.id;
+  const later={...renderer,compileAsync:scene=>{compiled+=+!!scene.getObjectByName('Own arms');return new Promise(r=>ready=r)}},moto=new MotorcycleSeat(light,null),{engine}=rider.ride={...rider.ride,engine:new Engine(bike)};rider.state.bike=bike.id;
   moto.wear('f09');
   rider.state.mode='bike';rider.speed=5;moto.render(later,world,rider,1/60,false,false);
   assert(!moto.view&&!compiled);
@@ -351,7 +371,8 @@ for(const [w,h] of sizes){
   ready();while(!moto.view)await new Promise(setImmediate);moto.render(later,world,rider,1/60,false,false);
   assert.equal(draws,1);assert.equal(moto.raising,1);
   assert.equal(moto.view.arms.id,'f09');moto.wear('m16');assert.equal(moto.view.arms.id,'m16');
-  assert(moto.engine.rpm>1000);moto.horn();
+  // It hears and shows the engine of the ride, and never moves it.
+  assert(moto.engine===engine&&moto.view.engine===engine&&moto.sound.engine===engine&&engine.time===0);moto.horn();
   // Everything it made is given back.
   const kept=new Set(),{view}=moto;
   for(const o of [view.solid.geometry,view.solid.material,...(view.glass?[view.glass.geometry,view.glass.material]:[]),view.uniforms.swatch.value,view.dash.texture,view.arms.visitor.shader]){kept.add(o);o.addEventListener('dispose',()=>kept.delete(o))}
