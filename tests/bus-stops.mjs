@@ -22,6 +22,7 @@ const poles=new StopPoles(scene,w,light,street,net);
 const {bus_stop,...rest}=before;assert.deepEqual(things(),rest);
 street.update(-30,124,2,0);
 assert.ok(street.todo.length||[...street.visible.values()].some(e=>e.lod>=0),'their cells are drawn again');
+assert.ok(street.surface.street===street,'bus-fleet.js finds the street on its material');
 while(street.todo.length)street.update(-30,124,2,0);
 for(const {items} of street.visible.values())assert.ok(items.every(o=>o.kind!=='bus_stop'));
 
