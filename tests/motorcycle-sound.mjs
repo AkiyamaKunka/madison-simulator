@@ -119,7 +119,7 @@ first.prepare();clearTimeout(first.later);
 let pieces=1;while(!first.push(0))pieces++;
 const {made}=first,{steps,noises}=made,{idle}=bike.engine,{limiter}=bike.voice;
 // Every piece is a bit of the work, so a picture never waits for it.
-assert(pieces>1200,'the work comes in only '+pieces+' pieces');
+assert(pieces>15000,'the work comes in only '+pieces+' pieces');
 assert(steps[0].rpm<idle&&steps.at(-1).rpm>limiter&&steps.every((s,i)=>!i||s.rpm/steps[i-1].rpm<1.2),'the loops leave a gap');
 const bytes=[...steps.map(s=>s.buffer),...Object.values(noises)].reduce((n,b)=>n+4*b.length*b.numberOfChannels,0);
 assert(bytes<16e6,`the loops take ${(bytes/1e6).toFixed(1)} MB`);
@@ -167,8 +167,12 @@ const steady=(values,seconds=1.6)=>hear(start(),seconds+.4,values).subarray(1920
   const storm=steady({rpm:limiter*.96,load:1,gear:2,speed:90});
   for(const q of [wide,storm])assert((top(q)+.354+.29)*.87<1,'peak '+top(q));
   // Up there the wind covers most of the engine.
-  const air=start(),blow=hear(air,2,()=>{if(air.sound.nodes?.body)air.sound.nodes.body.gain.value=0;return {rpm:limiter*.96,load:1,gear:2,speed:90}});
-  if(bike.voice.quick)assert(heard(blow.subarray(38400))>heard(storm)-3,'the engine drowns the wind at 200 mph');
+  const only=(...off)=>{
+    const r=start(),q=hear(r,2,()=>{if(r.sound.nodes?.crank)for(const n of off)r.sound.nodes[n].gain.value=0;return {rpm:limiter*.96,load:1,gear:2,speed:85}});
+    return heard(q.subarray(38400))
+  };
+  const air=only('body'),engine=only('wind','gust','gale','squall','tires');
+  assert(air>engine+2,`wind of ${air} and an engine of ${engine} dB at 190 mph`);
 assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
 }
 // ---- In step
@@ -181,37 +185,52 @@ assert(l.idle>-48&&l.full<-19,JSON.stringify(l))
   for(const t of turns){const d=Math.abs(t-turns[0]);assert(Math.min(d,1-d)<1e-6,'the loops drift apart by '+d)}
 }
 // ---- No click
-// New: every change a rider can make, listened to sample by sample. Chance is switched off so
-// that a pop from the exhaust is not taken for a click.
+// New: every change a rider can make, listened to sample by sample, twice. First with loops that
+// hold one value and with all noises silent: then what comes out is how loud each moment is, and
+// no jump can hide behind the noise of an engine. After that with the real loops. Chance is
+// switched off so that a pop from the exhaust is not taken for a click.
 {
   const chance=Math.random;Math.random=()=>.5;
-  const r=start(),{sound,ctx,audio}=r,loud=1.3*Math.max(...[.7,.96].map(k=>snap(steady({rpm:limiter*k,load:1,gear:2})))),quiet=1.3*snap(steady({rpm:idle}));
-  const calm=(what,most,seconds,values,each)=>{const q=hear(r,seconds,values,each),s=snap(q);assert(s<most,`${what} clicks: ${s} over ${most}`);return q};
-  const still={rpm:idle,load:0,gear:0},ride=(rpm,load,more)=>({rpm,load,gear:2,speed:15,...more});
-  const starting=calm('the starter',Math.max(loud,3*quiet),1,{...still,running:false});
-  assert(top(starting)>.005,'the starter is silent');
-  calm('waking up',2*quiet,.6,still);
-  calm('a blip',loud,.8,t=>({rpm:idle+(limiter-idle)*.6*Math.sin(Math.min(1,t/.7)*Math.PI),load:t<.25?.9:0,gear:0}));
-  calm('pulling away',1.2*loud,1.2,t=>ride(idle+(limiter*.95-idle)*t/1.2,1,{clutch:Math.min(1,t)}));
-  const long=bike.voice.quick?.06:.3,cut=calm('a gear change',1.6*loud,1,t=>{
-    const s=(t-.4)/long,inside=s>0&&s<1;
-    return ride(limiter*(s<0?.95:s<1?.95-.2*s:.75),!inside||bike.voice.quick?1:0,{cut:inside?1:0,gear:s<.5?2:3,clutch:inside&&!bike.voice.quick?0:1})
-  });
-  // While it changes gear there is less to hear.
-  const at=.4+long*.75;assert(rms(cut.subarray(48000*at-240,48000*at+240))<.6*rms(cut.subarray(9600,16800)),'no gap in a gear change');
-  const limit=calm('the limiter',1.6*loud,1,ride(limiter,1,{limiting:true}));
-  const parts=Array.from({length:40},(_,i)=>rms(limit.subarray(9600+i*960,10560+i*960)));
-  assert(Math.min(...parts)<.75*Math.max(...parts),'the limiter does not stutter');
-  calm('a shut throttle',1.2*loud,1,t=>ride(limiter*(.9-.3*t),0));
-  calm('coming to a stop',2*quiet,.6,still);
-  // Pause, the sound switch and another motorcycle, all in the middle of a pull.
-  hear(r,.5,ride(limiter*.7,1));calm('the end of the updates',loud,.8,null);
-  hear(r,.5,ride(limiter*.7,1));sound.stop();const end=calm('a pause',loud,.6,null);
-  assert(top(end.subarray(-4800))<1e-6,'still sounding after a pause');
-  hear(r,.5,ride(limiter*.7,1));sound.leave();
-  assert(!sound.made&&!sound.work,'the loops of the last motorcycle are kept');
-  const next=new MotorcycleSound(audio,new Stand(bike),bike);next.made=made;r.sound=next;
-  calm('another motorcycle',loud,.6,still);
+  const flat=(b,v)=>{const c={...b,data:b.data.map((q,i)=>new Float32Array(q.length).fill(Array.isArray(v)?v[i]:v))};c.getChannelData=i=>c.data[i];return c};
+  const {signals}=noises,still_=flat(signals,[1,0,0]);still_.data[2]=signals.data[2];
+  const plain={steps:steps.map(s=>({...s,buffer:flat(s.buffer,[.05,.2,.05,.01,.01])})),
+    noises:{...Object.fromEntries(Object.entries(noises).map(([k,b])=>[k,flat(b,k==='starter'?.05:0)])),signals:still_}};
+  const wide=snap(steady({rpm:limiter*.96,load:1,gear:2})),part=snap(steady({rpm:limiter*.7,load:1,gear:2})),slow=snap(steady({rpm:idle}));
+  for(const [loops,loud,quiet] of [[plain,.0045,.0045],[made,1.3*Math.max(wide,part),1.3*slow]]){
+    const audio=setup(),{ctx}=audio,r={ctx},silent=ctx.createBuffer(2,480,24000);
+    const next=()=>{r.sound=new MotorcycleSound(audio,new Stand(bike),bike);r.sound.made=loops;if(loops===plain)r.sound.hush=silent;return r.sound};
+    let sound=next();
+    // The end of the last part belongs to it, since a jump likes to sit between two of them.
+    let last=new Float32Array(8);
+    const calm=(what,most,seconds,values)=>{const q=hear(r,seconds,values),s=snap(join([last,q]));last=q.slice(-8);assert(s<most,`${what} clicks${loops===plain?' (one value)':''}: ${s} over ${most}`);return q};
+    const still={rpm:idle,load:0,gear:0},ride=(rpm,load,more)=>({rpm,load,gear:2,speed:15,...more});
+    const starting=calm('the starter',Math.max(loud,3*quiet),1,{...still,running:false});
+    assert(top(starting)>.005,'the starter is silent');
+    calm('waking up',2*quiet,.6,still);
+    calm('a blip',loud,.8,t=>({rpm:idle+(limiter-idle)*.6*Math.sin(Math.min(1,t/.7)*Math.PI),load:t<.25?.9:0,gear:0}));
+    calm('pulling away',1.2*loud,1.2,t=>ride(idle+(limiter*.95-idle)*t/1.2,1,{clutch:Math.min(1,t)}));
+    const long=bike.voice.quick?.06:.3,cut=calm('a gear change',1.6*loud,1,t=>{
+      const s=(t-.4)/long,inside=s>0&&s<1;
+      return ride(limiter*(s<0?.95:s<1?.95-.2*s:.75),!inside||bike.voice.quick?1:0,{cut:inside?1:0,gear:s<.5?2:3,clutch:inside&&!bike.voice.quick?0:1})
+    });
+    // While it changes gear there is less to hear.
+    const at=.4+long*.75;assert(rms(cut.subarray(48000*at-240,48000*at+240))<.6*rms(cut.subarray(9600,16800)),'no gap in a gear change');
+    const limit=calm('the limiter',1.6*loud,1,ride(limiter,1,{limiting:true}));
+    const parts=Array.from({length:40},(_,i)=>rms(limit.subarray(9600+i*960,10560+i*960)));
+    assert(Math.min(...parts)<.75*Math.max(...parts),'the limiter does not stutter');
+    calm('a shut throttle',1.2*loud,1,t=>ride(limiter*(.9-.3*t),0));
+    calm('coming to a stop',2*quiet,.6,still);
+    // Pause, the sound switch and another motorcycle, all in the middle of a pull.
+    const q=calm('getting on again',loud,.5,ride(limiter*.7,1));assert(top(q)>.05);
+    calm('the end of the updates',loud,.8,null);
+    calm('going on',loud,.5,ride(limiter*.7,1));sound.stop();const end=calm('a pause',loud,.6,null);
+    assert(top(end.subarray(-4800))<1e-6,'still sounding after a pause');
+    calm('the end of the pause',loud,.5,ride(limiter*.7,1));sound.leave();
+    assert(!sound.made&&!sound.work,'the loops of the last motorcycle are kept');
+    sound=next();calm('another motorcycle',loud,.6,still);
+    // The drone takes the ear far away at once, and back.
+    calm('a pull',loud,.5,ride(limiter*.7,1));calm('the start of the drone',loud,.5,ride(limiter*.7,1,{ear:{far:40,behind:1}}));calm('its landing',loud,.5,ride(limiter*.7,1))
+  }
   Math.random=chance
 }
 // ---- Until the loops are there

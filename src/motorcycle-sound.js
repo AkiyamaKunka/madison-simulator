@@ -131,8 +131,8 @@ export class MotorcycleSound{
     });
     n.chain=node('Gain',{gain:0},body);n.links=loop(noises.chain,n.chain);n.links.playbackRate.value=0;turning.push(n.links);
     // From one moment on, so that all are at the same point of the cycle for ever.
-    const at=ctx.currentTime+.01;
-    for(const s of turning)s.start(at)
+    n.begin=ctx.currentTime+.01;
+    for(const s of turning)s.start(n.begin)
   }
   // One short noise.
   once(buffer,to,level,{rate=1,from=0,long=buffer.duration,at=0}={}){
@@ -165,9 +165,9 @@ export class MotorcycleSound{
     const {nodes:n,bike,made}=this,{voice:v}=bike,now=n.ctx.currentTime,{ear}=values;
     const {rpm,load=0,gear=0,clutch=gear?1:0,cut=0,limiting=false,running=true,flap=flapOf(bike,rpm)}=e,speed=Math.abs(e.speed??values.speed??0);
     // Only what changes is sent on. The first number counts at once, while nothing is heard yet.
-    const go=(p,v,time=.02)=>{
+    const go=(p,v,time=.02,from=now)=>{
       const was=n.set.get(p);if(was===v)return;
-      n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,now,time)
+      n.set.set(p,v);if(was===undefined)p.value=v;else p.setTargetAtTime(v,from,time)
     };
     const at=layers(load,ear);
     go(n.away.gain,ear?at.far:mix(1,.5,ease(36,80,speed)),.1);
@@ -175,7 +175,8 @@ export class MotorcycleSound{
     if(made){
       const first=!n.crank;this.loops();
       if(n.quiet)go(n.quiet.gain,0,.05);
-      go(n.body.gain,running?1:0,first?.05:running?.03:.02);
+      // Not before the loops begin.
+      go(n.body.gain,running?1:0,first?.05:running?.03:.02,first?n.begin:now);
       go(n.revs.gain,rpm);go(n.wander.gain,rpm*mix(.007,.0015,clamp(rpm/v.limiter*2-.2)));
       blend(made.steps,rpm).forEach((w,i)=>go(n.steps[i].gain,w));
       // Without spark or fuel only air is left. A quickshifter does that at once, a hand on the clutch does not.
