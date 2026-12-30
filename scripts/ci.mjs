@@ -25,7 +25,7 @@ const suites={
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
   alumni:{node:'alumni-steps'},
-  roads:{node:'roadside roadside-signals stops life-traffic henry road-rules street-guard ride ride-traffic'},
+  roads:{node:'roadside roadside-signals stops life-traffic henry road-rules street-guard ride ride-traffic motorcycle-performance'},
   shaders:{browser:'ray-shaders'},
   optics:{browser:'optics'},
   indoors:{node:'dining-doors indoor indoor-stairs college-upper running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
@@ -74,7 +74,7 @@ const rules=[
   [/^(scripts\/portraits\.mjs|tests\/friends-)/, 'rooms visitors'],
   [/^src\/character/, 'rooms travel rides visitors layout'],
   // How long, wide and quick each motorcycle is.
-  [/^src\/motorcycle-(frame|garage|sport|tourer|vfour|racer|cruiser)\.js$/, 'travel rides visitors roads'],
+  [/^src\/motorcycle-(frame|garage|engine|sport|tourer|vfour|racer|cruiser)\.js$/, 'travel rides visitors roads'],
   [/^src\/(motorcycle|cockpit-gloves)/, 'travel rides visitors'],
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
   [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
