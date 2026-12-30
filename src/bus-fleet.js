@@ -7,7 +7,7 @@ import {BusClock,dayKind} from './bus-clock.js';
 import {network} from './bus-net.js';
 import {overlap,stand} from './bus-chassis.js';
 import {tuneSignals} from './road-controls.js';
-import {Bus,drive,meet,untie} from './bus-driver.js';
+import {BEHIND,Bus,drive,meet,untie} from './bus-driver.js';
 import {upperLevel} from './overpasses.js';
 import {Coaches} from './bus-body.js';
 import {StopPoles} from './bus-stops.js';
@@ -187,29 +187,38 @@ export class Buses{
     for(const l of flow.lanes)l.units=l.units.filter(v=>!v.guest);
     for(const b of this.near){
       if(b.over)continue;
-      const f=b.s+b.kind.front,spots=[],p={};
-      for(let i=0;i<b.discs;i+=2)spots.push(b.disc[i],b.disc[i+1]);
-      const light=b.line.lights.findLast(o=>o.s<f+1),way=[];
+      const f=b.s+b.kind.front,light=b.line.lights.findLast(o=>o.s<f+1),W=b.way;
       if(light!==b.behind){b.behind=light;b.entered=time}
-      if(light&&f<light.s+30)for(let e=2;e<=16;e+=1.5){b.line.at(f+e,p);way.push(p.x,p.z)}
-      for(const l of flow.lanes){
-        const span=(list,o=[1e9,-1e9])=>{
-          for(let i=0;i<list.length;i+=2){
-            const s=l.project(list[i],list[i+1]);if(s<0||s>l.length)continue;
-            l.at(s,p);
-            if(Math.hypot(p.x-list[i],p.z-list[i+1])<2.35){
-              o[0]=Math.min(o[0],s);o[1]=Math.max(o[1],s)
-            }
-          }
-          return o
-        };
-        let o=span(spots);const w=span(way);
-        if(w[1]>=w[0]&&!l.units.some(v=>!v.guest&&v.s+v.half>w[0]-1.7&&v.s-v.half<w[1]+1.5))
-          o=span(way,o);
-        if(o[1]<o[0])continue;
-        const s=(o[0]+o[1])/2,q=l.at(s);
-        l.units.push({...q,lane:l,bus:true,guest:true,s,half:(o[1]-o[0])/2+1.27,width:1.27,
-          speed:Math.max(0,b.speed*(q.dx*b.dx+q.dz*b.dz)),entered:b.entered??-1e6,blocked:Infinity})
+      const spots=[],way=[],waits=b.speed<.1&&b.why&&b.why!=='car';
+      for(let i=0;i<b.discs;i+=2)spots.push(b.disc[i],b.disc[i+1],0);
+      const ahead=waits?0:Math.min(b.clear,clamp(4.5*b.speed,16,36));
+      for(let k=BEHIND+1;(k-BEHIND)*2-b.off<=ahead;k++)
+        way.push(W[k*3],W[k*3+1],W[k*3+2]);
+      for(const l of flow.lanes)for(const list of [spots,way]){
+        let from=1e9,to=-1e9;
+        for(let i=0;i<list.length;i+=3){
+          const x=list[i],z=list[i+1],wide=list[i+2],s=l.project(x,z);
+          if(s<0||s>l.length)continue;
+          l.at(s,p);if(Math.hypot(p.x-x,p.z-z)>2.35+wide)continue;
+          from=Math.min(from,s-wide);to=Math.max(to,s+wide)
+        }
+        if(to<from){if(list===way)b.told.delete(l);continue}
+        const s=(from+to)/2,half=(to-from)/2+1.27,q=l.at(s);
+        const speed=Math.max(0,b.speed*(q.dx*b.dx+q.dz*b.dz));let past=null;
+        if(list===way){
+          // every driver decides once; when both stand the car goes
+          if(!b.told.has(l))b.told.set(l,new Map());
+          const told=b.told.get(l),room=1.58+Math.min(4,.48*speed);
+          past=l.units.filter(v=>{
+            if(v.guest)return false;
+            const d=s-half-v.s-v.half;if(d<0)return true;
+            if(v===b.by&&b.stuck>3)told.set(v,2);
+            else if(!told.has(v))told.set(v,Number(v.speed**2/6.24+room>d));
+            return told.get(v)>(v.speed>.5?0:1)
+          })
+        }
+        l.units.push({...q,lane:l,bus:true,guest:true,s,half,width:1.27,speed,past,
+          entered:b.entered??-1e6,blocked:Infinity})
       }
     }
     // Cars start at fixed places, and buses come where the clock has them.

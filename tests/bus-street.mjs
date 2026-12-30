@@ -144,6 +144,11 @@ assert.ok(wheels>6e5&&off/wheels<.0025,`${off} of ${wheels}`);
   // whoever is inside a bus sees the street, not its back side
   const b=seen[0];camera.position.set(b.x,b.y+1.7,b.z);traffic.update(camera,time,0,1,nobody);
   assert.ok(!b.skin.mesh.visible||b.fade===0,'camera in a bus');
+  // from a drone or a footbridge above it, or below a bridge, one sees it
+  for(const up of [7,5.1,-3.4]){
+    camera.position.y=b.y+up;traffic.update(camera,time+=DT,DT,1,nobody);
+    assert.ok(b.skin.mesh.visible&&b.fade>.5,`gone from ${up} m above`)
+  }
   // on the bridge of Campus Drive a bus stands on the deck
   const l=net.lines.find(l=>l.key==='A west'),p=l.at(3462);let high=0;
   for(let k=0;k<4000;k++){

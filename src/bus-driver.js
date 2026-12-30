@@ -11,8 +11,10 @@ import {signalPhase} from './road-controls.js';
 // m/s2: speeding up, slowing down, the hardest braking, and for a person
 const FASTER=1.1,SLOWER=1.2,CALLED=1.6,HARD=3.4,HARDEST=6.5;
 const NEAR=2.95;                 // two middles of buses keep this far apart
-const BEHIND=10,AHEAD=36,END=BEHIND+AHEAD; // its way in steps of 2 m
+export const BEHIND=10;          // its way in steps of 2 m, from its tail on
+const AHEAD=36,END=BEHIND+AHEAD;
 const DOORS=1.3,BOARDING=6,FREE=1e9;
+const CLEAR=/light|sign|stop|boarding|full/;
 
 /** The stands with open doors of a trip: [{s, from, until}]. */
 function stands(leg){
@@ -40,6 +42,8 @@ export class Bus{
     Object.assign(this,body(duty.kind));
     this.duty=duty;this.id=duty.id;this.bus=true;this.plan={};
     this.speed=this.distance=this.late=this.door=this.braking=this.alpha=0;
+    this.clear=0;                  // how far it may go but for others
+    this.told=new Map();           // cars that let it go first, by lane
     this.hold=this.over=false;this.why='';
     this.disc=new Float32Array(20);this.way=new Float32Array(3*(END+1));
     this.toPlan(second)
@@ -227,12 +231,13 @@ export function untie(b){
  *  the clock of the signals, waiting: where the visitor stands still. */
 export function drive(b,second,phase,dt,waiting){
   const plan=at(b.duty,second,b.plan),{kind}=b,v0=b.speed;
-  let safe=FREE,hold=FREE,why='';
+  let safe=FREE,hold=FREE,clear=FREE,why='';
   // Every reason to slow down gives its own safe speed; the lowest counts.
   const take=(d,reason,a=SLOWER,pace=0,lag=0)=>{
     d=Math.max(0,d);const c=a*(dt/2+lag),v=Math.sqrt(c*c+2*a*d+pace*pace)-c;
     if(v<safe){safe=v;why=reason}
-    hold=Math.min(hold,d+pace*dt)
+    hold=Math.min(hold,d+pace*dt);
+    if(CLEAR.test(reason))clear=Math.min(clear,d)
   };
   if(b.person<FREE)take(b.person,'person',1.6);
   if(b.gap<FREE)take(b.gap-1.7,b.by.bus?'bus':'car',1.5,b.lead,.4);
@@ -249,7 +254,7 @@ export function drive(b,second,phase,dt,waiting){
       (!ds||plan.v<=safe+.05&&ds<=hold+.05)){
       b.slip=Math.max(0,b.slip-.25*dt);
       move(b,plan.s-b.slip,plan.v,dt,plan.win);
-      b.free=nextStand(plan)-b.s;door(b,plan.doors,dt);b.stuck=0;b.why='';b.late=0;
+      b.clear=b.free=nextStand(plan)-b.s;door(b,plan.doors,dt);b.stuck=0;b.why='';b.late=0;
       b.open=plan.doors>0?second-plan.since:0;return
     }
     b.loose=true;
@@ -298,6 +303,7 @@ export function drive(b,second,phase,dt,waiting){
     }
   }
   if(b.door>.02&&!open)take(0,'boarding');
+  b.clear=clear;
   door(b,open,dt);
   const top=Math.min(line.limit(b.s),line.limit(b.s+v0*dt));
   let v=Math.max(0,least,Math.min(top,safe,v0+(v0>8?.7:FASTER)*dt));

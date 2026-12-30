@@ -1,0 +1,200 @@
+// Visitors who stay: at the curb, in the lane, on a bridge or with a drone.
+// No bus waits for ever, none stands in another one, none jumps, and cars
+// and buses let each other go. node tests/bus-held.mjs
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {world,net,duties,light,buses,eyes} from './bus-near.mjs';
+import {at} from '../src/bus-plan.js';
+import {overlap} from '../src/bus-chassis.js';
+import {Bus} from '../src/bus-driver.js';
+import {upperLevel} from '../src/overpasses.js';
+import {Traffic} from '../src/life-traffic.js';
+import {TrafficFlow} from '../src/life-traffic-flow.js';
+
+const nobody=new Map(),DT=.1;
+const line=key=>net.lines.find(l=>l.key===key);
+const level=(a,b)=>a.line.raised(a.s)===b.line.raised(b.s);
+/** How deep buses stand in each other, the deepest pair of all. */
+const deepest=list=>Math.max(0,...list.flatMap((a,i)=>list.slice(i+1)
+  .map(b=>level(a,b)&&Math.hypot(a.x-b.x,a.z-b.z)<30?overlap(a,b):0)));
+/** The first bus after a second of the day that comes past metre s. */
+function next(l,s,from){
+  let best=null;
+  for(const d of duties())for(const g of d.legs)if(g.line===l&&!g.run.empty)
+    for(let i=g.from+1;i<g.to;i++)if(g.s[i-1]<=s&&g.s[i]>=s&&g.t[i-1]>from&&!(g.t[i-1]>best?.t))
+      best={t:g.t[i-1],d,g};
+  return best
+}
+
+// ---- somebody waits at the curb, 30 cm beside the road: no bus stops for
+// long, whether it calls there or only passes
+for(const id of ['10071','10061','2938','2164','0716','0200','0049']){
+  const {line:l,s,n}=net.stop.get(id).calls[0],p=l.at(s+3),left=l.stops[n].left?-1:1;
+  let edge=1;while(world.roadway(p.x-p.dz*edge*left,p.z+p.dx*edge*left))edge+=.05;
+  assert.ok(edge<1.9,`${id} ${edge}`);edge=(edge+.3)*left;
+  const {t,d}=next(l,s,43200),fleet=buses(t-20),me=eyes(p.x-p.dz*edge,p.z+p.dx*edge);
+  let time=0,stood=0,bus;
+  while(time<240&&!(bus&&(bus.line!==l||bus.s>s+12))){
+    fleet.step(time+=DT,DT,nobody,me);bus=fleet.near.find(b=>b.duty===d)??bus;
+    stood=Math.max(stood,...fleet.near.map(b=>b.why==='person'?b.stuck:0))
+  }
+  assert.ok(time<239&&stood<6,`${id}: ${time|0} s, ${stood|0} s for the visitor`)
+}
+
+// ---- who is on a bridge or in the air is not in the way; who stands higher
+// up the street is. Just inside the front of a slow bus counts, a seat not.
+{
+  const l=line('A west'),bus=new Bus(next(l,900,43200).d,1);
+  const meets=(ahead,up,speed,more)=>{
+    Object.assign(bus,{speed,line:l,s:900,y:20,ridden:false},more);
+    bus.toPlan(next(l,900,43200).t);bus.speed=speed;bus.look();
+    const p=bus.line.at(bus.s+bus.kind.front+ahead);
+    bus.meets({x:p.x,y:20+up,z:p.z,vx:0,vz:0,radius:.59});return bus.person<1e9
+  };
+  assert.ok(meets(12,0,8)&&meets(30,2.8,10)&&meets(12,NaN,8));
+  assert.ok(!meets(12,4.7,8)&&!meets(6,-5,8)&&!meets(20,4.7,8));
+  assert.ok(meets(-.5,0,.5)&&!meets(-.5,0,3)&&!meets(-5,0,.5));
+  assert.ok(!meets(-.5,0,.5,{ridden:true}))
+}
+
+// ---- the visitor flies a drone: buses see the visitor, not the drone
+{
+  const l=line('80 short loop'),{t,d}=next(l,900,43200),p=l.at(950),scene=new T.Scene();
+  const people=new T.Group(),you=new T.Object3D(),group=new T.Group();
+  people.name='People';you.name='You';group.visible=false;scene.add(people,group);
+  const ride=(drone,me)=>{
+    const fleet=buses(t-20,{world,group});let time=0,bus,most=0;people.clear();
+    if(me){you.position.copy(eyes(me.x,me.z,0));people.add(you)}
+    while(time<60){
+      fleet.step(time+=DT,DT,nobody,drone);bus=fleet.near.find(b=>b.duty===d)??bus;
+      if(bus?.why==='person')most=Math.max(most,bus.stuck)
+    }
+    return {most,s:bus.s}
+  };
+  const aside={x:p.x+30,z:p.z+30};
+  const over=ride(eyes(p.x,p.z,5.5),aside);assert.ok(!over.most&&over.s>980,'stops for a drone');
+  const under=ride(eyes(aside.x,aside.z,9),p);assert.ok(under.most>15&&under.s<950,'drives over the pilot');
+  // cars stop for a drone just above the road, and so do buses
+  assert.ok(ride(eyes(p.x,p.z,1.7),aside).most>15)
+}
+
+// ---- on the bridge of Campus Drive a bus stops behind the one before it
+{
+  const l=line('A east'),fleet=buses(14*3600+13*60),me=eyes(-2340,470);let time=0,from=0,near=99,both=0;
+  for(let k=0;k<1500;k++){
+    const a=fleet.near.find(b=>b.line===l&&b.s>1215&&b.s<1300);
+    if(!from&&a){
+      from=time;const p=l.at(a.s+a.kind.front+a.speed**2/2.4+7);
+      Object.assign(me,{x:p.x,y:upperLevel(p.x,p.z)+1.7,z:p.z})
+    }
+    if(from&&time>from+60)Object.assign(me,eyes(-2340,470));
+    fleet.step(time+=DT,DT,nobody,me);
+    if(from&&time<from+60&&fleet.near.filter(b=>b.speed<.1&&b.loose&&b.y>9).length>1)both++;
+    near=Math.min(near,-deepest(fleet.near))
+  }
+  assert.ok(from&&both>100&&near>-.1,`${both} ${near}`)
+}
+
+// ---- held up shortly before the end of a trip, until the stored bus stands
+// at its next one: it drives there and does not jump
+{
+  let tried=0;const places=new Set();
+  for(const d of duties())for(const g of d.legs){
+    const n=d.legs[g.n+1],end=g.s[g.to-1],p=n&&g.line.at(end-14);
+    if(!n||n.begin-g.end>9||end<200||g.t[g.to-1]<4e4||world.collide(p.x,p.z,.1))continue;
+    let i=n.from;while(n.s[i+1]===n.s[n.from])i++;
+    const key=g.line.key+n.line.key;if(n.t[i]-n.begin<60||places.has(key))continue;
+    places.add(key);tried++;
+    const fleet=buses(g.end-40),me=eyes(p.x,p.z);let o,most=0,b;
+    for(let k=1;k<(n.t[i]-g.end+35)*10;k++){
+      fleet.step(k*DT,DT,nobody,me);b=fleet.near.find(b=>b.duty===d);
+      if(b?.stuck>2&&fleet.clock.second>n.begin+1)me.y=999;
+      if(o&&b)most=Math.max(most,Math.hypot(b.fx-o[0],b.fz-o[1]));o=b&&[b.fx,b.fz]
+    }
+    assert.ok(me.y===999&&most<1.3,`${key} jumps ${most} m`);
+    assert.ok(b.leg===n&&!b.loose,key+' does not take its next trip')
+  }
+  assert.ok(tried>5,tried)
+}
+
+// ---- the J at the end of its way rests half a metre behind another bus
+{
+  const l=line('O north'),fleet=buses(14*3600+22*60),me=eyes(-222,478);let j=0,from=0;
+  for(let k=1;k<3400;k++){
+    fleet.step(k*DT,DT,nobody,me);
+    const o=fleet.near.find(b=>b.line===l&&b.s>1240);
+    if(o&&!from){from=k;const p=l.at(o.s+30);Object.assign(me,eyes(p.x,p.z))}
+    if(k===from+250)Object.assign(me,eyes(-222,478));
+    const b=fleet.near.find(b=>b.line.key==='J west'&&b.s<16);
+    if(b){j=Math.max(j,b.late);assert.ok(!b.quit,'fades away at its last stop')}
+  }
+  assert.ok(from&&j>0&&j<30,`${from} ${j}`)
+}
+
+// ---- 40 minutes in the lane, where the buses turn at Memorial Union and at
+// Linden and Charter: each goes round the visitor in the end
+for(const [x,z] of [[-43.5,119],[-516.8,215.1]]){
+  const fleet=buses(12*3600),me=eyes(x,z),was=new Map();let deep=0,most=0,gone=0;
+  for(let k=1;k<24000;k++){
+    fleet.step(k*DT,DT,nobody,me);
+    const list=fleet.near.filter(b=>b.alpha>0&&!b.over);deep=Math.max(deep,deepest(list));
+    for(const b of fleet.near){
+      const o=was.get(b)??[b.x,b.z,b.alpha];most=Math.max(most,b.late);
+      const away=Math.hypot(b.x-x,b.z-z);
+      if(b.quit&&o[2]===1)gone++;
+      assert.ok(away>200||Math.hypot(b.x-o[0],b.z-o[1])<1.6||!o[2]||!b.alpha,'jumps in sight');
+      if(away<60&&k>1)assert.ok(Math.abs(b.alpha-o[2])<DT/3.9+.01||b.alpha>o[2]&&!b.calm,'pops');
+      was.set(b,[b.x,b.z,b.alpha])
+    }
+    assert.ok(fleet.near.length<9,'they pile up')
+  }
+  assert.ok(gone>4&&deep<.1&&most<290,`${gone} give up, ${deep} m deep, ${most} s late`)
+}
+// Nobody who sits in it or gets on loses the bus.
+for(const keep of ['ridden','hold']){
+  const fleet=buses(43200);fleet.step(1,0,nobody,eyes(-60,470));
+  const [b]=fleet.near;Object.assign(b,{loose:true,late:900,debt:300,stuck:99,[keep]:true});
+  fleet.fade(b,b,DT);assert.ok(!b.quit&&b.alpha===1);
+  b[keep]=false;fleet.fade(b,b,DT);assert.ok(b.quit)
+}
+// A late bus goes to its place only where nobody sees it. In high quality
+// one sees 230 m far.
+for(const [q,moves] of [[1,true],[2,false]]){
+  const fleet=buses(43200);fleet.step(1,0,nobody,eyes(-60,470));
+  const [b]=fleet.near,away={x:b.x+212,z:b.z};
+  fleet.near=[];fleet.draw({position:away},q);fleet.near=[b];
+  b.loose=true;b.s-=9;const {s}=b;fleet.fade(b,away,DT);assert.equal(b.s!==s,moves)
+}
+
+// ---- a bus that rests before its next trip stands where it was driven to,
+// also for a visitor who comes later: others pass it
+{
+  let seen=0;
+  for(const [x,z] of [[-2265,-12],[-43,130]])for(let t=40000;t<50000;t+=13){
+    const fleet=buses(t);fleet.step(1,0,nobody,eyes(x,z));seen+=fleet.near.length;
+    const deep=deepest(fleet.near);assert.ok(deep<.08,`${deep} m deep at ${t}, ${x},${z}`)
+  }
+  assert.ok(seen>2000)
+}
+
+// ---- hours with cars: no bus and car lock each other, and none turns
+// through a waiting car
+{
+  const scene=new T.Scene();
+  const stay=(from,[x,z],minutes)=>{
+    const traffic=new Traffic(scene,world,light,{uniforms:{}});let deep=0,most=0;
+    const fleet=traffic.buses=buses(from*3600,traffic),me=eyes(x,z),cars=new Map();
+    traffic.group.visible=true;const flow=traffic.flow=new TrafficFlow(world,0);
+    for(let k=1;k<=minutes*600;k++){
+      const time=k*DT;fleet.step(time,DT,nobody,me);fleet.share(flow,time);flow.step(time,DT,[]);
+      for(const v of flow.units){
+        const s=v.speed<.05?(cars.get(v)??0)+DT:0;cars.set(v,s);most=Math.max(most,s);
+        for(const b of fleet.near)if(b.alpha>.5&&!b.over&&Math.hypot(b.x-v.x,b.z-v.z)<18&&
+          Math.hypot(v.x-x,v.z-z)<150)deep=Math.max(deep,overlap(b,{boxes:[v]}))
+      }
+    }
+    assert.ok(deep<.2&&most<100,`${from} h at ${x},${z}: ${deep} m deep, a car stands ${most|0} s`)
+  };
+  stay(16,[-97,574],90);stay(8.5,[-7.2,400.5],60);stay(19,[-480,425],60)
+}
+console.log('bus held: curb, bridge, drone, long stays, resting buses and cars');
