@@ -22,7 +22,7 @@ try{
   const take=!!process.env.CAPTURE;
   if(take)mkdirSync(out,{recursive:true});
   const sizes=[[1366,768],[1440,900],[872,621],[812,1120],[390,844],[375,667],[320,568],
-    [360,740],[430,932],[844,390],[740,360],[667,375],[568,320]];
+    [360,740],[430,932],[844,390],[812,375],[740,360],[667,375],[568,320]];
   for(const [w,h] of sizes){
     const target=await context.newPage();
     await target.setViewportSize({width:w,height:h});
@@ -46,7 +46,7 @@ try{
         document.body.classList.toggle('playing',play);
         document.querySelector('#speed').hidden=false;
         const bounds=s=>document.querySelector(s)?.getBoundingClientRect();
-        const controls=bounds('#'+mode+' .modes'),problems=[];
+        let controls=bounds('#'+mode+' .modes');const problems=[];
         if(Math.abs(w-visualViewport.width)>.5||Math.abs(h-visualViewport.height)>.5)problems.push('unexpected scale '+[visualViewport.width,visualViewport.height,innerWidth,innerHeight].join('/'));
         function check(box,what){
           if(!box||box.width===0||box.height===0)return;
@@ -68,9 +68,11 @@ try{
         if(play){
           // The readout of a bicycle, then the wider one of the motorcycle, which stays for the rest.
           for(const moto of [false,true]){
-            hud.classList.toggle('moto',moto);document.querySelector('#limit').hidden=!moto;
+            hud.classList.toggle('moto',moto);document.querySelector('#limit').hidden=!moto;controls=bounds('#hud .modes');check(controls,'modes of '+(moto?'a motorcycle':'a bicycle'));
             for(const k of ['#speed','#stick','.shortcuts'])if(overlap(controls,bounds(k)))problems.push('overlap '+k)
           }
+          // The gauges of a motorcycle stand in the middle. A phone held sideways keeps them free.
+          if(matchMedia('(pointer:coarse)').matches&&w>=780&&h<=450&&controls.left<w/2+30)problems.push('buttons over the gauges');
           // Six buttons take no more room than five did, so whatever stands beside them stays where it was.
           if(w>850&&h>570&&controls.width>Math.min(513.5,Math.max(462.5,.39*w+.5)))problems.push('wider than five buttons');
           // The drone has rules of its own for these buttons.
