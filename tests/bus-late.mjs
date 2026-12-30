@@ -49,7 +49,9 @@ function block(random,place,hold){
       most=Math.max(most,b.late);
       if(o?.line===b.line&&Math.abs(b.s-o.s)<5){
         const brake=(o.v-b.speed)/DT;
-        if(o.loose&&b.loose&&b.why!=='person'&&o.why!=='person')
+        // only for a person it brakes harder, or behind a bus that does
+        const next=b.why==='bus'&&b.by?.why==='person';
+        if(o.loose&&b.loose&&b.why!=='person'&&o.why!=='person'&&!next)
           assert.ok(brake<HARD+.01,`${b.line.key} ${b.s} brakes with ${brake} ${b.why}`);
         assert.ok(b.s>o.s-.02,'backwards');
         for(const l of b.line.lights)if(b.loose&&l.s>=o.nose&&l.s<nose){

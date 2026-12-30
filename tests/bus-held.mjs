@@ -7,10 +7,11 @@ import * as T from 'three';
 import {world,net,duties,light,buses,eyes} from './bus-near.mjs';
 import {at} from '../src/bus-plan.js';
 import {overlap} from '../src/bus-chassis.js';
-import {Bus,untie} from '../src/bus-driver.js';
+import {Bus,drive,meet,untie} from '../src/bus-driver.js';
 import {upperLevel} from '../src/overpasses.js';
 import {Traffic} from '../src/life-traffic.js';
 import {TrafficFlow} from '../src/life-traffic-flow.js';
+import {signalPhase} from '../src/road-controls.js';
 
 const nobody=new Map(),DT=.1;
 const line=key=>net.lines.find(l=>l.key===key);
@@ -75,6 +76,19 @@ for(const id of ['10071','10061','2938','2164','0716','0200','0049']){
   go(4);assert.ok(b.push>0&&!b.thin&&!a.push&&!c.push);
   go(10);assert.ok(b.thin>0&&!b.quit);go(23);assert.ok(b.quit||a.quit||c.quit);
   c.by=null;b.quit=a.quit=c.quit=false;go(23);assert.ok(!a.quit&&!b.quit&&!c.quit,'no ring')
+}
+// When a bus stops hard for a person, the one behind it does so too.
+{
+  const l=line('80 short loop'),{t,d}=next(l,1420,43200),{legs}=d;
+  const a=new Bus(d,t),b=new Bus({...d,legs},t),wins=new Map();a.id=1;b.id=2;
+  Object.assign(a,{loose:true,s:1455,speed:8});Object.assign(b,{loose:true,s:1438.5,speed:7.7});
+  let deep=0;
+  for(let k=0;k<60;k++){
+    const p=l.at(1470.5+a.kind.front);a.look();b.look();
+    if(k)a.meets({x:p.x,y:a.y,z:p.z,vx:0,vz:0,radius:.4});
+    if(k)meet(a,b,wins);for(const o of [a,b])drive(o,t+99,0,DT);deep=Math.max(deep,overlap(a,b))
+  }
+  assert.ok(a.speed<.1&&b.speed<.1&&deep===0,`${deep} m deep, ${a.s} ${b.s}`)
 }
 // The buses find these three by name.
 for(const [file,name] of [['hotdog-vehicle','Hotdog mobile'],['people','People'],['drone-pilot','You']])
@@ -218,6 +232,26 @@ for(const [q,moves] of [[1,true],[2,false]]){
     }
     assert.ok(deep<.2&&most<100,`${from} h at ${x},${z}: ${deep} m deep, a car stands ${most|0} s`)
   };
+  // a car that still stands in the junction when the bus gets green goes first
+  {
+    const fleet=buses(43200),flow=new TrafficFlow(world,0),me=eyes(-30,425);let car,k=0,at=0,b;
+    const step=()=>{
+      const time=++k*DT;fleet.step(time,DT,nobody,me);fleet.share(flow,time);
+      b=fleet.near.find(b=>b.line.key==='28 west'&&Math.abs(b.s-1124.4)<.2);
+      if(b&&!car&&signalPhase(time,'EW')==='green'){
+        car=flow.units.filter(v=>v.lane.ns&&v.lane.sign<0).sort((a,b)=>Math.abs(a.z-407)-Math.abs(b.z-407))[0];
+        Object.assign(car,{s:376.1-car.half,speed:0,entered:time});car.lane.at(car.s,car);at=k
+      }
+      flow.step(time,DT,[])
+    };
+    while(!car&&k<3000)step();while(k<at+80)step();
+    assert.ok(at&&car.s>390,`${at} ${car?.s}`);
+    // and if they wait for each other all the same, the cars go
+    b=fleet.near.find(b=>b.line.key==='28 west');b.why='car';b.stuck=4;
+    fleet.near=[b];fleet.share(flow,k*DT);
+    const guests=flow.lanes.flatMap(l=>l.units).filter(u=>u.guest);
+    assert.ok(guests.length&&guests.every(u=>u.past))
+  }
   stay(16,[-97,574],90);stay(8.5,[-7.2,400.5],60);stay(19,[-480,425],60)
 }
 console.log('bus held: curb, bridge, drone, long stays, resting buses and cars');

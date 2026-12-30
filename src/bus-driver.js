@@ -264,7 +264,9 @@ export function drive(b,second,phase,dt,waiting){
     b.signed=plan.stands?0:b.leg.line.signs.find(s=>Math.abs(s-b.s-kind.front)<1);
     if(!same)follow(b,b.leg.line,plan.s)
   }
-  const {leg,line}=b,f=b.s+kind.front,least=v0-(why==='person'?HARDEST:HARD)*dt;
+  // so does the next one when the bus before it stops for a person
+  const {leg,line}=b,f=b.s+kind.front,urgent=why==='bus'?b.by.why:why;
+  const least=v0-(urgent==='person'?HARDEST:HARD)*dt;
   if(same)take(goal-plan.v*dt,'plan',1,plan.v);
   // lights: decide once at amber; whoever cannot stop any more goes on
   const light=line.lights.find(o=>o.s>f);

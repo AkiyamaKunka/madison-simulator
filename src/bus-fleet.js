@@ -188,7 +188,8 @@ export class Buses{
     for(const b of this.near){
       if(b.over)continue;
       const f=b.s+b.kind.front,light=b.line.lights.findLast(o=>o.s<f+1),W=b.way;
-      if(light!==b.behind){b.behind=light;b.entered=time}
+      // a bus that still waits at the line has not entered the junction
+      if(light!==b.behind||light&&f<light.s+.5){b.behind=light;b.entered=time}
       const spots=[],way=[],waits=b.speed<.1&&b.why&&b.why!=='car';
       for(let i=0;i<b.discs;i+=2)spots.push(b.disc[i],b.disc[i+1],0);
       const ahead=waits?0:Math.min(b.clear,clamp(4.5*b.speed,16,36));
@@ -204,7 +205,8 @@ export class Buses{
         }
         if(to<from){if(list===way)b.told.delete(l);continue}
         const s=(from+to)/2,half=(to-from)/2+1.27,q=l.at(s);
-        const speed=Math.max(0,b.speed*(q.dx*b.dx+q.dz*b.dz));let past=null;
+        const speed=Math.max(0,b.speed*(q.dx*b.dx+q.dz*b.dz));
+        let past=b.why==='car'&&b.stuck>3?[]:null;
         if(list===way){
           // every driver decides once; when both stand the car goes
           if(!b.told.has(l))b.told.set(l,new Map());
