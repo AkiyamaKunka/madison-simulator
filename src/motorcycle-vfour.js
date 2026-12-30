@@ -32,7 +32,7 @@ export const vfour=motorcycle({
   dash:[512,232],
   helmet:{color:0xe9e7e1,stripe:0xc4231c},
   // Overall gearing [o], very tall: first gear alone reaches 106 mph. The dyno chart of the 2019
-  // bike, Cycle World [m], with the changes that Ducati names for 2026 and the power of the US version
+  // bike, Cycle World [m], with the changes that its maker names for 2026 and the power of the US version
   // [e]. The limiter lets the last gear rev higher [o]. The flap in its silencer opens between these revs [e].
   engine:{idle:1500,redline:16000,limiter:[16000,16500],ratios:[11.61,9.675,8.402,7.371,6.597,5.937],shift:[34,48,64,82,98],
     best:15750,gap:.06,quick:true,clutch:[9500,.35,.3],fuel:[2500,2000],inertia:[.012,4],flap:[3300,3700],

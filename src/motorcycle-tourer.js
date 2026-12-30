@@ -29,7 +29,7 @@ export const tourer=motorcycle({
   dash:[512,512],
   helmet:{color:0xd9dadc,stripe:0x9c1024},
   // A heavy crank that turns slowly: 1,600 to 1,900 a minute in town.
-  // Dyno chart of a manual one, Cycle World 2018 [m], below 2,700 from Honda's own curve [o].
+  // Dyno chart of a manual one, Cycle World 2018 [m], below 2,700 from the maker's own curve [o].
   engine:{idle:730,redline:6000,limiter:[6230,6230],ratios:[10.044,6.469,4.73,3.748,3.045,2.383],shift:[18,34,48,64,84],
     best:5900,gap:.35,quick:false,clutch:[3000,1.6,.4],fuel:[1500,1150],inertia:[.05,4],
     torque:[[730,111],[1000,119.4],[1500,130.6],[2000,134.1],[2300,137.7],[2700,142],[2900,140.5],[3100,138],
