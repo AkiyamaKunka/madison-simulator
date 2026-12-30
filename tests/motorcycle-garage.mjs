@@ -3,12 +3,15 @@
 // changing from one to another: nothing stays behind and nothing old comes back.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {BIKES,bikeOf,isBike} from '../src/motorcycle-garage.js';
 import {CHARACTERS} from '../src/characters.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 import {People} from '../src/people.js';
+import {Shape} from '../src/motorcycle-shape.js';
+import {Dash} from '../src/motorcycle-dash.js';
 import {MotorcycleSeat} from '../src/motorcycle-seat.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {each} from './motorcycles.mjs';
@@ -61,6 +64,29 @@ await each(async(b,model)=>{
   assert.match(model.paint,/vec3 livery\(vec3 \w+,vec3 \w+\)/);assert.match(model.paint,/vec4 lamp\(vec3 \w+,vec2 \w+,vec3 \w+\)/);
   assert.match(model.gauge,/vec3 gauge\(vec3 \w+,vec2 \w+\)/)
 });
+
+// ---- Each is a machine of its own. While one is made, another may stand in for its
+// shapes, paint, dash or sound. Nobody may forget that.
+{
+  const mark=data=>createHash('sha1').update(data).digest('hex'),known=new Map();
+  const points=g=>g&&mark(new Uint8Array(new Float32Array(g.attributes.position.array).buffer)),build=(make,...a)=>{const m=new Shape();make(m,...a);return points(m.build())};
+  // Everything drawn on the dash, on a canvas of one size for all.
+  const drawn=face=>{
+    const said=[],note=k=>(...a)=>{said.push(k,...a.filter(v=>typeof v!=='object'||Array.isArray(v)));return {width:40,addColorStop:note('stop')}};
+    const ink=new Proxy({},{get:(_,k)=>note(k),set:(_,k,v)=>said.push(k,typeof v==='object'?'':v)});
+    const dash=Object.assign(Object.create(Dash.prototype),{face,size:[512,512],ink,texture:{}});
+    dash.show({mph:23,gear:2,limit:25,time:'9:41',trip:1.2});assert(said.length>40,'an empty dash');return mark(JSON.stringify(said))
+  };
+  for(const b of BIKES){
+    const {machine,glazing,fixed,steered,screen,paint,face,gauge}=await b.load(),{size,wheels,pose,engine,sound}=b;
+    const own={...Object.fromEntries([0,1,2].flatMap(n=>[['machine at level '+n,points(machine(n))],['glazing at level '+n,points(glazing?.(n))]])),
+      'parts before the rider':build(fixed),'handlebars':build(steered,[]),'windscreen':screen&&build(screen,2),paint,'face of the dash':drawn(face),'gauge of the dash':gauge,
+      ...Object.fromEntries(Object.entries({size,wheels,pose,ratios:engine.ratios,sound,'firing order':sound.fire,'sound of the exhaust':sound.peaks,horn:sound.horn}).map(([k,v])=>[k,JSON.stringify(v)]))};
+    for(const [what,value] of Object.entries(own))if(value){
+      const key=what+' '+value;assert(!known.has(key),`${b.id} still has the ${what} of ${known.get(key)}`);known.set(key,b.id)
+    }
+  }
+}
 
 // ---- Changing from one to another
 const body=gunzipSync(read('public/world/visitors.gz')),visitors=decodeVisitors(body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength));
