@@ -3,7 +3,7 @@
 // asks of every motorcycle: its outline, face and parts, its dash and its gears.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {joints,Shape,brake,lamp,paint,shellPaint,plastic,metal,mirror} from '../src/motorcycle-shape.js';
+import {joints,Shape,brake,disc,lamp,paint,shellPaint,plastic,metal,mirror,steel} from '../src/motorcycle-shape.js';
 import {mirrors,nose,screen,display} from '../src/motorcycle-sport-front.js';
 import {machine} from '../src/motorcycle-sport-body.js';
 import {sport} from '../src/motorcycle-sport.js';
@@ -111,6 +111,26 @@ near(sport.cornering,6.7,1e-9,'speed round a street corner');near(sport.half,.4,
       const from=new V(s*x,y,z),met=seen(from.toArray(),p.clone().sub(from).normalize().toArray());
       assert(new V(met.x,met.y,met.z).distanceTo(from)<p.distanceTo(from)-.0005,'the end of a mirror foot shows from '+[x,y,z])
     }
+  }
+}
+
+// ---- The front brakes: bright rings on an open black carrier, a slotted ring in the middle
+{
+  const {index:ix,attributes:{position:p,tile,tint,joint}}=machine(2),{y,z}=sport.wheels.front,corner=[new V(),new V(),new V()],hit=new V();
+  for(const s of [1,-1]){
+    // What turns with the wheel within 12 mm of the disc and stands in the way of a look through it.
+    const close=[];
+    for(let i=0;i<ix.count;i+=3){const v=[0,1,2].map(k=>ix.getX(i+k));if(v.every(a=>joint.getX(a)===joints.front&&Math.abs(s*p.getX(a)-.069)<.012&&Math.hypot(p.getY(a)-y,p.getZ(a)-z)<.152))close.push(v)}
+    const met=(r,a)=>{
+      const ray=new T.Ray(new V(s,y+r*Math.sin(a),z+r*Math.cos(a)),new V(-s,0,0));let far=9,found=null;
+      for(const v of close){corner.forEach((c,k)=>c.fromBufferAttribute(p,v[k]));if(ray.intersectTriangle(...corner,false,hit)&&hit.distanceTo(ray.origin)<far){far=hit.distanceTo(ray.origin);found={id:tile.getX(v[0]),light:tint.getY(v[0])}}}
+      return found
+    };
+    const round=r=>Array.from({length:180},(_,i)=>met(r,(i+.5)*Math.PI/90)),share=(r,f)=>round(r).filter(f).length/180;
+    assert(round(.125).every(h=>h?.id===disc&&h.light>.7),'a bright ring to brake on');
+    assert(round(.088).every(h=>h&&(h.light<.2||h.id===steel)),'a black ring holds the buttons');
+    for(const [r,what] of [[.104,'between the disc and its carrier'],[.066,'between the arms of the carrier']]){const open=share(r,h=>!h);assert(open>.4&&open<.9,`${open} open ${what}`)}
+    assert(round(.045).every(h=>h&&h.light<.2)&&share(.045,h=>h.id===disc)>.4,'the ring of the speed sensor')
   }
 }
 
