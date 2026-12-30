@@ -291,6 +291,12 @@ export function drive(b,second,phase,dt,waiting){
     if(next){b.take(next);follow(b,next.line,next.s[next.from])}
     else b.over=leg.run.leaves||!stands(leg).some(q=>q!==b.served&&q.s>b.s-.12)
   }
+  // The stored bus waits here for the stand of its next trip: join it there.
+  else if(next&&plan?.leg===next){
+    const p=next.line.at(plan.s+kind.front),x=b.fx-p.x,z=b.fz-p.z;
+    const on=x*p.dx+z*p.dz,near=on>-6&&on<.02&&Math.abs(z*p.dx-x*p.dz)<.1;
+    if(near&&p.dx*b.dx+p.dz*b.dz>.99){b.take(next);follow(b,next.line,plan.s+on)}
+  }
   b.late=Math.max(0,second-when(b.leg,b.s));
   if(why==='person'||b.call||b.hold)b.debt+=dt;
   const left=plan&&plan.leg===b.leg?plan.s-b.s:FREE;

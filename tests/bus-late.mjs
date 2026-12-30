@@ -140,6 +140,17 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   }
 }
 
+// ---- late at the end of a trip, behind a bus that waits there for minutes
+{
+  const second=43560,stand={x:7,z:125},me=eyes(20,125),fleet=buses(second);
+  const d=duties().find(d=>{
+    const p=at(d,second+60,{});return p&&near(p.line.at(p.s),stand,5)
+  });
+  for(let k=1;k<45/DT;k++){if(k>15/DT)me.y=99;fleet.step(k*DT,DT,nobody,me)}
+  const b=fleet.near.find(b=>b.duty===d);
+  assert.ok(near(b,stand,1)&&!b.loose&&b.late===0,'waits as a late one')
+}
+
 // ---- held at a stop, as by somebody who gets on; then it leaves
 {
   const leg=duties().flatMap(d=>d.legs).find(l=>l.begin>9*3600&&l.line.key==='80 short loop');
