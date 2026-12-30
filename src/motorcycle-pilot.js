@@ -86,7 +86,7 @@ export class MotorcyclePilot{
     const grip=actor.visitor?.shader.uniforms.grasp.value;
     if(grip)grip.x=grip.y=.962;
     actor.visitor?.update(actor,grade);
-    this.shadow.place(world,entry);
+    this.shadow.place(world,{...entry,resting:1});
     return this.crown.set(0,.262,0).applyMatrix4(actor.matrices.head).applyMatrix4(mesh.matrix)
   }
 }

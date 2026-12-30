@@ -11,7 +11,7 @@
 // of a motorcycle that has one.
 import * as T from 'three';
 import {Shape,mirror,steering,about} from './motorcycle-shape.js';
-import {decor,mirrorFinish} from './motorcycle-surface.js';
+import {decor,mirrorFinish,shady} from './motorcycle-surface.js';
 import {throttleHand} from './cockpit-gloves.js';
 import {CharacterLimbs} from './character-limbs.js';
 import {race} from './life-visitor-material.js';
@@ -132,7 +132,7 @@ vec3 around(vec3 r,float sh,float satin){
 // Bare metal is gray under a blue sky as well.
 vec3 silver(vec3 c){return mix(c,vec3(dot(c,vec3(.3,.59,.11))),.72);}
 vec3 glare(){return mix(vec3(1.,.89,.756),vec3(1.075,.805,.549),lowSun());}`;
-const fragment=({paint,gauge})=>scene+textiles+decor+mirrorFinish+paint+mirrorFragment+`
+const fragment=({paint,gauge})=>scene+textiles+shady+decor+mirrorFinish+paint+mirrorFragment+`
 uniform sampler2D dash;
 uniform vec2 canvas,shade;
 uniform float revs,pace; // thousands a minute, and mph
@@ -207,7 +207,8 @@ void main(){
   if(lining){albedo=vec3(.10,.10,.106);ao=.8;}
   vec3 N=toWorld(n),r=reflect(-toWorld(view),N);
   float fres=pow(1.-sat(dot(view,n)),4.),a=sat(dot(sun,r));
-  vec3 c=lit(albedo,N,sh),shine=glare();
+  float red=reds(albedo);
+  vec3 day=lit(vec3(1.),N,sh),c=albedo*(cloth?day:daylight(day,albedo,red)),shine=glare();
   if(cloth){
     c+=vec3(.671,.757,.837)*(.019+.13*fres)*(.63+.37*n.y);
     c+=shine*wear*sh*(.224*pow(a,23.)+.113*pow(a,6.));
@@ -217,7 +218,7 @@ void main(){
   }else if(id==21.){
     c=chromeAt(albedo,N,toWorld(view),pos,uv,at.y,sh);
   }else if(id==1.){
-    c=mix(c,around(r,sh,.25),.07+.50*fres)+shine*sh*(.62*pow(a,170.)+.06*pow(a,22.));
+    c=mix(c,mirrored(around(r,sh,.25),red),.07+.50*fres)+shine*sh*(.62*pow(a,170.)+.06*pow(a,22.));
   }else if(id==15.){
     float real=at.x>0.?rearShown.x:rearShown.y;
     c=real<1.?behind(normalize(r),sh):vec3(0.);

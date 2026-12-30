@@ -5,7 +5,7 @@
 // an open black engine. Its sizes are in motorcycle-sport.js.
 import * as T from 'three';
 import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,dial,bolt,tire,rotor,joints,
-  paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,plate,chain,
+  paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
   shellPaint,rim,lime,slate,black,bright,pipe} from './motorcycle-shape.js';
 import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks,fork} from './motorcycle-sport-front.js';
 import {TAU} from './geo.js';
@@ -30,7 +30,7 @@ function wheel(m,hub,level){
     loft(m,[ring(.108,a,.0085,arm*.86),ring(.176,a,.0075,arm*.7),ring(.2,a,.019,arm*.66)],0x1b1c1f,shellPaint,{caps:false})
   }
   if(level)spun(m,0,y,z,1,[[-.062,.012],[-.062,.031],[-.045,.036],[.045,.036],[.062,.031],[.062,.012]],level>1?16:8,0x1f2023,metal);
-  if(own){both(s=>rotor(m,hub,s*.069,.15,.110,s,level));return}
+  if(own){both(s=>rotor(m,hub,s*.069,.15,.112,s,level,undefined,(at,x)=>carrier(m,hub,at,x,s)));return}
   rotor(m,hub,-.09,.11,.074,-1,level);
   // The chain runs on the left, over a sprocket on an open spider.
   const teeth=level>1?46:0;
@@ -49,6 +49,20 @@ function wheel(m,hub,level){
     if(level>1&&i%2)bolt(m,1,.094,...at(.058,a).slice(1),.0055)
   }
   spun(m,.092,y,z,1,[[.003,.054],[.018,.036],[.018,.001]],[5,8,16][level],0x1a1b1d,metal)
+}
+
+// What holds the front discs: a slim black ring on five short arms, with the slotted ring of the
+// wheel speed sensor behind them. Buttons sit by turns on the ring and on tabs of the disc.
+function carrier(m,{y,z},at,x,s){
+  const f=x+s*.004,about=[x-s,y,z],strip=(n,rows,from,to)=>net(Array.from({length:n+1},(_,i)=>rows.map(q=>at(q,from+(to-from)*i/n,f))));
+  spun(m,x,y,z,s,[[.004,.093],[.004,.076]],20,0x1c1d20,metal);
+  spun(m,x,y,z,s,[[.001,.056],[.001,.030]],16,0x17181a,disc);
+  for(let i=0;i<10;i++){
+    const a=i*TAU/10+.2,tab=i%2;
+    if(tab)shell(m,...strip(1,[.115,.092],a-.10,a+.10),0xc9cbca,steel,{about});
+    else shell(m,...strip(1,[.078,.034],a-.17,a+.17),0x1c1d20,metal,{about});
+    bolt(m,1,x+s*.0055,...at(tab?.099:.084,a,0).slice(1),.0075,bright,steel,6,s)
+  }
 }
 
 // ---- Bodywork, left half, [z,y] outlines from the side photo.
