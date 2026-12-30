@@ -102,10 +102,10 @@ export function mirrors(m,level=2){
     skin(m,[[at(.366,.36),at(.386,.95)],[at(.4495,.22),at(.4495,.86)],[at(.494,.14),at(.486,.72)],[at(.5045,.30),at(.5035,.46)]],0xffffff,lamp,{crease:1,about:[.42,1.09,.40],uv:true})
   }
   both(s=>{
-    // Black toward the rider: the arm, a rim and the glass in it.
+    // Black toward the rider: the arm, which ends behind the glass, a rim and the glass in it.
     const x=(v,k)=>.455+(v-.455)*k,y=(v,k)=>1.100+(v-1.100)*k,z=v=>.4245+(.531-v)*.20;
     const rim=k=>glass.map(([a,b])=>[s*x(a,k),y(b,k),z(x(a,k))+(k>1?.010:0)]);
-    hull(m,[[[.303,1.078,.540],[.303,1.080,.482],[.303,1.030,.462],[.303,1.020,.540]],[[.36,1.130,.495],[.36,1.127,.460],[.36,1.036,.456],[.36,1.030,.495]],[[.40,1.139,.475],[.40,1.136,.448],[.40,1.050,.445],[.40,1.045,.475]]].map(r=>r.map(([a,b,c])=>[s*a,b,c])),0x1b1c1e,plastic,{only:1,crease:.5});
+    hull(m,[[[.303,1.078,.540],[.303,1.080,.482],[.303,1.030,.462],[.303,1.020,.540]],[[.36,1.130,.495],[.36,1.127,.460],[.36,1.036,.456],[.36,1.030,.495]],[[.40,1.134,.480],[.40,1.131,.464],[.40,1.050,.464],[.40,1.045,.480]]].map(r=>r.map(([a,b,c])=>[s*a,b,c])),0x1b1c1e,plastic,{only:1,crease:.5});
     if(fine)skin(m,wing.slice(1).map(([a,,r,t,b])=>[[s*a,t-.02*(t-b),r-.003],[s*a,b,r-.003]]),0x1b1c1e,plastic,{only:1,about:[s*.44,1.1,1]});
     if(!far)hull(m,[rim(1.07),rim(1.055).map(([a,b,c])=>[a,b,c-.015]),rim(1.005).map(([a,b,c])=>[a,b,c-.011])],0x17181a,plastic,{only:1,caps:false,crease:.7});
     face(m,rim(1),[-.2*s,0,-1],0xb9c6cf,mirror,q=>[.5+s*(.4555-q[0]*s)/.151,(q[1]-1.052)/.098])

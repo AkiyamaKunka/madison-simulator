@@ -202,6 +202,13 @@ const still=list(seat),around=beside(still);
     if(other.tri.getArea()>4e-6&&t.look.some((v,k)=>Math.abs(v-other.look[k])>.05)&&Math.abs(facing(t).dot(facing(other)))>.9999)
       assert(!inside(t,other),`two parts lie in the same place at ${t.p[0].toArray().map(v=>v.toFixed(3))}`)
 }
+{ // Nothing fixed stands before the glass of a mirror, up to its edge.
+  for(const {p} of still.filter(t=>t.look[0]===mirror))for(const w of [[1,1,1],[18,1,1],[1,18,1],[1,1,18],[9,9,1],[1,9,9],[9,1,9]]){
+    const at=new T.Vector3();p.forEach((v,k)=>at.addScaledVector(v,w[k]/(w[0]+w[1]+w[2])));
+    ray.origin.set(0,bike.view.y,bike.view.z);ray.direction.copy(at).sub(ray.origin).normalize();const far=at.distanceTo(ray.origin)-.001;
+    assert(!still.some(t=>ray.intersectTriangle(...t.p,false,hit)&&hit.distanceTo(ray.origin)<far),`a part covers a mirror at ${at.toArray().map(v=>v.toFixed(3))}`)
+  }
+}
 { // Full lean moves the head .09 m aside. From there no road shines through between
   // the black blade beside the knee and the mesh in front of it.
   for(const s of [-1,1])for(let y=.66;y<.72;y+=.004)for(let z=.26;z<.30;z+=.003){
