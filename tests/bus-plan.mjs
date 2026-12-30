@@ -27,10 +27,22 @@ for(const l of net.lines){
     assert.ok(Math.abs(Math.hypot(p.dx,p.dz)-1)<1e-6&&l.limit(s)>.8&&l.limit(s)<=13.42)
   }
 }
-assert.ok(net.stop.get('2023').routes.includes('84'));
+// Route 84 has its printed minutes at a stop where the City counts its riders.
+assert.deepEqual(net.stop.get('2023').routes,['80']);
+{
+  const {stop,minute}=net.runs.find(r=>r.route==='84'&&r.minute[0]===9*60+14);
+  assert.equal(minute[stop.indexOf(net.stop.get('2125'))],9*60+37)
+}
 const signs=new Set(net.runs.map(r=>r.label+' '+r.text));
 for(const name of ['A1 1-SUN PRAIRIE','D2 2-AIRPORT','80 MEMORIAL UNION','84 EAGLE HEIGHTS VIA U.W. CAMPUS'])
   assert.ok(signs.has(name),name);
+// On January 18 most D2 buses go on to Epic, at the minutes of a Saturday.
+{
+  const west=kind=>runsOf(net,kind).filter(r=>r.line.key==='D west');
+  const epic=west('holiday').filter(r=>r.text==='2-EPIC CAMPUS').length;
+  assert.equal(epic,13);
+  assert.deepEqual(west('holiday').map(r=>r.minute),west('saturday').map(r=>r.minute))
+}
 for(const r of net.runs){
   assert.ok(!/ or |ending|stop/i.test(r.text));
   assert.ok(r.s.length>1&&r.s.length===r.minute.length&&r.s.length===r.stop.length);

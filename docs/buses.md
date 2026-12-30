@@ -43,7 +43,8 @@ If a file with bus data cannot be loaded there are no buses, and the streets kee
 - Detours. The game shows the published routes. Route 80 has used West Johnson and North Mills Streets since October 26, 2026, and Routes J and O skip stop 0269 on North Brooks Street.
 - Delays, cancelled trips and live positions. Only printed minutes are the City's. The stops between them have no printed time.
 - December 31 uses a weekday in a UW break, without Route 84. The holiday page names another mix for Route 80 that day.
-- January 18 is put together from Saturday and, for Route 80, a weekday in a UW break until midnight. June 19 uses the same day.
+- January 18 is put together from Saturday, the modified reduced table on the page of Route D for its westbound buses, and, for Route 80, a weekday in a UW break until midnight. June 19 uses the same day.
+- The printed point of Route 84 named "Highland & UW Hospital" is taken to be stop 2125, where the City counts riders of that route. Which pole it means is printed nowhere.
 - In UW breaks the page prints eight trips of Route 28 to UW Hospital that the City's trip list does not have. They are left out.
 - Route C turns around near UW Hospital. Its way there is an estimate, and so are all drives of empty buses.
 - "1:05 am" on the weekend pages of Route 80 is a misprint for 1:05 pm.

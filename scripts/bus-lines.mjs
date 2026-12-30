@@ -146,7 +146,8 @@ const minute=t=>{
   const [,h,m,half]=/^(\d+):(\d\d)([ap])$/.exec(t)??fail('no time: '+t);
   const v=h%12*60+ +m+(half==='p'?720:0);return v<240?v+1440:v
 };
-const kindsOfDay=['class','friday','saturday','sunday','break','break-saturday','break-sunday'];
+const kindsOfDay=['class','friday','saturday','sunday','break','break-saturday',
+  'break-sunday','holiday'];
 const texts=[],groups=new Map();let trips=0;
 for(const t of times.tables){
   const n=lines.findIndex(l=>l.key===t.line),l=net.lines[n]??fail('no line '+t.line);
