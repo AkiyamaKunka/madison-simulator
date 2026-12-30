@@ -1,0 +1,219 @@
+// The buses around the visitor. All buses of Madison follow the stored day
+// by Madison's clock. The ones within 250 m react to people, cars and each
+// other, and are drawn.
+import * as T from 'three';
+import {roughly,readPlan} from './bus-plan.js';
+import {BusClock,dayKind} from './bus-clock.js';
+import {network} from './bus-net.js';
+import {overlap,stand} from './bus-chassis.js';
+import {tuneSignals} from './road-controls.js';
+import {Bus,drive,meet,untie} from './bus-driver.js';
+import {upperLevel} from './overpasses.js';
+import {Coaches} from './bus-body.js';
+import {unpack,clamp} from './geo.js';
+
+const NEAR=250,GONE=270,UNSEEN=200,STEP=.1,SLOWLY=60;
+const SIGHT=[130,190,230],WHEEL=.48; // how far one sees them, by quality
+const words=b=>JSON.parse(new TextDecoder().decode(b));
+const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+export class Buses{
+  constructor(traffic,{clock=new BusClock(),read=unpack}={}){
+    this.traffic=traffic;this.world=traffic.world;this.clock=clock;this.read=read;
+    this.near=[];this.spare=[];this.wins=new Map();this.duties=[];this.net=this.day=null;
+    this.last={x:1e9,z:1e9};this.still=0
+  }
+  // Lines and times once, then the stored day of today. If a file is missing
+  // there are no buses, and all else goes on. A pause tries again.
+  async open(date){
+    this.date=date;
+    try{
+      if(!this.net){
+        this.clock.check?.();
+        const files=['bus-lines','bus-times'].map(n=>this.read(n));
+        this.net=network(...(await Promise.all(files)).map(words))
+      }
+      const day=dayKind(date,this.net.calendar);
+      const plan=readPlan(await this.read('bus-'+day.kind),this.net);
+      if(this.date!==date)return;
+      this.day=day;this.clear();this.duties=plan.duties
+    }catch(e){this.failed=true;console.warn('No buses: '+e.message)}
+  }
+  update(camera,time,dt,q,actors,walker=camera.position){
+    // whoever rides a bus has moved it already, ahead of the camera
+    if(!dt||this.time!==time)this.step(time,dt,actors,walker);
+    this.draw(camera,q)
+  }
+  /** Moves the buses. walker: where the visitor is, if not at the camera. */
+  step(time,dt,actors,walker){
+    const {clock,traffic}=this;clock.tick(dt);this.time=time;
+    const {second}=clock,jump=clock.jumped&&second!==this.second;this.second=second;
+    // Lamps, cars and buses all read the same clock.
+    tuneSignals(second-time);
+    if(this.date!==clock.date||jump&&this.failed){this.failed=false;this.open(clock.date)}
+    if(jump)this.clear();
+    this.enter(second,walker,dt);
+    const cars=traffic.group.visible&&traffic.flow?.units||[];
+    const {near}=this,users=this.people(walker,dt,actors);
+    const waiting=this.still>1.5?walker:null;
+    const n=dt?Math.ceil(dt/STEP):0,h=dt/n;
+    for(let i=1;i<=n;i++){
+      const ago=dt-i*h;
+      for(const b of near)b.look();
+      for(const b of near){
+        if(b.over)continue;
+        for(const p of users)b.meets(p);
+        for(const v of cars)b.follows(v)
+      }
+      for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){
+        const a=near[i],b=near[j];
+        if((a.loose||b.loose)&&!a.over&&!b.over&&far(a,b)<140)meet(a,b,this.wins)
+      }
+      for(const b of near)if(b.stuck>3)untie(b);
+      for(const b of near)if(!b.over)drive(b,second-ago,time-ago,h,waiting)
+    }
+    for(const b of near)this.fade(b,walker,dt);
+    if(near.some(b=>b.gone))this.near=near.filter(b=>!b.gone||this.leave(b));
+    for(const b of this.near){
+      b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y
+    }
+  }
+  clear(){for(const b of this.near)this.leave(b);this.near=[]}
+  // Another bus gets its body: a new one would hold up the picture.
+  leave(b){if(b.skin)this.spare.push(b.skin);b.skin=null}
+  // Buses that come within 250 m. A line is unfolded when its first bus does:
+  // at most one in a frame.
+  enter(second,at,dt){
+    const known=new Set(this.near.map(b=>b.duty)),p={};let opened=false;
+    for(const d of this.duties){
+      if(d.begin>second)break;
+      if(d.end<second||known.has(d)||!roughly(d,second,p)||far(p,at)>NEAR||
+        this.day.off.includes(p.leg.run.route))continue;
+      if(!p.line.x){if(opened)continue;opened=true}
+      const b=new Bus(d,second);b.alpha=dt?0:1;
+      b.calm=!p.leg.run.enters&&second-d.begin<5;
+      this.near.push(b);this.placed(b,at)
+    }
+  }
+  // A bus has come to its place of the stored day. If a late one is still
+  // there, that one goes to its own place too: both are out of sight.
+  placed(b,at){
+    b.fresh=true;
+    for(const o of this.near)
+      if(o!==b&&o.loose&&far(o,at)>UNSEEN-30&&overlap(o,b)>-3&&o.toPlan(this.second))
+        this.placed(o,at)
+  }
+  /** The visitor and the people of the game, as in the rules for cars. */
+  people(walker,dt,actors){
+    const {last}=this,{x,z}=walker,list=[];
+    let vx=0,vz=0;
+    if(dt){
+      vx=(x-last.x)/dt;vz=(z-last.z)/dt;last.x=x;last.z=z;
+      if(!(vx*vx+vz*vz<169))vx=vz=0
+    }
+    list.push({x,z,y:walker.y-1.7,vx,vz,radius:.59});
+    this.still=vx*vx+vz*vz<.4?this.still+dt:0;
+    for(const [agent,{mesh}] of actors){
+      if(!mesh.visible||agent.seated)continue;
+      const {x,y,z}=mesh.position,v=agent.idle?0:agent.speed,a=mesh.rotation.y;
+      list.push({x,y,z,vx:v*Math.sin(a),vz:v*Math.cos(a),radius:agent.ride?.81:.45})
+    }
+    return list
+  }
+  // Nothing appears or goes in sight at once.
+  fade(b,at,dt){
+    const away=far(b,at),{leg,duty}=b,{second}=this;
+    const inside=!leg.run.leaves&&!duty.legs[leg.n+1];
+    b.blank=inside&&b.s>leg.s[leg.to-1]-.2&&b.open>6||b.over;
+    if(b.over||b.quit||b.blank&&!b.loose&&second>duty.end-4){
+      b.alpha-=dt/(away<SLOWLY?4:.6);
+      if(b.alpha>0)return;
+      if(b.over||b.blank||!b.toPlan(second))b.gone=true;else this.placed(b,at);
+      b.quit=false;b.alpha=0;return
+    }
+    b.alpha=Math.min(1,b.alpha+dt/(b.calm&&away<SLOWLY?4:.4));
+    if(this.day.off.includes(leg.run.route))b.quit=true;
+    if(away>GONE&&(!b.loose||far(roughly(duty,second)??b,at)>GONE))b.gone=true;
+    else if(b.loose&&away>UNSEEN&&far(roughly(duty,second)??b,at)>UNSEEN){
+      if(b.toPlan(second))this.placed(b,at);else b.gone=true
+    }
+    // Held up for much longer than anybody was in its way: start again.
+    else if(b.late-b.debt>90&&away>SLOWLY)b.quit=true
+  }
+  /** Cars see a bus as one more vehicle in each lane that it touches. In a
+   *  junction that includes the next 16 m of its way, unless a car is there.
+   *  Called when all cars have their places, before they move. */
+  share(flow,time){
+    const cars=flow.units;
+    const reset=!this.shared||time<this.shared||time>this.shared+2;this.shared=time;
+    for(const l of flow.lanes)l.units=l.units.filter(v=>!v.guest);
+    for(const b of this.near){
+      if(b.over)continue;
+      const f=b.s+b.kind.front,spots=[],p={};
+      for(let i=0;i<b.discs;i+=2)spots.push(b.disc[i],b.disc[i+1]);
+      const light=b.line.lights.findLast(o=>o.s<f+1),way=[];
+      if(light!==b.behind){b.behind=light;b.entered=time}
+      if(light&&f<light.s+30)for(let e=2;e<=16;e+=1.5){b.line.at(f+e,p);way.push(p.x,p.z)}
+      for(const l of flow.lanes){
+        const span=(list,o=[1e9,-1e9])=>{
+          for(let i=0;i<list.length;i+=2){
+            const s=l.project(list[i],list[i+1]);if(s<0||s>l.length)continue;
+            l.at(s,p);
+            if(Math.hypot(p.x-list[i],p.z-list[i+1])<2.35){
+              o[0]=Math.min(o[0],s);o[1]=Math.max(o[1],s)
+            }
+          }
+          return o
+        };
+        let o=span(spots);const w=span(way);
+        if(w[1]>=w[0]&&!l.units.some(v=>!v.guest&&v.s+v.half>w[0]-1.7&&v.s-v.half<w[1]+1.5))
+          o=span(way,o);
+        if(o[1]<o[0])continue;
+        const s=(o[0]+o[1])/2,q=l.at(s);
+        l.units.push({...q,lane:l,bus:true,guest:true,s,half:(o[1]-o[0])/2+1.27,width:1.27,
+          speed:Math.max(0,b.speed*(q.dx*b.dx+q.dz*b.dz)),entered:b.entered??-1e6,blocked:Infinity})
+      }
+    }
+    // Cars start at fixed places, and buses come where the clock has them.
+    if(reset||this.near.some(b=>b.fresh))for(const v of cars)this.part(v,cars);
+    for(const b of this.near)b.fresh=false
+  }
+  // Moves a car away that stands in a bus.
+  part(v,cars){
+    const box={boxes:[v]},{lane}=v;
+    if(!this.near.some(b=>overlap(b,box)>-.4))return;
+    const free=s=>s>0&&s<lane.length&&lane.units.every(o=>o===v||Math.abs(o.s-s)>o.half+v.half+3)&&
+      cars.every(o=>o===v||far(o,lane.at(s))>7);
+    for(let d=6;d<lane.length;d+=4)for(const s of [v.s-d,v.s+d])if(free(s)){
+      v.s=s;v.speed=0;lane.at(s,v);return
+    }
+  }
+  draw(camera,q){
+    const {traffic}=this,{x,z}=camera.position,sight=SIGHT[q]??190;
+    if(!this.coaches){
+      if(!this.near.length)return;
+      const group=new T.Group();group.name='Buses';traffic.group.parent.add(group);
+      this.coaches=new Coaches(group,traffic.light,this.world)
+    }
+    for(const b of this.near){
+      // Nobody sees a bus from the inside, or one at the end of its line.
+      let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
+      if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
+        const u=p.x-o.x,v=p.z-o.z;
+        const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
+        fade=Math.min(fade,clamp((out-.08)*2.76))
+      }
+      b.fade=fade;if(fade<=0)continue;
+      const {line,s}=b,left=b.door>0&&line.stops.some(o=>o.left&&Math.abs(o.s-s)<9);
+      b.doors={right:left?0:b.door,left:left?b.door:0};
+      b.sign=b.blank?null:b.run;b.turn=b.distance/WHEEL%(2*Math.PI);
+      b.skin??=this.body(b.kind);b.skin.pose(b)
+    }
+    this.coaches.update(camera,q)
+  }
+  body(kind){
+    const i=this.spare.findIndex(o=>o.size===kind);
+    if(i>=0)return this.spare.splice(i,1)[0];
+    const o=this.coaches.createBody(kind);o.size=kind;return o
+  }
+}

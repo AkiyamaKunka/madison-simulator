@@ -8,12 +8,14 @@ import {onGrade} from './life-traffic.js';
 // the traffic simulator still updates even if it has culled the body draw.
 const colorways=new WeakMap();
 function streetModel(traffic,v){
-  const g=traffic.geometryFor(v,false),key=v.bus?0:carPaint(v.seed);
+  return paintedModel(traffic.geometryFor(v,false),v.bus?0:carPaint(v.seed),v.bus)
+}
+function paintedModel(g,key,bus){
   if(!colorways.has(g))colorways.set(g,new Map());
   const library=colorways.get(g);
   if(library.has(key))return library.get(key);
   const {tile,position,tint}=g.attributes;
-  const colors=tint.array.slice(),tone=v.bus?[1,1,1]:rgb(key);
+  const colors=tint.array.slice(),tone=bus?[1,1,1]:rgb(key);
   for(let j=0;j<tile.count;j++){
     const id=Math.round(-tile.getX(j));
     if(id===2||id===9||id===10||id===12){
@@ -68,6 +70,12 @@ export class VehicleField{
         if(d<(v.bus?28:21)**2&&Math.min(v.s,v.lane.length-v.s)>4.5)near.push({d,v})
       }
     }
+    // the rigid parts of the buses, which bend between them
+    for(const b of traffic?.buses?.near??[])if(b.fade>.5)
+      for(const m of b.skin?.rigid??[]){
+        const {x,z}=m.position,d=(eye.x-x)**2+(eye.z-z)**2;
+        if(d<28**2)near.push({d,m})
+      }
     if(eye.y<16)for(const unit of game.lake.fleet){
       const d=unit.boat.position.distanceToSquared(eye);
       if(d<33*33)near.push({d,unit})
@@ -75,8 +83,11 @@ export class VehicleField{
     near.sort((a,b)=>a.d-b.d);
     const pieces=[];
     for(let j=0;j<Math.min(near.length,limit);j++){
-      const {v,unit}=near[j];
-      if(v){
+      const {v,m,unit}=near[j];
+      if(m){
+        m.updateWorldMatrix(true,false);
+        pieces.push({matrix:m.matrixWorld,model:paintedModel(m.far??m.geometry,0,true)})
+      }else if(v){
         const slot=this.slots[j];
         onGrade(traffic.world,v,slot);slot.updateMatrix();
         pieces.push({matrix:slot.matrix,model:streetModel(traffic,v)})
