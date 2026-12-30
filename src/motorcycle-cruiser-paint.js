@@ -1,24 +1,19 @@
 // Paint and lamps of the chrome cruiser, drawn for this game: thin red lines
 // on dark red metallic, one slim silver spear on each side of the tank, and
 // lamps that shine as rings. p is the place on the machine.
+
+// The lines as points in z and y, seen from the side. Where one runs straight up,
+// it crosses over the middle to the other side.
+const trace=(...line)=>line.slice(1).map((p,i)=>`d=min(d,ownLine(q,vec2(${line[i]}),vec2(${p})));`).join('');
 export const paint=`
 float ownLine(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
-// Seen from the side the lines are drawn in z and y. Where one runs straight up,
-// it crosses over the middle to the other side.
 float ownStripe(vec2 q,float x){
   float d=9.;
-  if(q.x>.5){
-    d=min(ownLine(q,vec2(1.05,.596),vec2(.738,.596)),min(ownLine(q,vec2(.738,.596),vec2(.717,.606)),ownLine(q,vec2(.717,.606),vec2(.702,.626))));
-    d=min(d,ownLine(q,vec2(.702,.626),vec2(.698,.70)));
-  }else if(q.x<-.5){
-    d=min(ownLine(q,vec2(-.55,.679),vec2(-.900,.679)),min(ownLine(q,vec2(-.900,.679),vec2(-.926,.689)),ownLine(q,vec2(-.926,.689),vec2(-.942,.712))));
-    d=min(d,ownLine(q,vec2(-.942,.712),vec2(-.946,.78)));
-  }else if(q.y>.77&&x>.012){
-    d=min(ownLine(q,vec2(.36,.801),vec2(.291,.801)),min(ownLine(q,vec2(.291,.801),vec2(.274,.814)),ownLine(q,vec2(.274,.814),vec2(.257,.843))));
-    d=min(d,min(ownLine(q,vec2(.257,.843),vec2(.236,.859)),ownLine(q,vec2(.236,.859),vec2(.205,.8635))));
-    d=min(d,min(ownLine(q,vec2(.205,.8635),vec2(.120,.8450)),ownLine(q,vec2(.120,.8450),vec2(.020,.8070))));
-    d=min(d,min(ownLine(q,vec2(.020,.8070),vec2(-.012,.7935)),min(ownLine(q,vec2(-.012,.7935),vec2(-.032,.7930)),ownLine(q,vec2(-.032,.7930),vec2(-.042,.83)))));
-  }
+  if(q.x>.5){${trace([1.05,.596],[.738,.596],[.717,.606],[.702,.626],[.698,.70])}}
+  else if(q.x<-.5){${trace([-.55,.679],[-.900,.679],[-.926,.689],[-.942,.712],[-.946,.78])}}
+  else if(q.y>.77&&x>.012){${trace([.36,.801],[.291,.801],[.274,.814],[.257,.843],[.236,.859],[.205,.8635],[.120,.8450],[.060,.8250],
+    // A round corner on top of the tank, close to the seat.
+    [.012,.8076],[-.001,.7992],[-.0127,.7941],[-.0220,.7928],[-.0279,.7943],[-.0300,.7978],[-.0305,.83])}}
   return d;
 }
 vec3 livery(vec3 b,vec3 p){

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {Shape,joints,paint,plastic,rubber,lamp,brake,amber,vinyl,disc,mirror,clear,visor,tread,chrome} from '../src/motorcycle-shape.js';
 import {cruiser} from '../src/motorcycle-cruiser.js';
+import {paint as livery} from '../src/motorcycle-cruiser-paint.js';
 import {Engine} from '../src/motorcycle-engine.js';
 import {drawn} from './motorcycle-dash-ink.mjs';
 
@@ -134,6 +135,12 @@ const side=(s,z,y)=>seen([s*2,y,z],[-s,0,0]),front=(x,y)=>seen([x,y,3],[0,0,-1])
     const arrow=marks.filter(([,v])=>v<-.015).map(([u])=>u),out=Math.max(...arrow),into=Math.min(...arrow);
     assert.equal(arrow.length,7,'an arrow');assert(arrow.filter(u=>out-u<.001).length===1&&arrow.filter(u=>u-into<.001).length===2,'the arrow points outward')
   }
+}
+// ---- The red line on the tank bends softly in front of the seat
+{
+  const points=[...livery.matchAll(/vec2\((-?[\d.]+),(-?[\d.]+)\),vec2\((-?[\d.]+),(-?[\d.]+)\)/g)].map(q=>q.slice(1).map(Number)).filter(([z,,to])=>Math.abs(z)<.4&&Math.abs(to)<.4);
+  assert(points.length>8,'the line on the tank');
+  points.slice(1).forEach(([z,y,to,high],i)=>{const [a,b]=points[i],turn=Math.atan2(high-y,to-z)-Math.atan2(y-b,z-a);if(z<.1)assert(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<50*RAD,'a hard corner at '+z)})
 }
 // ---- Its dash: a dial from 0 to 130 mph with a needle, and a window with the numbers
 {
