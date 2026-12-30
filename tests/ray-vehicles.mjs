@@ -8,7 +8,8 @@ import {Traffic} from '../src/life-traffic.js';
 import {VehicleField} from '../src/ray-vehicles.js';
 import {refitPeople,motionRows} from '../src/ray-people.js';
 import {Coaches} from '../src/bus-body.js';
-import {body,vehicles} from '../src/bus-chassis.js';
+import {body,place,vehicles} from '../src/bus-chassis.js';
+import {network} from '../src/bus-net.js';
 
 const load=x=>gunzipSync(readFileSync('public/world/'+x+'.gz'));
 const h=load('height'),w=new Campus(JSON.parse(load('campus')),new Int16Array(h.buffer,h.byteOffset,h.length/2));
@@ -28,11 +29,10 @@ function check(){
   assert(!data.some(x=>!isFinite(x)));
   const boxes=[];
   let root=range.x;
-  for(const [i,p] of parts.entries()){
+  for(const p of parts){
     const k=4*root;
     const box=new T.Box3(new T.Vector3().fromArray(data,k),new T.Vector3().fromArray(data,k+4));
-    // two parts of one shape share this buffer: it holds the last one
-    if(!parts.some((q,j)=>j>i&&q.model===p.model))assert(box.containsPoint(new T.Vector3().fromArray(p.model.output,p.model.faces[4])));
+    assert(box.containsPoint(new T.Vector3().fromArray(p.model.output,p.model.faces[4])));
     root=data[k+3];boxes.push(box);
   }
   assert.equal(root,range.y);
@@ -59,21 +59,20 @@ for(const v of traffic.flow.units){
   assert(Math.hypot(mid.x-v.x,mid.z-v.z)<1.2);
   assert(box.getSize(new T.Vector3()).y>1)
 }
-// Buses are not part of the car traffic. Each rigid part of one is traced.
+// Buses are not part of the car traffic. Each body of one is traced, also
+// where a long one bends.
 traffic.group.visible=false;
-const all=new Coaches(scene,light,w,{wallGrid:{value:null}});
-for(const kind of [vehicles.short,vehicles.long]){
-  const b=Object.assign(body(kind),{fade:1,turn:0,braking:0,doors:{right:0,left:0}});
-  const [front,rear]=b.boxes,at=(o,x)=>Object.assign(o,{x,z:409,dx:-1,dz:0,half:rear?4.8:6});
-  at(b,9);at(front,9);if(rear)at(rear,18.6);
-  b.stand={bodies:b.boxes.map(o=>({y:w.floor(o.x,o.z),pitch:0,roll:0}))};
-  b.skin=all.createBody(kind);b.skin.pose(b);traffic.buses={near:[b]};
-  c.position.set(9,w.floor(9,409)+1.68,409);
+const net=network(JSON.parse(load('bus-lines'))),all=new Coaches(scene,light,w,{wallGrid:{value:null}});
+for(const [key,s,kind] of [['80 short loop',5525,'long'],['28 west',900,'short']]){
+  const b=place(body(vehicles[kind]),net.lines.find(l=>l.key===key),s);
+  b.skin=all.createBody(kind);b.skin.pose(b);b.fade=1;traffic.buses={near:[b]};
+  if(kind==='long')assert(b.dx*b.ex+b.dz*b.ez<.95,'bends');
+  c.position.set(b.x,w.floor(b.x,b.z)+1.68,b.z);
   const boxes=check();assert.equal(boxes.length,b.boxes.length);
-  for(const [i,o] of b.boxes.entries()){
-    const mid=boxes[i].getCenter(new T.Vector3());
-    assert(Math.hypot(mid.x-o.x,mid.z-o.z)<1.2);
-    assert(boxes[i].getSize(new T.Vector3()).y>2.5)
+  for(const o of b.boxes){
+    const mid=v=>v.getCenter(new T.Vector3()),away=v=>Math.hypot(mid(v).x-o.x,mid(v).z-o.z);
+    const box=boxes.reduce((a,v)=>away(v)<away(a)?v:a);
+    assert(away(box)<.6,`${kind} ${away(box)}`);assert(box.getSize(new T.Vector3()).y>2.8)
   }
   b.fade=0;assert.deepEqual(field.update(game,2),[])
 }

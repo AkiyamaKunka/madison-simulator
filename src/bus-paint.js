@@ -102,6 +102,30 @@ export function coachFinish(uniforms){
   return pair
 }
 
+// The same colours for one point of the side, without the narrow stripes.
+function plain(d,y,long){
+  const inside=long?d>3.94+(3.3-y)*.68&&d<11.47+(3.3-y)*.46:
+    y<2.42||d>8.25+(y-.3)*.42;
+  return inside?[.92,.92,.9]:long?[.066,.176,.361]:[.108,.272,.56]
+}
+/** One body of a far shape with its paint in the faces, for the rays, which
+ *  know no shader: {position, color, ids}. rear: the one behind the joint. */
+export function plainBody(g,kind,rear){
+  const {position,tint,tile,uv}=g.attributes,color=tint.array.slice(),ids=[];
+  const id=g.index.array,long=kind==='long',joint=coaches.long.nose-coaches.long.joint;
+  for(let i=0;i<id.length;i+=3){
+    const v=[id[i],id[i+1],id[i+2]],mean=f=>(f(v[0])+f(v[1])+f(v[2]))/3;
+    if(long&&mean(k=>position.getZ(k))<joint!==rear)continue;
+    ids.push(...v);
+    const what=Math.round(-tile.getX(v[0]));
+    // paint, then windows, then the dark signs
+    const c=what===20?plain(mean(k=>uv.getX(k)),mean(k=>uv.getY(k)),long):
+      what===13||what===19?[.154,.207,.246]:what===11||what>21?[.04,.04,.04]:null;
+    if(c)color.set(c,v[0]*3)
+  }
+  return {position:position.array,color,ids}
+}
+
 // The shadow of the cars knows one coach length. Here each body has its own
 // half length and axle place, packed into the unused height channel. Each of
 // the two bodies of a long bus also knows the other: where both shade the

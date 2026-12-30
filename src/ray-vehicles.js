@@ -3,19 +3,18 @@ import {rigidModel} from './ray-people.js';
 import {rgb} from './mesh.js';
 import {carPaint} from './life-motor.js';
 import {onGrade} from './life-traffic.js';
+import {plainBody} from './bus-paint.js';
 
 // Reuse the complete far geometry, including the tyres. Behind the player
 // the traffic simulator still updates even if it has culled the body draw.
 const colorways=new WeakMap();
 function streetModel(traffic,v){
-  return paintedModel(traffic.geometryFor(v,false),v.bus?0:carPaint(v.seed),v.bus)
-}
-function paintedModel(g,key,bus){
+  const g=traffic.geometryFor(v,false),key=v.bus?0:carPaint(v.seed);
   if(!colorways.has(g))colorways.set(g,new Map());
   const library=colorways.get(g);
   if(library.has(key))return library.get(key);
   const {tile,position,tint}=g.attributes;
-  const colors=tint.array.slice(),tone=bus?[1,1,1]:rgb(key);
+  const colors=tint.array.slice(),tone=v.bus?[1,1,1]:rgb(key);
   for(let j=0;j<tile.count;j++){
     const id=Math.round(-tile.getX(j));
     if(id===2||id===9||id===10||id===12){
@@ -28,6 +27,17 @@ function paintedModel(g,key,bus){
   const model=rigidModel(position.array,colors,g.index.array);
   library.set(key,model);
   return model
+}
+
+// Rays cannot bend a mesh, so each body of a long bus is a model of its own.
+const coaches=new WeakMap();
+function coachModel({all,kind},i){
+  const g=all.shape(kind,false),list=coaches.get(g)??[];coaches.set(g,list);
+  if(!list[i]){
+    const {position,color,ids}=plainBody(g,kind,i>0);
+    list[i]=rigidModel(position,color,ids)
+  }
+  return list[i]
 }
 
 // Preserve the largest panels of sail and gelcoat, taking the cut from the
@@ -70,11 +80,10 @@ export class VehicleField{
         if(d<(v.bus?28:21)**2&&Math.min(v.s,v.lane.length-v.s)>4.5)near.push({d,v})
       }
     }
-    // the rigid parts of the buses, which bend between them
-    for(const b of traffic?.buses?.near??[])if(b.fade>.5)
-      for(const m of b.skin?.rigid??[]){
-        const {x,z}=m.position,d=(eye.x-x)**2+(eye.z-z)**2;
-        if(d<28**2)near.push({d,m})
+    for(const {skin,boxes,fade} of traffic?.buses?.near??[])
+      if(skin&&fade>.5)for(const [i,o] of boxes.entries()){
+        const d=(eye.x-o.x)**2+(eye.z-o.z)**2;
+        if(d<28*28)near.push({d,skin,i})
       }
     if(eye.y<16)for(const unit of game.lake.fleet){
       const d=unit.boat.position.distanceToSquared(eye);
@@ -83,10 +92,10 @@ export class VehicleField{
     near.sort((a,b)=>a.d-b.d);
     const pieces=[];
     for(let j=0;j<Math.min(near.length,limit);j++){
-      const {v,m,unit}=near[j];
-      if(m){
-        m.updateWorldMatrix(true,false);
-        pieces.push({matrix:m.matrixWorld,model:paintedModel(m.far??m.geometry,0,true)})
+      const {v,skin,i,unit}=near[j];
+      if(skin){
+        const slot=this.slots[j];skin.along(i,slot);slot.updateMatrix();
+        pieces.push({matrix:slot.matrix,model:coachModel(skin,i)})
       }else if(v){
         const slot=this.slots[j];
         onGrade(traffic.world,v,slot);slot.updateMatrix();

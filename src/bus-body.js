@@ -5,7 +5,7 @@ import {clamp} from './geo.js';
 import {upperLevel} from './overpasses.js';
 import {roadEnvironment} from './life-traffic-surface.js';
 import {stand,vehicles} from './bus-chassis.js';
-import {coachGeometry,HUB} from './bus-coach.js';
+import {coachGeometry,coaches,HUB} from './bus-coach.js';
 import {coachFinish,CoachShadows} from './bus-paint.js';
 import {SignSheet} from './bus-signs.js';
 
@@ -109,6 +109,13 @@ class Coach{
       bend.w=Math.atan(b.roll-a.roll*c+a.pitch*s)
     }
     this.posed=true
+  }
+  /** Lays `slot` along body i, as if the whole unbent bus stood like that
+   *  body: the rays of ray-vehicles.js cannot bend a mesh. */
+  along(i,slot){
+    const o=this.boxes[i],p=this.planes[i],d=i?coaches.long.nose+o.half:0;
+    slot.position.set(o.x+o.dx*d,p.y+p.pitch*d+.009,o.z+o.dz*d);
+    slot.rotation.set(-Math.atan(p.pitch),Math.atan2(o.dx,o.dz),Math.atan(p.roll),'YXZ')
   }
   dispose(){
     this.mesh.removeFromParent();this.all.bodies.delete(this);
