@@ -74,7 +74,7 @@ const rules=[
   [/^(scripts\/portraits\.mjs|tests\/friends-)/, 'rooms visitors'],
   [/^src\/character/, 'rooms travel rides visitors layout'],
   // How long, wide and quick each motorcycle is.
-  [/^src\/motorcycle-(frame|garage|(sport|tourer|vfour|racer|cruiser)(-numbers)?)\.js$/, 'travel rides visitors roads'],
+  [/^src\/motorcycle-(frame|garage|sport|tourer|vfour|racer|cruiser)\.js$/, 'travel rides visitors roads'],
   [/^src\/(motorcycle|cockpit-gloves)/, 'travel rides visitors'],
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
   [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
