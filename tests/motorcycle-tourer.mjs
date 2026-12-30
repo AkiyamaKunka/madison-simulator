@@ -95,6 +95,46 @@ for(const s of [-1,1]){
   }
 }
 
+// Triangles sorted from right to left, so that each one meets only its neighbors.
+const list=({pos,idx,tile,col},m=new T.Matrix4())=>Array.from({length:idx.length/3},(_,k)=>{
+  const i=idx[3*k],p=[0,1,2].map(e=>new T.Vector3().fromArray(pos,3*idx[3*k+e]).applyMatrix4(m));
+  return {p,look:[tile[i],...[0,1,2].map(a=>col[3*i+a])],tri:new T.Triangle(...p),box:new T.Box3().setFromPoints(p)}
+}).sort((a,b)=>a.box.min.x-b.box.min.x);
+const beside=all=>{
+  const wide=Math.max(...all.map(t=>t.box.max.x-t.box.min.x));
+  return function*({box}){
+    let low=0,high=all.length;while(low<high){const k=low+high>>1;if(all[k].box.min.x<box.min.x-wide)low=k+1;else high=k}
+    for(;all[low]?.box.min.x<=box.max.x;low++)if(box.intersectsBox(all[low].box))yield all[low]
+  }
+};
+const hit=new T.Vector3(),ray=new T.Ray();
+{ // Nothing floats: each part touches another one or lies up to 4 mm above it.
+  const mesh=({attributes:{position,tile,tint},index})=>list({pos:position.array,tile:tile.array,col:Array.from(tint.array,v=>v/255),idx:index.array});
+  const all=[...mesh(g),...mesh(pane)].sort((a,b)=>a.box.min.x-b.box.min.x),around=beside(all),part=new Map(),end=k=>{while(part.get(k)!==k)k=part.get(k);return k};
+  const key=v=>v.toArray().map(q=>Math.round(q*1e5)).join(),far=new Map();
+  for(const t of all){const [a,b,c]=t.p.map(v=>{const k=key(v);if(!part.has(k))part.set(k,k);return end(k)});part.set(a,c);part.set(end(b),c)}
+  for(const t of all)t.part=end(key(t.p[0]));
+  const close=(a,b)=>a.p.some(v=>b.tri.closestPointToPoint(v,hit).distanceTo(v)<.004)||[0,1,2].some(k=>{
+    const from=a.p[k],to=a.p[(k+1)%3];ray.set(from,to.clone().sub(from).normalize());return ray.intersectTriangle(...b.p,false,hit)&&hit.distanceTo(from)<from.distanceTo(to)
+  });
+  for(const t of all)if(far.get(t.part)!==false){
+    far.set(t.part,t);for(const o of around({box:t.box.clone().expandByScalar(.004)}))if(o.part!==t.part&&(close(t,o)||close(o,t))){far.set(t.part,false);break}
+  }
+  for(const t of far.values())assert(!t,`a part floats at ${t&&t.p[0].toArray().map(v=>v.toFixed(3))}`);
+  // Seen along `way`, nothing covers these triangles.
+  const clear=(what,way,test)=>{
+    const own=all.filter(t=>test(t,t.p.map(v=>v.toArray())));assert(own.length>7,`${what} is missing`);
+    for(const t of own){t.tri.getMidpoint(ray.origin);ray.direction.set(...way(ray.origin));assert(!all.some(o=>o!==t&&ray.intersectTriangle(...o.p,false,hit)&&hit.distanceTo(ray.origin)<.1),`${what} is cut at ${ray.origin.toArray().map(v=>v.toFixed(3))}`)}
+  };
+  const light=t=>t.look[0]===plastic&&t.look[1]>.33;
+  clear('the gray band under the back pad',()=>[0,.45,.9],(t,p)=>light(t)&&p.every(([x,y,z])=>Math.abs(x)<.20&&y>.97&&y<1.14&&z<-.88&&z>-1.02)&&t.tri.getNormal(hit).z>.3);
+  clear('the bright welt of the seat',v=>[Math.sign(v.x),0,0],(t,p)=>light(t)&&p.every(([x,y,z])=>Math.abs(x)>.16&&y>.77&&y<.84&&z<-.55&&z>-.84));
+  // From ahead the painted housing hides the glass of a mirror and its black rim.
+  const back=all.filter(t=>[mirror,plastic].includes(t.look[0])&&t.p.every(v=>Math.abs(v.x)>.37&&v.y>1.03&&v.z>.41&&v.z<.47)),shell=all.filter(t=>t.look[0]===paint&&t.look[1]>.2&&t.p.every(v=>v.y>1));
+  assert(back.length>40,'the mirrors are missing');
+  for(const v of back.flatMap(t=>t.p)){ray.origin.set(v.x*.9995,v.y,2);ray.direction.set(0,0,-1);assert(shell.some(t=>ray.intersectTriangle(...t.p,false,hit)),`a mirror sticks out of its housing at ${v.toArray().map(q=>q.toFixed(3))}`)}
+}
+
 // ---- Lamps: a V of two headlamps, one round lamp in each engine cover, signals in the mirrors, red wedges behind
 {
   const lamps=parts(t=>t.id===lamp&&t.joint===0),where=(x0,x1,y0,y1,z0,z1)=>[-1,1].every(s=>lamps.points.some(([x,y,z])=>x*s>=x0&&x*s<=x1&&y>=y0&&y<=y1&&z>=z0&&z<=z1));
@@ -140,16 +180,7 @@ const only=test=>near2.filter(test).flatMap(t=>t.p);
   const knob=only(t=>[metal,steel,chrome].includes(t.id)&&t.p.every(p=>Math.abs(p[0])<.045&&p[2]>.20&&p[2]<.31&&p[1]>1.03));
   assert(knob.length>60,'the big knob is missing');near(span(knob,0)[1],.037,.006,'size of the knob');near((span(knob,0)[1]+span(knob,0)[0]),0,.002,'the knob is in the middle')
 }
-// Triangles sorted from right to left, so that each one meets only its neighbors.
-const list=({pos,idx,tile,col},m=new T.Matrix4())=>Array.from({length:idx.length/3},(_,k)=>{
-  const i=idx[3*k],p=[0,1,2].map(e=>new T.Vector3().fromArray(pos,3*idx[3*k+e]).applyMatrix4(m));
-  return {p,look:[tile[i],...[0,1,2].map(a=>col[3*i+a])],tri:new T.Triangle(...p),box:new T.Box3().setFromPoints(p)}
-}).sort((a,b)=>a.box.min.x-b.box.min.x);
-const still=list(seat),wide=Math.max(...still.map(t=>t.box.max.x-t.box.min.x)),hit=new T.Vector3(),ray=new T.Ray();
-function* around({box}){
-  let low=0,high=still.length;while(low<high){const k=low+high>>1;if(still[k].box.min.x<box.min.x-wide)low=k+1;else high=k}
-  for(;still[low]?.box.min.x<=box.max.x;low++)if(box.intersectsBox(still[low].box))yield still[low]
-}
+const still=list(seat),around=beside(still);
 { // The bars turn to both stops without going through the dash or the console.
   const turning=new Shape();model.steered(turning,[]);
   const through=(a,b)=>[0,1,2].some(k=>{
