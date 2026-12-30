@@ -67,6 +67,19 @@ for(const s of [1,-1]){
 near((part(disc,p=>p.z<0).max.z-part(disc,p=>p.z<0).min.z)/2,.1225,.004,'rear disc');
 assert(part(disc,p=>p.z<0).max.x<0&&part(chain).min.x>0,'rear disc on the right, chain on the left');
 near(part(tread).max.x,wheels.rear.w,.004,'the rear tire is the widest');
+// The model name, large and low and small above, lies whole on red paint on both sides
+// and climbs toward the back.
+{
+  const [big,small]=model.paint.match(/size=low\?([\d.]+):([\d.]+)/).slice(1).map(Number);
+  const spots=model.paint.match(/at=low\?vec2\((.*?)\):vec2\((.*?)\),q=/).slice(1).map(v=>v.match(/\?([\d.]+):([\d.]+)/g).map(w=>w.slice(1).split(':').map(Number)));
+  for(const [k,high] of [big,small].entries())for(const s of [1,-1]){
+    const [z,y]=spots[k].map(v=>v[s>0?0:1]);
+    for(let u=0;u<=2.6;u+=.2)for(const v of [0,.5,1]){
+      const at=[z-.955*s*u*high+.296*v*high,y+.296*s*u*high+.955*v*high],met=seen([s*2,at[1],at[0]],[-s,0,0]);
+      assert(met?.id===paint&&met.red,`the name runs off the paint at ${at.map(n=>n.toFixed(3))} on side ${s}`)
+    }
+  }
+}
 // An olive cover on the left, an open clutch with a red hub on the right.
 {
   const left=seen([2,.441,.111],[-1,0,0]),right=seen([-2,.42,.002],[1,0,0]);
