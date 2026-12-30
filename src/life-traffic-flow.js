@@ -5,8 +5,9 @@ import {trafficLanes} from './life-traffic-lanes.js';
 // Initial positions are world coordinates (east for EW, south for NS).
 // Keep long open intervals between small groups of cars. No turns or
 // lane changes near the bike strips, and no traffic on pedestrian ways.
+// The buses come from bus-fleet.js.
 function positions(l){
-  if(l.track==='bus')return [6.39,-408];
+  if(l.track==='bus')return [];
   if(l.ns)return l.sign>0?[229,395.15,505,643]:[718,582,432.73,299];
   if(l.sign<0)return l.track==='inner'?[282,138,-24,-246,-463,-676]:
     [365,172,47,-62,-279,-534,-737];

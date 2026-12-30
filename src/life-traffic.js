@@ -6,6 +6,7 @@ import {TrafficFlow} from './life-traffic-flow.js';
 import {motorGeometry} from './life-traffic-model.js';
 import {trafficFinish,coachSigns,roadEnvironment} from './life-traffic-surface.js';
 import {RoadShadows} from './life-traffic-shadow.js';
+import {Buses} from './bus-fleet.js';
 
 export function onGrade(w,v,mesh=v.mesh){
   const {x,z,dx,dz,bus}=v;
@@ -75,10 +76,12 @@ export class Traffic{
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
+    (this.buses??=new Buses(this)).update(...arguments);
     if(!this.group.visible)return;
     if(!this.flow)this.begin(time);
     else if(time<this.lastTime||time>this.lastTime+2)this.flow.reset(time);
     this.lastTime=time;
+    this.buses.share(this.flow,time);
     const users=this.vulnerable(camera,dt,actors);
     this.flow.step(time,Math.min(.25,dt),users);
     const look=camera.getWorldDirection(this.look);
