@@ -7,7 +7,7 @@ import * as T from 'three';
 import {MotorcycleCockpit} from '../src/motorcycle-cockpit.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {MotorcycleMirrors,mirrorVertex,mirrorFragment} from '../src/motorcycle-mirrors.js';
+import {MotorcycleMirrors,armOf,mirrorVertex,mirrorFragment} from '../src/motorcycle-mirrors.js';
 import {seatRider} from '../src/motorcycle-rider.js';
 import {People,animateStudent} from '../src/people.js';
 import {decodeVisitors} from '../src/visitor-library.js';
@@ -122,12 +122,14 @@ for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().
   const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:100}],length:100};
   await each((bike,model)=>{
   const seat=sit(bike,model),{mirrors}=seat,{middle,half}=mirrors,points=mirrors.u.limbs.value.map(v=>v.toArray()),arm=points.slice(0,3),glove=points.slice(3),joints=arm.map(p=>V(...p));
+  // The same from the pose alone, as for a motorcycle that brings no numbers of its own for this.
+  const posed=armOf({...bike,arm:undefined}).slice(0,3).map(p=>V(...p.toArray()));
   step(1,{},seat);
   for(const {id,style} of CHARACTERS){
     const agent={style,character:id,seed:style,scale:1,idle:true,paddling:true,speed:1,lane:0},actor=others.outfit(agent,2);
     animateStudent(actor,{x:0,z:0,y:0,d:3,dx:0,dz:1,travel:30,grade:0,fade:1,agent,steer:0,path},{floor:()=>0},1);seatRider(actor,bike,{time:1});
     const {larm,lfore}=actor.matrices,seen=[V().setFromMatrixPosition(larm),V().setFromMatrixPosition(lfore),V(0,.279,0).applyMatrix4(lfore)];
-    seen.forEach((p,i)=>{p.x=Math.abs(p.x);assert(p.distanceTo(joints[i])<.045,`${id} joint ${i}: ${p.toArray()}`)})
+    seen.forEach((p,i)=>{p.x=Math.abs(p.x);assert(p.distanceTo(joints[i])<.045,`${id} joint ${i}: ${p.toArray()}`);assert(p.distanceTo(posed[i])<.03,`${id} joint ${i} from the pose: ${posed[i].toArray()}`)})
   }
   const [a,b]=bike.grips.map(p=>V(...p)),grip=new T.Line3(a,b);
   for(const p of glove)assert(grip.closestPointToPoint(V(...p),true,V()).distanceTo(V(...p))<.02,'the glove is on the grip');

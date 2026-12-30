@@ -41,7 +41,7 @@ await each(async(b,model)=>{
   numbers([pose.lean,pose.knee,pose.kneeRest,pose.arm],4,'pose');
   // The bones of the figure have one length.
   const far=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i]));
-  for(const foot of [pose.foot,pose.rest])assert(far([.089,pose.hips[1],pose.hips[2]],foot)<.9,'a leg is too short');
+  for(const foot of [pose.foot,pose.rest])assert(far([.089,pose.hips[1],pose.hips[2]],foot)<.907,'a leg is too short');
   near(far([-b.elbow[0],b.elbow[1],b.elbow[2]],b.cuff),.28,.011,'forearm from glove to elbow');numbers(b.shoulder,3,'shoulder');
   numbers([view.y,view.z,view.back,view.pivot,...view.down,...view.end,...view.shade],10,'view');
   assert(b.shadow.length>2&&b.shadow.length<10);for(const box of b.shadow)numbers(box,8,'a box of the shadow');

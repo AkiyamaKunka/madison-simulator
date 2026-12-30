@@ -40,7 +40,7 @@ export function armOf({arm,pose,bar}){
   if(!arm){
     const {hips:[x,y,z],lean,hand,arm:swivel}=pose,c=Math.cos(lean),s=Math.sin(lean),upper=new T.Matrix4(),lower=new T.Matrix4();
     const root=new V(x+.191,y+.492*c+.040*s,z+.492*s-.040*c);
-    reachTarget(upper,lower,root,new V(...hand),.31,.279,-1,-swivel);
+    reachTarget(upper,lower,root,new V(...hand),.31,.279,-1,swivel);
     arm=[[...root,.060],[...new V().setFromMatrixPosition(lower),.052],[...hand,.041]]
   }
   return [...arm,[...bar(-1,[-46.6,12,12.7]),.043],[...bar(-1,[44.75,10,4.2]),.038]].map(p=>new T.Vector4(...p))

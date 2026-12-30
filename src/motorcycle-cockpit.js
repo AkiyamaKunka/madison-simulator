@@ -318,6 +318,10 @@ export class MotorcycleCockpit{
         // To the wearer's own axes: +x on the right, the road on -z.
         p.x*=-1;p.z*=-1
       });
+      // With wide bars the elbow, and then the end that is out of sight, give way before a sleeve
+      // gets too long or too short.
+      limb[1].sub(limb[0]).clampLength(.24,.345).add(limb[0]);
+      limb[2].sub(limb[1]).clampLength(.265,.387).add(limb[1]);
       this.arms.arm(s,...limb)
     }
   }
@@ -405,6 +409,6 @@ const mirrored=([x,y,z])=>[-x,y,z];
 function stance({cuff,lever,grip:{centre,along,above},...bike}){
   const elbow=mirrored(bike.elbow),shoulder=mirrored(bike.shoulder),forearm=unit(vec(cuff,elbow));
   const [hinge,leverAxis,palm,palmAxis]=[lever[0],above,centre,along].map(p=>new V(...mirrored(p)));
-  return {forearm,sleeve:[[plus(cuff,forearm,-.007),1],[elbow,.5],[plus(elbow,vec(elbow,shoulder),.6),0]],lever:hinge,leverAxis,palm,palmAxis}
+  return {forearm,sleeve:[[plus(cuff,forearm,-.007),1],[elbow,.5],[plus(elbow,unit(vec(elbow,shoulder)),.2985),0]],lever:hinge,leverAxis,palm,palmAxis}
 }
 const sight=new V(),turn=new T.Quaternion(),limb=[new V(),new V(),new V()];
