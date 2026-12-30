@@ -19,7 +19,7 @@ const root=[[.050,.858],[.075,.850],[.155,.789],[.150,.782],[.098,.812],[.080,.8
 const band=[[.6055,.7035],[.548,.7300],[.500,.7235],[.428,.7225],[.399,.7155],[.419,.694],[.480,.661],[.490,.641],[.529,.635]];
 const stripe=[[.490,.641],[.480,.661],[.419,.694],[.399,.7155],[.203,.6755],[.162,.6345],[.192,.6345],[.213,.6530],[.328,.6625],[.388,.6500],[.425,.6510]];
 const tail=[[-.624,.950],[-.691,.9735],[-.691,.955],[-.624,.926]];
-const tank=[[.080,.2575],[.078,.2880],[.063,.3190],[.040,.3440],[-.040,.3440],[-.063,.3190],[-.078,.2880],[-.080,.2575],[-.058,.2570],[-.031,.2635],[.031,.2635],[.058,.2570]];
+const tank=[[.079,.2370],[.077,.2750],[.063,.3130],[.040,.3440],[-.040,.3440],[-.063,.3130],[-.077,.2750],[-.079,.2370],[-.058,.2350],[-.031,.2430],[.031,.2430],[.058,.2350]];
 
 export const paint=`
 void ownEdge(vec2 q,vec2 a,vec2 b,inout float d,inout float s){
@@ -105,12 +105,12 @@ vec3 livery(vec3 b,vec3 p){
     vec3 a=mix(left?mid:hot,deep,smoothstep(1.1455-e,1.1455+e,c));
     b=mix(b,mix(a,left?hot:mid,smoothstep(1.1725-e,1.1725+e,c)),ownIn(ownTail(p.zy),e));
   }
-  if(p.y>.90&&p.z>.12&&p.z<.38&&x<.16){
+  if(p.y>.90&&p.z>.06&&p.z<.38&&x<.16){
     // Three colors in one flash on the cover ahead of the filler cap, and the
     // gap round that cover.
     vec2 q=p.xz;
-    vec3 a=mix(hot,deep,smoothstep(-e,e,dot(q-vec2(.010,.262),vec2(.776,.631))));
-    a=mix(a,cool*.35+mid*.65,smoothstep(-e,e,dot(q-vec2(.068,.256),vec2(.593,.805))));
+    vec3 a=mix(hot,deep,smoothstep(-e,e,dot(q-vec2(.010,.245),vec2(.776,.631))));
+    a=mix(a,cool*.35+mid*.65,smoothstep(-e,e,dot(q-vec2(.068,.242),vec2(.593,.805))));
     b=mix(b,a,ownIn(ownTank(q),e));
     b=mix(b,vec3(.07),ownIn(abs(ownSeam(vec2(x,p.z)))-.0008,max(e,.0004))*min(1.,.0020/max(e,.0004)));
   }

@@ -49,8 +49,14 @@ near(middle.at(-1)[1],1.205,.004,'top of the screen');
   const [z0]=span(glass.flatMap(t=>t.p),2),ear=glass.flatMap(t=>t.p).find(p=>p[2]===z0);
   near(Math.abs(ear[0]),.210,.01,'ear of the screen, sideways');near(ear[1],1.045,.012,'ear of the screen, height');near(z0,.335,.012,'ear of the screen')
 }
-for(const [z,y,id,what] of [[.27,.985,paint,'tank cover'],[.06,1.025,paint,'tank'],[-.05,1.0,paint,'tank'],[-.15,.92,paint,'end of the tank'],[-.27,.832,vinyl,'seat'],[-.42,.853,vinyl,'seat'],[-.60,1.0,vinyl,'pad on the hump'],[-.788,1.023,paint,'tail'],[-.857,1.029,paint,'end of the tail']]){
+for(const [z,y,id,what] of [[.27,.985,paint,'tank cover'],[0,1.022,paint,'tank'],[-.05,1.0,paint,'tank'],[-.15,.92,paint,'end of the tank'],[-.27,.832,vinyl,'seat'],[-.42,.853,vinyl,'seat'],[-.60,1.0,vinyl,'pad on the hump'],[-.788,1.023,paint,'tail'],[-.857,1.029,paint,'end of the tail']]){
   const t=above(0,z);near(t.at[1],y,.012,what);assert.equal(t.id,id,'surface of the '+what)
+}
+{ // From above the tank is broad between the knees and narrow at the seat. Half widths of its paint, read from
+  // a photo taken from behind and above, with heights from the side photo. The filler cap lies far back on it.
+  const edge=z=>{let x=.06;while(white(above(x,z)))x+=.002;return x};
+  for(const [z,x] of [[.187,.160],[.123,.212],[.079,.195],[.028,.171],[-.029,.146],[-.088,.121]])near(edge(z),x,.012,'half width of the tank at '+z);
+  const cap=Array.from({length:120},(_,i)=>.0+i*.002).filter(z=>above(0,z).id===metal);near((cap[0]+cap.at(-1))/2,.088,.012,'place of the filler cap');near(cap.at(-1)-cap[0],.110,.008,'size of the filler cap')
 }
 assert(!beside(1,-.728,.70)&&!beside(1,-.86,.75),'air between the rear tire and the tail');
 near(span(points(t=>t.id!==tread&&t.joint!==2),2)[0],-.998,.012,'the plate arm ends before the tire');
@@ -77,7 +83,7 @@ near(span(points(t=>t.id!==tread&&t.joint!==2),2)[0],-.998,.012,'the plate arm e
 
 // ---- Body: white upper parts, a black pan with a pointed front, the engine in between
 for(const s of [-1,1]){
-  for(const [z,y,x,what] of [[.35,.69,.243,'side panel'],[.50,.69,.240,'side panel'],[0,.74,.205,'panel under the tank'],[-.65,.94,.183,'tail']]){
+  for(const [z,y,x,what] of [[.35,.69,.243,'side panel'],[.50,.69,.240,'side panel'],[.10,.74,.207,'panel under the tank'],[-.06,.74,.155,'panel under the tank'],[-.65,.94,.183,'tail']]){
     const t=beside(s,z,y);assert(white(t),what+' is not white');near(t.at[0]*s,x,.015,what)
   }
   for(const [z,y,what] of [[.30,.30,'pan'],[.40,.20,'point of the pan'],[.15,.88,'pad beside the tank'],[-.70,.90,'side of the tail']])assert(dark(beside(s,z,y)),what+' is not black')
