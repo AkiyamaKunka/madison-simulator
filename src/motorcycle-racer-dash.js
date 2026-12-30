@@ -53,8 +53,8 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   text('mph',214,72,24,pale,600);
   // The posted limit as the sign at the roadside, amber when over it.
   if(limit){
-    box(316,166,72,92,8,'#f4f4ef',over?'#f0a63a':'#16181b',over?8:3);
-    text('LIMIT',352,189,19,'#16181b',700,'center');text(limit,352,241,54,'#16181b',700,'center')
+    box(318,160,68,84,8,'#f4f4ef',over?'#f0a63a':'#16181b',over?8:3);
+    text('LIMIT',352,181,18,'#16181b',700,'center');text(limit,352,229,50,'#16181b',700,'center')
   }
   box(412,150,82,82,8,'#1d2935');
   text(gear||'N',453,218,80,gear?white:'#5fdc4e',700,'center');

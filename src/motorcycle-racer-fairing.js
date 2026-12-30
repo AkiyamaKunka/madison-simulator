@@ -8,7 +8,8 @@ import * as T from 'three';
 import {vec,cross,unit,rgb} from './mesh.js';
 import {TAU} from './geo.js';
 
-export const white=0xf0f0f3,sky=0x3b8ad8,blue=0x2f6fc2,navy=0x13205a,red=0xe0362a,silver=0x9d9c95,matte=0x25262a,coal=0x141517,pads=0x2c2c2f;
+// The decor is drawn on white alone, not on the slightly darker plain white.
+export const white=0xf0f0f3,plain=0xe3e3e6,sky=0x3b8ad8,blue=0x2f6fc2,navy=0x13205a,red=0xe0362a,silver=0x9d9c95,matte=0x25262a,coal=0x141517,pads=0x2c2c2f;
 
 // ---- Panels from rows of points. They face away from a point inside, and
 // every twisted cell is cut along the diagonal that folds it less.
@@ -163,7 +164,11 @@ export function fairing(m,level=2){
   // is folded in before the dark begins.
   if(level){
     const lip=cowl.map((r,j)=>{const [x,y,z]=r[7],b=tuck[j];return [[x,y,z],[x-b*.55,y+.0012,z-.0015],[x-b,y-.004,z]]}),fold=level>1;
-    if(fold)pair(m,lip,white,shellPaint,[0,.60,.75],{crease:.7});
+    if(fold){
+      pair(m,lip,plain,paint,[0,.60,.75],{crease:.7});
+      // Its last end under the screen is white on both sides.
+      pair(m,cowl.slice(7).map(r=>[7,6,4].map(i=>[r[i][0]-.003,r[i][1]-.002,r[i][2]-.002])),plain,paint,[.5,1.2,1.2],{crease:.7})
+    }
     pair(m,cowl.map((r,j)=>[...(fold?[0,2,5]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?j<2?.026:.012:0)]),...(fold?[lip[j][2]]:[])]),coal,plastic,[.5,1.2,1.2])
   }
   // A black tray behind nose and lamps, for eyes that look in from the seat.
@@ -200,7 +205,7 @@ export function fairing(m,level=2){
   // A white edge runs along that wedge.
   const dark=level<2?wedge:wedge.map(([a,b,...r])=>[b.map((v,i)=>a[i]+(v-a[i])*.42),b,...r]);
   pair(m,thin(dark,level),matte,plastic,[.05,.60,.30],{across:1,along:fine});
-  if(level>1)pair(m,thin(wedge.map(([a],j)=>[a,dark[j][0]]),level),white,paint,[.05,.60,.30],{along:fine});
+  if(level>1)pair(m,thin(wedge.map(([[x,y,z]],j)=>[[x+.001,y-.005,z],dark[j][0]]),level),white,paint,[.05,.60,.30],{along:fine});
   // Inside of the nose, seen past the forks and through the screen.
   const floor=[[[0,.686,.852],[.092,.688,.808],[.128,.694,.772]],[[0,.700,.70],[.10,.698,.70],[.146,.696,.694]],[[0,.720,.50],[.12,.715,.50],[.200,.704,.50]]];
   for(const y of level?[.95,.40]:[.95])middle(m,floor,coal,plastic,[0,y,.65])
@@ -272,6 +277,6 @@ export function tank(m,level=2){
   // The cover stands 4 mm proud of the tank and is held by a screw on each side.
   const proud=([x,y,z],h=1)=>[x*(1+.022*h),y+.0042*h,z+(z>.33?.003*h:0)];
   middle(m,[0,1,2,3].map(t=>cover.map(r=>proud(r[t]))),white,paint,[0,.80,.20],{across:level>2?2:1,along:level>2?2:1,crease:1.2});
-  for(const s of [1,-1])shell(m,[1,-.4].flatMap(h=>round.map(p=>{const [x,y,z]=proud(p,h);return [s*x,y,z]})),round.slice(1).map((_,i)=>{const q=[i,i+1,i+1+round.length,i+round.length];return s>0?q:q.reverse()}),0xd9dadf,paint,{crease:.7});
+  for(const s of [1,-1])shell(m,[1,-.4].flatMap(h=>round.map(p=>{const [x,y,z]=proud(p,h);return [s*x,y,z]})),round.slice(1).map((_,i)=>{const q=[i,i+1,i+1+round.length,i+round.length];return s>0?q:q.reverse()}),plain,paint,{crease:.7});
   both(s=>{const at=[s*.1115,1.0098,.172],axis=[s*.36,.92,.05];if(level>2)dial(m,at,axis,[[.0095,.0006],[.0064,-.0006]],8,0x8f9196,steel);dial(m,at,axis,[[.0058,-.001],[.0054,.0014],[0,.0016]],6,0xc3c5c8,steel)})
 }

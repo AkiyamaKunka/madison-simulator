@@ -4,7 +4,7 @@ import {shell,loft,block,both,rod,sweep,plastic,metal,steel,shellPaint} from './
 import {vec,unit,cross,plus} from './mesh.js';
 import {racer} from './motorcycle-racer.js';
 import {fairing,tank,dial} from './motorcycle-racer-fairing.js';
-import {handlebars,mirrors,clocks,plate} from './motorcycle-racer-front.js';
+import {handlebars,mirrors,clocks,plate,screen as pane} from './motorcycle-racer-front.js';
 
 // A point beside a grip: u outward along it from its inner end, v up from it
 // and w back toward the rider.
@@ -66,11 +66,12 @@ function hoses(m){
   line([plate(.052,.474,-.004),plate(.078,.492,.004),[.094,.965,.520],[.104,.930,.540]],.0034);
 }
 
+export const screen=m=>pane(m,3);
 export function fixed(m){fairing(m,2);mirrors(m,3);clocks(m,3);tank(m,3)}
 export function steered(m,levers){
   handlebars(m,3,levers);switches(m);hoses(m);
   // The key, left in its lock.
   const tilt=-racer.size.rake;
-  block(m,plate(.031,.480,.029),[.0085,.014,.0026],tilt,0x9da0a3,steel);
-  block(m,plate(.031,.480,.041),[.0190,.018,.0062],tilt,0x1b1c1e,plastic,.0022)
+  block(m,plate(.031,.473,.018),[.0085,.010,.0026],tilt,0x9da0a3,steel);
+  block(m,plate(.031,.473,.025),[.0190,.011,.0062],tilt,0x232427,plastic,.0022)
 }

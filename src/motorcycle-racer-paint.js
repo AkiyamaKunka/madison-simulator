@@ -110,7 +110,7 @@ vec3 livery(vec3 b,vec3 p){
     // gap round that cover.
     vec2 q=p.xz;
     vec3 a=mix(hot,deep,smoothstep(-e,e,dot(q-vec2(.010,.262),vec2(.776,.631))));
-    a=mix(a,cool*.35+mid*.65,smoothstep(-e,e,dot(q-vec2(.064,.254),vec2(.593,.805))));
+    a=mix(a,cool*.35+mid*.65,smoothstep(-e,e,dot(q-vec2(.068,.256),vec2(.593,.805))));
     b=mix(b,a,ownIn(ownTank(q),e));
     b=mix(b,vec3(.07),ownIn(abs(ownSeam(vec2(x,p.z)))-.0008,max(e,.0004))*min(1.,.0020/max(e,.0004)));
   }

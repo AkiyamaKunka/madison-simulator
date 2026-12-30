@@ -1,7 +1,7 @@
 // Clear screen, bars, mirrors and dash of the white sport motorcycle, for the
 // view from outside and from its seat. Level 0 is the cheapest, 2 is for a
 // machine close by and 3 for the parts right under the rider's eyes.
-import {shell,whole,loft,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
+import {shell,net,whole,loft,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
 import {racer} from './motorcycle-racer.js';
 import {skin,middle,slab,dial,coal} from './motorcycle-racer-fairing.js';
 
@@ -25,15 +25,20 @@ const pane=[
 export function screen(m,level=2){
   // The bend beside the bubble keeps its edge, the bubble itself is round.
   const fine=level>1,rows=whole(fine?pane:(level?[0,2,4,6,8]:[0,4,8]).map(i=>(level?[0,2,3,4,6,7]:[0,2,4,7]).map(j=>pane[i][j]))),half=rows[0].length-1;
-  const across=Array.from({length:half},(_,i)=>{const k=i<half/2?half/2-1-i:i-half/2;return fine&&k<(level>2?5:4)?2:1}),along=level>2?2:fine?[1,1,1,1,1,1,2,1]:1;
+  const across=Array.from({length:half},(_,i)=>{const k=i<half/2?half/2-1-i:i-half/2;return fine&&k<4?2:1}),along=fine?[1,1,1,1,1,1,2,1]:1;
   const n=across.reduce((a,b)=>a+b)+1,long=(along.length?along.reduce((a,b)=>a+b):(rows.length-1)*along);
-  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across,along,crease:.8,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]})
+  skin(m,rows,0xdde4e8,clear,[0,.95,.35],{across,along,crease:.8,uv:(p,i)=>[(i%n)/(n-1),Math.floor(i/n)/long]});
+  if(level<3)return;
+  // The rider sees that the sheet is 3 mm thick. v below 0 tells the shader.
+  const [points]=net(rows,across,along),side=Array.from({length:long},(_,i)=>(i+1)*n),edge=[...side,...Array.from({length:n-1},(_,i)=>long*n+i+1),...side.map(i=>i-1).reverse()];
+  const cut=edge.map(i=>points[i]),deep=cut.map(([x,y,z])=>[x*.985,y-.0024,z-.0014]),k=cut.length;
+  shell(m,[...cut,...deep],cut.slice(1).map((_,i)=>[i,i+1,i+1+k,i+k]),0xdde4e8,clear,{crease:.9,about:[0,1.05,.60],uv:(_,i)=>[.5,i<k?-.1:-.2]})
 }
 
 // The upper yoke, a flat plate square to the steering line: right half as
 // [x,z], from the point behind the nut round the fork to the front.
 const half=[[0,.376],[.020,.382],[.052,.403],[.102,.384],[.127,.392],[.137,.412],[.1385,.440],[.127,.465],[.104,.475],[.089,.473],[.066,.464]];
-const yoke=[...half,[.057,.468],[.055,.486],[.042,.501],[.020,.501],[.006,.491],[-.006,.485],[-.026,.468],...half.slice(1).reverse().map(([x,z])=>[-x,z])];
+const yoke=[...half,[.058,.466],[.055,.482],[.042,.496],[.020,.496],[.006,.486],[-.006,.481],[-.026,.466],...half.slice(1).reverse().map(([x,z])=>[-x,z])];
 const well=[[.034,.441],[-.034,.441],[-.056,.417],[-.053,.407],[-.020,.387],[0,.381],[.020,.387],[.053,.407],[.056,.417]];
 // A point of that plate, h above its middle.
 export const plate=(x,z,h=0)=>[x,.950+.437*(z-.42)+h*tall,z-h*slant];
@@ -49,8 +54,8 @@ export function handlebars(m,level=2,levers){
     // The steering nut, bored through, and the lock barrel left of it.
     dial(m,plate(0,.4095,.0105),up,some([[.0225,0],[.0225,.0062],[.0208,.0076],[.0150,.0076]],0,1,3),6,0xc6c8ca,steel);
     dial(m,plate(0,.4095,.0105),up,some([[.0152,.0070],[.0152,.0110],[.0104,.0114],[.0098,.0050],[0,.0050]],1,2,4),n,0xc6c8ca,steel);
-    dial(m,plate(.031,.480,.007),up,some([[.0245,0],[.0245,.0150],[.0228,.0180],[.0160,.0180],[.0092,.0162]],0,1,2,4),n,0x131416,plastic);
-    dial(m,plate(.031,.480,.007),up,[[.0094,.0150],[.0088,.0190],[0,.0194]],n,0xb4b7ba,steel)
+    dial(m,plate(.031,.473,-.002),up,some([[.0245,0],[.0245,.0150],[.0228,.0180],[.0160,.0180],[.0092,.0162]],0,1,2,4),n,0x131416,plastic);
+    dial(m,plate(.031,.473,-.002),up,[[.0094,.0150],[.0088,.0190],[0,.0194]],n,0xb4b7ba,steel)
   }
   both(s=>{
     const x=s*.103,cap=plate(x,.440,.010);
