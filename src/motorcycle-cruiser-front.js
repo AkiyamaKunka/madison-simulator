@@ -5,7 +5,7 @@
 // rider's eyes.
 import {gripRadius,flow,rod,paint,plastic,rubber,shellPaint,mirror,visor,amber} from './motorcycle-shape.js';
 import {cruiser} from './motorcycle-cruiser.js';
-import {turned,lens,bolt,oblong,capsule,loftRings,block,solid,leg,grips,shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,
+import {turned,lens,bolt,oblong,capsule,loftRings,block,solid,pillow,leg,grips,shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,
   chrome,polished,brushed,oxblood,ink} from './motorcycle-cruiser-kit.js';
 
 export const sparse=list=>list.filter((_,i)=>i%2===0||i===list.length-1);
@@ -80,16 +80,20 @@ const barLine=[[0,1,.385],[.085,1,.385],[.124,1.005,.380],[.165,1.030,.352],[.19
 const {lever}=cruiser;
 // One riser from the side, in z and y.
 const riser=[[.4060,.964],[.4125,1.004],[.4120,1.020],[.4085,1.0320],[.4000,1.0400],[.3860,1.0430],[.3710,1.0415],[.3620,1.0355],[.3575,1.0250],[.3560,1.010],[.3580,.985],[.3630,.944]];
-const cap=[[.4040,.9820],[.4110,.9900],[.4120,1.0200],[.4085,1.0320],[.4000,1.0400],[.3860,1.0430],[.3730,1.0415],[.3640,1.0365],[.3595,1.0270],[.3590,.9940],[.3660,.9820]];
+// The same from the seat: a cap over the bar and a jaw under it.
+const cap=[[.4090,1.0020],[.4125,1.0060],[.4125,1.0250],[.4095,1.0345],[.4010,1.0410],[.3860,1.0440],[.3710,1.0415],[.3625,1.0355],[.3590,1.0260],[.3590,1.0060],[.3625,1.0020]];
+const jaw=[[.4110,1],[.4075,.9740],[.4000,.9580],[.3700,.9580],[.3625,.9740],[.3600,1]];
 export function handlebars(m,level=2,levers){
   const fine=level>1,round=[4,5,8,16][level];
-  sweep(m,[...barLine.slice(1).reverse().map(([x,y,z])=>[-x,y,z]),...barLine],.0150,polished,chrome,[6,14,20,36][level],[3,4,7,15][level]);
-  // Top yoke, square to the steering head, with a tongue back to its nut.
-  const deck=(k,h)=>oblong([.112-k,.036-k,.020]).filter((_,i)=>level>1||i%3!==1).map(([x,v])=>[x,.960+h*.863+v*.505,.418-h*.505+v*.863]);
+  sweep(m,[...barLine.slice(1).reverse().map(([x,y,z])=>[-x,y,z]),...barLine],.0150,polished,chrome,[6,14,20,34][level],[3,4,7,14][level]);
+  // Top yoke, square to the steering head: x and how far ahead on the plate, h above it.
+  const lay=(x,v,h)=>[x,.960+h*.863+v*.505,.418-h*.505+v*.863];
+  const deck=(k,h)=>oblong([.112-k,.036-k,.020]).filter((_,i)=>level>1||i%3!==1).map(([x,v])=>lay(x,v,h));
   if(level)loftRings(m,[deck(0,-.010),deck(0,.005),deck(.004,.009)].slice(level>1?0:1),polished,chrome,.5);
   if(fine){
-    const lay=(k,h)=>[[.110,-.026],[.080,-.066],[.040,-.081],[.018,-.085],[-.018,-.085],[-.040,-.081],[-.080,-.066],[-.110,-.026]].map(([x,v])=>[x-Math.sign(x)*k,v<-.04?v+k:v-k]).map(([x,v])=>[x,.960+h*.863+v*.505,.418-h*.505+v*.863]);
-    loftRings(m,[lay(0,-.012),lay(0,.003),lay(.005,.007)],polished,chrome,.5);
+    // A narrow tongue runs back from it to the nut. Its front end stays below the plate.
+    const half=[[.037,-.024],[.037,-.036],[.031,-.060],[.022,-.078],[.010,-.086]],tongue=(k,h)=>[...half,...[...half].reverse().map(([x,v])=>[-x,v])].map(([x,v])=>lay(x-Math.sign(x)*k,v<-.05?v+k:v,v>-.03?h-.006:h));
+    loftRings(m,[tongue(0,-.012),tongue(0,.005),tongue(.004,.009)],polished,chrome,.5);
     turned(m,[0,.930,.3560],[0,.863,-.505],[[.0215,0],[.0215,.007],[.0190,.0095],[.0190,.0095],[.0120,.0085],[.0110,.0120],[0,.0130]],level>2?20:10,polished,chrome)
   }
   both(s=>{
@@ -97,14 +101,18 @@ export function handlebars(m,level=2,levers){
     if(level<2)block(m,[s*.044,1.004,.3845],[.050,.078,.042],-.12,polished,chrome);
     else if(level<3)for(const k of [1,-1])solid(m,sparse(riser),s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0045});
     else{
-      // From the seat: the cap on a round post, with a boss for its rear bolt.
-      for(const k of [1,-1])solid(m,cap,s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0055});
-      turned(m,[s*.044,.946,.3835],[0,1,0],[[.0215,0],[.0210,.0195],[.0185,.0235],[.0180,.040]],18,polished,chrome);
-      turned(m,[s*.044,.9960,.3695],[0,.993,-.12],[[.0095,0],[.0128,.006],[.0128,.0415],[.0112,.0450],[.0112,.0450],[0,.0450]],14,polished,chrome)
+      // Rounded all over, so that they mirror sky and street in bands.
+      for(const k of [1,-1])for(const part of [cap,jaw])pillow(m,part,s*.044,[[0,.0195],[.0015,.0242],[.0060,.0265]].map(([i,x])=>[i,s*.044+k*x]),polished,chrome);
+      solid(m,[[.3610,.9990],[.4100,.9990],[.4100,1.0030],[.3610,1.0030]],s*.0680,s*.0200,0x3a3c40,plastic);
+      turned(m,[s*.044,.944,.3845],[0,1,0],[[.0190,0],[.0175,.006],[.0170,.018]],12,polished,chrome);
+      // The rear bolts sit in lobes of their own, with a dark socket in each head.
+      const up=[0,.993,-.12],dark=.12;
+      turned(m,[s*.044,1.0030,.3625],up,[[.0110,0],[.0122,.0025],[.0122,.0285],[.0104,.0330],[.0076,.0342],[.0076,.0342,dark],[.0063,.0342,dark],[.0063,.0342],[.0060,.0372],[.0034,.0378],[.0034,.0378,dark],[0,.0376,dark]],14,polished,chrome);
+      turned(m,[s*.044,.9720,.3650],up,[[.0095,0],[.0115,.0050],[.0115,.0275]],12,polished,chrome);
+      turned(m,[s*.044,1.0390,.4035],up,[[.0066,0],[.0062,.0038],[0,.0052]],10,polished,chrome)
     }
     if(fine)rod(m,[s*.044,.968,.4130],[s*.044,1.0415,.4035],.0085,polished,chrome,8,.0085,false);
-    if(fine)for(const [y,z] of [[1.0428,.3995],[1.0398,.3700]])turned(m,[s*.044,y-.002,z],[0,.993,-.12],level>2?[[.0085,0],[.0085,.004],[.0068,.0055],[.0068,.0055],[0,.0055]]:[[.0085,0],[.0080,.005],[0,.005]],level>2?12:6,0xc6c7c7,chrome);
-    if(level>2)solid(m,[[.360,1.0085],[.360,1.0060],[.4085,1.0118],[.4085,1.0143]],s*.0675,s*.0195,0x3a3c40,plastic);
+    if(level===2)for(const [y,z] of [[1.0428,.3995],[1.0398,.3700]])turned(m,[s*.044,y-.002,z],[0,.993,-.12],[[.0085,0],[.0080,.005],[0,.005]],6,0xc6c7c7,chrome);
     const [a,b]=grips.map(([x,y,z])=>[s*x,y,z]),along=unit(vec(a,b)),up=unit(plus([0,1,0],along,-along[1])),back=cross(up,along).map(v=>v*s);
     const on=(u,v=0,w=0)=>plus(plus(plus(a,along,u),up,v),back,w);
     rod(m,a,b,gripRadius,0x1c1c1e,rubber,round,gripRadius,!level);
@@ -116,10 +124,17 @@ export function handlebars(m,level=2,levers){
     const box=(u,w,h,c,oy=0,oz=0)=>oblong([w,h,c],[oz,oy]).filter((_,i)=>level>2||(level?i%3!==1:i%3===1)).map(([p,q])=>on(u,q,p));
     loftRings(m,fine?[box(-.088,.020,.021,.012),box(-.080,.028,.030,.016,.001),box(-.030,.034,.036,.018,.001),box(-.004,.026,.027,.015)]:[box(-.080,.030,.032,.016),box(-.004,.028,.030,.016)],ink,plastic);
     if(fine){
-      // Two rockers and a bar under the thumb.
-      const key=(u,q,w,h)=>{const c=on(u,q,.0355),p=(i,j,d)=>plus(plus(plus(c,along,i*w),up,j*h),back,d);
-        loftRings(m,[[p(-1,-1,-.004),p(1,-1,-.004),p(1,1,-.004),p(-1,1,-.004)],[p(-.8,-.85,.0018),p(.8,-.85,.0018),p(.8,.85,.0018),p(-.8,.85,.0018)]],0x2c2e33,plastic)};
-      key(-.053,.006,.0085,.014);key(-.031,.006,.0085,.014);key(-.042,-.0195,.017,.0055)
+      // Two rockers and a bar under the thumb, with white marks as seen from the seat: cruise
+      // and ride mode on the left, hazard lights and engine on the right, the turn signal below.
+      const front=(u,q,d)=>on(u,q,.0373+.12*Math.min(0,u+.031)+d);
+      const key=(u,q,w,h,...marks)=>{
+        loftRings(m,[[1,-.006],[.82,0]].map(([k,d])=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>front(u+i*w*k,q+j*h*k,d))),0x2c2e33,plastic);
+        if(level>2)for(const mark of marks)shell(m,mark.map(([i,j])=>front(u+i,q+j,.0003)),[mark.map((_,i)=>i)],0xd9dcdf,plastic,{about:front(u,q,-1)})
+      };
+      const bar=(y,w,h=.0009)=>[[-w,y-h],[w,y-h],[w,y+h],[-w,y+h]],roof=(y,h)=>[[-h,y-h],[h,y-h],[0,y+h]];
+      key(-.058,.004,.0095,.0165,...s>0?[bar(.007,.0034),bar(-.006,.0034)]:[roof(.007,.0032),bar(-.007,.0032,.0022)]);
+      key(-.031,.004,.0095,.0165,...s>0?[bar(.006,.0024,.0024)]:[bar(.007,.0036),roof(-.007,.0030)]);
+      key(-.046,-.0215,.0185,.0062,[[.0040,-.0036],[.0095,0],[.0040,.0036]],[[-.0020,-.0014],[.0040,-.0014],[.0040,.0014],[-.0020,.0014]])
     }
     // Clamp and lever.
     block(m,[s*.262,1.046,.268],[.034,.034,.060],-.35,s<0?ink:0x2a2c30,plastic,level>2?.007:0);
@@ -152,7 +167,7 @@ export function handlebars(m,level=2,levers){
 const headAt=[.421,1.122,.193],rim=[[.062,.012],[.055,.023],[.032,.030],[.003,.039],[-.023,.042],[-.042,.039],[-.056,.028],[-.065,.009],[-.061,-.010],[-.053,-.026],[-.038,-.038],[-.024,-.042],[.002,-.042],[.033,-.037],[.053,-.030],[.062,-.019],[.065,-.003]];
 export function mirrors(m,level=2){
   both(s=>{
-    sweep(m,[[.299,1.052,.262],[.300,1.074,.260],[.306,1.090,.258],[.326,1.100,.256],[.360,1.111,.252],[.393,1.122,.246],[.408,1.126,.232],[.412,1.127,.205]].map(([x,y,z])=>[s*x,y,z]),.0052,polished,chrome,[2,4,8,18][level],[3,3,4,8][level]);
+    sweep(m,[[.299,1.052,.262],[.300,1.074,.260],[.306,1.090,.258],[.326,1.100,.256],[.360,1.111,.252],[.393,1.122,.246],[.408,1.126,.232],[.412,1.127,.205]].map(([x,y,z])=>[s*x,y,z]),.0052,polished,chrome,[2,4,8,14][level],[3,3,4,8][level]);
     const line=level>2?rim.flatMap((p,i)=>[p,curve(rim[(i+16)%17],p,rim[(i+1)%17],rim[(i+2)%17],.5)]):rim.filter((_,i)=>level>1?i%4!==2:i%3===0),[x,y,z]=headAt;
     // Turned a little toward the rider.
     const ring=(k,d)=>line.map(([a,b])=>[s*(x+a*k),y+b*k,z-a*.10+d]);
@@ -189,8 +204,10 @@ export function clocks(m,level=2){
     for(const [z,y] of [[-.004,.8320],[-.034,.8135],[-.064,.7930],[-.094,.7705]])back(z,y,1,.64,.0098,.0022,0x2a100f,plastic,level>2?18:10);
     // Insert with a notch round its bolt.
     const top=z=>z>.165?.932+(z-.165)*.36:z>.110?.899+(z-.110)*.60:.868+(z-.055)*.5636,plateAt=(x,z,d=.0012)=>[x,top(z)+d,z];
-    shell(m,[[-.036,.152],[-.017,.152],[-.017,.118],[-.010,.106],[.010,.106],[.017,.118],[.017,.152],[.036,.152],[.036,.066],[.030,.060],[-.030,.060],[-.036,.066]].map(([x,z])=>plateAt(x,z)),[[0,1,2,11],[2,3,10,11],[3,4,9,10],[4,5,8,9],[5,6,7,8]],0x141518,shellPaint,{about:[0,0,.1]});
-    turned(m,plateAt(0,.118,-.001),[0,.857,-.515],[[.0085,0],[.0080,.004],[0,.0045]],level>2?12:7,0xb9bcbd,chrome)
+    shell(m,[[-.031,.152],[-.0135,.152],[-.0135,.118],[-.0085,.107],[.0085,.107],[.0135,.118],[.0135,.152],[.031,.152],[.030,.066],[.025,.060],[-.025,.060],[-.030,.066]].map(([x,z])=>plateAt(x,z)),[[0,1,2,11],[2,3,10,11],[3,4,9,10],[4,5,8,9],[5,6,7,8]],0x141518,shellPaint,{about:[0,0,.1]});
+    turned(m,plateAt(0,.118,-.001),[0,.857,-.515],[[.0085,0],[.0080,.004],[0,.0045]],level>2?12:7,0xb9bcbd,chrome);
+    // Two bolts hold the front end of the strap.
+    if(level>2)for(const x of [.0125,-.0125])turned(m,[x,.8560,.0390],[0,.90,-.44],[[.0062,0],[.0058,.0040],[0,.0044]],8,0xb9bcbd,chrome)
   }
   // Fuel cap, on the right only.
   if(level)turned(m,[-.112,.900,.206],[-.34,.94,0],[[.026,.006],[.0335,.010],[.0345,.0135],[.0320,.0185],[.0200,.0225],[0,.0240]],[0,7,14,32][level],polished,chrome)

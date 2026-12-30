@@ -4,7 +4,7 @@
 // its tank, its mirrors, its beat and its gears.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {Shape,joints,paint,rubber,lamp,brake,amber,vinyl,disc,mirror,clear,visor,tread,chrome} from '../src/motorcycle-shape.js';
+import {Shape,joints,paint,plastic,rubber,lamp,brake,amber,vinyl,disc,mirror,clear,visor,tread,chrome} from '../src/motorcycle-shape.js';
 import {cruiser} from '../src/motorcycle-cruiser.js';
 import {Engine} from '../src/motorcycle-engine.js';
 import {drawn} from './motorcycle-dash-ink.mjs';
@@ -120,7 +120,20 @@ const side=(s,z,y)=>seen([s*2,y,z],[-s,0,0]),front=(x,y)=>seen([x,y,3],[0,0,-1])
   // The bar: chrome, swept back, with a clamp on each side of the middle.
   const bar=x=>turning.ids.filter(i=>turning.m.tile[i]===chrome).map(turning.at).filter(q=>q.distanceTo(new V(...x))<.02).length;
   for(const s of [1,-1])for(const q of [[.165,1.030,.352],[.213,1.064,.305]])assert(bar([s*q[0],q[1],q[2]])>5,'the bend of the bar');
-  assert(turning.ids.filter(i=>turning.m.tile[i]===rubber).map(turning.at).every(q=>Math.abs(q.x)>.29),'rubber on the grips only')
+  assert(turning.ids.filter(i=>turning.m.tile[i]===rubber).map(turning.at).every(q=>Math.abs(q.x)>.29),'rubber on the grips only');
+  // Each clamp has a rear bolt with a dark socket. The yoke is narrow where it reaches back to its nut.
+  const {tile,col}=turning.m,shine=i=>col[3*i+1],chromed=turning.ids.filter(i=>tile[i]===chrome);
+  for(const s of [1,-1])assert(chromed.some(i=>shine(i)<.15&&turning.at(i).distanceTo(new V(s*.044,1.040,.358))<.01),'the socket of a rear bolt');
+  assert(Math.max(...chromed.map(turning.at).filter(q=>q.y>.90&&q.y<.955&&q.z<.364&&q.z>.33&&Math.abs(q.x)<.10).map(q=>Math.abs(q.x)))<.04,'a narrow tongue');
+  // White marks on the switches. The arrow on the lowest one points away from the middle:
+  // one point is the farthest out, two are the farthest in.
+  const [from,to]=grips.map(g=>new V(...g)),along=to.clone().sub(from).normalize(),up=new V(0,1,0).addScaledVector(along,-along.y).normalize();
+  for(const s of [1,-1]){
+    const marks=turning.ids.filter(i=>tile[i]===plastic&&shine(i)>.6&&s*turning.at(i).x>0).map(i=>{const q=turning.at(i);q.x*=s;q.sub(from);return [q.dot(along),q.dot(up)]});
+    assert(marks.length>=15,'marks on the switches');
+    const arrow=marks.filter(([,v])=>v<-.015).map(([u])=>u),out=Math.max(...arrow),into=Math.min(...arrow);
+    assert.equal(arrow.length,7,'an arrow');assert(arrow.filter(u=>out-u<.001).length===1&&arrow.filter(u=>u-into<.001).length===2,'the arrow points outward')
+  }
 }
 // ---- Its dash: a dial from 0 to 130 mph with a needle, and a window with the numbers
 {
