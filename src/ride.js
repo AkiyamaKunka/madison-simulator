@@ -169,7 +169,7 @@ export class Ride{
     this.press=clamp(this.press+(this.scraped?dt:-dt));this.scraped=false;
     // S brakes. Once the motorcycle stands, a second press walks it back.
     if(!back)this.reverse=false;
-    else if(!this.back)this.reverse=Math.abs(v)<.1;
+    else if(!this.back)this.reverse=p.speed<.1&&Math.abs(v)<1;
     this.back=back;
     this.held=Math.abs(turn)>.6&&Math.sign(turn)===this.side?this.held+dt:0;
     this.side=Math.sign(turn);
@@ -341,6 +341,6 @@ export class Ride{
       return room(this.bike,c,X,Z,Math.sin(angle*RAD),-Math.cos(angle*RAD))<2||f>0&&f<c.half+3+c.speed*1.8&&o<c.width+1.2
     }))
   }
-  // For the sound and the dash: meters per second, 0 to 1, 0 to 1, miles per hour.
+  // For the dash: the brakes from 0 to 1, and the limit in miles per hour.
   get values(){return {brake:this.brake,limit:this.limit}}
 }

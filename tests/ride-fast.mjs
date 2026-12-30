@@ -77,7 +77,7 @@ function road(start,way,length){
 // ---- With an open throttle it still stops by itself where a street ends for good, at a dead end or
 // the edge of the map, also round a bend. Its rider reads why.
 {
-  let ends=0,edges=0,fastest=0;
+  let ends=0,edges=0,backed=0,fastest=0;
   for(const last of net.pieces)for(const end of [0,1]){
     if(!last.open[end])continue;
     // Back along the street as far as it hardly bends.
@@ -104,11 +104,16 @@ function road(start,way,length){
       assert.ok(hit<3,`${what} hits it at ${hit} m/s`);assert.ok(notes.length,what+' is not explained');
       // Held there, the engine idles. And the edge of the map is called that.
       const {engine}=p.ride;assert.ok(engine.load<.05&&engine.rpm<p.ride.bike.engine.idle*1.1,`${what} the engine turns at ${engine.rpm}`);
+      // Once it stands, the first press of S backs out.
+      if(p.speed<.1){
+        const [c,d]=[s.x,s.z];hold(p,'KeyS',2);backed++;
+        assert.ok(Math.hypot(s.x-c,s.z-d)>.5,what+' it does not back out')
+      }
       if(w.collide(x+2*u,z+2*v,.3)==='boundary'){edges++;assert.match(notes[0],/edge of the campus/,what)}
     }
     ends++
   }
-  assert.ok(ends>14&&edges>9&&fastest>70,`${ends} ends, ${edges} times the edge of the map, ${fastest/mph} mph`)
+  assert.ok(ends>14&&edges>9&&backed>50&&fastest>70,`${ends} ends, ${edges} times the edge of the map, ${fastest/mph} mph`)
 }
 // ---- At 200 mph on Campus Drive, someone or something in the lane a third of a mile on, round a bend.
 // It stops short of them without a jolt, and rides past everyone who is not in its way.
