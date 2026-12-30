@@ -8,7 +8,7 @@ import {at} from './bus-plan.js';
 import {signalPhase} from './road-controls.js';
 
 // m/s2: speeding up, slowing down, the hardest braking, and for a person
-const FASTER=1.1,SLOWER=1.2,HARD=3.4,HARDEST=6.5;
+const FASTER=1.1,SLOWER=1.2,CALLED=1.6,HARD=3.4,HARDEST=6.5;
 const NEAR=2.95;                 // two middles of buses keep this far apart
 const BEHIND=10,AHEAD=36,END=BEHIND+AHEAD; // its way in steps of 2 m
 const DOORS=1.3,BOARDING=6,FREE=1e9;
@@ -267,7 +267,7 @@ export function drive(b,second,phase,dt,waiting){
   if(b.call&&!(o?.s<b.call.s))o=b.call;
   let open=0;
   if(o){
-    const d=o.s-b.s;take(d,'stop');b.free=hold;
+    const d=o.s-b.s;take(d,'stop',o===b.call?CALLED:SLOWER);b.free=hold;
     // or a little before it, when somebody stands there in its way
     if((d<.12||d<7&&b.person<.3)&&v0<.06){
       take(0,'boarding');b.open+=dt;
@@ -330,7 +330,7 @@ function waits({line,kind,y},{s,left},me){
 function call(b,plan,me){
   if(b.call){if(!b.open&&!(me&&waits(b,b.call,me)))b.call=null;return}
   if(!me)return;
-  const {leg,line,s}=b,far=s+b.speed**2/(2*1.6)+.5;
+  const {leg,line,s}=b,far=s+b.speed**2/(2*CALLED)+.5;
   const o=line.stops.find(o=>o.s>=far&&o.s<s+60&&waits(b,o,me));
   if(!o||o.s>leg.s[leg.to-1]-1||stands(leg).some(q=>Math.abs(q.s-o.s)<30))return;
   b.call=o

@@ -128,11 +128,17 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
       stands||=leg.open[j]&&leg.s[j]===leg.s[j+1]&&Math.abs(leg.s[j]-q.s)<30;
     if(stands?plain>11:called>11)continue;
     const fleet=buses(t-25),o=line.at(q.s+d.kind.front),side=q.left?-2.8:2.8;
-    const me=eyes(o.x-o.dz*side,o.z+o.dx*side);let open=false,time=0,seen=false;
-    if((called+plain)%2)delete me.y; // some callers know no height
+    const me=eyes(o.x-o.dz*side,o.z+o.dx*side),{y}=me;
+    let open=false,time=0,seen=false,here=false,v=0;
     for(;time<160;){
+      // some only come when the bus is near, or give no height
+      const b=fleet.near.find(b=>b.duty===d);
+      here||=b&&q.s-b.s<b.speed**2/3.2+3;
+      me.y=(stands?plain:called)%2?here?y:999:undefined;
       fleet.step(time+=DT,DT,nobody,me);
-      const b=fleet.near.find(b=>b.duty===d);if(!b&&seen)break;seen||=!!b;
+      if(b&&!b.gone)seen=true;else if(seen)break;
+      if(b?.call&&b.why==='stop'&&v>3)assert.ok(v-b.speed<.21,'brakes too hard for a stop');
+      v=b?.speed??0;
       if(b?.door>.9&&b.speed===0&&Math.abs(b.s-q.s)<30)open=true
     }
     assert.ok(open,`${line.key} passed stop ${q.stop.id} at ${t|0}`);
@@ -146,7 +152,7 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
   const d=duties().find(d=>{
     const p=at(d,second+60,{});return p&&near(p.line.at(p.s),stand,5)
   });
-  for(let k=1;k<45/DT;k++){if(k>15/DT)me.y=99;fleet.step(k*DT,DT,nobody,me)}
+  for(let k=1;k<45/DT;k++){if(k>15/DT)me.y=999;fleet.step(k*DT,DT,nobody,me)}
   const b=fleet.near.find(b=>b.duty===d);
   assert.ok(near(b,stand,1)&&!b.loose&&b.late===0,'waits as a late one')
 }
