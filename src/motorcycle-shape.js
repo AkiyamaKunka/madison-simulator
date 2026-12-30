@@ -366,13 +366,15 @@ export function tire(m,{y,z,r,w},level,inner){
   spun(m,0,y,z,1,(level>1?line:line.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?inner:k*r]),n,0x232325,tread);
   for(let i=from;i<m.tile.length;i++)m.uv[2*i+1]/=r
 }
-// A brake disc on side s of a wheel with a dark carrier.
-export function rotor(m,{y,z},x,outer,inner,s,level,color=0xc9cbca){
+// A brake disc on side s of a wheel with a dark carrier, or with one of your own close by:
+// carrier(at,face) gets a point from radius, angle and distance, and the plane of the disc.
+export function rotor(m,{y,z},x,outer,inner,s,level,color=0xc9cbca,carrier=null){
   const at=(q,t,x)=>[x,y+q*Math.cos(t),z+q*Math.sin(t)],k=[8,16,44][level],from=m.tile.length;
   spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,color,disc);
   if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,color,disc);
   // Every other corner of the rim lies further in, which makes it wavy.
   if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
+  if(level>1&&carrier)return carrier(at,x);
   if(level)for(let i=0;i<(level>1?5:3);i++){
     // A slim gap runs round the carrier. Bright buttons bridge it.
     const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);

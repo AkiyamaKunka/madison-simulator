@@ -231,6 +231,9 @@ void main(){
   }else if(id==10){ // radiator
     float line=abs(fract(vL.y*110.)-.5)*2.,w=clamp(e*220.,.08,1.);
     b*=mix(.34+.72*smoothstep(.62-w,.62+w,line),.62,smoothstep(.45,1.,w));spec=.05;
+  }else if(id==11&&b.g<.2){ // the slotted ring of the wheel speed sensor
+    float w=clamp(e*160.,.05,1.),slot=1.-smoothstep(.30-w,.30+w,abs(fract(uv.x*48.)-.5)*2.);
+    b=mix(b,vec3(.60),.8*slot*within(uv.y,e,.037,.049));spec=.12;
   }else if(id==11){ // drilled brake disc
     float light=dot(b,vec3(.333)),r=uv.y;
     // Small holes in slanted rows of three and two by turns. Brighter discs have fewer.
