@@ -1,9 +1,9 @@
 // Clear screen, bars, mirrors and dash of the white sport motorcycle, for the
 // view from outside and from its seat. Level 0 is the cheapest, 2 is for a
 // machine close by and 3 for the parts right under the rider's eyes.
-import {shell,net,whole,loft,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
+import {shell,net,whole,solid,loft,block,both,rod,sweep,curve,plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,amber} from './motorcycle-shape.js';
 import {racer} from './motorcycle-racer.js';
-import {skin,middle,slab,dial,coal} from './motorcycle-racer-fairing.js';
+import {skin,middle,dial,coal} from './motorcycle-racer-fairing.js';
 
 const {rake}=racer.size,tall=Math.cos(rake),slant=Math.sin(rake);
 // The fork legs stand just ahead of the steering line.
@@ -47,10 +47,10 @@ export function handlebars(m,level=2,levers){
   const n=[4,6,10,16][level],fine=level>1,close=level>2,cut=v=>fine?v:0,on=([h,z,x])=>plate(x,z,h);
   // Turned edges that only the rider is close enough to see.
   const some=(rows,...keep)=>close?rows:keep.map(i=>rows[i]);
-  if(fine)slab(m,close?yoke:yoke.filter((_,i)=>![1,5,7,11,13,15,20,22,26].includes(i)),-.016,.010,0x26272a,metal,{bevel:.003,crease:.45,place:on});
+  if(fine)solid(m,close?yoke:yoke.filter((_,i)=>![1,5,7,11,13,15,20,22,26].includes(i)),-.016,.010,0x26272a,metal,{bevel:.003,crease:.45,place:on});
   else block(m,plate(0,.430),[.262,.026,.080],-.41,0x26272a,metal);
   if(fine){
-    if(close)slab(m,well,.009,.0112,0x161719,metal,{bevel:.0012,crease:.45,place:on});
+    if(close)solid(m,well,.009,.0112,0x161719,metal,{bevel:.0012,crease:.45,place:on});
     // The steering nut, bored through, and the lock barrel left of it.
     dial(m,plate(0,.4095,.0105),up,some([[.0225,0],[.0225,.0062],[.0208,.0076],[.0150,.0076]],0,1,3),6,0xc6c8ca,steel);
     dial(m,plate(0,.4095,.0105),up,some([[.0152,.0070],[.0152,.0110],[.0104,.0114],[.0098,.0050],[0,.0050]],1,2,4),n,0xc6c8ca,steel);

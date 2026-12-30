@@ -4,7 +4,6 @@
 // measured in side and front photos. A third value in a [z,y] outline marks a
 // seam with the next panel. Axes and sizes: motorcycle-racer.js.
 import {shell,net,whole,sheet,bend,both,block,sweep,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
-import * as T from 'three';
 import {vec,cross,unit,rgb} from './mesh.js';
 import {TAU} from './geo.js';
 
@@ -33,29 +32,13 @@ const turned=(s,rows)=>rows.map(r=>r.map(([x,y,z])=>[s*x,y,z]));
 // On both sides, where `color` may differ from left to right, or once across the middle.
 export const pair=(m,rows,color,id,[x,y,z],more)=>both(s=>skin(m,turned(s,rows),typeof color==='function'?color(s):color,id,[s*x,y,z],more));
 export const middle=(m,rows,color,id,about,more)=>skin(m,whole(rows),color,id,about,more);
-// A plate cut along an outline [z,y], from x0 out to x1 with a beveled edge.
-// Like `solid`, but its rim faces outward too.
-export function slab(m,outline,x0,x1,color,id,{bevel=0,crease=.4,place=p=>p}={}){
-  const area=outline.reduce((a,p,i)=>{const q=outline[(i+1)%outline.length];return a+p[0]*q[1]-q[0]*p[1]},0),ring=area>0?outline:[...outline].reverse(),n=ring.length,s=Math.sign(x1-x0);
-  const edge=(p,q)=>{const a=q[0]-p[0],b=q[1]-p[1],l=Math.hypot(a,b);return [b/l,-a/l]};
-  const small=bevel?ring.map((p,i)=>{
-    const a=edge(ring[(i+n-1)%n],p),b=edge(p,ring[(i+1)%n]),k=bevel/Math.max(.35,1+a[0]*b[0]+a[1]*b[1]);
-    return [p[0]-(a[0]+b[0])*k,p[1]-(a[1]+b[1])*k]
-  }):ring;
-  const layers=[[ring,x0],...(bevel?[[ring,x1-s*bevel]]:[]),[small,x1]],top=(layers.length-1)*n,faces=[],turn=f=>s>0?f:[...f].reverse();
-  for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
-    const [p,q,r]=[ring[a],ring[b],ring[c]],f=(q[0]-p[0])*(r[1]-p[1])-(r[0]-p[0])*(q[1]-p[1])>0?[c,b,a]:[a,b,c];
-    faces.push(turn(f).map(i=>i+top),turn([...f].reverse()))
-  }
-  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(turn([k+i,k+i+n,k+j+n,k+j]))}
-  shell(m,layers.flatMap(([r,x])=>r.map(([z,y])=>place([x,y,z]))),faces,color,id,{crease})
-}
 // Every other row and column for a machine far away.
 export const thin=(rows,level,cols=false)=>{
   const some=r=>r.filter((_,i)=>i%2===0||i===r.length-1);
   return level?rows:some(rows).map(r=>cols?some(r):r)
 };
-// A round part about any direction: rows are [radius, height].
+// A round part about any direction: rows are [radius, height]. The shared one
+// falls flat when its axis lies across the machine, and most of these do.
 export function dial(m,at,axis,rows,n,color,id){
   const l=Math.hypot(...axis),up=axis.map(v=>v/l),far=Math.abs(up[0])>.9?[0,0,1]:[1,0,0];
   let z=cross(far,up);const k=Math.hypot(...z);z=z.map(v=>v/k);
@@ -64,8 +47,6 @@ export function dial(m,at,axis,rows,n,color,id){
   for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,j*n+b,j*n+i])}
   shell(m,points,faces,color,id,{crease:.5,about:put(-.2,0,0)})
 }
-// Only the head of a bolt, facing outward.
-export const bolt=(m,s,x,y,z,r,color=0xa9acae,n=6,out=1)=>shell(m,Array.from({length:n},(_,i)=>[s*x,y+r*Math.sin(i*TAU/n),z+r*Math.cos(i*TAU/n)]),[Array.from({length:n},(_,i)=>i)],color,steel,{about:[s*(x-out),y,z]});
 
 // ---- Nose: half of it, rows from the lamp up to the screen, columns from the
 // air slot out to the edge beside the rider's hands.

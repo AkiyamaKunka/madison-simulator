@@ -48,9 +48,9 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
     c.fillStyle=k<14?white:'#ee4a3d';c.fillRect(x-1.5,y,3,k%2?5:8);
     if(k%2===0)text(k,x+(k?-7:2),y-9,21,k<14?white:'#ee4a3d',700,'center')
   }
-  // The speed stands where the rider looks first.
-  text(mph,205,136,mph<100?131:102,over?'#ffb648':white,700,'right');
-  text('mph',214,72,24,pale,600);
+  // The speed stands where the rider looks first, clear of the 6 on the scale.
+  text(mph,189,133,mph<100?131:102,over?'#ffb648':white,700,'right');
+  text('mph',198,72,24,pale,600);
   // The posted limit as the sign at the roadside, amber when over it.
   if(limit){
     box(318,160,68,84,8,'#f4f4ef',over?'#f0a63a':'#16181b',over?8:3);

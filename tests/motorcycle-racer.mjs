@@ -110,6 +110,7 @@ for(const [joint,r,w,z,many,large] of [[1,.300,.060,.728,2,.160],[2,.326,.100,-.
   near((y1-y0)/2,r,.003,'tire radius');near((x1-x0)/2,w,.003,'half width of the tire');near((z0+z1)/2,z,.003,'axle');
   const plates=points(t=>t.joint===joint&&t.id===disc);
   assert.equal(new Set(plates.map(p=>Math.sign(p[0]))).size,many,'brake discs on one wheel');near(Math.max(...plates.map(p=>Math.hypot(p[1]-y,p[2]-z))),large,.003,'brake disc');
+  if(joint===1)near(Math.max(...points(t=>t.joint===1&&t.id===disc&&dark(t)).map(p=>Math.hypot(p[1]-y,p[2]-z))),.050,.002,'slotted ring of the speed sensor');
   // Halfway out, a look along the axle meets a spoke or goes between two.
   const wheel=solid.filter(t=>t.joint===joint&&![disc,tread].includes(t.id)),n=360,ring=Array.from({length:n},(_,i)=>!!look([3,y+.185*Math.sin(2*Math.PI*(i+.37)/n),z+.185*Math.cos(2*Math.PI*(i+.37)/n)],[-1,0,0],wheel));
   assert.equal(ring.filter((v,i)=>v&&!ring[(i+n-1)%n]).length,7,'spokes of a wheel')
@@ -181,7 +182,8 @@ function show(state){
 {
   const words=show({mph:37,gear:4,limit:35,time:'9:41',trip:12.3}),find=t=>words.find(w=>w.t===t),speed=find('37'),[gear]=words.filter(w=>w.t==='4').sort((p,q)=>q.size-p.size);
   for(const t of ['TRIP','12.3 mi','mph','ROAD','LIMIT','35','9:41'])assert(find(t),'the dash does not show '+t);
-  assert(speed.size>=1.5*gear.size&&speed.x<.5&&speed.y<.55,'the speed is largest, upper left');assert(find('TRIP').y<.15&&find('ROAD').y<.15&&find('ROAD').x>.9,'trip and mode in the top row');
+  assert(speed.size>=1.5*gear.size&&speed.x<.5&&speed.y<.55,'the speed is largest, upper left');for(const w of words.filter(w=>/^\d+$/.test(w.t)&&w.size<speed.size/4))assert(w.x-.3*w.size/bike.dash[0]>speed.x||w.y-.75*w.size/bike.dash[1]>speed.y,`the ${w.t} on the scale touches the speed`);
+  assert(find('TRIP').y<.15&&find('ROAD').y<.15&&find('ROAD').x>.9,'trip and mode in the top row');
   assert(gear.x>.8&&gear.y>.6&&find('9:41').y>gear.y&&find('9:41').x>.8,'gear lower right, the time under it');
   // The band starts flat at the lower left and climbs to the upper right, 0 to 14 thousand.
   const scale=[0,2,4,6,8,10,12,14].map(k=>words.filter(w=>w.t===String(k)).sort((p,q)=>p.size-q.size)[0]);assert(scale.every(Boolean),'numbers of the revs');
