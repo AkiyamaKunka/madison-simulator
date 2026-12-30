@@ -53,7 +53,7 @@ for(const o of net.stops)poles.place(o);
 for(const l of net.lines)l.open();
 let odd=0;
 for(const o of net.stops){
-  const p=poles.places.get(o),{line,s}=o.calls[0],nose=line.at(s+line.kind.front);
+  const p=o.sign,{line,s}=o.calls[0],nose=line.at(s+line.kind.front);
   const away=Math.hypot(p.x-nose.x,p.z-nose.z);
   assert.ok(away<9.5,`${o.id} ${away}`);if(away>5)odd++;
   assert.ok(Math.abs(Math.hypot(p.dx,p.dz)-1)<1e-6&&p.dx*nose.dx+p.dz*nose.dz>.8,'faces the bus');
@@ -70,8 +70,9 @@ assert.ok(odd<16,`${odd} signs far from the bus`);
 
 // ---- around the visitor, one more in each frame
 const camera={position:new T.Vector3(-30,8,124)},made=[];
+for(const o of net.stops)o.sign=null;
 const fresh=new StopPoles(scene,w,light,street,net);
-for(let i=0;i<40;i++){fresh.update(camera,2);made.push(fresh.places.size)}
+for(let i=0;i<40;i++){fresh.update(camera,2);made.push(net.stops.filter(o=>o.sign).length)}
 assert.ok(made.every((n,i)=>n-(made[i-1]??0)<2)&&made.at(-1)>2&&made.at(-1)===made[20]);
 const {geometry,name}=fresh.mesh;assert.equal(name,'Bus stop signs');
 assert.equal(scene.children.filter(o=>o===fresh.mesh).length,1);
@@ -81,7 +82,7 @@ fresh.update({position:{x:9000,y:0,z:9000}},2);assert.equal(fresh.mesh,null);
 // ---- no letter is mirrored, seen from the side it is on
 const v3=(a,i)=>new T.Vector3().fromBufferAttribute(a,i);
 for(const id of ['0010','0432','10069','10057']){
-  const o=net.stop.get(id),p=poles.places.get(o);
+  const o=net.stop.get(id);poles.place(o);const p=o.sign;
   const one=new StopPoles(scene,w,light,street,{...net,stops:[o]});
   one.update({position:p},2);
   const g=one.mesh.geometry,{position,normal,uv,tile}=g.attributes;let letters=0,ahead=0;

@@ -139,33 +139,31 @@ void main(){
 export class StopPoles{
   constructor(scene,world,light,street,net){
     Object.assign(this,{scene,world,street,net});
-    this.map=sheet();this.places=new Map();this.key='';
+    this.map=sheet();this.key='';
     this.material=material({...light.u,plates:{value:this.map}},vertex,fragment);
     street.drop('bus_stop')
   }
-  /** One sign is placed in a frame, the nearest first. */
+  /** Puts up the sign of a stop. The card in bus-board.js looks for it. */
   place(stop){
-    if(!this.places.has(stop)){
-      const at=placeSign(this.world,this.street.tiles,stop);
-      at.y=this.world.altitude(at.x,at.z);this.places.set(stop,at)
-    }
-    return this.places.get(stop)
+    const at=stop.sign=placeSign(this.world,this.street.tiles,stop);
+    at.y=this.world.altitude(at.x,at.z)
   }
   update({position:{x,z}},q=2){
     if(!this.todo&&this.q===q&&Math.hypot(x-this.x,z-this.z)<9)return;
     this.x=x;this.z=z;this.q=q;
     const range=[110,176,230][q]??176,far=o=>Math.hypot(o.x-x,o.z-z);
     const list=this.net.stops.filter(o=>o.calls.length&&far(o)<range);
-    const next=list.filter(o=>!this.places.has(o)).sort((a,b)=>far(a)-far(b));
+    // one sign in a frame, the nearest first
+    const next=list.filter(o=>!o.sign).sort((a,b)=>far(a)-far(b));
     if(next.length)this.place(next[0]);
     this.todo=next.length>1;
-    const ready=list.filter(o=>this.places.has(o)),key=ready.map(o=>o.i).join();
+    const ready=list.filter(o=>o.sign),key=ready.map(o=>o.i).join();
     if(key===this.key)return;
     this.key=key;this.mesh?.removeFromParent();this.mesh?.geometry.dispose();
     this.mesh=null;if(!ready.length)return;
     const m=new Batch();
     for(const o of ready){
-      const p=this.places.get(o);
+      const p=o.sign;
       m.at(p.x,p.y,p.z,Math.atan2(p.dx,-p.dz));
       (isRapid(o)?panel:plate)(m,o)
     }

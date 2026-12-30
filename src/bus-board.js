@@ -7,7 +7,7 @@ import {runsOf} from './bus-net.js';
 import {at,roughly} from './bus-plan.js';
 
 const SOON=1800,LATER=5400,ROWS=5;     // seconds, rows
-const REACH=9,STATION=15;     // metres from the pole
+const REACH=9,STATION=15;     // metres from the sign
 const {hypot,abs,max,min}=Math;
 const flat=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const rapid=stop=>stop.calls.some(c=>c.line.stops[c.n].kind==='rapid');
@@ -220,7 +220,7 @@ export class StopCard{
     if(hud.matches('.inside,.flying,.fishing,.sail,.kayak'))return null;
     // in a car or on a motorcycle only while it stands
     if(!/^(walk|bike|recumbent)$/.test(ride)&&speed>(this.stop?2:.4))return null;
-    const far=o=>flat(o,{x,z})-(rapid(o)?STATION:REACH);
+    const far=o=>flat(o.sign??o,{x,z})-(rapid(o)?STATION:REACH);
     const best=this.net.stops.reduce((a,o)=>far(o)<far(a)?o:a),old=this.stop;
     if(old&&far(old)<3&&far(best)>far(old)-2)return old;
     return far(best)<0?best:null
