@@ -299,6 +299,19 @@ for(const mode of ['walk','bike','recumbent','kayak']){
     company.end()
   }
 }
+// On a motorcycle a friend covers up to 1.5 m from one picture to the next. The wheels keep rolling and
+// the friend does not start over. Someone who travels away does.
+for(const v of [12,60,89])for(const fps of [30,60]){
+  let last=null;const far=v/fps,z=frame=>24-far*frame;
+  for(let frame=0;frame<40;frame++){
+    company.begin();company.draw(peers[1],{mode:'bike',x:35.4,z:z(frame),y:0,yaw:0,forward:v,side:0},frame/fps,frame/fps,1/fps,8,1);company.end();
+    const {travel}=company.records.get(peers[1].id);
+    if(frame>1)assert(Math.abs(travel-last-far)<1e-6,`a friend at ${v} m/s rolls ${travel-last} m in a picture, not ${far}`);
+    last=travel
+  }
+  company.begin();company.draw(peers[1],{mode:'bike',x:35.4,z:z(40)-80,y:0,yaw:0,forward:v,side:0},9,9,1/fps,8,1);company.end();
+  assert.equal(company.records.get(peers[1].id).travel,last,'a trip rolls the wheels')
+}
 // The blade in the water moves aft to drive ahead and forward to back up.
 // Heading 0 points the bow to -z.
 for(const forward of [4.2,-1.89]){

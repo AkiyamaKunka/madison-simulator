@@ -125,21 +125,27 @@ function road(start,way,length){
       // Only near them. Elsewhere it may touch the kerb.
       for(const it of [...all.cars,...all.people]){
         if(it.vx!==undefined){it.x+=it.vx*dt;it.z+=it.vz*dt}
+        if(it.speed){it.on+=it.way*it.speed*dt;Object.assign(it,car(it.on,it.side,it.way,it.speed))}
         if(Math.hypot(it.x-s.x,it.z-s.z)<60)jolt=Math.max(jolt,(v-p.forward)/dt)
       }
       v=p.forward
     }
     return {s,p,jolt,least,v}
   };
-  const car=(d,side,way=1)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),dx:a.u*way,dz:a.v*way,half:2.23,width:.954,speed:0}};
+  const car=(on,side,way=1,speed=0)=>{const a=at(on,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),dx:a.u*way,dz:a.v*way,half:2.23,width:.954,speed,on,side,way}};
   const person=(d,side,vx=0,vz=0)=>{const a=at(d,side);return {x:a.x,z:a.z,y:w.floor(a.x,a.z),vx,vz}};
   const free=go('racer',{cars:[],people:[]}).v;assert.ok(free>top*.85,`only ${free} m/s on a free street`);
   for(const {id} of chosen)for(const [what,all] of [['car',{cars:[car(720,0)],people:[]}],['person',{cars:[],people:[person(720,0)]}]]){
     const {v,least,jolt}=go(id,all,20,28);
     assert.ok(v<.2&&least>.3&&least<3,`${id} stops ${least} m from a ${what}, ${v} m/s`);assert.ok(jolt<18,`${id} brakes with ${jolt} for a ${what}`)
   }
+  // Behind a car that drives in its lane it slows down to that speed and follows.
+  {
+    const {v,least,jolt}=go('racer',{cars:[car(700,0,1,9)],people:[]},20,30);
+    assert.ok(Math.abs(v-9)<2.5&&least>.3&&jolt<18,`${v} m/s and ${least} m behind a car at 9 m/s, brakes with ${jolt}`)
+  }
   // One that comes the other way in its own lane, and people on both sides of the lane.
-  const past=go('racer',{cars:[car(600,-3.4,-1)],people:[person(500,2.6),person(800,-2.9)]}).v;
+  const past=go('racer',{cars:[car(900,-3.4,-1,9)],people:[person(500,2.6),person(800,-2.9)]}).v;
   assert.ok(past>free*.9,`${past} m/s past others and ${free} without them`);
   // Someone who walks across, whenever they start. Brakes and wind together take up to 16 m/s2.
   for(let side=-14;side<=14;side+=2){
@@ -158,7 +164,10 @@ function road(start,way,length){
     p.ride.nearby=p.ride.lookout();return p.ride.clear(v)
   };
   for(const o of [-4,-3,0,3,4])assert.ok(safe(o,0,1,0)<v,`${safe(o,0,1,0)} m/s toward a car in the middle, from ${o} m beside it`);
-  assert.ok(safe(0,3.4,1,0)>v&&safe(3,-1.5,-1,9)>v,'it brakes for a car that is not in its way')
+  assert.ok(safe(0,3.4,1,0)>v&&safe(3,-1.5,-1,9)>v,'it brakes for a car that is not in its way');
+  // One that drives off leaves more room to stop, one that comes toward it less.
+  const [away,still,closer]=[safe(0,0,1,9),safe(0,0,1,0),safe(0,0,-1,9)];
+  assert.ok(away>still+2&&closer<still-2,`${away} m/s behind a car that drives off, ${still} when it stands, ${closer} when it comes closer`)
 }
 // ---- People beside the street hear a fast motorcycle from beyond a bend. They stay where they are, and
 // those in its lane step out of it.
@@ -184,7 +193,17 @@ function road(start,way,length){
       }
     }
   }
-  assert.ok(most>10&&met>50,`bends of ${most} degrees, ${met} times someone in the lane`)
+  assert.ok(most>10&&met>50,`bends of ${most} degrees, ${met} times someone in the lane`);
+  // More people near the street than the game can show. The one who stands on it far ahead comes first.
+  const wide=net.pieces.filter(q=>q.name==='Regent Street').sort((a,b)=>dist(a.a,a.b,-1049,1020)-dist(b.a,b.b,-1049,1020))[0];
+  const {at}=road(wide,wide.u>0?1:-1,700),a=at(60),[s,p]=rider(a.x,a.z,0,'moto',undefined,'racer'),people=new People(new T.Scene(),w,light);
+  const one=(d,side,idle)=>{const {x,z,u,v}=at(d,side);return {ride:false,style:3,scale:1,seed:3,speed:0,lane:0,start:20,idle,x,z,dx:-u,dz:-v}};
+  const far=one(320,0,true),crowd=Array.from({length:240},(_,i)=>one(72+i%60*.8,(i%2?1:-1)*(10+Math.floor(i/60)*1.2),true));
+  Object.assign(people,{routes:[{length:40,agents:[...crowd,far],line:[[0,0],[40,0]].map(([x,z])=>({x,z,s:x}))}]});people.clearance.blocked=()=>false;
+  Object.assign(s,{x:a.x,z:a.z,yaw:(Math.atan2(a.u,-a.v)/RAD+360)%360,foot:w.floor(a.x,a.z)});p.forward=p.speed=s.speed=70;p.ride.street=net.find(s.x,s.z,s.yaw,s.foot,null);p.ride.nearby=p.ride.lookout();
+  p.camera(camera,true);camera.updateMatrixWorld(true);people.lastX=s.x;people.lastZ=s.z;people.update(camera,0,1/60,0,p.ride.body);
+  const shown=[...people.active].filter(([,b])=>b.mesh.visible).map(([b])=>b);
+  assert.ok(shown.length===9&&shown.includes(far),`${shown.length} people, ${shown.includes(far)?'with':'without'} the one ahead`)
 }
 // ---- The game puts people and cars on the street as far ahead as a fast rider has to see them. For
 // a slow one they come and go where they always did.

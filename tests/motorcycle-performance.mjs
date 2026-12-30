@@ -168,7 +168,11 @@ for(const bike of BIKES){
   // The faster, the longer it takes to tip in: the wheels are gyroscopes.
   {
     const [slow,quick]=[30,b.cap??80].map(v=>{const p=straight(id);p.forward=v;let took=9;hold(p,'KeyD',2,t=>{if(Math.abs(p.ride.lean)>15){took=t;return false}});return took});
-    assert.ok(quick>slow*1.05,`${id} tips in within ${slow} s when slow, ${quick} s when fast`)
+    assert.ok(quick>slow*1.05,`${id} tips in within ${slow} s when slow, ${quick} s when fast`);
+    // And it comes up faster than it went down.
+    const p=straight(id),turn=(keys,done)=>{let took=9;hold(p,keys,3,t=>{if(done(Math.abs(p.ride.lean))){took=t;return false}});return took};
+    p.forward=30;const down=turn('KeyD',l=>l>b.lean*.95),up=turn('',l=>l<b.lean*.05);
+    assert.ok(up<down*.8,`${id} leans within ${down} s and comes up within ${up} s`)
   }
   // In a bend the tires have less left to push and to brake with.
   {

@@ -305,6 +305,26 @@ for(const [w,h] of sizes){
   const still=(rider.speed=0,rider.ride.lean=0,ride(false,1),[0,1,2].map(()=>{seat.render(renderer,world,rider,1/60,false,false);return pose()[13]}));
   assert(new Set(still).size>1&&Math.max(...still)-Math.min(...still)<.0015,'the engine should shake the machine a little')
 }
+// At high speed the wind pulls at the machine, the view is wider, and a head behind the screen brings
+// the bars closer to the eyes. With Reduce motion none of it happens.
+{
+  const at=(speed,low,reduced=false)=>{
+    const seen=[];seat.engine.load=1;
+    for(let i=0;i<150;i++){
+      Object.assign(rider,{speed,turn:0,bob:0,distance:0});Object.assign(rider.ride,{lean:0,look:0,low});rider.state.pitch=-4;
+      seat.raising=1;seat.render(renderer,world,rider,1/60,false,reduced);if(i>60)seen.push([...bars(),seat.cam.fov])
+    }
+    const range=i=>Math.max(...seen.map(p=>p[i]))-Math.min(...seen.map(p=>p[i]));
+    return {sway:range(0),height:seen.at(-1)[1],fov:seen.at(-1)[2]}
+  };
+  const bars=()=>{seat.scene.updateMatrixWorld(true);const [a,b]=[1,-1].map(s=>V(...bar(s,[0,0,0])).applyMatrix4(solid.matrixWorld));return [a.y-b.y,(a.y+b.y)/2]};
+  const slow=at(24,0),fast=at(85,0),low=at(85,.12),calm=at(85,.12,true),rest=at(0,0,true);
+  assert(fast.sway>slow.sway*3+1e-4&&fast.sway<.02,`the wind moves the bars by ${fast.sway}, ${slow.sway} m when slow`);
+  assert(fast.fov>slow.fov+1.5&&fast.fov<slow.fov+4,`a view of ${fast.fov}, ${slow.fov} degrees when slow`);
+  assert(low.height>fast.height+.1,`with a low head the bars stand at ${low.height}, not ${fast.height}`);
+  assert(calm.sway<1e-6&&Math.abs(calm.fov-rest.fov)<1e-6&&Math.abs(calm.height-rest.height)<.05,'Reduce motion: '+JSON.stringify([calm,rest]));
+  rider.ride.low=0
+}
 // Leaning right lowers the right end of the bars. Steering follows the bend.
 {
   view(1280,720,{speed:11,lean:25});
