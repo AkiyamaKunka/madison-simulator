@@ -112,6 +112,21 @@ assert.ok(all.held>all.trials*.9&&all.lights>100&&all.catching/all.trials<75);
     why||=far.near.find(b=>b.duty===d)?.why==='person'
   }
   assert.ok(!why,'stopped for a camera');
+  // The Hot Dog Mobile, left across the lane or driven ahead of the bus.
+  for(const speed of [0,3]){
+    const scene=new T.Group(),van=new T.Group(),group=new T.Group();
+    van.name='Hotdog mobile';group.visible=false;scene.add(group,van);
+    const fleet=buses(t-DT,{world,group}),bus=()=>fleet.near.find(b=>b.duty===d);
+    let from=p.s+d.kind.front+p.v*p.v/2.2+14,least=99;
+    for(let k=1;k<150;k++){
+      const o=p.line.at(from+=speed*DT);van.position.set(o.x,0,o.z);
+      van.rotation.y=Math.atan2(-o.dx,-o.dz)+(speed?0:1.57);
+      fleet.step(k*DT,DT,nobody,eyes(s.x+40,s.z+30));
+      least=Math.min(least,from-(speed?2.65:1)-bus().s-d.kind.front)
+    }
+    assert.ok(least>.3&&least<9,`${least} m behind the van`);
+    assert.ok(speed?bus().speed>1:bus().speed===0)
+  }
 }
 
 // ---- nobody who waits at a stop is left behind, printed stop or not

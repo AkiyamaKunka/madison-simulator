@@ -58,7 +58,7 @@ export class Buses{
     if(this.date!==clock.date||jump&&this.failed){this.failed=false;this.open(clock.date)}
     if(jump)this.clear();
     this.enter(second,walker,dt);
-    const cars=traffic.group.visible&&traffic.flow?.units||[];
+    const cars=[...traffic.group.visible&&traffic.flow?.units||[],...this.van(dt)];
     const {near}=this,users=this.people(walker,dt,actors);
     const waiting=this.still>1.5?walker:null;
     const n=dt?Math.ceil(dt/STEP):0,h=dt/n;
@@ -123,6 +123,16 @@ export class Buses{
       list.push({x,y,z,vx:v*Math.sin(a),vz:v*Math.cos(a),radius:agent.ride?.81:.45})
     }
     return list
+  }
+  // The Hot Dog Mobile, whoever drives it: for a bus it is one more car.
+  van(dt){
+    const o=this.truck??=this.traffic.group.parent?.children
+      .find(o=>o.name==='Hotdog mobile');
+    if(!o)return [];
+    const {x,z}=o.position,a=o.rotation.y,was=this.parked,speed=was&&dt?
+      Math.hypot(x-was.x,z-was.z)/dt:0;
+    return [this.parked={x,z,dx:-Math.sin(a),dz:-Math.cos(a),width:1.1,
+      speed:speed<20?speed:0}]
   }
   // Nothing appears or goes in sight at once, also not at the edge of the map
   // where all buses begin and end.
