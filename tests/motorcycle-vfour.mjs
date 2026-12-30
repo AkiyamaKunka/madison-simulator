@@ -3,7 +3,7 @@
 // asks of every motorcycle. Sizes come from its data sheet and from its photos.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {Shape,paint,metal,steel,chrome,mirror,lamp,disc,tread,chain,rubber} from '../src/motorcycle-shape.js';
+import {Shape,paint,metal,steel,chrome,mirror,lamp,disc,tread,chain,rubber,visor,shellPaint} from '../src/motorcycle-shape.js';
 import {bikeOf} from '../src/motorcycle-garage.js';
 import {Engine} from '../src/motorcycle-engine.js';
 import {drawn} from './motorcycle-dash-ink.mjs';
@@ -65,6 +65,9 @@ for(const s of [1,-1]){
   assert(from.front(s*.111,.60).gold,what+'gold fork leg');
   const plate=part(disc,p=>p.z>0&&p.x*s>0);near((plate.max.z-plate.min.z)/2,.165,.003,what+'front disc');
   const out=from.back(s*.12,.20);assert(out.dark&&out.z<-.33&&out.z>-.43,what+'outlet of the silencer');
+  // A black arm on both sides of the rear wheel, each with a long opening.
+  const arm=side(-.41,.34),open=side(-.60,.375);
+  assert(arm.id===shellPaint&&arm.dark&&s*arm.x>.16,what+'swingarm');assert(!open||s*open.x<.14,what+'swingarm has no opening');
   // The tail lamp is a tall band round an opening.
   const band=part(lamp,p=>p.z<0&&p.x*s>0),through=from.back(s*.07,.98);
   assert(band.max.y-band.min.y>.09&&band.max.y>1.01,what+'tall tail lamp');
@@ -72,6 +75,7 @@ for(const s of [1,-1]){
 }
 near((part(disc,p=>p.z<0).max.z-part(disc,p=>p.z<0).min.z)/2,.1225,.004,'rear disc');
 assert(part(disc,p=>p.z<0).max.x<0&&part(chain).min.x>0,'rear disc on the right, chain on the left');
+assert(part(chain).max.z-part(chain).min.z>.7,'a chain from the engine to the wheel');
 near(part(tread).max.x,wheels.rear.w,.004,'the rear tire is the widest');
 // The model name, large and low and small above, lies whole on red paint on both sides
 // and climbs toward the back.
@@ -93,6 +97,7 @@ near(part(tread).max.x,wheels.rear.w,.004,'the rear tire is the widest');
   const left=seen([2,.441,.111],[-1,0,0]),right=seen([-2,.42,.002],[1,0,0]);
   assert(left.id===metal&&!left.red&&!left.dark,'engine cover on the left');near(left.x,.206,.012,'engine cover');
   assert(right.dark&&right.x<-.19,'clutch on the right');
+  near(-part(shellPaint,p=>p.x<0&&p.y>.52&&p.y<.64&&p.z<-.24&&p.z>-.40).min.x,.182,.006,'black cover over the exhaust on the right');
   let hub=0;for(let i=0;i<tile.count;i++)if(position.getX(i)<-.12&&Math.hypot(position.getY(i)-.42,position.getZ(i)-.002)<.05&&tint.getX(i)>2.5*tint.getY(i))hub++;
   assert(hub>5,'red hub of the clutch')
 }
@@ -104,6 +109,8 @@ assert(!turning.m.tile.includes(mirror),'the mirrors do not turn with the bars')
 for(const s of [1,-1]){
   const glass=still.ids.filter(i=>still.m.tile[i]===mirror&&s*still.at(i).x>0),box=new T.Box3().setFromPoints(glass.map(still.at)),c=box.getCenter(new V());
   near(s*c.x,.34,.012,'middle of the mirror');near(c.y,1.054,.012,'height of the mirror');near(c.z,.56,.03,'depth of the mirror');
+  // The same from outside.
+  assert(part(mirror,p=>p.x*s>0).getCenter(new V()).distanceTo(c)<.012,'the mirror sits elsewhere from outside');
   // Slim at the inner end, broad outside.
   const tall=(a,b)=>{const y=glass.map(still.at).filter(p=>s*p.x>=a&&s*p.x<=b).map(p=>p.y);return Math.max(...y)-Math.min(...y)};
   assert(tall(.28,.295)<.6*tall(.31,.39),'the mirror is a leaf that points inward')
@@ -117,6 +124,12 @@ for(const s of [1,-1]){
     assert(Math.min(...cap.map(p=>p.y))>grips[0][1]+.03,'the bars are clamped below the yoke');
     assert(gold.some(p=>Math.abs(s*p.x-.111)<.035),'gold fork legs below the yoke')
   }
+  // In front of the rider: the red cover, the aluminum behind it, the glass of the dash, the
+  // ears of the nose beside the screen, and the wings.
+  const view=(id,keep=()=>true)=>new T.Box3().setFromPoints(still.ids.filter(i=>still.m.tile[i]===id&&keep(still.at(i))).map(still.at)),glass=view(visor);
+  near(view(paint,p=>p.z<.38).max.y,.998,.004,'red cover before the rider');near(view(chrome).max.x,.195,.006,'aluminum tank before the rider');
+  near(glass.max.x-glass.min.x,.181,.003,'width of the dash');near((glass.max.y+glass.min.y)/2,.98,.005,'height of the dash');
+  near(view(paint,p=>p.z>.4).max.y,1.095,.006,'ears of the nose');near(view(paint,p=>p.y<.73&&p.z>.6).max.x,.352,.01,'wings before the rider');
   // Rubber is only where the hands are.
   for(const {m,ids,at} of [still,turning])for(const i of ids)if(m.tile[i]===rubber)assert(Math.abs(at(i).x)>.24,'rubber away from the grips');
   const [W,H]=bike.dash;near(W/H,2.2,.05,'a wide dash');
@@ -144,8 +157,8 @@ for(const s of [1,-1]){
   const part=k=>Math.hypot(...[Math.cos,Math.sin].map(f=>sound.fire.reduce((n,[t,w])=>n+w*f(2*Math.PI*k*t),0)))*Math.exp(-((k/sound.width)**1.15));
   const loud=Array.from({length:16},(_,i)=>part(i+1)),most=Math.max(...loud);
   assert(loud[3]<.05*most,'the fourth part of the tone is missing');for(const k of [2,7,8])assert(loud[k-1]>.6*most,`part ${k} of the tone leads`);
-  // First gear alone goes past 100 mph. In town it stays in the lower gears.
-  assert(engine.redline/bike.perMeter[1]/.44704>100,'a very tall first gear');
+  // First gear alone reaches 107 mph. In town it stays in the lower gears.
+  near(engine.redline/bike.perMeter[1]/.44704,107,1.5,'mph in first gear');
   const e=new Engine(bike),mph=.44704;let v=0;
   const ride=(to,seconds)=>{for(let t=0;t<seconds;t+=1/60){v+=Math.max(-.05,Math.min(.05,to*mph-v));e.update({speed:v,throttle:v<to*mph-.2?1:.56},1/60)}};
   ride(25,12);assert.equal(e.gear,2);near(e.rpm,25*mph*bike.perMeter[2],20,'revs at 25 mph');ride(45,12);assert.equal(e.gear,4)
