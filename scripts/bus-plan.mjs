@@ -36,14 +36,16 @@ function make(kind,holds){
     knot:(loop,b,t)=>knots.push(clock(t)+' '+loop.map(q=>q.line.key).join(', ')+
       ` at ${Math.round(b.x)} ${Math.round(b.z)}`)
   });
-  const legs=[...film.legs.values()];for(const g of legs)g.points=points(g);
+  const legs=[...film.legs.values()].sort((a,b)=>a.bus-b.bus||a.n-b.n);
+  for(const g of legs)g.points=points(g);
   let file,plan,found,added=0;
   for(let round=0;round<6;round++){
     file=pack(kind,net.stamp,legs);plan=readPlan(bytes(gunzipSync(file)),net);
     found=check(plan);
+    const driven=new Map(plan.duties.flatMap(d=>d.legs).map((l,i)=>[l,legs[i]]));
     // Where only the stored bus is wrong, keep more of the driven one.
     let more=0;const near=(leg,second,wide,step)=>{
-      const g=legs.find(g=>g.trip.run===leg.run),k=Math.round(second/STEP);
+      const g=driven.get(leg),k=Math.round(second/STEP);
       for(let i=k-wide;i<=k+wide;i+=step)
         if(i>g.first&&i<g.first+g.s.length-1)more+=pin(g,i)
     };
@@ -90,16 +92,17 @@ function report(kind,r){
 const args=process.argv.slice(2);
 const flag=n=>args.includes(n)&&!!args.splice(args.indexOf(n),1);
 const repair=flag('--repair'),draft=flag('--draft');
-const waits=existsSync(WAITS)?JSON.parse(readFileSync(WAITS)):{};
+const kept=()=>existsSync(WAITS)?JSON.parse(readFileSync(WAITS)):{};
 let bad=0;
 for(const kind of args.length?args:Object.keys(dayKinds)){
   if(!dayKinds[kind])throw Error('no such day: '+kind);
   if(repair){
-    waits[kind]=mend(net,kind,text=>console.log(`  ${kind}: ${text}`));
+    const found=mend(net,kind,text=>console.log(`  ${kind}: ${text}`));
+    const waits={...kept(),[kind]:found}; // read again: another run may have written
     writeFileSync(WAITS,'{\n'+Object.entries(waits).map(([k,l])=>
       `"${k}":[`+l.map(o=>'\n '+JSON.stringify(o)).join(',')+']').join(',\n')+'}\n')
   }
-  const r=make(kind,waits[kind]??[]);report(kind,r);
+  const r=make(kind,kept()[kind]??[]);report(kind,r);
   if(r.faults.length&&!draft){bad++;console.log(`  REFUSED: ${r.faults.length} faults`);continue}
   writeFileSync(at(`public/world/bus-${kind}.gz`),r.file)
 }

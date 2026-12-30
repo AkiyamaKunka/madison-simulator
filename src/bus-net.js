@@ -86,6 +86,7 @@ export class Line{
         X[PAD+end+i*step]=x[end]+u/l*i;Z[PAD+end+i*step]=z[end]+v/l*i
       }
     }
+    this.close(X,Z,n);
     // the street, the curve, and what the bus can still slow down from
     const {speeds}=this.data,most=new Float32Array(N);
     for(let i=0,j=0;i<N;i++){
@@ -105,6 +106,17 @@ export class Line{
     for(let i=N-2;i>=0;i--)
       cap[i]=Math.min(cap[i],Math.sqrt(cap[i+1]**2+2*SLOW));
     this.cap=cap;this.count=N;this.z=Z;this.x=X;return this
+  }
+  /** A loop goes on as it began, not straight ahead into the grass. */
+  close(X,Z,n){
+    const a=PAD,b=PAD+n-1,x=X[b]-X[a],z=Z[b]-Z[a];if(Math.hypot(x,z)>8)return;
+    const u=X[a+4]-X[a],v=Z[a+4]-Z[a],k=Math.round((x*u+z*v)/Math.hypot(u,v));
+    const e=X[b]-X[a+k],f=Z[b]-Z[a+k];
+    for(let i=1;i<=PAD;i++){
+      const m=Math.max(0,1-i/12);
+      X[b+i]=X[a+k+i]+e*m;Z[b+i]=Z[a+k+i]+f*m;
+      X[a-i]=X[b-k-i]-e*m;Z[a-i]=Z[b-k-i]-f*m
+    }
   }
   index(s){return Math.max(0,Math.min(this.count-1.001,s+PAD))}
   /** Place and direction of metre s, from -50 to length+50. */
@@ -170,7 +182,16 @@ class Run{
     this.line=line;this.route=line.route;[this.label,this.text]=sign;
     this.days=g.days;this.s=g.s;this.minute=g.minute.map(m=>m+first);
     this.stop=g.stop;[this.before,this.after]=g.routes;
-    this.enters=g.s[0]<0;this.leaves=g.s.at(-1)>line.length
+    this.enters=g.s[0]<0;this.leaves=!!g.on||g.s.at(-1)>line.length
+  }
+}
+/** A bus without a sign on its way to its first trip or home from its last
+ *  one. It stops nowhere and nobody can get on. */
+class Empty{
+  constructor(line,id){
+    this.line=line;this.id=id;this.route=this.label=this.text='';
+    this.before=this.after='';this.days=0;this.s=[];this.minute=[];
+    this.stop=[];this.empty=this.enters=this.leaves=true
   }
 }
 /** Lines, trips and stops. `times` may be missing: then there are no runs. */
@@ -192,5 +213,15 @@ export function network(lines,times=null){
       net.runs.push(new Run(line,g,first+=d,times.signs[g.sign]))
   }
   net.runs.sort((a,b)=>a.minute[0]-b.minute[0]||a.line.i-b.line.i);
-  net.runs.forEach((r,i)=>r.id=i);return net
+  net.runs.forEach((r,i)=>r.id=i);
+  net.empty=net.lines.map((l,i)=>new Empty(l,net.runs.length+i));return net
 }
+
+const bits={class:1,friday:2,saturday:4,sunday:8,break:16,
+  'break-saturday':32,'break-sunday':64};
+/** The printed trips of a kind of day. On January 18 the City's routes run as
+ *  on Saturday, Route 80 as in a UW break until midnight, 81 to 84 not. */
+export const runsOf=(net,kind)=>net.runs.filter(kind==='holiday'?
+  r=>r.route==='80'?r.days&bits.break&&r.minute[0]<1440:
+    !/^8/.test(r.route)&&r.days&bits.saturday:
+  r=>r.days&bits[kind]);

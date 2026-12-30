@@ -12,6 +12,7 @@ const NEAR=2.95;                 // two middles of buses keep this far apart
 const LOOK=84,LAST=LOOK/2;       // the way ahead in metres and in steps of 2
 const BEHIND=10,END=BEHIND+LAST; // and the way behind the front bumper
 const DOORS=1.4;
+const AWAY=3.2;                  // metres between two buses side by side
 // Where a bus with time to rest moves up, so that others find room behind.
 const BAYS={'0269':32,'2082':36,'2916':32,'2091':45,'2076':32,'2576':32};
 const FREE=1e9;
@@ -25,8 +26,9 @@ class Bus{
   }
   take(n){
     const t=this.trip=this.duty.trips[n],{line}=t;this.n=n;this.win=null;
-    this.stops=line.stops.filter(o=>o.s>=t.from-.5&&o.s<=t.to+.5);
-    this.last=t.run.leaves?-1:this.stops.length-1;this.aim(line,t.from);
+    this.stops=t.stops??line.stops.filter(o=>o.s>=t.from-.5&&o.s<=t.to+.5);
+    this.last=t.run.leaves&&!t.stops?.length?-1:this.stops.length-1;
+    this.aim(line,t.from);
     this.stop=0
   }
   // the next light and stop sign from here on
@@ -202,7 +204,7 @@ export class Fleet{
   // Who is at the stop first takes the next departure, or a bus that came in
   // the wrong order would block it.
   swap(b){
-    const next=b.duty.trips[b.n+1];let best=null;
+    const next=b.duty.trips[b.n+1];let best=null;if(next.run.empty)return;
     const first=o=>o.duty.trips[o.n+1];
     for(const o of this.buses){
       const q=o!==b&&!o.waiting&&!o.gone&&first(o);
@@ -218,7 +220,8 @@ export class Fleet{
   // The part of its line where a bus drives to the left of resting ones, and
   // whether nobody comes towards it there.
   around(b,t){
-    const p={};let from=FREE,to=-FREE,moving=false;if(b.resting)return null;
+    const p={};let from=FREE,to=-FREE,left=-FREE,moving=false;
+    if(b.resting)return null;
     const nose=b.s+b.kind.front;
     for(const o of this.buses){
       if(o===b||o.waiting||o.gone||!o.resting||Math.hypot(o.x-b.x,o.z-b.z)>75||
@@ -226,18 +229,25 @@ export class Fleet{
       if(!o.still)moving=true;
       for(let i=0;i<o.discs;i+=2)for(let e=0;e<70;e++){
         b.line.at(nose+e,p);const x=o.disc[i]-p.x,z=o.disc[i+1]-p.z;
-        if(Math.abs(x*p.dx+z*p.dz)>=.6||Math.abs(x*p.dz-z*p.dx)>=2.6)continue;
+        const l=x*p.dz-z*p.dx;
+        if(Math.abs(x*p.dx+z*p.dz)>=.6||Math.abs(l)>=2.6)continue;
+        left=Math.max(left,l);
         from=Math.min(from,nose+e-1.3);to=Math.max(to,nose+e+1.3);break
       }
     }
     if(from===FREE)return null;
-    const win=[from-b.kind.front-16.5,to+(b.kind.tail?24:20)].map(v=>Math.round(v*10)/10);
+    // no farther to the left than it must: Highland Avenue has a median
+    const win=[from-b.kind.front-16.5,to+(b.kind.tail?24:20),
+      Math.max(0,Math.min(3.7,left+AWAY))].map(v=>Math.round(v*10)/10);
     // its own next stop must not lie inside
     const o=b.stops[b.stop];
     if(o&&o.s>b.s+.5&&o.s<win[1]-15)return null;
     // stay far enough behind a bus that is about to rest, to get out later
     if(moving)return {win:[Math.max(b.s,win[0]),win[1]],free:false};
-    if(b.s>win[0]+1.5)return null;
+    if(b.s>win[0]+1.5){
+      if(b.v>.3||from-nose<13)return null;
+      win[0]=Math.floor(b.s*10)/10   // from a stand it needs less room
+    }
     if(b.s<win[0]-1||b.v>4)return {win,free:false};
     for(const o of this.buses){
       if(o===b||o.waiting||o.gone||o.still||Math.hypot(o.x-b.x,o.z-b.z)>150||
@@ -306,7 +316,15 @@ export class Fleet{
     const F=s+kind.front;
     if(light&&F>light.s){on.light?.(b,light,t);b.light++;b.run=null}
     if(sign!==undefined&&F>sign){b.sign++;b.stood=0}
-    if(trip.run.leaves&&s>=trip.to){b.gone=true;on.leave?.(b,t)}
+    if(b.last>=0||s<trip.to)return;
+    if(trip.then)this.turn(b,b.duty.trips[b.n+1]);
+    else{b.gone=true;on.leave?.(b,t)}
+  }
+  // Goes over to the line of its next trip where it is now.
+  turn(b,q){
+    const p=q.line.at(q.from),x=b.fx-p.x,z=b.fz-p.z;
+    join(b,q.line,Math.max(-46,q.from+x*p.dx+z*p.dz));
+    b.take(b.n+1);b.aim(q.line,b.s)
   }
   // At a stop. Returns false when the bus has begun its next trip or is gone.
   board(b,t,take){
@@ -322,7 +340,10 @@ export class Fleet{
     if(b.dwell<0){
       take(d,'stop');
       // behind a bus at the same stop it opens its doors where it stands
-      const behind=!b.first&&b.by?.dwell>=0&&b.gap<5&&d<(end?48:21+bay);
+      // and on its way home so far back that it can get out past it
+      const back=next&&next.run.empty?17:0,row=!b.first&&b.by?.dwell>=0;
+      const behind=row&&b.gap<back+5&&d<(end?48:21+bay);
+      if(back&&row&&d<70)take(b.gap-back,'stop');
       if(b.v>=.06||d>=.12&&!behind)return true;
       b.dwell=t;b.due=b.first?trip.start:end?FREE:trip.when(o.s,true);
       if(end)on.arrive?.(b,t,trip.t.at(-1))
@@ -330,14 +351,13 @@ export class Fleet{
     take(0,'boarding');
     const stood=t-b.dwell,late=t-b.due;
     if(end&&next){
-      this.swap(b);const q=b.duty.trips[b.n+1],p=q.line.at(q.from);
-      const s=q.from+(b.fx-p.x)*p.dx+(b.fz-p.z)*p.dz;
-      join(b,q.line,Math.max(-46,s));b.take(b.n+1);b.aim(q.line,b.s);
+      this.swap(b);const q=b.duty.trips[b.n+1];this.turn(b,q);
       // It departs from here, or first moves up to the stop.
-      const from={s:Math.max(b.s,q.from-6),kind:'terminal',stop:o.stop};
+      const from={s:q.run.empty?b.s:Math.max(b.s,q.from-6),kind:'terminal',stop:o.stop};
       b.stops=[from,...b.stops.filter(o=>o.s>q.from+1)];
       b.last=q.run.leaves?-1:b.stops.length-1;
-      b.dwell=t;b.due=q.start;b.first=true;b.v=0;b.moveUp=from.s-b.s>1;return false
+      b.due=q.run.empty?Math.min(q.start,t+30):q.start;
+      b.dwell=t;b.first=true;b.v=0;b.moveUp=from.s-b.s>1;return false
     }
     if(end){if(stood>40){b.gone=true;on.vanish?.(b,t);return false}return true}
     if(b.moveUp){

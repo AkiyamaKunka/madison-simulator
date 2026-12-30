@@ -1,6 +1,7 @@
 // Which trips run on a kind of day, and which bus drives them one after
 // another. Only the script needs this: the game reads the finished days.
-import {PAD,EDGE} from '../../src/bus-net.js';
+import {PAD,EDGE,runsOf} from '../../src/bus-net.js';
+export {runsOf};
 export const DWELL={rapid:14,stop:10,busy:16,terminal:20}; // seconds, estimates
 export const FLOW=.86;     // share of the limit that a bus on time drives
 const SKIP=45,SHORT=20,GO=1,SLOW=1.05;
@@ -68,14 +69,83 @@ export class Trip{
   printed(s){return this.run.s.some(o=>Math.abs(o-s)<.2)}
 }
 
-const bits={class:1,friday:2,saturday:4,sunday:8,break:16,
-  'break-saturday':32,'break-sunday':64};
-/** The printed trips of a kind of day. On January 18 the City's routes run as
- *  on Saturday, Route 80 as in a UW break until midnight, 81 to 84 not. */
-export const runsOf=(net,kind)=>net.runs.filter(kind==='holiday'?
-  r=>r.route==='80'?r.days&bits.break&&r.minute[0]<1440:
-    !/^8/.test(r.route)&&r.days&bits.saturday:
-  r=>r.days&bits[kind]);
+// An empty bus on a part of a line: from the edge of the map to its first
+// trip, or home. then: it goes over to another line without stopping.
+class Way{
+  constructor(net,{line,from,to},start,then,stop){
+    this.run=net.empty[line.i];this.line=line;this.from=from;this.to=to;
+    this.turn=false;this.then=then;this.stops=stop?[{s:to,kind:'terminal',stop}]:[];
+    this.begin=this.start=start;this.end=this.when(to);this.t=[start,this.end]
+  }
+  when(s){return this.start+(s-this.from)/PACE}
+  patience(){return Infinity}
+  printed(){return false}
+}
+const PACE=7,EARLY=150;    // m/s with lights; seconds before the first trip
+/** Finds the shortest way between a stop and the edge of the map along the
+ *  lines of other buses, with at most one change of the line. */
+class Ways{
+  constructor(net){
+    this.cells=new Map();const {runs}=net;
+    this.out=new Set(runs.filter(r=>r.leaves).map(r=>r.line));
+    this.in=new Set(runs.filter(r=>r.enters).map(r=>r.line));
+    const p={};
+    for(const l of net.lines)if(!('as' in l.data))for(let s=0;s<l.length;s+=3){
+      l.at(s,p);const k=Math.floor(p.x/9)+','+Math.floor(p.z/9);
+      if(!this.cells.has(k))this.cells.set(k,[]);this.cells.get(k).push([l,s])
+    }
+  }
+  /** All lines that run through this place in the same lane: [line, metre].
+   *  slack: metres that a standing bus may be beside or before it. */
+  here(line,s,slack=.7){
+    const p=line.at(s),q={},list=[],i=Math.floor(p.x/9),j=Math.floor(p.z/9);
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
+      for(const [l,m] of this.cells.get(a+','+b)??[]){
+        l.at(m,q);const x=p.x-q.x,z=p.z-q.z,along=x*q.dx+z*q.dz;
+        if(Math.abs(along)>2+slack*2||Math.abs(x*q.dz-z*q.dx)>slack||
+          p.dx*q.dx+p.dz*q.dz<(slack>1?.9:.985))continue;
+        // a loop comes here twice
+        const at=Math.max(0,Math.min(l.length,m+along));
+        if(!list.some(o=>o[0]===l&&Math.abs(o[1]-at)<9))list.push([l,at])
+      }
+    return list
+  }
+  /** Parts of lines from a stop to the edge (sign 1), or, in the order of
+   *  driving, from the edge to a stop (sign -1). */
+  find(line,s,sign){
+    const ends=sign>0?this.out:this.in;let best=null,least=1e9;
+    const left=(l,s)=>sign>0?l.length-s:s;
+    const part=(l,a,b)=>sign>0?{line:l,from:a,to:b}:{line:l,from:b,to:a};
+    const edge=l=>sign>0?l.length+EDGE:-EDGE;
+    for(const [l,a] of this.here(line,s,2.5)){
+      if(ends.has(l)&&left(l,a)<least){least=left(l,a);best=[part(l,a,edge(l))]}
+      for(let d=12;d<left(l,a)-12&&d<least;d+=12){
+        const b=a+sign*d;
+        for(const [m,c] of this.here(l,b))if(m!==l&&ends.has(m)&&d+left(m,c)+20<least){
+          least=d+left(m,c)+20;best=[part(l,a,b),part(m,c,edge(m))]
+        }
+      }
+    }
+    return best&&sign<0?best.reverse():best
+  }
+}
+const ways=new Map();
+function empties(net,trips){
+  if(!ways.has(net))ways.set(net,new Ways(net));
+  const w=ways.get(net),first=trips[0],last=trips.at(-1),before=[],after=[];
+  if(!first.run.enters){
+    const l=w.find(first.line,first.from,-1)??[];let t=first.t[0]-EARLY;
+    for(let i=l.length-1;i>=0;i--){
+      t-=(l[i].to-l[i].from)/PACE;
+      before.unshift(new Way(net,l[i],t,i<l.length-1,i===l.length-1&&first.run.stop[0]))
+    }
+  }
+  if(!last.run.leaves){
+    const l=w.find(last.line,last.to,1)??[];let t=last.t.at(-1)+30;
+    l.forEach((o,i)=>{const e=new Way(net,o,t,i<l.length-1);after.push(e);t=e.end})
+  }
+  return [...before,...trips,...after]
+}
 
 // Longest rest between two trips. At Memorial Union there is no room for
 // more: after a longer break the bus leaves and another one comes.
@@ -130,8 +200,9 @@ export function duties(net,kind){
       d.trips.push(turn?new Trip(q.run,shifts[runs.indexOf(q.run)],true):q)
     }
     d.long=d.trips.every(t=>t.line.long);
+    d.trips=empties(net,d.trips);const [a]=d.trips;
     // at an inside stop the bus stands there for a moment before
-    d.begin=t.run.enters?t.begin:t.t[0]-60;d.end=d.trips.at(-1).end;list.push(d)
+    d.begin=a.run.enters?a.begin:a.t[0]-60;d.end=d.trips.at(-1).end;list.push(d)
   }
   list.sort((a,b)=>a.begin-b.begin);list.forEach((d,i)=>d.id=i);
   return list

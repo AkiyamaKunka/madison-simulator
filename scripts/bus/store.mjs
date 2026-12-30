@@ -2,7 +2,7 @@
 // formula (src/bus-plan.js) stays close to the bus that was driven.
 import {gzipSync} from 'node:zlib';
 import {STEP,drive,driven} from '../../src/bus-plan.js';
-const CLOSE=1.5;                 // metres
+const CLOSE=1.5,QUICK=1.5;       // metres and m/s
 const tenth=v=>Math.round(v*10)/10;
 
 /** Give its step() to a Fleet. legs: what every bus did on every trip. */
@@ -12,8 +12,13 @@ export class Recorder{
     for(const b of buses){
       if(b.waiting)continue;
       const key=b.id*64+b.n;let g=this.legs.get(key);
-      if(!g)this.legs.set(key,g={bus:b.id,n:b.n,long:b.duty.long,trip:b.trip,
-        line:b.line,first:k,s:[],v:[],open:[],wins:[]});
+      if(!g){
+        // over to another line while it drives: both know this moment
+        const o=b.v>0&&this.legs.get(key-1);
+        if(o)o.s.push(o.s.at(-1)+(o.v.at(-1)+b.v)*.5*STEP),o.v.push(b.v),o.open.push(0);
+        this.legs.set(key,g={bus:b.id,n:b.n,long:b.duty.long,trip:b.trip,
+          line:b.line,first:k,s:[],v:[],open:[],wins:[]})
+      }
       if(b.win&&g.wins.at(-1)?.[0]!==b.win[0])g.wins.push(b.win);
       g.s.push(b.s);g.v.push(b.v);g.open.push(b.dwell>=0?1:0)
     }
@@ -25,24 +30,29 @@ function fits(g,i,j){
   const a=point(g,i),b=point(g,j),p={},far=b.s-a.s;
   if(far<=0)return !far&&Math.abs(g.s[j]-g.s[i])<.1;
   if((b.v**2-a.v**2)/(2*far)>1.1)return false;
-  // f: how much slower than the formula; quicker than the limit is not allowed
-  const d=drive(g.line,a.s,a.v,b.s,b.v,(j-i)*STEP),slack=far<3?.12:.02;
-  if(d.f<1-slack||d.f>1+slack&&far>3)return false;
-  for(let k=i+1;k<j;k++)
-    if(Math.abs(driven(d,(k-i)*STEP,p).s-g.s[k])>CLOSE)return false;
+  // f: how much slower than the formula, or a bus would jump in its speed
+  const d=drive(g.line,a.s,a.v,b.s,b.v,(j-i)*STEP),slack=far<3?.08:.02;
+  if(Math.abs(d.f-1)>slack)return false;
+  for(let k=i+1;k<j;k++){
+    driven(d,(k-i)*STEP,p);
+    if(Math.abs(p.s-g.s[k])>CLOSE||Math.abs(p.v-g.v[k])>QUICK)return false
+  }
   return true
 }
 /** The points of a trip: every stand and every change of the doors exactly,
  *  the drives between them as long as they fit. */
 export function points(g){
   const N=g.s.length,list=[point(g,0)],still=i=>g.v[i]===0;
-  const same=(i,j)=>still(j)&&g.open[j]===g.open[i]&&Math.abs(g.s[j]-g.s[i])<1e-6;
+  const near=(i,j)=>still(j)&&Math.abs(g.s[j]-g.s[i])<.08;
+  const same=(i,j)=>near(i,j)&&g.open[j]===g.open[i];
   for(let i=0;i<N-1;){
-    let j=i+1;
-    if(still(i)&&Math.abs(g.s[j]-g.s[i])<1e-6){
-      // a stand ends where the doors change or the bus moves
+    let j=i+1,s=null;
+    if(still(i)&&near(i,j)){
+      // a stand ends where the doors change or the bus moves; the centimetres
+      // that it creeps on do not count
       while(j<N-1&&same(i,j))j++;
-      if(!same(i,j)&&g.open[j]===g.open[i]&&j>i+1)j--
+      if(!near(i,j)&&j>i+1)j--;
+      if(near(i,j))s=list.at(-1).s
     }else{
       let end=i+1;while(end<N-1&&!(still(end)&&(still(end+1)||g.open[end])))end++;
       // twice as far each time, then halve; at first from the largest steps
@@ -57,7 +67,7 @@ export function points(g){
       }
       j=good
     }
-    list.push(point(g,j));i=j
+    list.push(point(g,j));if(s!==null)list.at(-1).s=s;i=j
   }
   return list
 }
@@ -65,17 +75,20 @@ export function points(g){
 export function pin(g,k){
   const i=g.points.findIndex(p=>p.k>=k);
   if(i<1||g.points[i].k===k)return 0;
-  g.points.splice(i,0,point(g,k-g.first));return 1
+  const p=point(g,k-g.first),[a,b]=[g.points[i-1],g.points[i]];
+  if(a.s===b.s)p.s=a.s;
+  g.points.splice(i,0,p);return 1
 }
 
-/** The bytes of a stored day, as readPlan() in src/bus-plan.js reads them. */
+/** The bytes of a stored day, as readPlan() in src/bus-plan.js reads them.
+ *  legs: in the order of the buses and their trips. */
 export function pack(kind,stamp,legs){
   const heads=[],K=[],S=[],V=[];
-  legs=[...legs].sort((a,b)=>a.bus-b.bus||a.n-b.n);
   legs.forEach((g,i)=>{
     heads.push(legs[i-1]?.bus===g.bus?1:0,g.long?1:0,g.trip.run.id,g.first,
       g.points.length,g.wins.length);
-    for(const [a,b] of g.wins)heads.push(Math.round(a*10),Math.round(b*10)-Math.round(a*10));
+    for(const [a,b,c] of g.wins)heads.push(Math.round(a*10),
+      Math.round(b*10)-Math.round(a*10),Math.round(c*10));
     let k=g.first,s=0;
     for(const p of g.points){
       const m=Math.round(p.s*10);K.push(p.k-k);S.push(m-s);k=p.k;s=m;

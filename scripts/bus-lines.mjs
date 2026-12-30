@@ -171,7 +171,8 @@ for(const t of times.tables){
       c.slice(1,-1).forEach((v,i)=>{if(v!=='-'){S.push(s[i]);M.push(minute(v))}});
       if(S.length<2||M.some((m,i)=>i&&(m<M[i-1]||S[i]<=S[i-1])))fail(t.line+': '+row);
       const routes=[c[0],c.at(-1)].map(r=>r==='-'?'':r);
-      const g={line:n,days,sign,routes,s:S,minute:M.map(m=>m-M[0])},k=JSON.stringify(g);
+      const g={line:n,days,sign,routes,...t.on&&{on:1},s:S,minute:M.map(m=>m-M[0])};
+      const k=JSON.stringify(g);
       if(!groups.has(k))groups.set(k,{...g,first:[]});groups.get(k).first.push(M[0]);trips++
     }
   }

@@ -11,7 +11,7 @@ export function* trouble(fleet){
     const a=l[i];if(a.stuck>90&&!a.first)yield [a];
     for(let j=i+1;j<l.length;j++){
       const b=l[j];if(Math.abs(a.x-b.x)>30||Math.abs(a.z-b.z)>30)continue;
-      if(overlap(a,b)>.03&&a.line.raised(a.s)===b.line.raised(b.s))yield [a,b]
+      if(overlap(a,b)>0&&a.line.raised(a.s)===b.line.raised(b.s))yield [a,b]
     }
   }
 }

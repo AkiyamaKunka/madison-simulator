@@ -5,6 +5,7 @@
  "Sign texts and distances to points outside the map: the City's open transit layers.",
  "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TRANS/MapServer",
  "points: a stop number, or a place outside the map with its metres before the start (-) or after the end (+) of the line.",
+ "on: after its last printed point the bus drives on out of the map.",
  "trips, under the variant and the sign text: route before, minutes at the points, route after. \"-\" is the garage or no time."],
 "valid":["2026-12-06", "2027-03-06"],
 "calendar":{
@@ -813,7 +814,7 @@
    "81 12:35a 12:42a 81",
    "81 1:05a 1:12a 81",
    "81 1:35a 1:42a 81"]}},
-{"line":"81 loop 2","days":"class friday",
+{"line":"81 loop 2","on":true,"days":"class friday",
  "points":["Blair at Johnson -785", "0967"],
  "trips":{
   "81 MEMORIAL UNION VIA JOHNSON/WASHINGTON":[
@@ -832,13 +833,13 @@
    "81 12:42a 12:52a 81",
    "81 1:12a 1:22a 81",
    "81 1:42a 1:52a 81"]}},
-{"line":"81 loop 2","days":"friday",
+{"line":"81 loop 2","on":true,"days":"friday",
  "points":["Blair at Johnson -785", "0967"],
  "trips":{
   "81 MEMORIAL UNION VIA JOHNSON/WASHINGTON":[
    "81 2:12a 2:22a 81",
    "81 2:42a 2:52a 81"]}},
-{"line":"81 loop 2","days":"saturday",
+{"line":"81 loop 2","on":true,"days":"saturday",
  "points":["Blair at Johnson -785", "0967"],
  "trips":{
   "81 MEMORIAL UNION VIA JOHNSON/WASHINGTON":[
@@ -859,7 +860,7 @@
    "81 1:42a 1:52a 81",
    "81 2:12a 2:22a 81",
    "81 2:42a 2:52a 81"]}},
-{"line":"81 loop 2","days":"sunday",
+{"line":"81 loop 2","on":true,"days":"sunday",
  "points":["Blair at Johnson -785", "0967"],
  "trips":{
   "81 MEMORIAL UNION VIA JOHNSON/WASHINGTON":[

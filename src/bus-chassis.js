@@ -10,10 +10,10 @@ export const vehicles={
 };
 
 // A bus passes another one that rests at its last stop. `win` is the part of
-// its line, [from,to] in metres, where it drives up to 3.2 m farther left.
-const AWAY=3.2,RAMP=15;
+// its line, [from,to,away], where it drives `away` metres farther left.
+const RAMP=15;
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
-export const side=(win,s)=>win?AWAY*Math.min(
+export const side=(win,s)=>win?win[2]*Math.min(
   ease((s-win[0])/RAMP),ease((win[1]-s)/RAMP)):0;
 
 const box=()=>({x:0,z:0,dx:1,dz:0,half:0,width:HALF});
@@ -72,7 +72,8 @@ export function join(b,line,s){
 }
 /** Whichever of the three fits: the call for every frame. */
 export function follow(b,line,s,win=null){
-  if(b.line!==line)join(b,line,s);
+  // a loop may begin again on the same line
+  if(b.line!==line||s<b.s-60)join(b,line,s);
   return s<b.s-.05||s-b.s>4?place(b,line,s,win):pull(b,s,win)
 }
 

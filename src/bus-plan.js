@@ -69,10 +69,13 @@ export function readPlan(buffer,net){
   const t=new Float64Array(total),s=new Float32Array(total),v=new Float32Array(total);
   const open=new Uint8Array(total),duties=[],legs=[];let from=0,id=0;
   for(let i=0;i<count;i++){
-    const same=next(),long=next(),run=net.runs[next()],first=next(),n=next();
+    const same=next(),long=next(),r=next(),first=next(),n=next();
+    const run=net.runs[r]??net.empty[r-net.runs.length];
     if(!same)duties.push({id:id++,kind:vehicles[long?'long':'short'],long:!!long,legs:[]});
     const duty=duties.at(-1),wins=[];
-    for(let k=next();k--;){const a=next()/10;wins.push([a,a+next()/10])}
+    for(let k=next();k--;){
+      const a=next()/10;wins.push([a,a+next()/10,next()/10])
+    }
     const leg={duty,n:duty.legs.length,run,line:run.line,wins,from,to:from+n,first,
       t,s,v,open,drive:null,at:-1};
     duty.legs.push(leg);legs.push(leg);from+=n
@@ -81,7 +84,13 @@ export function readPlan(buffer,net){
   for(const l of legs){let m=0;for(let i=l.from;i<l.to;i++)s[i]=(m+=next())/10}
   for(let i=0;i<total;i++){const c=next();open[i]=c<0?1:0;v[i]=c<0?0:c/10}
   for(const l of legs){l.begin=t[l.from];l.end=t[l.to-1]}
-  for(const d of duties){d.begin=d.legs[0].begin;d.end=d.legs.at(-1).end}
+  for(const d of duties){
+    d.begin=d.legs[0].begin;d.end=d.legs.at(-1).end;
+    // the route that it drives for, also on its empty way there and home
+    const named=d.legs.filter(l=>!l.run.empty);
+    for(const l of d.legs)l.route=l.run.route||
+      (l.n<named[0].n?named[0]:named.at(-1)).run.route
+  }
   return {kind:head.kind,duties}
 }
 const find=(list,from,to,second)=>{
