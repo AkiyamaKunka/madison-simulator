@@ -55,8 +55,8 @@ export function face(c,{mph,gear,limit,time,trip},{W,H,text,box}){
   // Slanted numbers over the band.
   for(const k of [1,3,5,7,...Array.from({length:9},(_,i)=>i+9)]){
     const x=at(k),y=26+(k<9?9*(1-k/9)**1.5:0);
-    c.save();c.translate(x,y);c.transform(1,0,-.2,1,0,0);
-    text(k,0,0,k<9?15:21,k>16?'#f0453a':white,700,'center');c.restore()
+    c.save();c.transform(1,0,-.2,1,.2*y,0);
+    text(k,x,y,k<9?15:21,k>16?'#f0453a':white,700,'center');c.restore()
   }
   text(mph,218,164,136,white,700,'right');
   text('mph',218,190,23,gray,600,'right');
