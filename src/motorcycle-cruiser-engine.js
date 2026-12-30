@@ -109,7 +109,7 @@ export function exhaust(m,level){
   sweep(m,[[-.182,.5140,.3060],[-.194,.445,.272],[-.206,.375,.236],[-.218,.312,.201],[-.225,.262,.156],[-.228,.236,.103],[-.231,.229,.030],[-.235,.229,-.240]],.0255,polished,chrome,k,n);
   const can=(y,z0,z1,r,thin)=>{
     const long=z0-z1,l=[...(level?[[thin+.0010,-.002],[thin+.0030,.002],[thin+.0030,.013]]:[]),[thin+.0015,.016],[thin+.0045,.040],[r-.0010,.106],[r,long-.012],[r-.0025,long-.002],[r-.0110,long-.001],[r-.018,long-.016]];
-    turned(m,[-.235,y[0],z0],unit([0,y[1]-y[0],-1]),l,level>1?16:level?9:6,polished,chrome);
+    turned(m,[-.235,y[0],z0],unit([0,y[1]-y[0],-1]),l,level>1?14:level?9:6,polished,chrome);
     turned(m,[-.235,y[1],z1],[0,0,-1],[[level>1?.0195:r-.012,-.015],[0,level>1?-.050:-.002]],level>1?14:level?9:6,0x0a0a0b,plastic)
   };
   can([.341,.345],-.366,-.946,.0445,.0245);can([.2285,.2225],-.228,-.804,.0405,.0250);
@@ -169,7 +169,7 @@ export function chassis(m,level){
   boards(m,level)
 }
 // The neck of the frame: thick at the stem, slim at the tank, with a bolt.
-function neck(m,level){
+export function neck(m,level){
   const side=(x,k)=>[[.452,.860],[.425,.876],[.375,.872],[.338,.866],[.318,.846],[.316,.800],[.338,.772],[.380,.760],[.430,.742],[.494,.772]].filter((_,i)=>level||[0,4,6,9].includes(i)).map(([z,y])=>[x,.815+(y-.815)*k,.385+(z-.385)*k]);
   loftRings(m,level>1?[side(-.040,.82),side(-.030,1),side(.030,1),side(.040,.82)]:[side(-.036,1),side(.036,1)],0x232427,shellPaint,.7);
   if(level>1)for(const s of [1,-1])turned(m,[s*.036,.846,.352],[s,0,0],[[.0125,0],[.0115,.008],[0,.009]],8,0xb9bdc0,chrome)

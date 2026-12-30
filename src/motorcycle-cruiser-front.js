@@ -1,9 +1,10 @@
 // The parts of the chrome cruiser that both views share: the one from outside
-// (motorcycle-cruiser-body.js) and later the one from the seat. Each function
-// draws into a Shape. Level 0 is the cheapest, 2 is for a machine close by and
-// 3 for the parts right under the rider's eyes.
+// (motorcycle-cruiser-body.js) and the one from the seat
+// (motorcycle-cruiser-seat.js). Each function draws into a Shape. Level 0 is
+// the cheapest, 2 is for a machine close by and 3 for the parts right under the
+// rider's eyes.
 import {gripRadius,flow,rod,paint,plastic,rubber,shellPaint,mirror,visor,amber} from './motorcycle-shape.js';
-import {numbers} from './motorcycle-cruiser-numbers.js';
+import {cruiser} from './motorcycle-cruiser.js';
 import {turned,lens,bolt,oblong,capsule,loftRings,block,solid,leg,grips,shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,
   chrome,polished,brushed,oxblood,ink} from './motorcycle-cruiser-kit.js';
 
@@ -36,13 +37,13 @@ export function tank(m,level=2){
 // Half outlines from the top to the bottom: the inside of the lip round the
 // lamp, the lip, the hollow behind it and the line where it meets the covers.
 const shellRows=[
-  [[0,.9445,.6035],[.048,.9445,.6035],[.0745,.9385,.6025],[.0850,.9215,.6010],[.0858,.8900,.5990],[.0820,.8560,.5960],[.0680,.8190,.5920],[.0385,.7895,.5890],[0,.7790,.5880]],
-  [[0,.9520,.6070],[.052,.9520,.6070],[.0815,.9450,.6060],[.0930,.9260,.6050],[.0935,.8900,.6020],[.0893,.8530,.5985],[.0740,.8130,.5945],[.0420,.7815,.5910],[0,.7700,.5900]],
-  [[0,.9755,.5420],[.056,.9750,.5420],[.0975,.9630,.5440],[.1130,.9370,.5480],[.1125,.8930,.5540],[.1030,.8480,.5610],[.0880,.8010,.5680],[.0600,.7630,.5800],[0,.7530,.5820]],
-  [[0,.9835,.4340],[.062,.9835,.4340],[.1120,.9730,.4480],[.1385,.9550,.4800],[.1310,.9000,.5140],[.1190,.8500,.5390],[.1010,.8000,.5480],[.0960,.7540,.5660],[0,.7470,.5720]]];
+  [[0,.9465,.6055],[.048,.9445,.6035],[.0745,.9385,.6025],[.0850,.9215,.6010],[.0858,.8900,.5990],[.0820,.8560,.5960],[.0680,.8190,.5920],[.0385,.7895,.5890],[0,.7790,.5880]],
+  [[0,.9550,.6105],[.052,.9520,.6070],[.0815,.9450,.6060],[.0930,.9260,.6050],[.0935,.8900,.6020],[.0893,.8530,.5985],[.0740,.8130,.5945],[.0420,.7815,.5910],[0,.7700,.5900]],
+  [[0,.9785,.5420],[.056,.9750,.5420],[.0975,.9630,.5440],[.1130,.9370,.5480],[.1125,.8930,.5540],[.1030,.8480,.5610],[.0880,.8010,.5680],[.0600,.7630,.5800],[0,.7530,.5820]],
+  [[0,.9860,.4340],[.062,.9835,.4340],[.1120,.9730,.4480],[.1385,.9550,.4800],[.1310,.9000,.5140],[.1190,.8500,.5390],[.1010,.8000,.5480],[.0960,.7540,.5660],[0,.7470,.5720]]];
 export function shellLamp(m,level=2){
-  const fine=level>1,rows=whole(fine?shellRows:(level?[1,2,3]:[1,3]).map(i=>sparse(shellRows[i]))),[points,faces]=net(rows,fine?[1,1,2,2,2,2,1,1,1,1,2,2,2,2,1,1]:1,fine?[1,2,2]:1);
-  const k=fine?24:8,ring=points.slice(0,k);
+  const fine=level>1,rows=whole(fine?shellRows:(level?[1,2,3]:[1,3]).map(i=>sparse(shellRows[i]))),[points,faces]=net(rows,level>2?[1,1,2,2,2,2,2,2,2,2,2,2,2,2,1,1]:fine?[1,1,2,2,2,2,1,1,1,1,2,2,2,2,1,1]:1,level>2?[1,2,3]:fine?[1,2,2]:1);
+  const k=level>2?28:fine?24:8,ring=points.slice(0,k);
   shell(m,points,faces,polished,chrome,{crease:.95,about:[0,.86,.40]});
   // From the lip into the bowl, down to a ring round the lamp.
   const [y,z,r]=[.864,.584,.0805],bowl=[ring,ring.map(([x,q])=>{const l=Math.hypot(x,q-y);return [x/l*r,y+(q-y)/l*r,z]})],faces2=Array.from({length:k},(_,i)=>[i,(i+1)%k,k+(i+1)%k,k+i]);
@@ -54,13 +55,15 @@ export function shellLamp(m,level=2){
 
 // ---- Fork: a leg, a cover on it and the wide upper cover with a flat lid.
 export function fork(m,level=2){
-  const n=[4,7,14,24][level];
+  const n=[4,7,12,18][level];
   both(s=>{
     const at=[s*.142,.316,leg(.316)],axis=vec(at,[s*.139,.951,leg(.951)]);
+    // From the seat only the wide covers and their lids can be seen.
+    if(level>2){turned(m,at,axis,[[.036,.290],[.036,.494],[.036,.494],[.0420,.496],[.042,.737],[.0385,.7435],[.0230,.7450],[.0230,.7450],[.0215,.7525],[0,.7560]],n,polished,chrome);return}
     turned(m,at,axis,[[.0262,.004],[.027,.362]],n,brushed,chrome);
     turned(m,at,axis,[[.0345,.3615],[.036,.3655],[.036,.494],[.036,.494],[.0420,.496],[.042,.737],[.0385,.7435],[.0230,.7450],[.0230,.7450],[.0215,.7525],[0,.7560]].slice(0,level?11:8),n,polished,chrome);
     // Foot round the axle, with the hollow end of the axle in it.
-    turned(m,[s*.113,.316,leg(.316)],[s,0,0],[[.0280,0],[.0290,.052],[.0275,.0570],[.0275,.0570],[.0125,.0570],[.0110,.047,.12],[0,.047,.12]].slice(0,level>1?7:4),level>2?18:level?n-3:4,brushed,chrome);
+    turned(m,[s*.113,.316,leg(.316)],[s,0,0],[[.0280,0],[.0290,.052],[.0275,.0570],[.0275,.0570],[.0125,.0570],[.0110,.047,.12],[0,.047,.12]].slice(0,level>1?7:4),level?Math.min(n,11)-2:4,brushed,chrome);
     if(!level)return;
     // Amber reflector on the side of the leg.
     solid(m,capsule([.7585,.4265],.0665,.0088,-1.024),s*.160,s*.1722,0xd98a2e,amber,{bevel:.002});
@@ -74,15 +77,24 @@ export function fork(m,level=2){
 
 // ---- Bars, grips, switches, levers and the clamps
 const barLine=[[0,1,.385],[.085,1,.385],[.124,1.005,.380],[.165,1.030,.352],[.195,1.057,.322],[.213,1.064,.305],[.235,1.057,.270],[.260,1.048,.245],[.318,1.028,.198]];
-export const lever=numbers.lever;
+const {lever}=cruiser;
+// One riser from the side, in z and y.
+const riser=[[.4060,.964],[.4125,1.004],[.4120,1.020],[.4085,1.0320],[.4000,1.0400],[.3860,1.0430],[.3710,1.0415],[.3620,1.0355],[.3575,1.0250],[.3560,1.010],[.3580,.985],[.3630,.944]];
 export function handlebars(m,level=2,levers){
   const fine=level>1,round=[4,5,8,16][level];
-  sweep(m,[...barLine.slice(1).reverse().map(([x,y,z])=>[-x,y,z]),...barLine],.0150,polished,chrome,[6,14,20,48][level],[3,4,7,18][level]);
-  // Top yoke, then the two clamps with their bolts.
-  const deck=(k,h)=>oblong([.112-k,.036-k,.020]).filter((_,i)=>level>1||i%3!==1).map(([x,v])=>[x,.960+h*.863+v*-.505,.418+h*.505+v*.863]);
+  sweep(m,[...barLine.slice(1).reverse().map(([x,y,z])=>[-x,y,z]),...barLine],.0150,polished,chrome,[6,14,20,36][level],[3,4,7,15][level]);
+  // Top yoke, square to the steering head, with a tongue back to its nut.
+  const deck=(k,h)=>oblong([.112-k,.036-k,.020]).filter((_,i)=>level>1||i%3!==1).map(([x,v])=>[x,.960+h*.863+v*.505,.418-h*.505+v*.863]);
   if(level)loftRings(m,[deck(0,-.010),deck(0,.005),deck(.004,.009)].slice(level>1?0:1),polished,chrome,.5);
+  if(fine){
+    const lay=(k,h)=>[[.110,-.026],[.080,-.066],[.040,-.081],[.018,-.085],[-.018,-.085],[-.040,-.081],[-.080,-.066],[-.110,-.026]].map(([x,v])=>[x-Math.sign(x)*k,v<-.04?v+k:v-k]).map(([x,v])=>[x,.960+h*.863+v*.505,.418-h*.505+v*.863]);
+    loftRings(m,[lay(0,-.012),lay(0,.003),lay(.005,.007)],polished,chrome,.5);
+    turned(m,[0,.930,.3560],[0,.863,-.505],[[.0215,0],[.0215,.007],[.0190,.0095],[.0190,.0095],[.0120,.0085],[.0110,.0120],[0,.0130]],level>2?20:10,polished,chrome)
+  }
   both(s=>{
-    block(m,[s*.044,1.004,.3845],[.050,.078,.042],-.12,polished,chrome,.0075);
+    // Tall risers with a rounded cap over the bar.
+    if(level<2)block(m,[s*.044,1.004,.3845],[.050,.078,.042],-.12,polished,chrome);
+    else for(const k of [1,-1])solid(m,level>2?riser:sparse(riser),s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0045});
     if(fine)rod(m,[s*.044,.968,.4130],[s*.044,1.0415,.4035],.0085,polished,chrome,8,.0085,false);
     if(fine)for(const [y,z] of [[1.0428,.3995],[1.0398,.3700]])turned(m,[s*.044,y-.002,z],[0,.993,-.12],level>2?[[.0085,0],[.0085,.004],[.0068,.0055],[.0068,.0055],[0,.0055]]:[[.0085,0],[.0080,.005],[0,.005]],level>2?12:6,0xc6c7c7,chrome);
     if(level>2)solid(m,[[.360,1.0085],[.360,1.0060],[.4085,1.0118],[.4085,1.0143]],s*.0675,s*.0195,0x3a3c40,plastic);
@@ -90,8 +102,8 @@ export function handlebars(m,level=2,levers){
     const on=(u,v=0,w=0)=>plus(plus(plus(a,along,u),up,v),back,w);
     rod(m,a,b,gripRadius,0x1c1c1e,rubber,round,gripRadius,!level);
     if(level){
-      turned(m,on(-.004),along,[[.0205,0],[.0205,.012],[gripRadius,.0145]],round,0x1a1a1c,rubber);
-      turned(m,on(.1395),along,[[gripRadius,-.001],[.0212,.003],[.0212,.0135],[.0185,.0160],[.0185,.0160],[0,.0165]],round,0x1a1a1c,rubber)
+      turned(m,on(-.004),along,[[.0205,0],[.0205,.012],[gripRadius,.0145]],round,0x1a1a1c,plastic);
+      turned(m,on(.1395),along,[[gripRadius,-.001],[.0212,.003],[.0212,.0135],[.0185,.0160],[.0185,.0160],[0,.0165]],round,0x1a1a1c,plastic)
     }
     // Switches in a round black housing at the inner end of the grip.
     const box=(u,w,h,c,oy=0,oz=0)=>oblong([w,h,c],[oz,oy]).filter((_,i)=>level>2||(level?i%3!==1:i%3===1)).map(([p,q])=>on(u,q,p));
@@ -122,10 +134,10 @@ export function handlebars(m,level=2,levers){
   loftRings(m,[pot(.0315,.0255,.012,-.026),pot(.0365,.0300,.012,-.021),pot(.0370,.0305,.012,.012)],0x232427,plastic,.7,1);
   loftRings(m,[pot(.0382,.0317,.012,.012),pot(.0382,.0317,.012,.0175),pot(.0340,.0280,.012,.0212)],0x2d2e32,plastic,.7,1);
   both(s=>bolt(m,[well[0]+s*.026,well[1]+.0219+s*.0026,well[2]-.0035],[-.10,.982,-.16],.0042));
-  const hose=(path,r)=>sweep(m,path,r,0x141516,rubber,level>2?24:9,level>2?8:3);
+  const hose=(path,r)=>sweep(m,path,r,0x141516,plastic,level>2?18:9,level>2?6:3);
   // The clutch cable arches ahead of the bar and over the clamps.
   hose([[.262,1.052,.300],[.215,1.050,.390],[.150,1.030,.440],[.085,1.004,.450],[.040,.985,.438],[.034,.960,.418]],.0052);
-  hose([[-.250,1.066,.314],[-.222,1.030,.365],[-.185,.975,.378],[-.146,.900,.382],[-.112,.810,.420],[-.088,.740,.540]],.0045)
+  hose([[-.250,1.066,.314],[-.222,1.030,.365],[-.185,.975,.378],[-.135,.900,.398],[-.080,.830,.440],[-.030,.765,.530]],.0045)
 }
 
 // ---- Mirrors on their rods. The head's outline as the rider sees the left one:
@@ -133,12 +145,14 @@ export function handlebars(m,level=2,levers){
 const headAt=[.421,1.122,.193],rim=[[.062,.012],[.055,.023],[.032,.030],[.003,.039],[-.023,.042],[-.042,.039],[-.056,.028],[-.065,.009],[-.061,-.010],[-.053,-.026],[-.038,-.038],[-.024,-.042],[.002,-.042],[.033,-.037],[.053,-.030],[.062,-.019],[.065,-.003]];
 export function mirrors(m,level=2){
   both(s=>{
-    sweep(m,[[.299,1.052,.262],[.300,1.074,.260],[.306,1.090,.258],[.326,1.100,.256],[.360,1.111,.252],[.393,1.122,.246],[.408,1.126,.232],[.412,1.127,.205]].map(([x,y,z])=>[s*x,y,z]),.0052,polished,chrome,[2,4,8,22][level],[3,3,4,9][level]);
+    sweep(m,[[.299,1.052,.262],[.300,1.074,.260],[.306,1.090,.258],[.326,1.100,.256],[.360,1.111,.252],[.393,1.122,.246],[.408,1.126,.232],[.412,1.127,.205]].map(([x,y,z])=>[s*x,y,z]),.0052,polished,chrome,[2,4,8,18][level],[3,3,4,8][level]);
     const line=level>2?rim.flatMap((p,i)=>[p,curve(rim[(i+16)%17],p,rim[(i+1)%17],rim[(i+2)%17],.5)]):rim.filter((_,i)=>level>1?i%4!==2:i%3===0),[x,y,z]=headAt;
     // Turned a little toward the rider.
     const ring=(k,d)=>line.map(([a,b])=>[s*(x+a*k),y+b*k,z-a*.10+d]);
     loftRings(m,[...(level>2?[ring(.95,-.0125)]:[]),ring(.99,-.0120),...(level>1?[ring(1.005,-.002)]:[]),...(level>2?[ring(.95,.0065)]:[]),...(level?[ring(.80,.0115)]:[]),ring(level?.42:.6,.0155)],polished,chrome,1.3);
-    shell(m,ring(.945,-.0132),[line.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*x,y,z+.2],uv:q=>[.5+(x-q[0]*s)*s/.1235,.5+(q[1]-y)/.0795]})
+    // The glass holds the whole picture, from edge to edge.
+    const glass=ring(.945,-.0132),[left,low]=[Math.max(...glass.map(q=>q[0])),Math.min(...glass.map(q=>q[1]))],[wide,tall]=[left-Math.min(...glass.map(q=>q[0])),Math.max(...glass.map(q=>q[1]))-low];
+    shell(m,glass,[line.map((_,i)=>i)],0xb9c6cf,mirror,{about:[s*x,y,z+.2],uv:q=>[(left-q[0])/wide,(q[1]-low)/tall]})
   })
 }
 
@@ -162,10 +176,10 @@ export function clocks(m,level=2){
   shell(m,...net(whole(rows),1,1),polished,chrome,{crease:.45,about:[0,.80,.12]});
   // The strap runs on to the seat, over a black pad with four holes.
   const strap=flow([[.050,.8615],[.020,.8465],[-.030,.8155],[-.080,.7815],[-.135,.7360]],level>2?2:1),edge=level>1;
-  shell(m,...net(strap.map(([z,y])=>edge?[[-.026,y-.0035,z],[-.024,y,z],[.024,y,z],[.026,y-.0035,z]]:[[-.026,y,z],[.026,y,z]]),1,1),polished,chrome,{crease:.5,about:[0,.60,-.04]});
+  shell(m,...net(strap.map(([z,y])=>edge?[[-.026,y-.0040,z],[-.0235,y-.0008,z],[0,y+.0010,z],[.0235,y-.0008,z],[.026,y-.0040,z]]:[[-.026,y,z],[.026,y,z]]),1,1),polished,chrome,{crease:.5,about:[0,.60,-.04]});
   if(level>1){
     const back=(z,y,dz,dy,r,lift,color,id,k)=>{const u=unit([0,dy,dz]),v=[0,u[2],-u[1]],c=plus([0,y,z],v,lift),q=Array.from({length:k},(_,i)=>plus(plus(c,[1,0,0],r*Math.cos(i*TAU/k)),u,r*Math.sin(i*TAU/k)));shell(m,q,[q.map((_,i)=>i)],color,id,{about:plus(c,v,-1)})};
-    for(const [z,y] of [[-.004,.8320],[-.034,.8135],[-.064,.7930],[-.094,.7705]])back(z,y,1,.64,.0098,.0012,0x120808,plastic,level>2?18:10);
+    for(const [z,y] of [[-.004,.8320],[-.034,.8135],[-.064,.7930],[-.094,.7705]])back(z,y,1,.64,.0098,.0022,0x2a100f,plastic,level>2?18:10);
     // Insert with a notch round its bolt.
     const top=z=>z>.165?.932+(z-.165)*.36:z>.110?.899+(z-.110)*.60:.868+(z-.055)*.5636,plateAt=(x,z,d=.0012)=>[x,top(z)+d,z];
     shell(m,[[-.036,.152],[-.017,.152],[-.017,.118],[-.010,.106],[.010,.106],[.017,.118],[.017,.152],[.036,.152],[.036,.066],[.030,.060],[-.030,.060],[-.036,.066]].map(([x,z])=>plateAt(x,z)),[[0,1,2,11],[2,3,10,11],[3,4,9,10],[4,5,8,9],[5,6,7,8]],0x141518,shellPaint,{about:[0,0,.1]});

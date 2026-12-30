@@ -2,19 +2,13 @@
 import {ShapeUtils,Vector2} from 'three';
 import {TAU} from './geo.js';
 import {rgb,vec,plus,unit,cross} from './mesh.js';
-import {shell,block as box,sweep,both,curve,net,whole,steel,lamp} from './motorcycle-shape.js';
-import {numbers} from './motorcycle-cruiser-numbers.js';
+import {shell,block as box,sweep,both,curve,net,whole,steel,lamp,chrome,joints} from './motorcycle-shape.js';
+import {cruiser} from './motorcycle-cruiser.js';
 
-export const {wheels,size,grips}=numbers;
-// The mirror finish, the same number for every machine.
-export const chrome=21;
-// Moving groups, as in motorcycle-body.js.
-export const joints={body:0,front:1,rear:2};
-// Tints. Chrome this bright is polished, a darker one is brushed (see chrome.glsl).
+export const {wheels,grips}=cruiser;
+// Tints. Chrome this bright is polished, a darker one is brushed.
 export const polished=0xf0f0ef,brushed=0xc5c6c5,machined=0xcbcccb,oxblood=0x3f1b1a,ink=0x16171a,frame=0x1b1b1d,hide=0x363638;
 
-const lean=Math.tan(size.rake),foot=wheels.front.z+numbers.trail;
-export const stem=y=>foot-lean*y;
 // Both fork legs are one straight line, two degrees flatter than the steering head.
 export const leg=y=>.823-(y-.316)*.6085;
 
@@ -131,4 +125,4 @@ export function tire(m,{y,z,r},half,n,color=0x26262a,id=18){
   turned(m,[0,y,z],[1,0,0],rows,n,color,id);
   for(let i=from;i<m.tile.length;i++)m.uv[2*i+1]/=r
 }
-export {shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU};
+export {shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,chrome,joints};

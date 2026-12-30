@@ -1,6 +1,6 @@
 // Geometry of the chrome cruiser seen from outside, at three levels of detail:
 // solid disc wheels with fat tires, full round fenders, a dropped seat and the
-// big twin in plain sight. It has no windscreen. Axes: motorcycle-cruiser-numbers.js.
+// big twin in plain sight. It has no windscreen. Axes: motorcycle-frame.js.
 import {Shape,rod,paint,plastic,rubber,shellPaint,vinyl,disc,plate,brake} from './motorcycle-shape.js';
 import {turned,lens,bolt,tire,solid,block,capsule,loftRings,wheels,joints,shell,sweep,both,net,whole,TAU,
   chrome,polished,brushed,machined,oxblood,hide} from './motorcycle-cruiser-kit.js';
@@ -17,13 +17,13 @@ const sections={
   rear:{tire:[[0,.318],[.052,.3085],[.089,.285],[.113,.255],[.104,.2415]],rim:.1035,web:[-.018,.076],
     plate:[[.030,-.100],[.056,-.092],[.070,-.046],[.096,-.014],[.163,-.001],[.166,.002],[.166,.002],[.166,.057],[.040,.075]]}};
 function wheel(m,own,level){
-  const hub=wheels[own],{y,z}=hub,{tire:half,rim,web,plate:face}=sections[own],n=[14,22,38][level],wide=face.filter(([r])=>r>.163).map(([,x])=>x);
+  const hub=wheels[own],{y,z}=hub,{tire:half,rim,web,plate:face}=sections[own],n=[14,22,34][level],wide=face.filter(([r])=>r>.163).map(([,x])=>x);
   tire(m,hub,level>1?half:half.filter((_,i)=>i!==1&&(level||i!==2)),n);
   // The rim: a flat ring, a step and the barrel between both sides.
   const side=level>1?[[.2420,rim],[.2170,rim-.0008],[.2170,rim-.0008],[.2125,rim*.60]]:[[.2420,rim-.003],[.2150,rim]];
   turned(m,[0,y,z],[1,0,0],[...side,...side.map(([r,x])=>[r,-x]).reverse()],n,machined,chrome);
   const at=(q,a,x=0)=>[x,y+q*Math.sin(a),z+q*Math.cos(a)],faces=(a,b)=>Array.from({length:4},(_,j)=>[a+j,a+(j+1)%4,b+(j+1)%4,b+j]);
-  turned(m,[0,y,z],[1,0,0],level>1?face:level?face.filter((_,i)=>i%2===0||i===face.length-1):[0,.4,.7,1].map(t=>face[Math.round(t*(face.length-1))]),[10,15,26][level],brushed,chrome);
+  turned(m,[0,y,z],[1,0,0],level>1?face:level?face.filter((_,i)=>i%2===0||i===face.length-1):[0,.4,.7,1].map(t=>face[Math.round(t*(face.length-1))]),[10,15,24][level],brushed,chrome);
   // Webs that widen into the plate and into the rim, so the gaps between them
   // are long slots with round corners. [radius, half as wide, share of the way out]
   const ribs=[[.1690,.0230,0],[.1775,.0100,.25],[.2020,.0075,.75],[.2140,.0200,1]].filter((_,i)=>level>1||i%3===0).map(([q,t,k])=>[q,level>1?t:.0125,k]),lo=Math.min(...wide)+.001,hi=Math.max(...wide)-.001;
@@ -34,7 +34,7 @@ function wheel(m,own,level){
     else for(const x of [lo,hi])shell(m,[[.165,-.011],[.216,-.011],[.216,.011],[.165,.011]].map(([q,e])=>at(q,a+e/q,x)),[[0,1,2,3]],machined,chrome,{about:at(.19,a,(lo+hi)/2)})
   }
   const s=own==='front'?1:-1,x=own==='front'?.075:-.120,outer=own==='front'?.150:.146,inner=own==='front'?.097:.092;
-  turned(m,[x,y,z],[s,0,0],[[outer,-.004],[outer,.003],[outer,.003],[inner,.003]].slice(level>1&&own==='front'?0:2),[10,15,30][level],0xf4f5f4,disc);
+  turned(m,[x,y,z],[s,0,0],[[outer,-.004],[outer,.003],[outer,.003],[inner,.003]].slice(level>1&&own==='front'?0:2),[10,15,26][level],0xf4f5f4,disc);
   if(level>1){
     // A carrier with seven rounded windows holds the disc.
     const p=(q,t)=>at(q,t,x+s*.0045);
@@ -66,10 +66,10 @@ function wheel(m,own,level){
 // ---- Fenders. Stations along each: the edge on top, the edge of the skirt.
 // Between them the metal rolls over from the crown to an upright side.
 const polar=(a,top,low)=>{const t=a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return [.826+top*c,.316+top*s,.826+low*c,.316+low*s]};
-const fenders={
+export const fenders={
   front:{half:.095,roll:.056,rows:[[52.6,.3325,.3265],[55,.3335,.3125],[59,.3345,.3000],[66,.3360,.2795],[84,.3395,.2515],[94,.3412,.2465],[102,.3428,.2430],[104.5,.3432,.2360],[107.5,.3440,.2160],[113,.3448,.2190],[118.5,.3455,.2050],[128.5,.3470,.2115],[136.5,.3478,.2060],[140.5,.3482,.2420],[146,.3490,.2720],[161,.3520,.2750],[166,.3540,.2820],[169.2,.3558,.3440]].map(r=>polar(...r))},
   rear:{half:.135,roll:.075,rows:[[-.503,.626,-.503,.536],[-.556,.659,-.543,.510],[-.603,.688,-.584,.508],[-.653,.712,-.640,.528],[-.721,.731,-.700,.558],[-.775,.7365,-.755,.5715],[-.830,.7375,-.820,.5750],[-.885,.7330,-.880,.5735],[-.947,.7165,-.945,.5665],[-1.000,.6905,-1.000,.5615],[-1.045,.6570,-1.040,.5710],[-1.075,.6320,-1.066,.5830],[-1.100,.6205,-1.088,.5930],[-1.116,.6155,-1.101,.5990],[-1.130,.6040,-1.112,.5985]]}};
-function fender(m,{half,roll,rows},level){
+export function fender(m,{half,roll,rows},level){
   // How far down and how far out, as shares of the roll and of half the width.
   const cut=level>1?half<.1?[[0,0],[.35,.045],[.62,.175],[.82,.40],[.95,.71],[1,1]]:[[0,0],[.45,.022],[.70,.110],[.86,.29],[.96,.60],[1,1]]:level?[[0,0],[.66,.09],[.92,.42],[1,1]]:[[0,0],[.80,.20],[1,1]];
   const line=level>1?rows:rows.filter((_,i)=>i%(level?2:4)===0||i===rows.length-1);
@@ -120,7 +120,7 @@ function seats(m,level){
 }
 // ---- Struts, lamps and the plate behind
 function tail(m,level){
-  const fine=level>1,round=[4,6,12][level];
+  const fine=level>1,round=[4,6,10][level];
   both(s=>{
     solid(m,[[-.425,.556],[-.532,.605],[-.576,.628],[-.598,.638],[-.622,.6420],[-.700,.6425],[-.797,.640],[-.935,.635],[-.948,.627],[-.935,.602],[-.798,.597],[-.642,.5945],[-.610,.586],[-.532,.548],[-.480,.518]],s*.132,s*.1525,brushed,chrome,{bevel:.004,lean:.2});
     if(level)solid(m,[[-.360,.557],[-.367,.569],[-.392,.570],[-.491,.526],[-.496,.512],[-.488,.498],[-.472,.492],[-.456,.498],[-.376,.538]],s*.148,s*.1640,brushed,chrome,{bevel:.004,lean:.2});
