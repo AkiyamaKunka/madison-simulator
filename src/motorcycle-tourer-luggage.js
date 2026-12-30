@@ -74,7 +74,8 @@ function seats(m,level){
   if(!level)return;
   both(s=>{
     // A bright welt along the passenger's seat over the rail to hold on to.
-    skin(m,[[[.2165,.794,-.567],[.2195,.787,-.569]],[[.2025,.826,-.626],[.2045,.819,-.628]],[[.1985,.828,-.70],[.203,.821,-.70]],[[.1935,.827,-.78],[.198,.820,-.78]],[[.187,.826,-.82],[.192,.819,-.82]],[[.178,.825,-.86],[.184,.818,-.86]]].map(r=>r.map(([x,y,z])=>[s*x,y,z])),0x7f8081,plastic,{only:1,about:[0,.7,-.7]});
+    const welt=[[[.2165,.794,-.567],[.2195,.787,-.569]],[[.2025,.826,-.626],[.2045,.819,-.628]],[[.1985,.828,-.70],[.203,.821,-.70]],[[.1935,.827,-.78],[.198,.820,-.78]],[[.187,.826,-.82],[.192,.819,-.82]],[[.178,.825,-.86],[.184,.818,-.86]]];
+    skin(m,(fine?welt:thin(welt,[0,1,2,5])).map(r=>r.map(([x,y,z])=>[s*x,y,z])),0x7f8081,plastic,{only:1,about:[0,.7,-.7]});
     hull(m,[[.236,.728,-.632,.026],[.272,.776,-.678,.029],[.283,.787,-.760,.026],[.276,.787,-.880,.026]].map(([x,y,z,h])=>[[x-.045,y+h,z],[x,y+h*.6,z],[x,y-h*.4,z],[x-.045,y-h*.6,z]]).map(r=>r.map(([x,y,z])=>[s*x,y,z])),0x222325,plastic,{only:1,along:fine?3:1,crease:.5});
     face(m,[[s*.228,.80,-.67],[s*.245,.80,-.90],[s*.245,.715,-.90],[s*.228,.715,-.63]],[s,0,0],0x111213,plastic);
     if(fine)block(m,[s*.250,.762,-.735],[.016,.040,.105],0,0x2a2b2d,plastic,.006)
@@ -172,9 +173,10 @@ function trunk(m,level){
   // The pad in its middle. A slim gray band runs under its edge and up beside it,
   // just ahead of the cushions, or they would cut it to pieces.
   skin(m,pad,0x2b2b2d,vinyl,{mid:true,along:fine?2:1,crease:1,about:[0,1.1,-1.1]});
-  const under=[[0,1.014,-.920],[.069,1.016,-.918],[.095,1.024,-.925],[.131,1.056,-.917],[.147,1.097,-.925],[.156,1.124,-.956]];
+  const under=[[0,1.014,-.920],[.069,1.016,-.918],[.095,1.024,-.925],[.114,1.039,-.921],[.131,1.056,-.917],[.147,1.097,-.925],[.156,1.124,-.956]];
   const lip=[[0,.986,-.936],[.075,.987,-.935],[.109,.998,-.932],[.141,1.023,-.922],[.156,1.054,-.912],[.166,1.094,-.914],[.168,1.124,-.952]];
-  skin(m,[lip.map((_,i)=>under[Math.min(i,5)]),lip,lip.map(([x,y,z])=>[x*1.02,y-.003,z-.024])],0x65676a,plastic,{mid:true,across:fine?2:1,crease:.8,about:[0,1.1,-1.1]})
+  const edge=[under,lip,...fine?[lip.map(([x,y,z])=>[x*1.02,y-.003,z-.024])]:[]];
+  skin(m,fine?edge:edge.map(r=>thin(r,[0,2,4,6])),0x65676a,plastic,{mid:true,across:fine?2:1,crease:.8,about:[0,1.1,-1.1]})
 }
 // ---- Lamps, number plate and the dark panel between the cases.
 function rear(m,level){
