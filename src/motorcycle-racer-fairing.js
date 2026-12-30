@@ -2,8 +2,8 @@
 // outside and from the seat: a split nose with an air slot between two slim
 // lamps, closed wings, and a side that differs from left to right. Places are
 // measured in side and front photos. A third value in a [z,y] outline marks a
-// seam with the next panel. Axes and sizes: motorcycle-racer-numbers.js.
-import {shell,net,whole,sheet,bend,both,sweep,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
+// seam with the next panel. Axes and sizes: motorcycle-racer.js.
+import {shell,net,whole,sheet,bend,both,block,sweep,paint,plastic,shellPaint,metal,steel,lamp} from './motorcycle-shape.js';
 import * as T from 'three';
 import {vec,cross,unit,rgb} from './mesh.js';
 import {TAU} from './geo.js';
@@ -77,7 +77,9 @@ const cowl=[
   [[.096,.938,.700],[.103,.945,.692],[.116,.961,.671],[.132,.975,.647],[.147,.985,.624],[.162,.990,.600],[.173,.993,.580],[.1775,.994,.568]],
   [[.098,.990,.638],[.105,.993,.630],[.117,.999,.615],[.131,1.005,.597],[.145,1.010,.579],[.158,1.013,.560],[.169,1.015,.542],[.1735,1.015,.530]],
   [[.101,1.030,.580],[.108,1.031,.572],[.120,1.033,.558],[.133,1.034,.542],[.146,1.034,.525],[.158,1.033,.508],[.168,1.031,.492],[.173,1.029,.480]],
-  [[.110,1.051,.535],[.116,1.051,.526],[.127,1.051,.510],[.139,1.050,.493],[.151,1.049,.474],[.163,1.047,.454],[.174,1.044,.432],[.180,1.040,.414]]];
+  [[.110,1.034,.535],[.116,1.036,.527],[.127,1.040,.515],[.138,1.042,.502],[.149,1.042,.490],[.160,1.041,.479],[.170,1.038,.470],[.176,1.034,.464]]];
+// How wide that edge is folded in at each row.
+const tuck=[.022,.022,.020,.018,.016,.012,.007,.005,.004];
 // The gray chin under the slot runs out to both lamps and carries the wings.
 const chin=[
   [[0,.772,.836],[.018,.772,.836],[.029,.772,.840]],
@@ -157,8 +159,13 @@ export function fairing(m,level=2){
     pair(m,cut(0,9,0,2),white,paint,[.07,.82,.60],{crease:.8});
     pair(m,cut(0,9,last-2,last),white,paint,[0,.90,.60],{crease:.8})
   }else pair(m,front,white,paint,[0,.86,.45],{crease:.7});
-  // Its dark inside, seen through the screen.
-  if(level)pair(m,cowl.map((r,j)=>(level>1?[0,2,5,7]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?j<2?.026:.012:0)])),coal,plastic,[.5,1.2,1.2]);
+  // Its dark inside, seen through the screen. The white edge beside the hands
+  // is folded in before the dark begins.
+  if(level){
+    const lip=cowl.map((r,j)=>{const [x,y,z]=r[7],b=tuck[j];return [[x,y,z],[x-b*.55,y+.0012,z-.0015],[x-b,y-.004,z]]}),fold=level>1;
+    if(fold)pair(m,lip,white,shellPaint,[0,.60,.75],{crease:.7});
+    pair(m,cowl.map((r,j)=>[...(fold?[0,2,5]:[0,4,7]).map(i=>[r[i][0]-.005,r[i][1]-.004,r[i][2]-(i<7&&j<8?j<2?.026:.012:0)]),...(fold?[lip[j][2]]:[])]),coal,plastic,[.5,1.2,1.2])
+  }
   // A black tray behind nose and lamps, for eyes that look in from the seat.
   if(level)middle(m,level>1?tray:[tray[0],tray[2]].map(r=>[0,2,4].map(i=>[r[i][0]*.93,r[i][1],r[i][2]-r[i][0]*.1])),coal,plastic,[0,.70,1.0]);
   middle(m,thin(chin,level),silver,shellPaint,[0,.74,.70],{across:fine,along:1,crease:.8});
@@ -190,7 +197,10 @@ export function fairing(m,level=2){
   }
   // Its last points tuck in behind the side panel.
   pair(m,level>1?wall:wall.map(r=>r.filter((_,i)=>i!==3)),lined,shellPaint,[.05,.63,.60],{crease:1});
-  pair(m,thin(wedge,level),matte,plastic,[.05,.60,.30],{across:1,along:fine});
+  // A white edge runs along that wedge.
+  const dark=level<2?wedge:wedge.map(([a,b,...r])=>[b.map((v,i)=>a[i]+(v-a[i])*.42),b,...r]);
+  pair(m,thin(dark,level),matte,plastic,[.05,.60,.30],{across:1,along:fine});
+  if(level>1)pair(m,thin(wedge.map(([a],j)=>[a,dark[j][0]]),level),white,paint,[.05,.60,.30],{along:fine});
   // Inside of the nose, seen past the forks and through the screen.
   const floor=[[[0,.686,.852],[.092,.688,.808],[.128,.694,.772]],[[0,.700,.70],[.10,.698,.70],[.146,.696,.694]],[[0,.720,.50],[.12,.715,.50],[.200,.704,.50]]];
   for(const y of level?[.95,.40]:[.95])middle(m,floor,coal,plastic,[0,y,.65])
@@ -225,6 +235,18 @@ const pad=[
   [[.113,.784,-.173],[.150,.750,-.180],[.168,.707,-.190]]];
 const hip=bend([[.224,.766,.2125],[.092,.777,.2115],[-.019,.784,.2065],[-.113,.756,.1945],[-.160,.741,.187],[-.189,.707,.175],[-.094,.670,.178],[-.066,.680,.187],[0,.714,.203],[.056,.705,.208],[.140,.715,.213],[.050,.745,.212],[-.080,.720,.193]]);
 const strip=[[.224,.766],[.200,.772],[.092,.778],[.030,.783],[-.019,.784],[-.060,.774],[-.113,.756],[-.160,.741],[-.180,.722],[-.189,.707],[-.094,.670],[-.066,.680],[-.040,.697],[0,.714],[.056,.705],[.140,.715]];
+// The cover ahead of the filler cap, half of it: rows from its inner to its outer edge.
+const cover=[
+  [[0,1.0031,.2220],[0,.9875,.2652],[0,.9680,.3156],[0,.9440,.3660]],
+  [[.0300,1.0017,.2215],[.0345,.9854,.2653],[.0398,.9657,.3164],[.0450,.9395,.3672]],
+  [[.0540,1.0057,.2060],[.0636,.9870,.2543],[.0748,.9604,.3106],[.0860,.9252,.3670]],
+  [[.0625,1.0107,.1870],[.0774,.9930,.2329],[.0947,.9655,.2865],[.1120,.9210,.3400]],
+  [[.0660,1.0151,.1660],[.0849,1.0024,.2038],[.1070,.9794,.2479],[.1290,.9366,.2920]],
+  [[.0710,1.0176,.1480],[.0914,1.0089,.1744],[.1152,.9945,.2052],[.1390,.9656,.2360]],
+  [[.0800,1.0174,.1340],[.0944,1.0130,.1442],[.1112,1.0065,.1561],[.1280,.9957,.1680]]];
+const round=[...cover.map(r=>r[0]),...cover.at(-1).slice(1,3),...cover.map(r=>r[3]).reverse()];
+// Its outline from above, open across the middle, for the paint.
+export const seam=[[-.1,round[0][2]],...round.map(([x,,z])=>[x,z]),[-.1,round.at(-1)[2]]];
 export function tank(m,level=2){
   const fine=level>1?2:1;
   const rows=level?bulk:thin(bulk.slice(1),0);
@@ -238,5 +260,18 @@ export function tank(m,level=2){
   sheet(m,strip,hip,level,white,paint,{fold:.018,step:.09});
   // Slatted vent under that panel.
   if(level>1)both(s=>{for(let i=0;i<4;i++){const z=.066-.034*i,y=.7015-.004*i;sweep(m,[[s*.193,y+.013,z+.004],[s*.192,y-.004,z-.010],[s*.190,y-.018,z-.022]],.0042,0x2a2b2e,plastic,1,4)}});
-  dial(m,[0,1.0175,.148],[0,1,.07],[[.053,-.008],[.052,.0045],[.046,.0055],[.040,.004],[0,.0045]].filter((_,i)=>level>1||i%2<1),level>1?20:8,0x17181a,metal)
+  const cap=[0,1.0175,.148],lean=[0,1,.07];
+  if(level<3)dial(m,cap,lean,level>1?[[.055,-.004],[.054,.0045],[.044,.0050],[0,.0050]]:[[.055,-.004],[.050,.0050],[0,.0050]],level>1?18:8,0x17181a,metal);
+  else{
+    // The rider sees its two rings and the flap over the lock.
+    dial(m,cap,lean,[[.0550,-.004],[.0550,.0035],[.0510,.0052],[.0470,.0050],[.0452,.0028],[.0430,.0052],[0,.0056]],28,0x1b1c1e,metal);
+    block(m,[0,1.0232,.143],[.028,.0040,.030],.07,0x232427,metal,.0012);
+    block(m,[0,1.0240,.124],[.044,.0036,.0050],.07,0x232427,metal,.0010)
+  }
+  if(level<2)return;
+  // The cover stands 4 mm proud of the tank and is held by a screw on each side.
+  const proud=([x,y,z],h=1)=>[x*(1+.022*h),y+.0042*h,z+(z>.33?.003*h:0)];
+  middle(m,[0,1,2,3].map(t=>cover.map(r=>proud(r[t]))),white,paint,[0,.80,.20],{across:level>2?2:1,along:level>2?2:1,crease:1.2});
+  for(const s of [1,-1])shell(m,[1,-.4].flatMap(h=>round.map(p=>{const [x,y,z]=proud(p,h);return [s*x,y,z]})),round.slice(1).map((_,i)=>{const q=[i,i+1,i+1+round.length,i+round.length];return s>0?q:q.reverse()}),0xd9dadf,paint,{crease:.7});
+  both(s=>{const at=[s*.1115,1.0098,.172],axis=[s*.36,.92,.05];if(level>2)dial(m,at,axis,[[.0095,.0006],[.0064,-.0006]],8,0x8f9196,steel);dial(m,at,axis,[[.0058,-.001],[.0054,.0014],[0,.0016]],6,0xc3c5c8,steel)})
 }

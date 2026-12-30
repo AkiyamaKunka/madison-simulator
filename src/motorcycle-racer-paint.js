@@ -2,6 +2,7 @@
 // shader of all motorcycles: livery() colors the enamel, lamp() the lenses.
 // The two sides differ. Light blue, navy and red run back on the left, red,
 // navy and blue on the right, and only the left half of the nose is black.
+import {seam} from './motorcycle-racer-fairing.js';
 const v2=([a,b])=>`vec2(${a.toFixed(4)},${b.toFixed(4)})`;
 // Distance in metres to the edge of an outline, negative inside.
 const shape=(name,points)=>`float ${name}(vec2 q){
@@ -18,7 +19,7 @@ const root=[[.050,.858],[.075,.850],[.155,.789],[.150,.782],[.098,.812],[.080,.8
 const band=[[.6055,.7035],[.548,.7300],[.500,.7235],[.428,.7225],[.399,.7155],[.419,.694],[.480,.661],[.490,.641],[.529,.635]];
 const stripe=[[.490,.641],[.480,.661],[.419,.694],[.399,.7155],[.203,.6755],[.162,.6345],[.192,.6345],[.213,.6530],[.328,.6625],[.388,.6500],[.425,.6510]];
 const tail=[[-.624,.950],[-.691,.9735],[-.691,.955],[-.624,.926]];
-const tank=[[-.088,.2150],[-.052,.284],[.052,.284],[.088,.2150],[.040,.2380],[-.040,.2380]];
+const tank=[[.080,.2575],[.078,.2880],[.063,.3190],[.040,.3440],[-.040,.3440],[-.063,.3190],[-.078,.2880],[-.080,.2575],[-.058,.2570],[-.031,.2635],[.031,.2635],[.058,.2570]];
 
 export const paint=`
 void ownEdge(vec2 q,vec2 a,vec2 b,inout float d,inout float s){
@@ -27,7 +28,7 @@ void ownEdge(vec2 q,vec2 a,vec2 b,inout float d,inout float s){
   bvec3 c=bvec3(q.y>=a.y,q.y<b.y,e.x*w.y>e.y*w.x);
   if(all(c)||!any(c))s=-s;
 }
-${Object.entries({ownField:field,ownFlash:flash,ownWedge:wedge,ownTop:top,ownRoot:root,ownBand:band,ownStripe:stripe,ownTail:tail,ownTank:tank}).map(([n,p])=>shape(n,p)).join('\n')}
+${Object.entries({ownField:field,ownFlash:flash,ownWedge:wedge,ownTop:top,ownRoot:root,ownBand:band,ownStripe:stripe,ownTail:tail,ownTank:tank,ownSeam:seam}).map(([n,p])=>shape(n,p)).join('\n')}
 float ownBox(vec2 q,vec2 a,vec2 b){vec2 d=abs(q-(a+b)*.5)-(b-a)*.5;return max(d.x,d.y);}
 // A plain broad R, one unit high and .98 wide.
 float ownR(vec2 q){
@@ -37,7 +38,7 @@ float ownR(vec2 q){
   float k=dot(q-vec2(.40,.34),vec2(.76,.65));
   return min(d,max(max(-k,k-.27),max(q.y-.36,-q.y)));
 }
-// S1000 in square figures, .8 a figure.
+// A letter and four square figures, .8 for each.
 float ownWord(vec2 q){
   float i=floor(q.x/.8);vec2 c=vec2(q.x-.8*i,q.y);
   if(i<0.||i>4.)return 1.;
@@ -49,7 +50,6 @@ float ownWord(vec2 q){
 // How much of a pixel lies inside, for a distance d and a pixel of width e.
 float ownIn(float d,float e){return 1.-smoothstep(-e,e,d);}
 float ownLine(vec2 q,vec2 a,vec2 b){vec2 w=q-a,l=b-a;return length(w-l*clamp(dot(w,l)/dot(l,l),0.,1.));}
-float ownGap(vec2 q,vec2 a,vec2 b,float e){return ownIn(ownLine(q,a,b)-.0009,max(e,.0004))*min(1.,.0024/max(e,.0004));}
 vec3 livery(vec3 b,vec3 p){
   // The size of a pixel comes first, so that the rest can stay behind branches.
   float e=clamp(.35*(length(dFdx(p))+length(dFdy(p))),.0002,.02),x=abs(p.x);
@@ -105,13 +105,14 @@ vec3 livery(vec3 b,vec3 p){
     vec3 a=mix(left?mid:hot,deep,smoothstep(1.1455-e,1.1455+e,c));
     b=mix(b,mix(a,left?hot:mid,smoothstep(1.1725-e,1.1725+e,c)),ownIn(ownTail(p.zy),e));
   }
-  if(p.y>.90&&p.z>.05&&p.z<.36&&x<.16){
-    // Three colors on the cover ahead of the filler cap, and its seam.
-    vec2 q=p.xz,s=vec2(x,p.z);
-    float c=p.x+(p.z-.25)*.55;
-    vec3 a=mix(hot,deep,smoothstep(-.022-e,-.022+e,c));
-    b=mix(b,mix(a,mid,smoothstep(.024-e,.024+e,c)),ownIn(ownTank(q),e));
-    b=mix(b,vec3(.10),max(ownGap(s,vec2(.150,.202),vec2(.090,.108),e),max(ownGap(s,vec2(.090,.108),vec2(.056,.198),e),ownGap(s,vec2(.056,.198),vec2(0.,.213),e))));
+  if(p.y>.90&&p.z>.12&&p.z<.38&&x<.16){
+    // Three colors in one flash on the cover ahead of the filler cap, and the
+    // gap round that cover.
+    vec2 q=p.xz;
+    vec3 a=mix(hot,deep,smoothstep(-e,e,dot(q-vec2(.010,.262),vec2(.776,.631))));
+    a=mix(a,cool*.35+mid*.65,smoothstep(-e,e,dot(q-vec2(.064,.254),vec2(.593,.805))));
+    b=mix(b,a,ownIn(ownTank(q),e));
+    b=mix(b,vec3(.07),ownIn(abs(ownSeam(vec2(x,p.z)))-.0008,max(e,.0004))*min(1.,.0020/max(e,.0004)));
   }
   return b;
 }
