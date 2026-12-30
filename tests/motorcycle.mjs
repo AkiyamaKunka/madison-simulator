@@ -13,7 +13,7 @@ import {Motorcycles} from '../src/motorcycle.js';
 import {Helmet,seatRider,helmet,shield} from '../src/motorcycle-rider.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {WRIST} from '../src/drone-controller.js';
-import {joints,Shape,solid,shell} from '../src/motorcycle-shape.js';
+import {joints,Shape,solid,shell,block,net,chain} from '../src/motorcycle-shape.js';
 import {vec,unit,plus,cross} from '../src/mesh.js';
 import {chosen,each} from './motorcycles.mjs';
 
@@ -38,6 +38,22 @@ for(const side of [1,-1]){
     const out=a.dot(b.cross(c));assert(out>-1e-12,'a face of the plate looks inward');volume+=out/6
   }
   near(volume,.001,1e-6,'the plate')
+}
+// Every part of a chain knows its place on it in metres, or its links would be stretched: a
+// straight run at any slope, and the arc round a sprocket.
+{
+  const even=(m,along,what)=>{
+    const at=i=>m.pos.slice(3*i,3*i+3),u=i=>m.uv[2*i],v=i=>m.uv[2*i+1],all=m.tile.map((_,i)=>i);
+    for(let i=0;i<m.idx.length;i+=3)for(const [a,b] of [[0,1],[1,2],[2,0]].map(e=>e.map(k=>m.idx[i+k])))near(Math.abs(u(a)-u(b)),along(at(a),at(b)),.0012,'length of '+what);
+    near(Math.min(...all.map(v)),-.5,.001,what+' from edge');near(Math.max(...all.map(v)),.5,.001,what+' to edge')
+  };
+  for(const tilt of [-.3,0,.12]){
+    const m=new Shape();block(m,[.09,.4,-.2],[.010,.012,.6],tilt,0xffffff,chain);
+    even(m,(a,b)=>Math.abs((b[2]-a[2])*Math.cos(tilt)-(b[1]-a[1])*Math.sin(tilt)),'a straight chain at '+tilt)
+  }
+  const m=new Shape(),y=.312,z=-.7;
+  shell(m,...net(Array.from({length:15},(_,i)=>[.1075,.1195].map(q=>[.0957,y+q*Math.sin(1.49+3.62*i/14),z+q*Math.cos(1.49+3.62*i/14)]))),0xffffff,chain,{about:[-1,y,z]});
+  even(m,(a,b)=>{const [p,q]=[a,b].map(o=>Math.atan2(o[1]-y,z-o[2]));return Math.abs(p-q)*.1135},'a chain on its sprocket')
 }
 // shell() is written for speed. Here is the same in plain words: a corner takes the
 // normals of the faces round it that meet at less than the crease, by their size,

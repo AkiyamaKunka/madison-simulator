@@ -43,9 +43,25 @@ export class Shape extends Batch{
   }
 }
 
+// Links need to know how far along the chain they are: u is that in metres, v goes
+// from -.5 to .5 across. A chain is either a long box or a flat arc round a sprocket.
+function along(points){
+  const mid=points.reduce((s,p)=>plus(s,p,1/points.length),[0,0,0]),a=points[0],c=points.at(-1);
+  if(points.every(p=>Math.abs(p[0]-a[0])<1e-6)&&points.length>8){
+    // The centre of the circle through three points of the arc, all on one of its edges.
+    const [p,q,r]=[a,points[(points.length>>2)*2],points[points.length-2]].map(([,y,z])=>[z,y]);
+    const [ax,ay,bx,by]=[q[0]-p[0],q[1]-p[1],r[0]-p[0],r[1]-p[1]],d=2*(ax*by-ay*bx),s=ax*ax+ay*ay,t=bx*bx+by*by;
+    const z=p[0]+(by*s-ay*t)/d,y=p[1]+(ax*t-bx*s)/d,far=points.map(o=>Math.hypot(o[2]-z,o[1]-y)),low=Math.min(...far),high=Math.max(...far);
+    // Counted from behind, where a chain lies on its sprocket.
+    return (o,i)=>[Math.atan2(o[1]-y,z-o[2])*(low+high)/2,(far[i]-low)/(high-low)-.5]
+  }
+  const far=vec(mid,c),way=unit(points.reduce((s,p)=>plus(s,vec(mid,p),Math.sign(dot(vec(mid,p),far))),[0,0,0])),up=[0,way[2],-way[1]];
+  const high=Math.max(...points.map(p=>Math.abs(dot(vec(mid,p),up))));
+  return p=>{const w=vec(mid,p);return [dot(w,way),dot(w,up)/high/2]}
+}
 // Corners are shared by index. Faces that meet at less than the crease angle
 // share a normal, so panels stay smooth while their edges stay crisp.
-export function shell(m,points,faces,color,id,{crease=.62,tone,uv,about}={}){
+export function shell(m,points,faces,color,id,{crease=.62,tone,uv=id===chain?along(points):undefined,about}={}){
   const area=faces.map(f=>{
     const n=[0,0,0];
     f.forEach((a,i)=>{
