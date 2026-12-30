@@ -80,6 +80,7 @@ const barLine=[[0,1,.385],[.085,1,.385],[.124,1.005,.380],[.165,1.030,.352],[.19
 const {lever}=cruiser;
 // One riser from the side, in z and y.
 const riser=[[.4060,.964],[.4125,1.004],[.4120,1.020],[.4085,1.0320],[.4000,1.0400],[.3860,1.0430],[.3710,1.0415],[.3620,1.0355],[.3575,1.0250],[.3560,1.010],[.3580,.985],[.3630,.944]];
+const cap=[[.4040,.9820],[.4110,.9900],[.4120,1.0200],[.4085,1.0320],[.4000,1.0400],[.3860,1.0430],[.3730,1.0415],[.3640,1.0365],[.3595,1.0270],[.3590,.9940],[.3660,.9820]];
 export function handlebars(m,level=2,levers){
   const fine=level>1,round=[4,5,8,16][level];
   sweep(m,[...barLine.slice(1).reverse().map(([x,y,z])=>[-x,y,z]),...barLine],.0150,polished,chrome,[6,14,20,36][level],[3,4,7,15][level]);
@@ -94,7 +95,13 @@ export function handlebars(m,level=2,levers){
   both(s=>{
     // Tall risers with a rounded cap over the bar.
     if(level<2)block(m,[s*.044,1.004,.3845],[.050,.078,.042],-.12,polished,chrome);
-    else for(const k of [1,-1])solid(m,level>2?riser:sparse(riser),s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0045});
+    else if(level<3)for(const k of [1,-1])solid(m,sparse(riser),s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0045});
+    else{
+      // From the seat: the cap on a round post, with a boss for its rear bolt.
+      for(const k of [1,-1])solid(m,cap,s*.044,s*.044+k*.0265,polished,chrome,{bevel:.0055});
+      turned(m,[s*.044,.946,.3835],[0,1,0],[[.0215,0],[.0210,.0195],[.0185,.0235],[.0180,.040]],18,polished,chrome);
+      turned(m,[s*.044,.9960,.3695],[0,.993,-.12],[[.0095,0],[.0128,.006],[.0128,.0415],[.0112,.0450],[.0112,.0450],[0,.0450]],14,polished,chrome)
+    }
     if(fine)rod(m,[s*.044,.968,.4130],[s*.044,1.0415,.4035],.0085,polished,chrome,8,.0085,false);
     if(fine)for(const [y,z] of [[1.0428,.3995],[1.0398,.3700]])turned(m,[s*.044,y-.002,z],[0,.993,-.12],level>2?[[.0085,0],[.0085,.004],[.0068,.0055],[.0068,.0055],[0,.0055]]:[[.0085,0],[.0080,.005],[0,.005]],level>2?12:6,0xc6c7c7,chrome);
     if(level>2)solid(m,[[.360,1.0085],[.360,1.0060],[.4085,1.0118],[.4085,1.0143]],s*.0675,s*.0195,0x3a3c40,plastic);
