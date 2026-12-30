@@ -25,7 +25,7 @@ const suites={
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
   alumni:{node:'alumni-steps'},
-  roads:{node:'roadside roadside-signals stops life-traffic henry bus-clock bus-plan bus-late'},
+  roads:{node:'roadside roadside-signals stops life-traffic henry bus-clock bus-plan bus-late bus-street'},
   shaders:{browser:'ray-shaders'},
   optics:{browser:'optics'},
   indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
