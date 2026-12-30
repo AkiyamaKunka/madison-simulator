@@ -84,7 +84,7 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 
 ## Ride a motorcycle
 
-[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for full throttle, up to the top speed of the real motorcycle. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
+[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for full throttle, up to the top speed of the real motorcycle where the street is long enough. Regent Street, eastward from its west end, is. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
 
 The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way, at dead ends and at the edge of the map. It does not slow down for a bend with an open throttle. That is up to you. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
 
@@ -93,12 +93,12 @@ There are five motorcycles: a lime green sport bike with two cylinders, a candy 
 | Motorcycle | Power at the crank | 0–60 mph | Top speed |
 | --- | --- | --- | --- |
 | Kawasaki Ninja 650 KRT | 67 hp | 3.5 s | 120 mph |
-| Honda Gold Wing | 125 hp | 4.2 s | 112 mph |
+| Honda Gold Wing Tour | 125 hp | 4.2 s (estimate) | 112 mph |
 | Ducati Panigale V4 R | 206 hp | 3.1 s (estimate) | 186 mph (estimate) |
-| BMW S 1000 RR | 205 hp | 3.1 s | 188 mph |
-| Harley-Davidson Fat Boy | 104 hp | 3.9 s (estimate) | 118 mph |
+| BMW S 1000 RR | 205 hp | 3.2 s | 188 mph |
+| Harley-Davidson Fat Boy | 103 hp | 3.9 s (estimate) | 118 mph |
 
-Ducati writes the power of its American version as 208.4 hp, in metric horsepower. The 197 mph it is known for belong to the European version, which has about 10 hp more. The times count from the first foot on, as on a drag strip.
+Ducati writes the power of its American version as 208.4 hp, in metric horsepower. The 197 mph it is known for belong to the European version, which has about 10 hp more. The 4.2 s of the Gold Wing are those of the one with an automatic. Nobody has timed the manual one you ride here. All times count from the first foot on, as on a drag strip.
 
 Every dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright and the view steady.
 
@@ -456,6 +456,8 @@ node tests/irradiance.mjs
 node tests/road-rules.mjs
 node tests/ride.mjs
 node tests/ride-traffic.mjs
+node tests/ride-fast.mjs
+node tests/motorcycle-performance.mjs
 node tests/street-guard.mjs
 node tests/motorcycle.mjs
 node tests/motorcycle-garage.mjs

@@ -60,6 +60,9 @@ for(const {id} of BIKES){
     for(const value of list)near(value,goal,off,id+' '+name);
     assert.ok(Math.max(...list)<Math.min(...list)*1.01,`${id} ${name} depends on the frame rate: ${list}`)
   }
+  // The list names what the ride gives, not what its file wishes for.
+  const {sixty,top}=BIKES.find(b=>b.id===id).performance;
+  near(runs[2].sixty,sixty,.25,id+' in the list');near(runs[2].top,top,3,id+' in the list');
   table[id]=Object.fromEntries(Object.entries(runs[2]).filter(([name])=>name[0]!=='b').map(([name,value])=>[name,+value.toFixed(2)]))
 }
 for(const bike of BIKES){
