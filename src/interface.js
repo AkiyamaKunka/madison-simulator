@@ -202,7 +202,7 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
       <button data-start="${p.id}" aria-pressed="${p===origin}"><i>${icon(p.icon,21)}</i>${p.name}${p===origin?icon('Check',18,2.5):''}</button>`).join('')}</div>`];
     case 'bikes':return ['Motorcycles',`<div class="choices bikes">${BIKES.map(b=>`
       <button data-bike="${b.id}" aria-pressed="${b.id===settings.bike}"><i style="--paint:${b.color}">${icon('Motorbike',21)}</i><span>${b.name}<small>${b.note.replace(/(\d) /,'$1&nbsp;')}</small><small>${figures(b)}</small></span>${b.id===settings.bike?icon('Check',18,2.5):''}</button>`).join('')}</div>
-      <p class="note">Power at the crank, 0 to 60 mph and top speed, from the makers and road tests or close to them. All of them stay on public streets.</p>`];
+      <p class="note">Figures of the real ones, power at the crank, some estimated. All of them stay on public streets.</p>`];
     case 'help':return ['Controls',controls(touch)];
     case 'options':return ['Settings',`
       <label class="quality">Graphics
