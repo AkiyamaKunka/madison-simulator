@@ -1,0 +1,39 @@
+# City buses
+
+The buses of the game follow the printed timetable of Metro Transit, City of Madison, Wisconsin, by Madison's own clock. They are scheduled, not live. Do not use them to plan a trip. Metro Transit and the City have not reviewed or endorsed this game.
+
+Routes A, B, C, D, E, F, J, O, R, 28, 38, 65, 80, 81, 82 and 84 run on the streets of the map, with every trip that the City prints for them, apart from the few named below. Between midnight and dawn there is often no bus. That is right.
+
+## Sources and terms
+
+| What | From | Terms |
+| --- | --- | --- |
+| Times, trips, holidays | [Metro's timetable pages](https://www.cityofmadison.com/metro/routes-schedules), effective December 6, 2026 to March 6, 2027, read December 29, 2026 | [Conditions of use](https://www.cityofmadison.com/policy/conditions): may generally be copied. Logos and pictures may not. |
+| Sign texts, stop records | [The City's open transit layers](https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TRANS/MapServer), prepared by the Greater Madison MPO | [Data policy](https://www.cityofmadison.com/policy/data): no guarantee |
+| Driving lines, most stop positions | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0 |
+
+Metro's schedule feed for developers (GTFS) has terms of its own and was not used. Which routes call at which stop was first read on Metro's Bus Tracker site, which does not allow copying its text. No text, picture or live prediction from it is in the game. These lists still need a second source. Do not add data from the feed or the Tracker without a decision.
+
+## How a day is made
+
+`scripts/bus-plan.mjs` drives every bus of a day once, in steps of 0.2 seconds, through lights, stops and each other. The game plays the result back. A day is refused if a bus leaves a printed stop early, passes a red light, touches another bus, stands more than 100 seconds in the middle of a trip, or jumps. It is also refused if more than a tenth of the Route 80 departures after 7 pm are over two minutes late. A bus whose first or last stop lies inside the map drives there from the edge, or back to it, empty and without a sign.
+
+There are eight kinds of day: weekday, Friday, Saturday, Sunday, the same in a UW break (Friday as a weekday), and a holiday.
+
+## Entering new times
+
+1. Change `scripts/bus/times.json`: `valid`, `calendar`, then the `tables`. Each table is one line, its kinds of day and its printed points. Each trip has the route before, the minutes, and the route after. The first lines of the file explain the format. Copy the times from the pages. Until somebody does this, the game goes on with the old timetable after March 6, 2027.
+2. A changed street belongs in `scripts/bus/lines.json`.
+3. Run `node scripts/bus-lines.mjs`, then `node scripts/bus-plan.mjs --repair`. The second takes about five minutes. The game does not load a day that was made for other lines.
+4. Run `node tests/bus-clock.mjs` and `node tests/bus-plan.mjs`. The second looks at all stored days in every step.
+
+## What is left out or estimated
+
+- Route 75, 26 rush-hour trips at the edge of the map, and the school routes.
+- Detours. The game shows the published routes. Route 80 has used West Johnson and North Mills Streets since October 26, 2026, and Routes J and O skip stop 0269 on North Brooks Street.
+- Delays, cancelled trips and live positions. Only printed minutes are the City's. The stops between them have no printed time.
+- December 31 uses a weekday in a UW break, without Route 84. The holiday page names another mix for Route 80 that day.
+- January 18 is put together from Saturday and, for Route 80, a weekday in a UW break until midnight. June 19 uses the same day.
+- In UW breaks the page prints eight trips of Route 28 to UW Hospital that the City's trip list does not have. They are left out.
+- Route C turns around near UW Hospital. Its way there is an estimate, and so are all drives of empty buses.
+- "1:05 am" on the weekend pages of Route 80 is a misprint for 1:05 pm.
