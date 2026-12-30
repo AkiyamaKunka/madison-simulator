@@ -1,23 +1,21 @@
-// Geometry of the motorcycle seen from outside, at three levels of detail.
+// Geometry of the lime motorcycle seen from outside, at three levels of detail.
 // motorcycle.js moves it, motorcycle-surface.js draws it. The shapes follow the
 // side, front and three-quarter photos of the real 2027 machine: two slanting
 // lamps, the big side panel with its vent, a high tank, a short pointed tail and
-// an open black engine. Axes and sizes are in motorcycle-shape.js.
+// an open black engine. Its sizes are in motorcycle-sport.js.
 import * as T from 'three';
-import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,
-  wheels,fork,stem,pegs,pegRadius,paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,disc,plate,chain,
-  shellPaint,clear,tread,crown,rim,lime,slate,black,bright,pipe} from './motorcycle-shape.js';
-import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks,dial} from './motorcycle-front.js';
+import {Shape,shell,net,whole,bend,flow,sheet,solid,loft,block,both,rod,sweep,spun,dial,bolt,tire,rotor,joints,
+  paint,plastic,metal,rubber,steel,lamp,brake,amber,vinyl,fins,plate,chain,
+  shellPaint,rim,lime,slate,black,bright,pipe} from './motorcycle-shape.js';
+import {panels,nose,tank,flank,screen,handlebars,mirrors,clocks,fork} from './motorcycle-sport-front.js';
 import {TAU} from './geo.js';
+import {sport} from './motorcycle-sport.js';
 
-// Moving groups. The vertex shader has one transform for each of them.
-export const joints={body:0,front:1,rear:2,head:3};
-const {front,rear}=wheels;
+const {wheels:{front,rear},stem,pegs,pegRadius}=sport;
 
 function wheel(m,hub,level){
-  const {y,z,r,w}=hub,own=hub===front,n=[14,24,44][level],R=.2205,W=w-.012;
-  const crownLine=[[-.8,.735],[-.98,.82],[-.99,.89],[-.80,.955],[-.42,.992],[0,1],[.42,.992],[.80,.955],[.99,.89],[.98,.82],[.8,.735]];
-  spun(m,0,y,z,1,(level>1?crownLine:crownLine.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?R:k*r]),n,0x232325,tread);
+  const {y,z,w}=hub,own=hub===front,n=[14,24,44][level],R=.2205,W=w-.012;
+  tire(m,hub,level,R);
   spun(m,0,y,z,1,[[W,R+.002],[W-.010,R-.016],...(level>1?[[.3*W,R-.024],[-.3*W,R-.024]]:[]),[-W+.010,R-.016],[-W,R+.002]],n,0x1b1c1f,rim);
   // Five slim spokes. Two legs leave the hub and meet on the way to the rim,
   // where each spoke spreads again.
@@ -32,21 +30,8 @@ function wheel(m,hub,level){
     loft(m,[ring(.108,a,.0085,arm*.86),ring(.176,a,.0075,arm*.7),ring(.2,a,.019,arm*.66)],0x1b1c1f,shellPaint,{caps:false})
   }
   if(level)spun(m,0,y,z,1,[[-.062,.012],[-.062,.031],[-.045,.036],[.045,.036],[.062,.031],[.062,.012]],level>1?16:8,0x1f2023,metal);
-  const rotor=(x,outer,inner,s)=>{
-    const k=[8,16,44][level],from=m.tile.length;
-    spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
-    if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,0xc9cbca,disc);
-    // Every other corner of the rim lies further in, which makes it wavy.
-    if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
-    if(level)for(let i=0;i<(level>1?5:3);i++){
-      // A dark carrier with a slim gap round it. Bright buttons bridge the gap.
-      const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);
-      shell(m,...net(Array.from({length:cuts+1},(_,j)=>arc.map(([q,d])=>at(q,a+j*wide/cuts,x+s*d)))),0x1c1d20,metal,{about:[x-s,y,z]});
-      if(level>1)for(const j of [.25,.75])bolt(m,1,x+s*.0045,...at(inner-.004,a+j*wide).slice(1),.0085,bright,steel,6,s)
-    }
-  };
-  if(own){both(s=>rotor(s*.069,.15,.110,s));return}
-  rotor(-.09,.11,.074,-1);
+  if(own){both(s=>rotor(m,hub,s*.069,.15,.110,s,level));return}
+  rotor(m,hub,-.09,.11,.074,-1,level);
   // The chain runs on the left, over a sprocket on an open spider.
   const teeth=level>1?46:0;
   if(teeth){
@@ -186,8 +171,6 @@ function bodywork(m,level){
   // Bolts that hold the panels.
   if(level>1)both(s=>{for(const [x,y,z] of [[.197,.646,-.008],[.171,.850,.184],[.171,.226,0],[.153,.690,-.268]])bolt(m,s,x,y,z,.0062)})
 }
-// Only the head of a bolt, facing outward.
-const bolt=(m,s,x,y,z,r,color=0xa9acae,id=steel,n=6,out=1)=>shell(m,Array.from({length:n},(_,i)=>[s*x,y+r*Math.sin(i*TAU/n),z+r*Math.cos(i*TAU/n)]),[Array.from({length:n},(_,i)=>i)],color,id,{about:[s*(x-out),y,z]});
 // ---- Engine, frame and exhaust
 function engine(m,level){
   const cut=v=>level>1?v:0,dark=0x26272a,coal=0x303135;
@@ -376,28 +359,4 @@ export function glazing(level=2){
   const m=new Shape();
   m.on(joints.body,()=>screen(m,level));
   const g=m.build();g.boundingSphere=reach.clone();return g
-}
-// A full-face helmet around the head joint and its clear shield. They belong
-// to the rider, so the machine alone can be shown without them.
-const helm=[[-.104,.040,-.030],[-.088,.082,-.012],[-.055,.108,.002],[-.010,.124,.010],[.045,.131,.012],[.105,.132,.008],[.158,.123,.002],[.206,.096,-.006],[.236,.056,-.012],[.248,.012,-.014]];
-export function helmet(level=2){
-  const m=new Shape(),n=[10,16,30][level],rows=level?helm:helm.filter((_,i)=>i%2);
-  // Longer front to back than across, with a chin bar that juts forward.
-  const at=(y,r,z,a)=>{
-    const f=Math.max(0,Math.cos(a)),chin=Math.exp(-(((y+.045)/.05)**2));
-    return [r*.985*Math.sin(a),y+.012*chin*f,z+.012+r*Math.cos(a)*(Math.cos(a)>0?1.16+.20*chin*f:1.27)]
-  };
-  const points=[],faces=[];
-  for(const [y,r,z] of rows)for(let i=0;i<n;i++)points.push(at(y,r,z,i*TAU/n));
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const k=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+k,j*n+k,j*n+i])}
-  faces.push(Array.from({length:n},(_,i)=>(rows.length-1)*n+i));
-  m.on(joints.head,()=>shell(m,points,faces,0xffffff,crown,{crease:1.3,about:[0,.06,.01]}));
-  return m.build()
-}
-export function shield(level=2){
-  const m=new Shape(),n=level>1?14:7,points=[],faces=[],rows=[[.028,.1335],[.060,.137],[.100,.1375],[.142,.131]];
-  for(const [y,r] of rows)for(let i=0;i<=n;i++){const a=(i/n-.5)*2.5;points.push([r*.995*Math.sin(a),y,.021+r*1.175*Math.cos(a)])}
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const a=(j-1)*(n+1)+i,b=a+n+1;faces.push([a,a+1,b+1,b])}
-  m.on(joints.head,()=>shell(m,points,faces,0xdfe8ec,clear,{crease:2,about:[0,.06,0],uv:(p,i)=>[(i%(n+1))/n,Math.floor(i/(n+1))/3]}));
-  return m.build()
 }

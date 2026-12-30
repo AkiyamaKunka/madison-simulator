@@ -1,16 +1,14 @@
 import {RAD,clamp,dist,mix,wrap} from './geo.js';
 import {bridgeBlocked,bridgeFloor} from './park-bridge.js';
-import {eye} from './motorcycle-shape.js';
+import {bikeOf} from './motorcycle-garage.js';
 import {bodyRadius,mph,streets} from './streets.js';
 import {travelSpeed} from './travel-speeds.js';
 
 // How the motorcycle rides: throttle, brakes, lean, the view from the seat and what is in its way.
 // Player hands over to it as it does to sailing.js, and still owns the position, keys and speed.
-export const seat=eye.y;
 // It turns by leaning, in degrees. Below walking pace the rider paddles it round, also backward and
 // from a stop.
-export const leanNormal=30,leanMost=40;
-export function turnRate(speed,lean=leanNormal){
+export function turnRate(speed,lean=30){
   const v=Math.abs(speed);
   return (v<1.4?.5:Math.min(v/2.8,9.81*Math.tan(lean*RAD)/v))/RAD
 }
@@ -21,23 +19,22 @@ const notices={
 };
 const obstacle='The way is blocked · Steer around or turn back';
 const nobody={cars:[],people:[]};
-const nose=1.05,tail=.95;       // from the rider to the ends of the motorcycle
-const walkBack=.6,cornering=6.7;
-const soft=5,hard=8.4,engine=2.2;
-// From the sides of a car to the motorcycle, .8 m wide and round at both ends. Five circles cover it.
-function room(car,x,z,u,w){
+const walkBack=.6,soft=5,engine=2.2;
+// From the sides of a car to the motorcycle, which is round at both ends. A few circles cover it.
+function room({nose,tail,half},car,x,z,u,w){
   if(Math.abs(car.x-x)>12||Math.abs(car.z-z)>12)return 9;
   let least=9;
-  for(let e=.4-tail;e<nose-.39;e+=.3){
+  for(let e=half-tail;e<nose-half+.01;e+=.3){
     const a=x+u*e-car.x,b=z+w*e-car.z;
     const f=Math.abs(a*car.dx+b*car.dz)-car.half,o=Math.abs(b*car.dx-a*car.dz)-car.width;
-    least=Math.min(least,(f>0&&o>0?Math.hypot(f,o):Math.max(f,o))-.4)
+    least=Math.min(least,(f>0&&o>0?Math.hypot(f,o):Math.max(f,o))-half)
   }
   return least
 }
-const reach=(ahead,side)=>Math.hypot(ahead-clamp(ahead,-tail,nose),side);
+const reach=({nose,tail},ahead,side)=>Math.hypot(ahead-clamp(ahead,-tail,nose),side);
 // How far a motorcycle at this spot keeps from a car or a person. Below 0 it is too close.
-const spare=(it,x,z,u,w)=>it.half?room(it,x,z,u,w)-.05:reach((it.x-x)*u+(it.z-z)*w,(it.z-z)*u-(it.x-x)*w)-.62;
+const spare=(bike,it,x,z,u,w)=>it.half?room(bike,it,x,z,u,w)-.05:
+  reach(bike,(it.x-x)*u+(it.z-z)*w,(it.z-z)*u-(it.x-x)*w)-(bike.half+.22);
 // Friends see a bicycle, at the motorcycle's true place, heading and speed.
 export const forFriends=input=>input.state.mode==='moto'?{...input,state:{...input.state,mode:'bike'}}:input;
 
@@ -47,6 +44,8 @@ export class Ride{
   // for the rest of the visit.
   constructor(player){this.player=player;this.around=()=>nobody;this.beer=this.news=false;this.spot=null;this.limit=0;this.reset()}
   get net(){return streets(this.player.world)}
+  // The chosen one, see motorcycle-garage.js.
+  get bike(){return bikeOf(this.player.state.bike)}
   reset(){
     this.look=this.rest=0;this.street=null;this.nearby=nobody;
     this.aim=this.rate=this.held=this.side=this.press=0;this.reverse=this.back=this.scraped=false;
@@ -76,13 +75,13 @@ export class Ride{
     p.stop();p.touchDown();
     p.chair=null;this.limit=spot.street.mph;
     Object.assign(s,{mode:'moto',x:spot.x,z:spot.z,yaw:spot.yaw,pitch:-4,speed:0,foot:spot.foot});
-    p.eye=spot.foot+seat;p.lastNotice=0;
+    p.eye=spot.foot+this.bike.eye.y;p.lastNotice=0;
     return true
   }
   // Back on foot, keep looking the same way.
   leave(){this.player.state.yaw=this.viewYaw;this.news=false;this.reset()}
   tick(dt){
-    const p=this.player,s=p.state,w=p.world,{keys}=p;
+    const p=this.player,s=p.state,w=p.world,{keys}=p,{eye}=this.bike;
     const held=(...names)=>names.some(k=>keys.has(k))?1:0;
     const front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+p.pad[1];
     const turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ')+(held('KeyD')-held('KeyA')+p.pad[0]);
@@ -116,7 +115,7 @@ export class Ride{
       }
       moved+=dist(x,z,s.x,s.z);
       s.foot=p.base=bridgeFloor(s.x,s.z,w.floor(s.x,s.z),s.foot);
-      p.eye=mix(p.eye,s.foot+seat,1-Math.exp(-12*delta))
+      p.eye=mix(p.eye,s.foot+eye.y,1-Math.exp(-12*delta))
     }
     // Explain it also to a rider who keeps steering into a closed street.
     const notice=ahead&&(notices[ahead]??obstacle);
@@ -143,6 +142,7 @@ export class Ride{
   }
   // Once per frame, from the keys or the touch stick.
   begin(front,turn,boost,dt){
+    const {cornering,ride:{lean,pull:[easy,quick],brake:hard}}=this.bike;
     const p=this.player,s=p.state,v=p.forward,stop=p.keys.has('Space'),back=front<-.2;
     this.street=this.net.find(s.x,s.z,s.yaw,s.foot,this.street)??this.street;
     this.limit=this.street?.mph??25;
@@ -168,10 +168,10 @@ export class Ride{
       const corner=!boost&&this.held>.35;
       if(corner)aim=Math.min(aim,cornering);
       aim*=pull;
-      rate=aim>v?boost?6.5:4.5:corner?4.5:3
+      rate=aim>v?boost?quick:easy:corner?4.5:3
     }
     this.aim=aim;this.rate=rate;
-    this.most=leanNormal+(leanMost-leanNormal)*clamp((this.held-.6)*2);
+    this.most=lean[0]+(lean[1]-lean[0])*clamp((this.held-.6)*2);
     this.brake=mix(this.brake,stop?1:back&&!this.reverse&&v>.1?boost?1:.6:0,1-Math.exp(-dt*12));
     this.throttle=mix(this.throttle,aim>v+.15?1:aim>0?clamp(v/travelSpeed('moto',true)):0,1-Math.exp(-dt*8))
   }
@@ -180,25 +180,25 @@ export class Ride{
     // The rider brakes for whatever is ahead, as hard as the tires allow.
     if(next>0){
       const safe=this.clear(v);
-      if(next>safe)next=Math.max(safe,v-hard*delta)
+      if(next>safe)next=Math.max(safe,v-this.bike.ride.brake*delta)
     }
     return next
   }
   turning(turn,v,delta){
     const rate=turn*turnRate(v,this.most);
-    this.lean=mix(this.lean,Math.atan(v*rate*RAD/9.81)/RAD,1-Math.exp(-delta*14));
+    this.lean=mix(this.lean,Math.atan(v*rate*RAD/9.81)/RAD,1-Math.exp(-delta*this.bike.ride.quick));
     return rate*delta
   }
   // The speed from which the motorcycle can still stop for whatever is ahead. It looks at every meter
   // of road, and goes past someone faster the more room there is. Whoever touches it already is not
   // in its way, like a friend who arrives on the same spot.
   clear(v){
-    const {state:{x,z,yaw},distance}=this.player,u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
+    const {bike}=this,{state:{x,z,yaw},distance}=this.player,u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
     let safe=Infinity;
     const pass=(it,ease,stop,then=()=>it)=>{
-      let last=spare(it,x,z,u,w);
+      let last=spare(bike,it,x,z,u,w);
       for(let d=1-distance%1,back=0;last>=0&&d<4+v*.4+v*v/12;back=d,d++){
-        const gap=spare(then(d),x+u*d,z+w*d,u,w),far=gap<0?d+gap/(last-gap)*(d-back):d;
+        const gap=spare(bike,then(d),x+u*d,z+w*d,u,w),far=gap<0?d+gap/(last-gap)*(d-back):d;
         safe=Math.min(safe,Math.max(stop(far),gap>0?1.5+ease*gap:0));last=gap
       }
     };
@@ -210,20 +210,21 @@ export class Ride{
     });
     return safe
   }
-  // For people and drivers: place, heading, speed, and the distance of a point from the motorcycle.
+  // For people and drivers: place, heading, speed, how far it reaches, and the distance of a point
+  // from a motorcycle of usual width.
   get body(){
-    const {state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
-    return {x:s.x,y,z:s.z,u,v,speed,gap:(a,b)=>reach(a*u+b*v,b*u-a*v)}
+    const {bike}=this,{nose,tail,half}=bike,{state:s,speed,eye:y}=this.player,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD);
+    return {x:s.x,y,z:s.z,u,v,speed,radius:Math.max(nose,tail)+.05,gap:(a,b)=>reach(bike,a*u+b*v,b*u-a*v)-half+.4}
   }
   // Why the motorcycle can't be at this spot, or null. If it ever stands off the street, any step
   // that leads back is fine. If someone is too close already, any step that is no closer to them is.
   refuse(x,z,yaw){
-    const s=this.player.state,off=this.net.outside(x,z,yaw,s.foot);
+    const {bike}=this,s=this.player.state,off=this.net.outside(x,z,yaw,s.foot);
     if(off>0&&!(off<this.net.outside(s.x,s.z,s.yaw,s.foot)))return 'street';
     const u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD),U=Math.sin(s.yaw*RAD),W=-Math.cos(s.yaw*RAD);
     for(const it of [...this.nearby.cars,...this.nearby.people]){
-      const gap=spare(it,x,z,u,w);
-      if(gap<0&&gap<spare(it,s.x,s.z,U,W)-1e-6)return it.half?'car':'person'
+      const gap=spare(bike,it,x,z,u,w);
+      if(gap<0&&gap<spare(bike,it,s.x,s.z,U,W)-1e-6)return it.half?'car':'person'
     }
     return null
   }
@@ -273,7 +274,7 @@ export class Ride{
     const {cars,people}=this.scan();
     return this.net.berth(x,z,yaw,(X,Z,angle)=>people.some(p=>Math.hypot(p.x-X,p.z-Z)<2)||cars.some(c=>{
       const f=(X-c.x)*c.dx+(Z-c.z)*c.dz,o=Math.abs((Z-c.z)*c.dx-(X-c.x)*c.dz);
-      return room(c,X,Z,Math.sin(angle*RAD),-Math.cos(angle*RAD))<2||f>0&&f<c.half+3+c.speed*1.8&&o<c.width+1.2
+      return room(this.bike,c,X,Z,Math.sin(angle*RAD),-Math.cos(angle*RAD))<2||f>0&&f<c.half+3+c.speed*1.8&&o<c.width+1.2
     }))
   }
   // For the sound and the dash: meters per second, 0 to 1, 0 to 1, miles per hour.

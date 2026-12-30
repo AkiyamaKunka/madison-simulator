@@ -1,8 +1,9 @@
-// The decor of the motorcycle as its own shader draws it: the words read the
+// The decor of the lime motorcycle as its own shader draws it: the words read the
 // right way round on both sides, everything else is the same left and right.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {livery} from '../src/motorcycle-surface.js';
+import {decor} from '../src/motorcycle-surface.js';
+import {paint} from '../src/motorcycle-sport-paint.js';
 
 const W=600,H=360;
 const fragment=`#version 300 es
@@ -10,7 +11,7 @@ precision highp float;
 out vec4 pixel;
 uniform vec4 frame; // corner z,y and the step to the right as z,y
 uniform vec4 more;  // the step upward as z,y, then side and pan
-${livery}
+${decor}${paint}
 void main(){
   vec2 q=frame.xy+gl_FragCoord.x*frame.zw+gl_FragCoord.y*more.xy;
   pixel=vec4(livery(more.w>.5?vec3(.106,.106,.114):vec3(.41,.82,.26),vec3(more.z*.16,q.y,q.x)),1.);

@@ -6,10 +6,10 @@ import {RAD,closest,random,wrap} from '../src/geo.js';
 import {oneWay} from '../src/oneway.js';
 import {bridgeDeck} from '../src/park-bridge.js';
 import {PLACES} from '../src/places.js';
-import {seat} from '../src/ride.js';
 import {roadRule} from '../src/road-rules.js';
 import {turnRate} from '../src/ride.js';
 import {mph} from '../src/streets.js';
+import {chosen} from './motorcycles.mjs';
 import {bearing,course,hold,net,notes,rider,steer,w} from './riding.mjs';
 
 const near=(a,b,e,text='')=>assert.ok(Math.abs(a-b)<=e,`${text} ${a} is not near ${b}`);
@@ -70,6 +70,20 @@ for(const [push,part] of [[.7,1],[.31,.5]]){
   // W eases off in a held turn, to get round a street corner. Shift does not.
   near(p.ride.most,40,.01,'lean in a held turn');near(p.ride.aim,6.7,.01,'W in a held turn');
   hold(p,'KeyW ShiftLeft KeyD',.1);near(p.ride.aim,45*mph,.01,'Shift in a held turn')
+}
+// Each motorcycle leans as far as its own numbers say, gets round a street corner of 5.45 m in a held
+// turn, and stops from 45 mph within 30 m. Its rider sits at the height of its own seat.
+for(const bike of chosen){
+  const [s,p]=rider(-60,560,180,'moto',undefined,bike.id),{lean:[usual,full],pull}=bike.ride;let most=0,early=0,gain=0,last=0;
+  assert.equal(p.ride.bike,bike);near(p.eye,s.foot+bike.eye.y,.001,bike.id+' eyes');
+  hold(p,'KeyW',4,()=>{gain=Math.max(gain,(s.speed-last)*60);last=s.speed});near(gain,pull[0],.05,bike.id+' pulls away');
+  hold(p,'KeyW KeyD',2,t=>{most=Math.max(most,Math.abs(p.ride.lean));if(t<.6)early=most});
+  assert.ok(early<=usual+.01&&most<=full+.01&&full>=usual,`${bike.id} leans ${early}, ${most}`);
+  near(p.ride.most,full,.01,bike.id+' in a held turn');near(p.ride.aim,bike.cornering,.001,bike.id+' in a held turn');
+  assert.ok(bike.cornering/(turnRate(bike.cornering,full)*RAD)<5.47,bike.id+' runs wide in a street corner');
+  const [t,q]=rider(-160,409,270,'moto',undefined,bike.id);
+  hold(q,'KeyW ShiftLeft',7);near(t.speed,45*mph,.1,bike.id+' at the top');
+  const x=t.x;hold(q,'Space',5);assert.equal(t.speed,0);assert.ok(Math.abs(t.x-x)<30,bike.id+' brakes in '+Math.abs(t.x-x))
 }
 // At 45 mph into the edge of the street. It scrapes along and loses speed.
 {
@@ -234,6 +248,6 @@ for(const up of ['airborne','perched']){
   if(up==='perched')w.circle(s.x,s.z,.6,'furniture',{height:.5});
   p.jump();hold(p,'',up==='airborne'?.3:1.5);assert.ok(p[up]);
   assert.ok(p.ride.mount(s));assert.ok(!p.raised,'gets on '+up);
-  near(p.eye,w.floor(s.x,s.z)+seat,.001,up);hold(p,'KeyW',2);near(s.foot,w.floor(s.x,s.z),.001,up)
+  near(p.eye,w.floor(s.x,s.z)+p.ride.bike.eye.y,.001,up);hold(p,'KeyW',2);near(s.foot,w.floor(s.x,s.z),.001,up)
 }
 console.log('riding ok',{pieces:net.pieces.length,km:+(net.length/1000).toFixed(1)});

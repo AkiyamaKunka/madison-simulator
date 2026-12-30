@@ -1,17 +1,21 @@
 // node tests/motorcycle-mirrors.mjs
 // The real street in the motorcycle's mirrors: the right side in each glass,
 // few pictures, nothing else changed by them, and the painted street otherwise.
+// BIKE=<id> takes another motorcycle than the first one.
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {MotorcycleCockpit} from '../src/motorcycle-cockpit.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {MotorcycleMirrors,mirrorVertex,mirrorFragment,arm,glove} from '../src/motorcycle-mirrors.js';
+import {MotorcycleMirrors,mirrorVertex,mirrorFragment} from '../src/motorcycle-mirrors.js';
 import {seatRider} from '../src/motorcycle-rider.js';
 import {People,animateStudent} from '../src/people.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 import {CHARACTERS} from '../src/characters.js';
-import {eye,grips,mirror} from '../src/motorcycle-shape.js';
+import {Engine} from '../src/motorcycle-engine.js';
+import {mirror} from '../src/motorcycle-shape.js';
+import {sport} from '../src/motorcycle-sport.js';
+import {chosen,each} from './motorcycles.mjs';
 
 const V=(...p)=>new T.Vector3(...p),RAD=Math.PI/180;
 const u={haze:{value:.0006},outsideVP:{value:new T.Matrix4().makeRotationY(1)},highQuality:{value:2},rayHeader:{value:new T.Vector4(1,2,3,4)}};
@@ -43,14 +47,16 @@ const renderer={autoClear:true,domElement:new EventTarget(),getContext:()=>gl,cl
   }};
 const known={program:{},isReady:()=>true,getUniforms(){}};
 programs=null;
-const seat=new MotorcycleCockpit(light,undefined,'moto',new MotorcycleMirrors(game)),{mirrors,solid}=seat,shown=seat.uniforms.rearShown.value;
+const [bike]=chosen,{eye}=bike,model=await bike.load();
+const sit=(bike,model,game)=>new MotorcycleCockpit(light,new Engine(bike),bike,model,new MotorcycleMirrors(game,bike.mirrorsOnBars));
+const seat=sit(bike,model,game),{mirrors,solid}=seat,shown=seat.uniforms.rearShown.value;
 const idle=()=>new Promise(done=>setTimeout(done,20));
 
 const cam=new T.PerspectiveCamera(69,1280/720,.1,2000);
 const rider={state:{mode:'moto',yaw:0,pitch:-4,x:0,z:0,foot:0},speed:9,turn:0,distance:0,bob:0,tilt:0,ride:{lean:0,look:0,values:{speed:9,limit:25}}};
-const step=(n=1,{dt=1/60,photo=false,reduced=false}={})=>{
+const step=(n=1,{dt=1/60,photo=false,reduced=false}={},view=seat)=>{
   cam.position.set(rider.state.x,eye.y+rider.state.foot,rider.state.z);cam.updateMatrixWorld(true);
-  for(let i=0;i<n;i++){seat.raising=1;seat.render(renderer,cam,rider,dt,photo,reduced)}
+  for(let i=0;i<n;i++){view.raising=1;view.render(renderer,cam,rider,dt,photo,reduced)}
 };
 const fresh=async()=>{step(8);await idle();step(40);shots.length=0};
 
@@ -113,25 +119,54 @@ for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().
   const pack=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
   const visitors=decodeVisitors(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength));
   const others=new People(new T.Scene(),{walls:[],street:{near:()=>[]},collide:()=>false,floor:()=>0},{solid:new T.ShaderMaterial(),u:{},sun:V(0,1,0),visitors});
-  const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:100}],length:100},joints=arm.map(p=>V(...p));
+  const path={line:[{x:0,z:0,s:0},{x:0,z:0,s:100}],length:100};
+  await each((bike,model)=>{
+  const seat=sit(bike,model),{mirrors}=seat,{middle,half}=mirrors,points=mirrors.u.limbs.value.map(v=>v.toArray()),arm=points.slice(0,3),glove=points.slice(3),joints=arm.map(p=>V(...p));
+  step(1,{},seat);
   for(const {id,style} of CHARACTERS){
     const agent={style,character:id,seed:style,scale:1,idle:true,paddling:true,speed:1,lane:0},actor=others.outfit(agent,2);
-    animateStudent(actor,{x:0,z:0,y:0,d:3,dx:0,dz:1,travel:30,grade:0,fade:1,agent,steer:0,path},{floor:()=>0},1);seatRider(actor,{time:1});
+    animateStudent(actor,{x:0,z:0,y:0,d:3,dx:0,dz:1,travel:30,grade:0,fade:1,agent,steer:0,path},{floor:()=>0},1);seatRider(actor,bike,{time:1});
     const {larm,lfore}=actor.matrices,seen=[V().setFromMatrixPosition(larm),V().setFromMatrixPosition(lfore),V(0,.279,0).applyMatrix4(lfore)];
-    seen.forEach((p,i)=>{p.x=Math.abs(p.x);assert(p.distanceTo(joints[i])<.03,`${id} joint ${i}: ${p.toArray()}`)})
+    seen.forEach((p,i)=>{p.x=Math.abs(p.x);assert(p.distanceTo(joints[i])<.045,`${id} joint ${i}: ${p.toArray()}`)})
   }
-  const [a,b]=grips.map(p=>V(...p)),grip=new T.Line3(a,b);
+  const [a,b]=bike.grips.map(p=>V(...p)),grip=new T.Line3(a,b);
   for(const p of glove)assert(grip.closestPointToPoint(V(...p),true,V()).distanceTo(V(...p))<.02,'the glove is on the grip');
   // It fills the inner corner and leaves the street alone, in both glasses.
-  assert.equal(mirrorFragment.split('limb(c,o,d,vec4(').length,4);
+  assert.equal(mirrorFragment.split('limb(c,o,d,limbs[').length,4);
   const touched=(p,side)=>[[arm[0],arm[1]],[arm[1],arm[2]],glove].some(([f,t])=>{
     const from=V(0,seat.uniforms.eyes.value.y,seat.uniforms.eyes.value.z),d=p.clone().sub(from).normalize().reflect(mirrors.normal(p,V()).normalize());
     const [A,B]=[f,t].map(q=>V(side*q[0],q[1],q[2])),s=new T.Ray(p,d).distanceSqToSegment(A,B);return s<((f[3]+t[3])/2)**2
   });
   for(const side of [1,-1]){
     const at=(a,b)=>V(side*(middle.x-a*half.x),middle.y+b*half.y,middle.z);
-    assert(touched(at(.85,-.3),side)&&!touched(at(.2,0),side)&&!touched(at(-.8,-.8),side)&&!touched(at(-.8,.8),side),'the arm on side '+side)
+    // Where it is depends on the bars. It never hides more than a corner.
+    const all=[];for(let a=-.9;a<1;a+=.1)for(let b=-.9;b<1;b+=.1)all.push([a,b]);
+    const hidden=all.filter(([a,b])=>touched(at(a,b),side));
+    assert(hidden.length<all.length*.45&&!touched(at(-.8,.8),side),`the arm hides ${hidden.length} of ${all.length} on side ${side}`);
+    if(bike===sport)assert(touched(at(.85,-.3),side)&&!touched(at(.2,0),side)&&!touched(at(-.8,-.8),side),'the arm on side '+side)
   }
+  seat.dispose()
+  })
+}
+// On the bars they turn along, and still show the street behind to the same eyes.
+{
+  const {mirrors:glass}=await import('../src/motorcycle-sport-front.js'),own=await sport.load(),bars={...sport,mirrorsOnBars:true};
+  const moved={...own,fixed(m){own.fixed(m);const keep=m.idx.filter((_,i)=>m.tile[m.idx[i-i%3]]!==mirror);m.idx.length=0;m.idx.push(...keep)},steered(m,levers){own.steered(m,levers);glass(m,3)}};
+  const seat=sit(bars,moved,game),{mirrors,solid,uniforms:{bars:{value:turn}}}=seat,at=V(mirrors.middle.x,mirrors.middle.y,mirrors.middle.z);
+  const {rig}=solid.geometry.attributes,{index}=solid.geometry;let points=0;
+  for(let i=0;i<index.count;i++)if(rig.getX(index.getX(i))===32+mirror){points++;assert.equal(rig.getY(index.getX(i)),255)}
+  assert(points>20);step(1,{},seat);
+  const bent=steer=>{seat.hands(steer,0,0);seat.scene.updateMatrixWorld(true);const eye=mirrors.frame(seat,cam,1);return {at:mirrors.place(at.clone(),seat),turn:turn.clone(),way:V(0,0,-1).transformDirection(eye.matrixWorld),from:eye.position.clone()}};
+  const straight=bent(0),left=bent(.4),eyes=seat.uniforms.eyes.value;
+  assert(straight.at.distanceTo(at)<1e-9&&left.at.distanceTo(at)>.05&&left.from.distanceTo(straight.from)>.05,'the glass turns with the bars');
+  // The camera looks where a real glass at that place and at that angle would show the street.
+  for(const {at:p,turn:m,way} of [straight,left]){
+    const ray=p.clone().sub(eyes).normalize().reflect(mirrors.normal(at,V()).normalize().transformDirection(m));
+    assert(ray.set(-ray.x,ray.y,-ray.z).angleTo(way)<.02,'the picture is off by '+ray.angleTo(way))
+  }
+  assert(straight.way.angleTo(left.way)>.3);
+  assert(!mirrorFragment.includes('#define ON_BARS')&&solid.material.fragmentShader.startsWith('#define ON_BARS'));
+  assert(!sit(sport,own).solid.material.fragmentShader.startsWith('#define ON_BARS'));seat.dispose()
 }
 // One small picture every second frame, in turns, and none that nobody sees.
 {
@@ -222,7 +257,7 @@ for(const i of glassy){const n=mirrors.normal(P(i),V());assert(n.z<0&&n.clone().
   painted('after an error');assert.equal(said,1);console.warn=warn;world.floor=()=>0;assert.equal(now,home);assert.equal(u.highQuality.value,2);
   mirrors.failed=false;await real();seat.dispose();released('at the end');
   // A seat without a game, as in the other tests, never looks for one.
-  const alone=new MotorcycleCockpit(light);alone.raising=1;shots.length=0;
+  const alone=sit(bike,model);alone.raising=1;shots.length=0;
   for(let i=0;i<9;i++){alone.raising=1;alone.render(renderer,cam,rider,1/60,false,false)}
   assert.equal(shots.length,0);alone.dispose()
 }

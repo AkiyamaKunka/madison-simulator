@@ -3,7 +3,7 @@
 // a camera that sits in the glass and looks back. The shader finds a point of
 // it by the direction of the reflected ray. So left stays left, and a turn of
 // the machine shows at once, however old the picture is.
-//   const mirrors=new MotorcycleMirrors(game);              // builds nothing yet
+//   const mirrors=new MotorcycleMirrors(game,bike.mirrorsOnBars); // builds nothing yet
 //   mirrors.fit(position,isGlass);                          // measures the glass
 //   mirrors.turn(y,z);                                      // toward the rider's eyes
 //   mirrors.update(seat,renderer,camera,player,dt,reduced); // before the seat is drawn
@@ -13,6 +13,7 @@
 // error the glass shows the painted street of motorcycle-cockpit.js.
 import * as T from 'three';
 import {onGrade} from './life-traffic.js';
+import {reachTarget} from './people.js';
 import {highlightCurve} from './highlights.js';
 import {RAD,clamp,mix} from './geo.js';
 
@@ -33,10 +34,19 @@ const tiny=/^(Lawn|Fallen leaves|Table shadows|Mendota far shore|Lake Mendota wi
 
 // The rider's own left arm as motorcycle-rider.js holds it: shoulder, elbow and
 // wrist, then the glove along the grip. The last number is how thick it is.
-export const arm=[[.191,1.283,-.138,.060],[.295,1,-.063,.052],[.273,1.035,.235,.041]];
-export const glove=[[.236,1.005,.298,.043],[.318,.985,.262,.038]];
-const joint=p=>`vec4(${p.map(v=>v.toFixed(3))})`;
+// Without an arm in the motorcycle's numbers it follows from the pose. The
+// shoulder is where most characters have it.
+export function armOf({arm,pose,bar}){
+  if(!arm){
+    const {hips:[x,y,z],lean,hand,arm:swivel}=pose,c=Math.cos(lean),s=Math.sin(lean),upper=new T.Matrix4(),lower=new T.Matrix4();
+    const root=new V(x+.191,y+.492*c+.040*s,z+.492*s-.040*c);
+    reachTarget(upper,lower,root,new V(...hand),.31,.279,-1,-swivel);
+    arm=[[...root,.060],[...new V().setFromMatrixPosition(lower),.052],[...hand,.041]]
+  }
+  return [...arm,[...bar(-1,[-46.6,12,12.7]),.043],[...bar(-1,[44.75,10,4.2]),.038]].map(p=>new T.Vector4(...p))
+}
 
+const V=T.Vector3;
 const bulge=`
 uniform vec3 glass; // its middle, and one over its radius
 uniform vec2 aim;
@@ -51,6 +61,11 @@ uniform vec3 eyes;
 uniform sampler2D rearLeft,rearRight;
 uniform mat4 rearView[2];
 uniform vec2 rearShown;
+uniform vec4 limbs[5]; // the arm, see above
+uniform vec3 sleeve;
+#ifdef ON_BARS
+uniform mat4 bars;
+#endif
 uniform float meter;
 // The colours of the finished picture, see tone() in optics.js.
 vec3 developed(vec3 c){
@@ -80,33 +95,43 @@ void limb(inout vec3 c,vec3 o,vec3 d,vec4 a,vec4 b,vec3 dye,float side,float sh)
   cloth+=vec3(.671,.757,.837)*(.019+.13*q*q*q*q)*(.63+.37*n.y);
   c=mix(c,cloth,1.-smoothstep(r-.0022,r+.0022,q*r));
 }
-// The inner corner of each glass shows the rider's own arm in a black jacket.
+// The inner corner of each glass shows the rider's own arm in the jacket.
 vec3 ownArm(vec3 c,vec3 at,float sh){
   float s=sign(at.x);
-  vec3 o=vec3(abs(at.x),at.yz),d=reflect(normalize(at-eyes),normalize(mirrorNormal(at))),dye=vec3(.085,.087,.094);
+  vec3 n=mirrorNormal(at);
+#ifdef ON_BARS
+  at=(bars*vec4(at,1.)).xyz;n=mat3(bars)*n;
+#endif
+  vec3 o=vec3(s*at.x,at.yz),d=reflect(normalize(at-eyes),normalize(n));
   d.x*=s;
   // From far to near, so each covers the one behind it.
-  limb(c,o,d,${joint(arm[0])},${joint(arm[1])},dye,s,sh);
-  limb(c,o,d,${joint(arm[1])},${joint(arm[2])},dye,s,sh);
-  limb(c,o,d,${joint(glove[0])},${joint(glove[1])},2.*dye,s,sh);
+  limb(c,o,d,limbs[0],limbs[1],sleeve,s,sh);
+  limb(c,o,d,limbs[1],limbs[2],sleeve,s,sh);
+  limb(c,o,d,limbs[3],limbs[4],vec3(.170,.174,.188),s,sh);
   return c;
 }`;
 
-const V=T.Vector3,ball=new T.Sphere(),frustum=new T.Frustum(),spin=new T.Matrix4(),tilt=new T.Euler();
+const ball=new T.Sphere(),frustum=new T.Frustum(),spin=new T.Matrix4(),tilt=new T.Euler();
 const ray=new V(),spot=new V(),origin=new V(),up=new V(0,1,0),nothing=()=>{};
 // From the left glass down the street, with the horizon just above the middle.
 const behind=new V(.11,-.01,-1).normalize();
 const weigh=g=>(g.index?.array.byteLength||0)+Object.values(g.attributes).reduce((a,b)=>a+(b.array?.byteLength||0),0);
 
 export class MotorcycleMirrors{
-  constructor(game){
-    this.game=game;this.failed=this.slow=false;
+  // onBars: the mirrors turn with the bars of the motorcycle.
+  constructor(game,onBars=false){
+    this.game=game;this.onBars=onBars;this.failed=this.slow=false;
     this.u={glass:{value:new V(0,0,1/radius)},aim:{value:new T.Vector2()},eyes:{value:new V()},rearLeft:{value:null},rearRight:{value:null},
-      rearView:{value:[new T.Matrix4(),new T.Matrix4()]},rearShown:{value:new T.Vector2()},
+      rearView:{value:[new T.Matrix4(),new T.Matrix4()]},rearShown:{value:new T.Vector2()},limbs:{value:[]},sleeve:{value:new V()},
       meter:game?.optics?.u.exposure??{value:1}};
     this.pose=new T.Matrix4();this.sunward=new T.Matrix4();this.slope=this.lift=this.count=this.wait=this.clock=0;
     this.shots=[1,-1].map((side,i)=>({side,i,name:i?'rearRight':'rearLeft',at:new V(),view:new T.Matrix4(),done:false,age:0}));
     this.forget=()=>{for(const shot of this.shots)shot.done=false;this.u.rearShown.value.set(0,0)}
+  }
+  // Whose arm it is, and how light the jacket looks in the street.
+  wear(bike){
+    this.u.limbs.value=armOf(bike);
+    this.u.sleeve.value.set(...bike.jacket.cloth).add(spot.set(.045,.047,.050))
   }
   // The left glass. The right one is its mirror image.
   fit(position,isGlass){
@@ -160,21 +185,25 @@ export class MotorcycleMirrors{
     this.count=this.wait=0;
     this.take(seen.reduce((a,b)=>b.age<a.age?b:a),seat,renderer,cam,p.state)
   }
-  onScreen({solid,cam},side){
-    const {middle:m,half:h}=this;
+  // A point of the glass, turned with the bars if the mirrors are on them.
+  place(p,{uniforms}){return this.onBars?p.applyMatrix4(uniforms.bars.value):p}
+  onScreen(seat,side){
+    const {middle:m,half:h}=this,{solid,cam}=seat;
     for(const a of [-1,1])for(const b of [-1,1]){
-      spot.set(side*(m.x+a*h.x),m.y+b*h.y,m.z).applyMatrix4(solid.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
+      this.place(spot.set(side*(m.x+a*h.x),m.y+b*h.y,m.z),seat).applyMatrix4(solid.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
       if(spot.z<-cam.near&&(spot.applyMatrix4(cam.projectionMatrix),Math.abs(spot.x)<1&&Math.abs(spot.y)<1))return true
     }
     return false
   }
   // The camera takes in just what the glass reflects, and a little more for
   // the turns until the next picture.
-  frame({solid},cam,side){
-    const {middle:m,half:h}=this,at=solid.matrixWorld,rays=[];
+  frame(seat,cam,side){
+    const {middle:m,half:h}=this,at=seat.solid.matrixWorld,rays=[];
     for(const b of [-1,0,1])for(const a of [-1,0,1]){
-      spot.set(side*(m.x+a*h.x),m.y+b*h.y,m.z);this.normal(spot,ray).transformDirection(at);
-      rays.push(spot.clone().applyMatrix4(at).normalize().reflect(ray))
+      spot.set(side*(m.x+a*h.x),m.y+b*h.y,m.z);this.normal(spot,ray);
+      if(this.onBars)ray.transformDirection(seat.uniforms.bars.value);
+      ray.transformDirection(at);
+      rays.push(this.place(spot,seat).clone().applyMatrix4(at).normalize().reflect(ray))
     }
     const eye=this.eye??=new T.PerspectiveCamera(),turn=new T.Matrix4().lookAt(origin,rays[4],up),back=turn.clone().transpose();
     let l=0,r=0,t=0,b=0;
@@ -185,7 +214,7 @@ export class MotorcycleMirrors{
     const n=.25,more=.05;
     eye.near=n;eye.far=range;
     eye.projectionMatrix.makePerspective((l-more)*n,(r+more)*n,(t+more)*n,(b-more)*n,n,range);
-    eye.position.set(side*m.x,m.y,m.z).applyMatrix4(at).applyMatrix4(this.pose).add(cam.position);
+    this.place(eye.position.set(side*m.x,m.y,m.z),seat).applyMatrix4(at).applyMatrix4(this.pose).add(cam.position);
     eye.quaternion.setFromRotationMatrix(turn.premultiply(this.pose));
     eye.matrixWorldAutoUpdate=true;eye.updateMatrixWorld(true);eye.matrixWorldAutoUpdate=false;
     // The trees take the scale of a projection for a photographer's zoom and

@@ -288,7 +288,8 @@ float service(inout vec3 color,vec3 original){
 #endif
 
 #ifdef RACER
-// A motorcycle rider's jacket: black, with a lime and a white band round the
+uniform vec3 jacket[3]; // cloth, band and line
+// A motorcycle rider's jacket: dark, with a colored and a light band round the
 // upper arm. The arms are spread in bind space, so one slanted axis finds them.
 // Short sleeves grow down to the wrist, which lies further out on tall figures.
 vec3 racer(vec3 cloth,float cover,float body){
@@ -298,9 +299,9 @@ vec3 racer(vec3 cloth,float cover,float body){
   vec4 e=clamp((along-vec4(.405,.450,.458,.468))/max(fwidth(along),.001)+.5,0.,1.);
   // The bands stop short of the folds in the armpit.
   arm=clamp((across+.135)/max(fwidth(across),.001)+.5,0.,1.);
-  vec3 dyed=vec3(.040,.040,.044)+.10*dot(cloth,vec3(.30,.55,.15));
-  dyed=mix(dyed,vec3(.43,.82,.29),arm*(e.x-e.y));
-  dyed=mix(dyed,vec3(.86),arm*(e.z-e.w));
+  vec3 dyed=jacket[0]+.10*dot(cloth,vec3(.30,.55,.15));
+  dyed=mix(dyed,jacket[1],arm*(e.x-e.y));
+  dyed=mix(dyed,jacket[2],arm*(e.z-e.w));
   return mix(cloth,dyed,cover);
 }
 #endif
@@ -464,9 +465,12 @@ const cuffs={m06:[1.167,0],m20:[1.18,1.18],m09:[1.364,1.364],
   m11:[1.378,1.378],m16:[1.364,1.364]};
 
 // Puts one figure into the jacket of a motorcycle rider.
-export function race(shader){
-  if(!shader||shader.defines.RACER)return;
-  shader.defines.RACER=1;shader.needsUpdate=true
+export function race(shader,jacket){
+  if(!shader||shader.jacket===jacket)return;
+  const {uniforms,defines}=shader,dyes=['cloth','band','line'].map(part=>new T.Vector3(...jacket[part]));
+  shader.jacket=jacket;
+  if(uniforms.jacket)uniforms.jacket.value=dyes;else uniforms.jacket={value:dyes};
+  if(!defines.RACER){defines.RACER=1;shader.needsUpdate=true}
 }
 
 export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){

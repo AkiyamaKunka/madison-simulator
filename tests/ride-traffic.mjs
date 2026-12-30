@@ -7,6 +7,7 @@ import {RAD,random} from '../src/geo.js';
 import {CampusLife} from '../src/life.js';
 import {People} from '../src/people.js';
 import {Traffic} from '../src/life-traffic.js';
+import {chosen} from './motorcycles.mjs';
 import {bearing,course,net,onward,rider,steer,w} from './riding.mjs';
 
 const [meetings=70,seed=1]=process.argv.slice(2).map(Number),r=random(seed);
@@ -90,6 +91,27 @@ assert.ok(busy>10,'hardly any traffic, '+busy+' s');
   // Placed somewhere near, it takes a free spot of the lane.
   const spot=p.ride.berth(car.x,car.z,s.yaw);
   assert.ok(touching(spot,car)>1.9,'placed at the car')
+}
+// Each motorcycle, however long and wide, keeps its own ends off a car and off people, ahead and
+// behind, and passes a car in the next lane. People and drivers reckon with how far it reaches.
+for(const bike of chosen){
+  const {nose,tail,half,id}=bike,q=net.pieces.find(s=>s.name==='Langdon Street'&&s.length>60),line=course(q,1,q.length),yaw=bearing(line);
+  const own=(s,it)=>touching(s,it,half-tail,nose-half)-half,start=around=>rider(...line[0],yaw,'moto',()=>around,id);
+  for(const what of ['cars','people']){
+    const it={x:q.a+q.u*50-q.v*q.half/2,z:q.b+q.v*50+q.u*q.half/2,...(what==='cars'?{dx:-q.v,dz:q.u,half:2.23,width:.954,speed:0}:{vx:0,vz:0})};
+    const all={cars:[],people:[],[what]:[it]},[s,p]=start(all),run={i:0};it.y=s.foot;let last=0,hardest=0;
+    for(let t=0;t<9;t+=dt){steer(p,line,run,dt,'KeyW ShiftLeft');hardest=Math.max(hardest,(last-s.speed)/dt);last=s.speed}
+    const gap=own(s,it);assert.equal(s.speed,0,id);assert.ok(gap>.3&&gap<3,`${id} stops ${gap} m from ${what} ahead`);
+    assert.ok(hardest<bike.ride.brake+.1,`${id} brakes with ${hardest}`);
+    // Behind it, two meters off its tail.
+    const [b,r]=start(all),u=Math.sin(b.yaw*RAD),v=-Math.cos(b.yaw*RAD),back=tail+(what==='cars'?3.5:2);
+    Object.assign(it,{x:b.x-u*back,z:b.z-v*back},what==='cars'&&{dx:u,dz:v});
+    r.keys.add('KeyS');for(let t=0;t<8;t+=dt)r.tick(dt);
+    assert.ok(own(b,it)>0&&own(b,it)<1,`${id} backs up to ${own(b,it)} m from ${what}`)
+  }
+  const [s,p]=start({cars:[],people:[]}),{body}=p.ride,u=Math.sin(s.yaw*RAD),v=-Math.cos(s.yaw*RAD),from=(ahead,side)=>body.gap(u*ahead-v*side,v*ahead+u*side);
+  assert.ok(Math.abs(from(nose+1,0)-1-.4+half)<1e-9&&Math.abs(from(0,1)-1-.4+half)<1e-9,id+' is as wide as its numbers');
+  assert.ok(body.radius>Math.max(nose,tail)&&body.radius<Math.max(nose,tail)+.1)
 }
 // Backing up, it stops short of a car or a person behind it as well.
 for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){

@@ -1,27 +1,21 @@
-// Measures and drawing helpers shared by the motorcycle seen from outside
-// (motorcycle.js) and the view from its seat (motorcycle-cockpit.js). Metres,
-// origin on the ground midway between the axles, +z forward, +y up, +x the
-// rider's left, the same axes as room-vehicles.js. Shape and size follow photos
-// and the data sheet of a fully faired 650 twin, without the maker's lettering.
+// Drawing helpers and surfaces shared by all motorcycles, seen from outside
+// (motorcycle.js) and from the seat (motorcycle-cockpit.js). Metres, origin on
+// the ground midway between the axles, +z forward, +y up, +x the rider's left,
+// the same axes as room-vehicles.js. The measures of each motorcycle are in a
+// file of its own, see motorcycle-sport.js.
 import * as T from 'three';
 import {Batch,rgb,shade,vec,plus,unit,cross} from './mesh.js';
-import {PI,TAU,clamp} from './geo.js';
+import {TAU,clamp} from './geo.js';
+export {gripRadius} from './motorcycle-frame.js';
 
-export const size={length:2.045,width:.74,height:1.14,wheelbase:1.4,seat:.785,rake:24*PI/180,lock:32*PI/180};
-// Axle height, position along the bike, tire radius and half its width.
-export const wheels={front:{y:.3,z:.7,r:.3,w:.06},rear:{y:.312,z:-.7,r:.312,w:.08}};
-// The bars turn about a line leaning back 24 degrees that meets the road
-// 99 mm ahead of the front tire's contact. The fork sits 34 mm before it.
-const lean=Math.tan(size.rake),trail=wheels.front.z+.0988;
-export const stem=y=>trail-lean*y,fork=y=>stem(y)+.0345;
-export const grips=[[.228,.996,.317],[.332,.972,.259]],gripRadius=.017;
-export const pegs=[[.2,.305,-.234],[.3,.309,-.24]],pegRadius=.012;
-// Where the rider's eyes are. The figure and the camera both use it.
-export const eye={y:1.49,z:.04};
-
-// Surface numbers read by the shaders.
+// Moving groups. The vertex shader has one transform for each of them.
+export const joints={body:0,front:1,rear:2,head:3};
+// Surface numbers read by the shaders. chrome is a mirror when its tint is
+// bright, brushed when it is grayer. steel is dull bare metal. A brake lamp
+// with a light tint has clear glass with a red core. A bright disc has fewer
+// and smaller holes than a gray one.
 export const paint=1,plastic=2,metal=3,rubber=4,steel=5,lamp=6,brake=7,amber=8,vinyl=9,fins=10,
-  disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19,rim=20;
+  disc=11,plate=12,chain=13,shellPaint=14,mirror=15,clear=16,visor=17,tread=18,crown=19,rim=20,chrome=21;
 export const lime=0x6ed24b,slate=0x4b4a4e;
 export const black=0x222326,bright=0xb9bcbd,pipe=0x86735a;
 
@@ -113,8 +107,9 @@ export function solid(m,outline,x0,x1,color,id,{bevel=0,crease=.4,tone,place=p=>
     return (b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])>0?f:[...f].reverse()
   });
   const top=(layers.length-1)*n,turn=f=>s>0?[...f].reverse():f;
+  // Every face looks out of the plate, the ones round its rim too.
   for(const f of flat)faces.push(turn(f).map(i=>i+top),[...turn(f)].reverse());
-  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(turn([k+i,k+i+n,k+j+n,k+j]))}
+  for(let k=0;k<top;k+=n)for(let i=0;i<n;i++){const j=(i+1)%n;faces.push(s>0?[k+i,k+i+n,k+j+n,k+j]:[k+j,k+j+n,k+i+n,k+i])}
   shell(m,points.map(place),faces,color,id,{crease,tone})
 }
 // The same part on both sides of the bike.
@@ -325,3 +320,43 @@ export function spun(m,x,y,z,s,profile,n,color,id){
     }
   }
 }
+// A round part about any direction: rows are [radius, height].
+export function dial(m,at,axis,rows,n,color,id,crease=.5){
+  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0),z=x.clone().cross(up).normalize();x.copy(up).cross(z);
+  const points=[],faces=[],lift=(a,h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
+  for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(a,h,r*Math.cos(a),r*Math.sin(a)))}
+  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,...(rows[j][0]?[j*n+b]:[]),j*n+i])}
+  shell(m,points,faces,color,id,{crease,about:lift(0,-.2,0,0)})
+}
+// Only the head of a bolt, facing outward.
+export const bolt=(m,s,x,y,z,r,color=0xa9acae,id=steel,n=6,out=1)=>shell(m,Array.from({length:n},(_,i)=>[s*x,y+r*Math.sin(i*TAU/n),z+r*Math.cos(i*TAU/n)]),[Array.from({length:n},(_,i)=>i)],color,id,{about:[s*(x-out),y,z]});
+
+// The tire of a wheel, closed inside at the radius of its rim. The shader finds
+// the tread by the share of the tire's radius, so any size will do.
+export function tire(m,{y,z,r,w},level,inner){
+  const from=m.tile.length,n=[14,24,44][level];
+  const line=[[-.8,.735],[-.98,.82],[-.99,.89],[-.80,.955],[-.42,.992],[0,1],[.42,.992],[.80,.955],[.99,.89],[.98,.82],[.8,.735]];
+  spun(m,0,y,z,1,(level>1?line:line.filter((_,i)=>level?i!==1&&i!==4&&i!==6&&i!==9:[0,2,5,8,10].includes(i))).map(([d,k])=>[d*w,k<.75?inner:k*r]),n,0x232325,tread);
+  for(let i=from;i<m.tile.length;i++)m.uv[2*i+1]/=r
+}
+// A brake disc on side s of a wheel with a dark carrier.
+export function rotor(m,{y,z},x,outer,inner,s,level,color=0xc9cbca){
+  const at=(q,t,x)=>[x,y+q*Math.cos(t),z+q*Math.sin(t)],k=[8,16,44][level],from=m.tile.length;
+  spun(m,x,y,z,s,[[.0025,outer],[.0025,inner]],k,color,disc);
+  if(level>1)spun(m,x,y,z,-s,[[.0025,outer],[.0025,inner]],k,color,disc);
+  // Every other corner of the rim lies further in, which makes it wavy.
+  if(level>1)for(let i=from;i<m.tile.length;i+=2)if((i-from)%(2*k+2)%4)for(const [j,c] of [[1,y],[2,z]])m.pos[3*i+j]=c+(m.pos[3*i+j]-c)*.955;
+  if(level)for(let i=0;i<(level>1?5:3);i++){
+    // A slim gap runs round the carrier. Bright buttons bridge it.
+    const wide=TAU/(level>1?5:3),a=i*wide,cuts=level>1?4:3,arc=[[inner-.010,-.002],[inner-.017,.003],[.036,.003]].slice(level>1?0:1);
+    shell(m,...net(Array.from({length:cuts+1},(_,j)=>arc.map(([q,d])=>at(q,a+j*wide/cuts,x+s*d)))),0x1c1d20,metal,{about:[x-s,y,z]});
+    if(level>1)for(const j of [.25,.75])bolt(m,1,x+s*.0045,...at(inner-.004,a+j*wide,0).slice(1),.0085,bright,steel,6,s)
+  }
+}
+
+// A turn about a line through p, and the turn of the bars about the steering
+// head, which leans back by the rake. Positive angles steer to the left.
+const post=new T.Vector3(),foot=new T.Vector3(),turn=new T.Quaternion();
+export const about=(m,p,q)=>m.makeRotationFromQuaternion(q).setPosition(p.clone().sub(p.clone().applyQuaternion(q)));
+export const steering=(m,angle,{size:{rake,lock},stem})=>
+  about(m,foot.set(0,.3,stem(.3)),turn.setFromAxisAngle(post.set(0,Math.cos(rake),-Math.sin(rake)),clamp(angle,-lock,lock)));

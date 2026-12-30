@@ -11,6 +11,8 @@ import {characterStyle} from './characters.js';
 import {Motorcycles} from './motorcycle.js';
 import {Helmet,seatRider} from './motorcycle-rider.js';
 import {MotorcycleShadow} from './motorcycle-shadow.js';
+import {sport} from './motorcycle-sport.js';
+import * as model from './motorcycle-sport-model.js';
 import {RAD,clamp} from './geo.js';
 
 // Not from inside the helmet, and not as a dot.
@@ -27,9 +29,9 @@ export class MotorcyclePilot{
   constructor(game){this.game=game}
   // Built for the first flight and kept for the next one.
   build(){
-    const {light,scene}=this.game,bike=this.bike=new Motorcycles(light).create(2);
-    this.helmet=new Helmet(bike);this.shadow=new MotorcycleShadow(scene,light);
-    this.controller=new Controller(this.game);scene.add(bike.root)
+    const {light,scene}=this.game,machine=this.machine=new Motorcycles(light,sport,model).create(2);
+    this.helmet=new Helmet(machine,sport);this.shadow=new MotorcycleShadow(scene,light,sport);
+    this.controller=new Controller(this.game);scene.add(machine.root)
   }
   dress(character){
     const old=this.actor,style=characterStyle(character);
@@ -40,25 +42,25 @@ export class MotorcyclePilot{
     this.actor.mesh.name='You';this.character=character
   }
   show(on){
-    if(this.actor){this.actor.mesh.visible=this.bike.root.visible=this.shadow.mesh.visible=on;this.controller.visible(on)}
+    if(this.actor){this.actor.mesh.visible=this.machine.root.visible=this.shadow.mesh.visible=on;this.controller.visible(on)}
     return on
   }
   update(camera,time,dt,quality){
     const {state:{x,z,foot:y,yaw,mode},player,drone,character,world,life}=this.game,{position:eye}=camera;
     const d=Math.hypot(eye.x-x,eye.y-player.eye,eye.z-z);
     if(!drone.flying||mode!=='moto'||d<nearest||d>farthest){this.show(false);return null}
-    if(!this.bike)this.build();
+    if(!this.machine)this.build();
     if(this.character!==character)this.dress(character);
     this.show(true);
-    const {actor,agent,bike}=this,{mesh}=actor,level=d<(quality?9:5)?2:d<(quality?23:12)?1:0;
+    const {actor,agent,machine}=this,{mesh}=actor,level=d<(quality?9:5)?2:d<(quality?23:12)?1:0;
     if(actor.detail!==level)life.people.dress(actor,level);
-    bike.detail(level);bike.pose(player.distance);
+    machine.detail(level);machine.pose(player.distance);
     const dx=Math.sin(yaw*RAD),dz=-Math.cos(yaw*RAD);
-    const grade=clamp((world.floor(x+.7*dx,z+.7*dz)-world.floor(x-.7*dx,z-.7*dz))/1.4,-.265,.265);
-    for(const o of [mesh,bike.root]){o.position.set(x,y,z);o.rotation.set(-Math.atan(grade),Math.atan2(dx,dz),0,'YXZ')}
+    const long=sport.size.wheelbase,half=long/2,grade=clamp((world.floor(x+half*dx,z+half*dz)-world.floor(x-half*dx,z-half*dz))/long,-.265,.265);
+    for(const o of [mesh,machine.root]){o.position.set(x,y,z);o.rotation.set(-Math.atan(grade),Math.atan2(dx,dz),0,'YXZ')}
     const entry={x,z,y,d,dx,dz,travel:30,grade,fade:1,ride:false,agent,steer:0,path};
     animateStudent(actor,entry,world,time);
-    seatRider(actor,{time,resting:1,upright:1});
+    seatRider(actor,sport,{time,resting:1,upright:1});
     this.controller.update(actor,{piloting:drone,x,y,z},dt,true,hand);
     this.helmet.wear(actor);
     const grip=actor.visitor?.shader.uniforms.grasp.value;

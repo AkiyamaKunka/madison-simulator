@@ -12,11 +12,13 @@ import {MotorcycleCockpit} from './motorcycle-cockpit.js';
 import {MotorcycleSound} from './motorcycle-sound.js';
 import {Engine} from './motorcycle-engine.js';
 import {MotorcycleMirrors} from './motorcycle-mirrors.js';
+import {sport} from './motorcycle-sport.js';
+import * as model from './motorcycle-sport-model.js';
 
 export class MotorcycleSeat{
   constructor(light,audio,mode='moto'){
     this.light=light;this.mode=mode;this.raising=0;
-    this.engine=new Engine();this.sound=new MotorcycleSound(audio,this.engine)
+    this.engine=new Engine(sport);this.sound=new MotorcycleSound(audio,this.engine,sport)
   }
   wear(id){this.character=id;this.view?.wear(id)}
   render(renderer,cam,p,dt,photo,reduced){
@@ -28,7 +30,7 @@ export class MotorcycleSeat{
     }
     if(!this.view){
       if(!riding)return;
-      this.view=new MotorcycleCockpit(this.light,this.engine,this.mode,new MotorcycleMirrors(this.game));
+      this.view=new MotorcycleCockpit(this.light,this.engine,sport,model,new MotorcycleMirrors(this.game),this.mode);
       this.view.wear(this.character);
       const ready=()=>{this.ready=true};
       if(renderer.compileAsync)renderer.compileAsync(this.view.scene,this.view.cam).then(ready,ready);else ready()

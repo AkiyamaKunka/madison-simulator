@@ -1,28 +1,16 @@
-// Parts of the motorcycle's front end that both views share: the one from
-// outside (motorcycle-body.js) and the one from the seat (motorcycle-cockpit.js).
-// Each function draws into a Shape. Level 0 is the cheapest, 2 is for a machine
+// Parts of the lime motorcycle's front end that both views share: the one from
+// outside (motorcycle-sport-body.js) and the one from the seat. Each function draws into a Shape. Level 0 is the cheapest, 2 is for a machine
 // close by and 3 for the parts right under the rider's eyes.
-import * as T from 'three';
-import {shell,net,whole,loft,solid,block,both,rod,sweep,size,fork,stem,grips,gripRadius,
+import {shell,net,whole,loft,solid,block,both,rod,sweep,dial,gripRadius,
   plastic,metal,rubber,steel,shellPaint,mirror,clear,visor,black,bright} from './motorcycle-shape.js';
 import {vec,unit,cross,plus} from './mesh.js';
-import {TAU,clamp} from './geo.js';
+import {TAU} from './geo.js';
+import {sport} from './motorcycle-sport.js';
 
-// A turn about a line through p, and the turn of the bars about the steering
-// head, which leans back with the fork. Positive angles steer to the left.
-const post=new T.Vector3(0,Math.cos(size.rake),-Math.sin(size.rake)),foot=new T.Vector3(0,.3,stem(.3)),turn=new T.Quaternion();
-export const about=(m,p,q)=>m.makeRotationFromQuaternion(q).setPosition(p.clone().sub(p.clone().applyQuaternion(q)));
-export const steering=(m,angle)=>about(m,foot,turn.setFromAxisAngle(post,clamp(angle,-size.lock,size.lock)));
-
-export {panels,nose,tank,flank} from './motorcycle-cowl.js';
-// A round part about any direction: rows are [radius, height].
-export function dial(m,at,axis,rows,n,color,id,crease=.5){
-  const up=new T.Vector3(...axis).normalize(),x=new T.Vector3(1,0,0),z=x.clone().cross(up).normalize();x.copy(up).cross(z);
-  const points=[],faces=[],lift=(a,h,p,q)=>new T.Vector3(...at).addScaledVector(up,h).addScaledVector(x,p).addScaledVector(z,q).toArray();
-  for(const [r,h] of rows)for(let i=0;i<n;i++){const a=i*TAU/n;points.push(lift(a,h,r*Math.cos(a),r*Math.sin(a)))}
-  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const b=(i+1)%n;faces.push([(j-1)*n+i,(j-1)*n+b,...(rows[j][0]?[j*n+b]:[]),j*n+i])}
-  shell(m,points,faces,color,id,{crease,about:lift(0,-.2,0,0)})
-}
+export {panels,nose,tank,flank} from './motorcycle-sport-cowl.js';
+const {size,stem,grips}=sport;
+// The fork sits 34 mm ahead of the line about which it turns.
+export const fork=y=>stem(y)+.0345;
 // The clear screen, right half: a tall arch whose lower corners stand out like
 // ears over the legs beside the clocks.
 const arch=[
@@ -111,7 +99,7 @@ export function handlebars(m,level=2,levers){
     // Lever with a ball end, and its perch.
     block(m,[s*.178,1.008,.370],[.040,.028,.044],-.2,0x1f1e1e,metal,fine?.005:0);
     const first=m.tile.length;
-    sweep(m,[[s*.166,1.003,.383],[s*.200,.997,.383],[s*.260,.985,.365],[s*.275,.9820,.3585],[s*.325,.9755,.348]],t=>.0072-.0012*t,bright,metal,fine?9:4,close?10:fine?7:3);
+    sweep(m,sport.lever.map(([x,...p])=>[s*x,...p]),t=>.0072-.0012*t,bright,metal,fine?9:4,close?10:fine?7:3);
     if(close)rod(m,[s*.324,.9757,.3483],[s*.336,.9738,.3454],.0060,bright,metal,8,.0060,false);
     if(fine)m.oval(s*(close?.338:.332),close?.9735:.9745,close?.3450:.3465,.0092,.0092,.0092,bright,close?14:8,close?9:5,metal);
     levers?.push([first,m.tile.length,s]);

@@ -1,9 +1,8 @@
 // The painted front of the motorcycle and its tank, seen from outside
-// (motorcycle-body.js) and from the seat (motorcycle-cockpit.js). Outlines are
+// (motorcycle-sport-body.js) and from the seat (motorcycle-sport-model.js). Outlines are
 // [z,y] as seen from the side, from side photos of the real machine. A third
 // value marks a seam with the next panel. Axes and sizes: motorcycle-shape.js.
-import {shell,net,whole,sheet,bend,flow,both,rod,paint,plastic,shellPaint,metal,steel,lime,slate,black} from './motorcycle-shape.js';
-import {dial} from './motorcycle-front.js';
+import {shell,net,whole,sheet,bend,flow,both,rod,paint,plastic,shellPaint,metal,steel,lime,slate,black,dial} from './motorcycle-shape.js';
 
 const side=(s,rows)=>rows.map(r=>r.map(([x,y,z])=>[s*x,y,z]));
 // Smooth panels from a few rows of points: on both sides, or across the middle.
