@@ -335,7 +335,7 @@ function rear(m,c,near){
   for(const s of sides){
     const X=s*1.13,n=near?12:6;
     for(const [j,color] of [0xe2892c,0xb01a20,0xb01a20,0xd6d7d2].entries()){
-      const y=1.66-j*.2,q=at(s*.86,y);
+      const y=1.66-j*.2,q=at(s*.76,y);
       m.tube([X,y,q],[X,y,q-.022],.08,.076,trim,n,RUBBER,0,near);
       m.tube([X,y,q-.023],[X,y,q-.03],.066,.05,color,n,LAMP,0,true)
     }
