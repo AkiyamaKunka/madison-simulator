@@ -8,7 +8,7 @@ import {cruiser} from './motorcycle-cruiser.js';
 import {turned,lens,bolt,oblong,capsule,loftRings,block,solid,pillow,leg,grips,shell,sweep,both,curve,net,whole,vec,plus,unit,cross,TAU,
   chrome,polished,brushed,oxblood,ink} from './motorcycle-cruiser-kit.js';
 
-export const sparse=list=>list.filter((_,i)=>i%2===0||i===list.length-1);
+const sparse=list=>list.filter((_,i)=>i%2===0||i===list.length-1);
 // Rows of half cross-sections, thinned out for the far levels.
 export const thin=(rows,level)=>whole(level>1?rows:level?rows.map(sparse):sparse(rows).map(sparse));
 
@@ -180,7 +180,7 @@ export function mirrors(m,level=2){
 
 // ---- What stands on the tank: one round gauge, its console, the strap and the cap
 const face=[0,.965,.200],out=[0,.809,-.588],high=[0,.588,.809];
-export const gaugeRadius=.052;
+const gaugeRadius=.052;
 export function clocks(m,level=2){
   const n=[7,11,20,44][level],on=(x,v,h=0)=>plus(plus([x,face[1],face[2]],high,v),out,h);
   // The housing widens from the round gauge down to the front of the tank.

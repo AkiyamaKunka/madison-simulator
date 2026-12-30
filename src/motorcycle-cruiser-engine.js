@@ -102,7 +102,7 @@ function splay(m,from,k,z0,out){
   }
 }
 // ---- Two pipes and two long mufflers, one above the other on the right
-export function exhaust(m,level){
+function exhaust(m,level){
   const n=[4,6,10][level],k=[5,9,13][level];
   rod(m,[-.085,.538,-.1650],[-.2030,.4935,-.1400],.0205,0x17181a,plastic,n,.0205,false);rod(m,[-.085,.545,.3020],[-.1865,.5010,.3000],.0215,0x17181a,plastic,n,.0215,false);
   sweep(m,[[-.199,.5070,-.1540],[-.212,.462,-.107],[-.221,.425,-.066],[-.225,.390,-.047],[-.229,.358,-.066],[-.232,.3435,-.105],[-.235,.341,-.160],[-.235,.341,-.375]],t=>.0235+.0015*soft(.3,.6,t),polished,chrome,k,n);
@@ -121,8 +121,7 @@ export function exhaust(m,level){
   block(m,[-.190,.290,-.600],[.034,.050,.180],0,0x18191b,plastic)
 }
 // ---- Frame, swingarm, coolers and what is bolted to them
-const stemAt=y=>.930-.57735*y;
-export function chassis(m,level){
+function chassis(m,level){
   const n=[3,5,8][level],tube=(a,b,r,color=frame,id=shellPaint)=>rod(m,a,b,r,color,id,n,r,false);
   both(s=>{
     tube([s*.0625,.690,.3855],[s*.104,.180,.294],.0175);

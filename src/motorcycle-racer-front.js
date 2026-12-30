@@ -128,7 +128,7 @@ export function mirrors(m,level=2){
 
 // The display faces the rider: an eight-sided unit whose lit part lies a little
 // low and to the right. Its centre, its upward direction, half the lit part.
-export const display={at:[0,.957,.593],up:[0,.731,.682],w:.081,h:.0438,off:[-.004,-.0065]};
+const display={at:[0,.957,.593],up:[0,.731,.682],w:.081,h:.0438,off:[-.004,-.0065]};
 export function clocks(m,level=2){
   const {at:[,y,z],up:[,c,k],w,h,off:[p,q]}=display,on=(x,v,d=0)=>[x,y+c*v+k*d,z+k*v-c*d],around=r=>[...r,...[...r].reverse().map(([x,v])=>[-x,v])];
   const face=around([[.071,.057],[.0955,.028],[.0965,-.036],[.086,-.057]]);

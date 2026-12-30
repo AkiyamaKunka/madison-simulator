@@ -5,7 +5,7 @@ import {shell,net,whole,loft,block,dial,plastic,visor,steel} from './motorcycle-
 import {TAU,RAD} from './geo.js';
 
 // It faces the rider: its centre, its upward direction and half its size.
-export const display={at:[0,.980,.5475],up:[0,Math.cos(30*RAD),Math.sin(30*RAD)],w:.0905,h:.041};
+const display={at:[0,.980,.5475],up:[0,Math.cos(30*RAD),Math.sin(30*RAD)],w:.0905,h:.041};
 export function clocks(m,level=2){
   const {at:[,y,z],up:[,c,k],w,h}=display,on=(x,v,d=0)=>[x,y+c*v+k*d,z+k*v-c*d],fine=level>1,close=level>2;
   // Outline with round corners, `more` larger than the glass.

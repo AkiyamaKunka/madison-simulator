@@ -11,10 +11,10 @@ import {CHARACTERS} from '../src/characters.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 import {People} from '../src/people.js';
 import {Shape} from '../src/motorcycle-shape.js';
-import {Dash} from '../src/motorcycle-dash.js';
 import {MotorcycleSeat} from '../src/motorcycle-seat.js';
 import {MotorcyclePilot} from '../src/motorcycle-pilot.js';
 import {each} from './motorcycles.mjs';
+import {drawn} from './motorcycle-dash-ink.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url)),ids=BIKES.map(b=>b.id),[first]=BIKES;
 assert.equal(first.id,'sport');
@@ -70,17 +70,12 @@ await each(async(b,model)=>{
 {
   const mark=data=>createHash('sha1').update(data).digest('hex'),known=new Map();
   const points=g=>g&&mark(new Uint8Array(new Float32Array(g.attributes.position.array).buffer)),build=(make,...a)=>{const m=new Shape();make(m,...a);return points(m.build())};
-  // Everything drawn on the dash, on a canvas of one size for all.
-  const drawn=face=>{
-    const said=[],note=k=>(...a)=>{said.push(k,...a.filter(v=>typeof v!=='object'||Array.isArray(v)));return {width:40,addColorStop:note('stop')}};
-    const ink=new Proxy({},{get:(_,k)=>note(k),set:(_,k,v)=>said.push(k,typeof v==='object'?'':v)});
-    const dash=Object.assign(Object.create(Dash.prototype),{face,size:[512,512],ink,texture:{}});
-    dash.show({mph:23,gear:2,limit:25,time:'9:41',trip:1.2});assert(said.length>40,'an empty dash');return mark(JSON.stringify(said))
-  };
   for(const b of BIKES){
-    const {machine,glazing,fixed,steered,screen,paint,face,gauge}=await b.load(),{size,wheels,pose,engine,sound}=b;
+    const {machine,glazing,fixed,steered,screen,paint,gauge}=await b.load(),{size,wheels,pose,engine,sound}=b;
+    // All of them draw on one size of canvas here.
+    const {texts,lines,fills}=await drawn({...b,dash:[512,512]},{mph:23,gear:2,limit:25,time:'9:41',trip:1.2});assert(texts.length>4,'an empty dash');
     const own={...Object.fromEntries([0,1,2].flatMap(n=>[['machine at level '+n,points(machine(n))],['glazing at level '+n,points(glazing?.(n))]])),
-      'parts before the rider':build(fixed),'handlebars':build(steered,[]),'windscreen':screen&&build(screen,2),paint,'face of the dash':drawn(face),'gauge of the dash':gauge,
+      'parts before the rider':build(fixed),'handlebars':build(steered,[]),'windscreen':screen&&build(screen,2),paint,'face of the dash':JSON.stringify([texts,lines,fills]),'gauge of the dash':gauge,
       ...Object.fromEntries(Object.entries({size,wheels,pose,ratios:engine.ratios,sound,'firing order':sound.fire,'sound of the exhaust':sound.peaks,horn:sound.horn}).map(([k,v])=>[k,JSON.stringify(v)]))};
     for(const [what,value] of Object.entries(own))if(value){
       const key=what+' '+value;assert(!known.has(key),`${b.id} still has the ${what} of ${known.get(key)}`);known.set(key,b.id)

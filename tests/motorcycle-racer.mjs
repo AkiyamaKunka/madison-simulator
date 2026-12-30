@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {bikeOf} from '../src/motorcycle-garage.js';
 import {Engine} from '../src/motorcycle-engine.js';
-import {Shape,paint,plastic,metal,steel,brake,vinyl,lamp,amber,plate,disc,chain,tread,mirror,visor,rim,shellPaint} from '../src/motorcycle-shape.js';
+import {Shape,paint,plastic,metal,steel,brake,vinyl,lamp,amber,plate,disc,chain,tread,mirror,visor,shellPaint} from '../src/motorcycle-shape.js';
 
 const near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a}, not ${b}`);
 const bike=bikeOf('racer'),model=await bike.load();
