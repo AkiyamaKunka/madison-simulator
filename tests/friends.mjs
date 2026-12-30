@@ -86,6 +86,38 @@ for(const [forward,paused] of [[20.1168,false],[0,false],[-.6,false],[11.2,true]
   assert(validSample(s));assert.deepEqual(s,send('bike'));
   assert.equal(at.mode,'bike');assert(Math.abs(at.forward-(paused?0:forward))<.006)
 }
+// At every speed a motorcycle has, the same server takes the message. The place stays true and so
+// does the player. Friends see it glide on, at its true speed, whatever way the messages take.
+for(const v of [20,34,50,70,89]){
+  const input={state:{...state,mode:'moto',x:0,z:0,yaw:90},player:{...player,forward:v,side:0,sail:{pose:()=>sailing}}};
+  const {player:p}=forFriends(input);
+  assert.equal(input.player.forward,v);assert.equal(p.forward,Math.min(35,v));assert.equal(p.sail,input.player.sail);
+  for(const [every,direct,behind] of [[60,true,112],[100,true,112],[250,false,310]]){
+    const friend=new FriendMotion();let last=null,sent=0,n=0,off=0,back=0,slow=0;const uneven=[0,14,-9,6,-13,3];
+    for(let now=0;now<6000;now+=1000/60){
+      // From the third second on, two messages in a row get lost.
+      while(now>=sent*every+(uneven[sent%6])+20){
+        const t=sent++*every,lost=t>3000&&t<3000+2.5*every;
+        input.state.x=v*t/1000;
+        const s=sample(sent,forFriends(input).state,forFriends(input).player,0,0,false,direct);
+        assert(validSample(s));if(!lost)friend.receive(s,now,direct)
+      }
+      const at=friend.read(now);
+      if(at&&now>2000){
+        off=Math.max(off,Math.abs(at.x-v*(now-behind-20)/1000)/v);back=Math.max(back,(last-at.x)/v);slow=Math.max(slow,Math.abs(at.forward/v-1));n++
+      }
+      last=at?.x??-1
+    }
+    // In seconds of riding, the same as at the speed of a bicycle.
+    assert(n>200&&off<.24&&back<.01&&slow<.11,`${v} m/s every ${every} ms: ${off} s off, ${back} s back, ${slow} too slow`)
+  }
+}
+// Whoever travels to another place does not glide there, not even from a fast motorcycle.
+{
+  const friend=new FriendMotion(),at=(n,x,forward,ms)=>friend.receive(sample(n,forFriends({state:{...state,mode:'moto',x,z:0}}).state,{forward,side:0},0,0,false,true),ms,true);
+  at(1,0,35,1000);at(2,5,35,1060);assert.equal(friend.samples.length,2);
+  at(3,60,0,1120);assert.equal(friend.samples.length,1)
+}
 assert.equal(new URL(inviteURL(code,{...state,mode:'moto'},link)).searchParams.get('mode'),'moto');
 for(const invalid of [first.slice(1),first.concat(0),first.with(0,0),first.with(6,Infinity),first.with(5,5),
   first.with(2,-179201),first.with(5,19),sail.with(5,3),sail.with(13,156),

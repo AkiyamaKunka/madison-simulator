@@ -21,8 +21,14 @@ const notices={
 const obstacle='The way is blocked · Steer around or turn back';
 const nobody={cars:[],people:[]};
 const walkBack=.6,soft=5,engine=2.2;
-// Friends see a bicycle, at the motorcycle's true place, heading and speed.
-export const forFriends=input=>input.state.mode==='moto'?{...input,state:{...input.state,mode:'bike'}}:input;
+// Friends see a bicycle, at the motorcycle's true place and heading. A message holds no speed above
+// 35 m/s. Whoever gets it works out a higher one from the places, see room-motion.js.
+export const forFriends=input=>{
+  const {state,player:p}=input;
+  if(state.mode!=='moto')return input;
+  const player=p?.forward>35?Object.create(p,{forward:{value:35}}):p;
+  return {...input,player,state:{...state,mode:'bike'}}
+};
 
 export class Ride{
   // around() lists the cars, people and friends nearby. The game sets it once its traffic exists.
