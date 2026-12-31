@@ -28,15 +28,17 @@ function straight(bike,{slope=0,limit=25,start=true}={}){
   if(start)while(!p.ride.engine.running)p.tick(1/60);
   return p
 }
+// Stick is no key but a thumb that pushes the stick most of the way up. That holds the posted limit.
 function hold(p,keys,seconds,each,dt=1/60){
-  p.keys.clear();for(const k of keys.split(' '))if(k)p.keys.add(k);
+  p.keys.clear();for(const k of keys.split(' '))if(k&&k!=='Stick')p.keys.add(k);
+  p.pad=[0,keys.includes('Stick')?.7:0];
   for(let i=0,n=Math.round(seconds/dt);i<n;i++){p.tick(dt);if(each?.((i+1)*dt)===false)break}
   return p
 }
 // Times count from the first foot on, as on a drag strip.
 function measure(bike,fps){
   const p=straight(bike),s=p.state,dt=1/fps,m={};let x=0,v=0,start;
-  hold(p,'KeyW ShiftLeft',90,t=>{
+  hold(p,'KeyW',90,t=>{
     const far=-5-s.z,fast=p.forward,when=(from,to,goal)=>t-dt+dt*(goal-from)/(to-from);
     if(start===undefined&&far>=foot)start=t-dt+dt*Math.sqrt((foot-x)/(far-x));
     for(const [name,goal] of [['sixty',60],['hundred',100],['b130',130],['b150',150]])if(!(name in m)&&fast>=goal*mph)m[name]=when(v,fast,goal*mph)-start;
@@ -92,8 +94,8 @@ for(const bike of BIKES){
     for(const at of b.cap?shifts.slice(0,-1):shifts)near(at,best,best*.05,id+' shifts up');
     near(cut,gap*(last-1),.04*last,id+' without drive');
     if(b.cap){near(p.forward,b.cap,.15,id+' held by its electronics');assert.ok(p.ride.grab===0&&e.load<1)}
-    // Back on the limit when Shift is let go, and not below it.
-    let least=99;hold(p,'KeyW',30,()=>{least=Math.min(least,p.forward)});
+    // Back on the limit with the stick, and not below it.
+    let least=99;hold(p,'Stick',30,()=>{least=Math.min(least,p.forward)});
     near(p.forward,25*mph,.02,id+' back at the limit');assert.ok(least>24.5*mph)
   }
   // Thrown beyond its highest revs down a steep hill, it gets no drive until it is back below them.
@@ -129,26 +131,26 @@ for(const bike of BIKES){
     assert.equal(p.forward,0);assert.ok(burns<20,id+' keeps pulling with a shut throttle');
     hold(p,'',3);assert.equal(e.gear,0);near(e.rpm,idle,40,id+' at idle')
   }
-  // At speed the air takes more than a rider asks of the brakes in town. S still adds to it. W, once
-  // Shift is let go, slows down no less than no key at all: its throttle is shut.
+  // At speed the air takes more than a rider asks of the brakes in town. S still adds to it. A stick
+  // that asks for the limit again slows down no less than no key at all: the throttle is shut.
   for(const v of [80,60,40].filter(v=>v<(b.cap??99))){
-    const [none,s,w]=['','KeyS','KeyW'].map(keys=>{
+    const [none,s,w]=['','KeyS','Stick'].map(keys=>{
       const p=straight(id);p.forward=v;hold(p,keys,.5);const from=p.forward;hold(p,keys,.5);
       if(keys!=='KeyS')assert.ok(p.ride.engine.load<.02,`${id} at ${v} m/s with ${keys||'no key'} opens the throttle by ${p.ride.engine.load}`);
       return (from-p.forward)*2
     });
     assert.ok(s>none+1.5,`${id} at ${v} m/s slows with ${s} m/s2 on S and ${none} without`);
-    assert.ok(w>none-.1&&w>2.9,`${id} at ${v} m/s slows with ${w} m/s2 on W and ${none} without`)
+    assert.ok(w>none-.1&&w>2.9,`${id} at ${v} m/s slows with ${w} m/s2 on the stick and ${none} without`)
   }
-  // W keeps to the limit uphill, downhill and on the flat: calmly, in one gear, with more throttle
+  // The stick keeps to the limit uphill, downhill and on the flat: calmly, in one gear, with more throttle
   // uphill. At any frame rate.
   {
     const loads=[-.12,0,.12].map(slope=>{
       let load=0;
       for(const fps of [10,30,60,120]){
-        const p=straight(id,{slope}),e=p.ride.engine;hold(p,'KeyW',18,null,1/fps);
+        const p=straight(id,{slope}),e=p.ride.engine;hold(p,'Stick',18,null,1/fps);
         const {gear}=e;let v=p.forward,most=0;
-        hold(p,'KeyW',10,()=>{most=Math.max(most,Math.abs(p.forward-v)*fps);v=p.forward;near(v,25*mph,.15,id+' at the limit on '+slope);assert.equal(e.gear,gear,id+' hunts')},1/fps);
+        hold(p,'Stick',10,()=>{most=Math.max(most,Math.abs(p.forward-v)*fps);v=p.forward;near(v,25*mph,.15,id+' at the limit on '+slope);assert.equal(e.gear,gear,id+' hunts')},1/fps);
         assert.ok(most<.15,`${id} jerks at the limit with ${most} m/s2`);load=e.load
       }
       return load

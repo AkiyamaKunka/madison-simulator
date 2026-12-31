@@ -49,8 +49,8 @@ const outline=(s,car)=>touching(s,car,-.55,.65)-.4;
 // of every minute is wild, with any keys at all.
 let nearest=Infinity,busy=0,km=0;
 const any=['KeyW','KeyW','KeyW','KeyA','KeyD','KeyS','ShiftLeft','Space'];
-for(const [name,keys] of [['University Avenue','KeyW'],['West Johnson Street','KeyW'],['North Park Street','KeyW'],
-  ['University Avenue','KeyW ShiftLeft'],['West Johnson Street','KeyW ShiftLeft'],['North Park Street','KeyW ShiftLeft']]){
+for(const [name,keys] of [['University Avenue','Stick'],['West Johnson Street','Stick'],['North Park Street','Stick'],
+  ['University Avenue','KeyW'],['West Johnson Street','KeyW ShiftLeft'],['North Park Street','KeyW']]){
   const life=campus(true,true),starts=net.pieces.filter(s=>s.name===name&&s.a>-700&&s.a<380&&s.length>10);
   const [s,p]=rider(0,0,0,'moto',()=>life.around());
   let line,run,time=12,change=40;
@@ -355,7 +355,7 @@ for(let n=0;met<meetings&&n<meetings*60;n++){
     other!==agent&&mesh.visible&&Math.hypot(mesh.position.x-x,mesh.position.z-z)<1.3);
   for(let t=0;t<13;t+=dt){
     if(stand){if(!flying){p.keys.add(met%4?'KeyD':'KeyA');p.tick(dt)}}
-    else if(!steer(p,line,run,dt,met%3?'KeyW':'KeyW ShiftLeft'))break;
+    else if(!steer(p,line,run,dt,met%3?'Stick':'KeyW'))break;
     advance(life,p,time-5+t,flying&&t>.5);
     for(const [agent,{mesh}] of life.people.active){
       const {x,z}=mesh.position,gap=touching(s,{x,z});

@@ -84,9 +84,9 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 
 ## Ride a motorcycle
 
-[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for full throttle, close to the top speed of the real motorcycle where the street is long enough. Regent Street, eastward from its west end, is. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
+[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** for full throttle. No speed limit holds you back: each motorcycle pulls away like the real one and gets close to its top speed where the street is long enough. Regent Street, eastward from its west end, is. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
 
-The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way, at dead ends and at the edge of the map. It does not slow down for a bend with an open throttle. That is up to you. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
+The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way, at dead ends and at the edge of the map. In a street corner that you enter below 30 mph, **W** eases off to get you round, unless you hold **Shift** too. In a faster bend the speed is up to you. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
 
 There are five motorcycles: a lime green sport bike with two cylinders, a candy red touring machine with cases, a tall screen and six cylinders, a red sport bike with four cylinders in a V, a white, blue and red sport bike with four in a row, and a dark red cruiser with a lot of chrome and a big twin. Each has its own shape, handlebars, dash, sound and way of riding. They have the power, gears, brakes and top speed of the real ones, as far as makers and road tests tell:
 
@@ -106,7 +106,7 @@ Press **C**, or tap the standing person on a phone, to see the motorcycle and it
 
 No motorcycle turns on the spot. Hold **A** or **D** at a stop and the rider goes round at walking pace on the smallest circle of the real one. Where the street is too narrow, they back up and go on, until you let go. The circles are those of the front wheel. Kawasaki and Honda publish theirs. The Fat Boy's is the width it needed in a road test, the Panigale's follows from the steering angle in its manual, and the BMW's from a road test of the first version.
 
-Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=tourer`. The others are `sport`, `vfour`, `racer` and `cruiser`.
+Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. The same page explains all controls. The main ones also show for three seconds whenever you get on. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=tourer`. The others are `sport`, `vfour`, `racer` and `cruiser`.
 
 ## Go fishing
 
@@ -314,7 +314,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. In a car, push the stick up to drive at the posted limit and past its rim to go faster. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Push it past its rim for full throttle, or pull it past its rim to brake hard.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. In a car, push the stick up to drive at the posted limit and past its rim to go faster. On the motorcycle, push the stick all the way up for full throttle or halfway to ride at the posted limit, and pull it down to brake. Pull it past its rim to brake hard.
 
 ### Choose your character
 

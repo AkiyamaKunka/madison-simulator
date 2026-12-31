@@ -27,6 +27,9 @@ const walkBack=.6;
 // Round with the bars at the lock: with the feet near the road and no other key, and with W, once the
 // turn goes on for longer than a street corner takes. In m/s.
 const paddle=1.6,about=2.8;
+// A turn that begins below this speed is a street corner, and W eases off for it. A faster one is a bend,
+// and the rider chooses the speed. In m/s.
+const town=13.4;
 // Without room to roll, in degrees a second.
 const shuffle=20;
 // What a rider asks for in town, m/s2: pulling away, easing off, easing off in a corner, braking.
@@ -63,7 +66,7 @@ export class Ride{
   // A pause or a photo keeps the side from which the rider looks at the motorcycle.
   reset(){
     this.street=null;this.nearby=nobody;
-    this.aim=this.pace=this.held=this.side=this.press=this.stuck=this.loose=0;this.stop=null;this.reverse=this.back=this.scraped=this.round=this.wedged=false;
+    this.aim=this.pace=this.held=this.into=this.side=this.press=this.stuck=this.loose=0;this.stop=null;this.reverse=this.back=this.scraped=this.round=this.wedged=false;
     this.bars=this.still=0;this.way=1;
     this.lean=this.brake=this.wish=this.grab=this.tuck=this.grade=this.scrub=0;this.most=30;
     this.motor?.reset()
@@ -209,6 +212,7 @@ export class Ride{
     else if(!this.back)this.reverse=p.speed<.1&&Math.abs(v)<1;
     this.back=back;
     this.held=Math.abs(turn)>.6&&Math.sign(turn)===this.side?this.held+dt:0;
+    if(!this.held)this.into=Math.abs(v);
     this.side=Math.sign(turn);
     // aim is the speed to hold, or null for a shut throttle. stop is what S or Space ask of the brakes.
     let aim=null;
@@ -217,13 +221,14 @@ export class Ride{
     else if(hard){this.stop=braking*2;this.pace=-1}
     else if(back)this.stop=soft;
     else if(front>.05){
-      // A thumb rarely pushes the stick straight to its rim.
-      const pull=Math.min(1,front/.62);
-      if(boost&&pull===1){aim=Infinity;this.pace=1}
+      // W opens the throttle, and so does a stick pushed all the way up. Part of the way holds the posted
+      // limit, or less. Shift, or a stick past its rim, keeps it open in a street corner too.
+      const pull=Math.min(1,front/.62),eases=this.held>.35&&this.into<town;
+      if(boost?pull===1:front>.9&&!eases){aim=Infinity;this.pace=1}
       else{
         aim=this.street?this.net.cruise(this.street,s.x,s.z,s.yaw):unposted*mph;
-        // Ease off through a held turn. At 25 mph no motorcycle gets round a street corner. To turn
-        // round, it slows down further, until it is on the smallest circle it has.
+        // At 25 mph no motorcycle gets round a street corner. To turn round, it slows down further,
+        // until it is on the smallest circle it has.
         if(this.held>.35)aim=Math.min(aim,this.held>2.5?about:cornering);
         aim*=pull;
         // Keep up with an aim that falls toward a sign or the end of the street.
