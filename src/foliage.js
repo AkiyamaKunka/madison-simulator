@@ -43,7 +43,10 @@ varying float vTile,lens;
 varying vec2 flush;
 uniform float time;
 uniform float highQuality;
+uniform vec4 foliageYear;
 void main(){
+  // A bare tree keeps its limbs, which belong to the trunk mesh.
+  if(tile>47.5&&tile<69.5&&foliageYear.x>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 pos=position;
   lens=clamp(projectionMatrix[1][1]*.625,1.,8.);
   vTile=tile;vUv=uv;vN=normal;vColor=tint;
@@ -250,6 +253,8 @@ void main(){
     sampleCol.rgb*=mix(vec3(.78,.88,.74),vec3(1.),smoothstep(.35,.88,sampleCol.a));
     sampleCol.rgb*=.89+.16*pineRib+.08*org.z*closePine;
   }
+  // Only the lines of twigs stay in a distant crown without leaves.
+  if(distant&&foliageYear.x>.01)cut+=foliageYear.x*(.12+.5*smoothstep(.3,.62,softNoise(vUv*vec2(170.,120.))));
   if((vTile>39.5&&vTile<43.5)||(vTile>73.5&&vTile<75.5)){
     // Fade riverbank and garden shrubs smoothly before their 16 m landscape
     // cells stream out (39 / 59 / 79 m) so ground bushes never pop abruptly.
@@ -259,12 +264,16 @@ void main(){
   float alpha=solidNeedle?smoothstep(32.,18.,d):maskEdge(sampleCol.a,cut);
   if(alpha<.018)discard;
   vec3 vP=vDelta+cameraPosition;
+  bool broadleaf=vTile>29.5&&vTile<31.5||vTile>47.5&&vTile<69.5;
   vec3 leaf=vColor*sampleCol.rgb;
+  if(broadleaf)leaf=seasonLeaf(leaf);
   if(distant){
+    leaf=bareTwigs(leaf);
     leaf*=mix(vec3(.68,.75,.81),vec3(1.125,1.134,.998),vUv.y);
     if(vUv.y<.29&&sampleCol.r<.5)leaf=mix(leaf,sampleCol.rgb,.73);
   }else{
     leaf/=max(.104,sampleCol.a);
+    if(!broadleaf&&(vTile<34.5||vTile>35.5)&&vTile>.5)leaf=seasonTurf(leaf);
     vec3 n=normalize(normal);
     if(spray||blade){
       float sh=visibility(vP,leafReceiver(vN));
@@ -275,6 +284,7 @@ void main(){
     else {
       // Keep the needle, grass and flower materials independent of the
       // thin leaf treatment applied to broadleaf trees and woody shrubs.
+      leaf=mix(leaf,vec3(.88,.9,.94),.55*snowOn(vec3(n.x,abs(n.y)+.3,n.z),vP));
       float front=dot(n,sun);
       float sh=visibility(vP,n);
       float forward=max(0.,dot(-view,sun));
