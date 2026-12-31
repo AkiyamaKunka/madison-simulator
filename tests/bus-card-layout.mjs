@@ -14,6 +14,8 @@ if(out)mkdirSync(out,{recursive:true});
 const small=(w,h,what)=>{
   const chat=what.includes('chat'),nav=what.includes('nav'),room=/idle|lobby|over/.test(what);
   // The hint goes after seven seconds.
+  // The open chat is as high as its messages.
+  if(what==='pinned')return h<=780||w<h&&w<665;
   if(what.includes('hint')&&(w>h?h<=390:chat&&w<665))return true;
   if(room&&w>665&&(chat&&h<680||h<540&&what.includes('hint')))return true;
   return w<h?w<665&&h<730&&chat:h<540?w<790?chat||nav:chat&&(w<850||what!=='chat'):
@@ -50,7 +52,7 @@ try{
       const talk=new VoiceHUD(voice,hud),hunt=Object.assign(Object.create(PropHunt.prototype),
         {friends:{hud,room,game:{state:{x:0,z:0,mode:'walk'}}}});
       let step=0;
-      window.bus={net,plan,card,
+      window.bus={net,plan,card,chat,
         // phase: of a round of Prop Hunt, joined: the visitor plays along
         room(phase,joined){
           voice.active=!!phase;talk.render();
@@ -78,12 +80,13 @@ try{
       // Five buses, the longest names, and a night without buses.
       for(const [id,second] of [['0432',43200],['2502',60000],['0010',99600]])
       for(const what of ['','nav','chat','nav chat','hint','hint chat','hint nav',
-        'idle','idle nav','idle chat','idle hint','lobby','lobby chat','over']){
+        'idle','idle nav','idle chat','idle hint','lobby','lobby chat','over','pinned']){
         const found=await page.evaluate(([id,second,what,small])=>{
           const $=q=>document.querySelector(q),list=[],has=k=>what.includes(k);
           $('#nav').hidden=!has('nav');$('#hint').classList.toggle('visible',has('hint'));
           bus.room(['idle','lobby','over'].find(has));
-          if(has('chat'))bus.talk();$('#chat-preview').hidden=!has('chat');
+          if(has('chat')||has('pinned'))bus.talk();$('#chat-preview').hidden=!has('chat');
+          if(has('pinned'))bus.chat.mount();else $('#world-chat').hidden=true;
           const seen=bus.at(id,second),card=$('#bus-card');
           if(!seen)return small?[]:['not to be seen'];
           const box=o=>o.getBoundingClientRect(),r=box(card);
@@ -91,7 +94,8 @@ try{
           for(const o of card.querySelectorAll('*'))if(o.scrollWidth>o.clientWidth+1&&o.clientWidth||
             box(o).right>r.right)list.push('text spills: '+o.textContent);
           for(const o of document.querySelectorAll('#hud button,#map-thumb,#nav,#compass,#speed,#tools,#stick,'+
-            '#chat-preview,.location,.shortcuts,#hud .modes,#hint,#prop-hunt')){
+            '#chat-preview,#world-chat,.location,.shortcuts,#hud .modes,#hint,#prop-hunt')){
+            if(o.closest('#world-chat-log'))continue;      // scrolled out of sight
             const q=box(o),v=getComputedStyle(o);if(!q.width||v.visibility==='hidden'||v.opacity==='0')continue;
             if(q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top)
               list.push('covers '+(o.id||o.dataset.do||o.className))
@@ -104,17 +108,32 @@ try{
           await page.screenshot({path:`${out}/${width}-${touch?'touch':'mouse'}-${id}-${what.replace(' ','-')}.jpg`,quality:80})
       }
     }
+    // The button of a rider shows the whole name of every stop on a phone.
+    for(const [width,height] of sizes.filter(([w,h])=>w<h&&w<500)){
+      await page.setViewportSize({width,height});
+      assert.deepEqual(await page.evaluate(most=>{
+        const button=document.querySelector('#bus-near'),text=button.querySelector('span'),cut=[];
+        button.hidden=false;
+        for(const {name} of bus.net.stops)for(const ask of ['Request stop · ','Stopping at ']){
+          text.textContent=ask+name;const r=button.getBoundingClientRect();
+          if(!r.width||text.scrollWidth>text.clientWidth||r.left<0||r.right>innerWidth||r.height>most)cut.push(text.textContent)
+        }
+        button.hidden=true;return cut
+      },touch?56:76),[],width+' wide')   // two lines, or three beside the Enter key
+    }
     await page.setViewportSize({width:1280,height:720});
     const rules=await page.evaluate(()=>{
       const $=q=>document.querySelector(q),hud=$('#hud'),got={},noon=43200;
       const shown=(...a)=>bus.at('0010',noon,...a);
-      $('#nav').hidden=true;$('#chat-preview').hidden=true;
+      $('#nav').hidden=true;$('#chat-preview').hidden=true;$('#world-chat').hidden=true;
       for(const name of ['inside','flying','fishing','sail','kayak']){
         hud.classList.add(name);got[name]=shown();hud.classList.remove(name)
       }
       $('#photo').hidden=false;got.photo=shown();$('#photo').hidden=true;
       const dialog=document.createElement('dialog');document.body.append(dialog);
       dialog.showModal();got.dialog=shown();dialog.remove();
+      $('#climate-menu').classList.add('open');got.menu=shown();$('#climate-menu').classList.remove('open');
+      shown();                                               // each pair starts at the same second
       hud.hidden=true;got.hud=shown();hud.hidden=false;
       for(const mode of ['walk','bike','recumbent'])
         {press(mode);got[mode]=shown(3)}                     // 6 m/s
@@ -128,7 +147,7 @@ try{
       return got
     });
     assert.deepEqual(rules,{inside:false,flying:false,fishing:false,sail:false,kayak:false,photo:false,
-      dialog:false,hud:false,walk:true,bike:true,recumbent:true,standing:true,driving:false,far:false,empty:false});
+      dialog:false,menu:false,hud:false,walk:true,bike:true,recumbent:true,standing:true,driving:false,far:false,empty:false});
     // A screen reader hears the stop once, and each bus that opens its doors.
     const voice=await page.evaluate(()=>{
       const {x,z}=bus.net.stop.get('0010'),said=[];let last='';

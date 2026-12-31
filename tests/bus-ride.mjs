@@ -332,6 +332,32 @@ for(const minutes of [41,42,43,44]){
   const [seen]=traffic.buses.people(eyes(),1/60,active,moto);
   assert(Math.abs(seen.vx-40)<.1&&seen.radius===1.1&&!traffic.buses.me)
 }
+// Open doors without a button: the game says why, once for each bus.
+{
+  delete game.cars;traffic.group.visible=false;state.mode='walk';state.speed=0;
+  const l=net.lines.find(l=>l.route==='R'&&l.stops.some(o=>/State at W Johnson/.test(o.stop.name)));
+  const edge=l.stops.find(o=>/State at W Johnson/.test(o.stop.name));
+  said.length=0;before(l,edge,43200);player.relocate(at(l,edge));
+  until(()=>{ride.hint();return said.length},90,'a word about the end of the map');
+  assert.match(said[0],/^The R\d? leaves the map here/);assert(!ride.find()&&!ride.board());
+  assert(ride.buses.some(b=>b.ends&&b.door===1),'for the card as well');
+  for(let i=0;i<60;i++){tick();ride.hint()}assert.equal(said.length,1);
+  // At the sign, some metres from the door: the driver waits and the game shows the way.
+  said.length=0;const door=at(loop,mills),far=at(loop,mills,-2.9,7);
+  const stay=()=>{
+    let open=0;before(loop,mills,43200);player.relocate(far);
+    until(()=>{ride.hint();const here=ride.buses.some(b=>ride.at(b,.95)?.stop===mills.stop);
+      if(here)open+=FRAME;return open&&!here},90,'the bus came and went');
+    return open
+  };
+  const alone=stay();assert.deepEqual(said,[]);
+  mills.stop.sign={x:far.x,z:far.z};const waited=stay();
+  assert.deepEqual(said,['Get on at the open door']);
+  assert(waited>13&&waited<17&&waited>alone+2,`held the doors for ${waited} and not ${alone}`);
+  before(loop,mills,43200);player.relocate(far);until(()=>said.length>1||(ride.hint(),said.length>1),90,'the hint again');
+  player.relocate(door);tick();assert(ride.find(),'and there is the button');
+  delete mills.stop.sign
+}
 // The view from behind draws the visitor as well. They still count once.
 {
   const {buses:fleet}=traffic,you=new T.Object3D(),crowd=new T.Group();

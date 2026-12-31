@@ -231,6 +231,9 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #turn,.bare{flex:none;width:27px;height:27px}
   #toast,body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + var(--stick-y) + 144px)}
   body:has(#bus-near:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + var(--stick-y) + 222px)}
+  /* The names of two stops may differ only at the end. */
+  #bus-near{width:max-content;max-width:82vw}
+  #bus-near span{white-space:normal;text-align:left;line-height:1.2}
   #stick{width:105px;height:105px}
   #hud .modes{width:192px}
   #hud .modes.land-only{width:136px}
