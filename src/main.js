@@ -981,7 +981,7 @@ const canBoard=()=>view==='game'&&!sharing()&&!flying()&&state.mode!=='car'&&!ga
 function refreshBus(){
   const {bus}=game;
   if(!bus)return;
-  bus.near=canBoard()?bus.find():null;
+  const free=canBoard();bus.near=free?bus.find():null;if(free)bus.hint();
   const {label}=bus;
   busButton.hidden=!label;
   if(label&&busButton.dataset.label!==label){
