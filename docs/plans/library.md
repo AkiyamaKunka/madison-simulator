@@ -1,6 +1,6 @@
 # College Library, second floor
 
-*Part of [our plan](../plan.md) for the game Madverse. Not in the game yet.*
+*Part of [our plan](../plan.md) for the game Madverse. In the game since December 31, 2026.*
 
 Take the elevator beside room 1191 up to room 2191, the big quiet study room.
 
@@ -17,7 +17,7 @@ The first floor keeps its wooden chairs. Library photos from December 2026 still
 
 ## Where it stands
 
-Built, checked and sent to odysa as [a pull request](https://github.com/odysa/madverse/pull/367) for [issue 74](https://github.com/odysa/madverse/issues/74). It may wait, because new features are paused. All 125 checks pass.
+In the game. odysa merged [our pull request](https://github.com/odysa/madverse/pull/367) for [issue 74](https://github.com/odysa/madverse/issues/74).
 
 The issue says that study rooms A to D are behind glass. They have a painted wall and wooden doors, and the pull request says so.
 

@@ -2,20 +2,21 @@
 
 What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's first-person game of UW–Madison. This is our own plan, not the project's roadmap. Each part has a short plan in [plans](plans).
 
-*Updated December 30, 2026*
+*Updated December 31, 2026*
 
 | Part | State | Plan |
 |---|---|---|
 | Real Madison buses | Built, [ready for odysa's review](https://github.com/odysa/madverse/pull/354) | [Buses](plans/buses.md) |
-| Five motorcycles modeled on real ones | Built, [waiting for odysa](https://github.com/odysa/madverse/pull/369), with [a plain one](https://github.com/odysa/madverse/pull/368) as the other choice | [Motorcycles](plans/motorcycles.md) |
-| College Library, second floor | Built, [waiting for odysa](https://github.com/odysa/madverse/pull/367) | [Library](plans/library.md) |
+| Motorcycles from outside, with real turning circles | Built, [waiting for odysa](https://github.com/odysa/madverse/pull/399) | [Motorcycles](plans/motorcycles.md) |
+| Five motorcycles modeled on real ones | In the game | [Motorcycles](plans/motorcycles.md) |
+| College Library, second floor | In the game | [Library](plans/library.md) |
 | Police stops | On hold, not built | [Police](plans/police.md) |
 | Project rules | Done | [Rules](plans/rules.md) |
 | Bug fixes | Done, 17 pull requests merged | [Fixes](plans/fixes.md) |
 
 ## Next
 
-Everything we built is sent. What comes next is up to odysa, who has paused new features. We answer odysa's reviews and keep the four pull requests up to date.
+Everything we built is sent. What comes next is up to odysa. We answer odysa's reviews and keep the two open pull requests up to date.
 
 ## How we work
 
