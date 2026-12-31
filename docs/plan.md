@@ -6,9 +6,8 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 | Part | State | Plan |
 |---|---|---|
-| Real Madison buses | Built, [ready for odysa's review](https://github.com/odysa/madverse/pull/354) | [Buses](plans/buses.md) |
-| Motorcycles from outside, with real turning circles | Built, [waiting for odysa](https://github.com/odysa/madverse/pull/399) | [Motorcycles](plans/motorcycles.md) |
-| Five motorcycles modeled on real ones | In the game | [Motorcycles](plans/motorcycles.md) |
+| Real Madison buses, which you can ride | In the game | [Buses](plans/buses.md) |
+| Five motorcycles modeled on real ones, also seen from outside | In the game | [Motorcycles](plans/motorcycles.md) |
 | College Library, second floor | In the game | [Library](plans/library.md) |
 | Police stops | On hold, not built | [Police](plans/police.md) |
 | Project rules | Done | [Rules](plans/rules.md) |
@@ -16,7 +15,7 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 ## Next
 
-Everything we built is sent. What comes next is up to odysa. We answer odysa's reviews and keep the two open pull requests up to date.
+Everything we built is in the game. Police stops wait for a yes from odysa.
 
 ## How we work
 

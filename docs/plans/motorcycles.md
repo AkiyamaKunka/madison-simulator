@@ -1,6 +1,6 @@
 # Five motorcycles
 
-*Part of [our plan](../plan.md) for the game Madverse. The five are in the game since December 31, 2026. The outside view and the real turning circles are waiting for odysa.*
+*Part of [our plan](../plan.md) for the game Madverse. In the game since December 31, 2026.*
 
 Ride a motorcycle on Madison's real streets. Each one pulls, brakes and sounds as close to the real one as we can measure.
 
@@ -35,7 +35,7 @@ These are the targets. The game comes within .2 seconds and 2 mph of them. Times
 
 ## Where it stands
 
-The five are in the game. odysa merged [the plain one](https://github.com/odysa/madverse/pull/368) and then [the five](https://github.com/odysa/madverse/pull/369). The outside view and the real turning circles are finished and sent as [a new pull request](https://github.com/odysa/madverse/pull/399). All 158 checks pass, and all five were looked at from outside in Chrome.
+The five are in the game. Three pull requests were merged: [the plain one](https://github.com/odysa/madverse/pull/368), [the five](https://github.com/odysa/madverse/pull/369), and [the outside view with the real turning circles](https://github.com/odysa/madverse/pull/399). All 158 checks pass, and all five were looked at from outside in Chrome.
 
 **Later:** a route and **Follow** on the map.
 
