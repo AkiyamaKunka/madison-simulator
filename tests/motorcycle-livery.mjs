@@ -2,7 +2,7 @@
 // right way round on both sides, everything else is the same left and right. Then the
 // surfaces all motorcycles share, on small patches in the sun and in the shade, and the
 // gloves of the riders.
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -35,7 +35,10 @@ for(const side of [1,-1])jobs.push({name:'corner',side,pan:1,w:60,h:1,right:[.00
 // The gap between the tank and the cover under it, 5 mm to either side.
 for(const side of [1,-1])jobs.push({name:'gap',side,pan:0,w:100,h:11,right:[-.0019,-.0019*.3505],up:[0,.001],corner:[.110,.7988]});
 
-const browser=await chromium.launch();
+const browser=await chromium.launch({
+  executablePath:process.env.CHROME||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
+  args:['--no-sandbox','--enable-unsafe-swiftshader']
+});
 try{
   const page=await browser.newPage();
   const pictures=await page.evaluate(({fragment,jobs,W,H})=>{
