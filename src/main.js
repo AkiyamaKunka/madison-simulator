@@ -92,6 +92,7 @@ const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','E
 const isWheeled=m=>m==='bike'||m==='recumbent';
 // Only a venue explicitly named in this public link selects a room view.
 let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
+if(initialVisit?.arrival?.stop)origin=resolveDestination(initialVisit.arrival.stop,VENUES);
 let initialCast=!initialVisit&&link.get('fish')==='1';
 let initialSeat=!initialVisit&&!initialCast&&origin.id==='terrace'&&link.get('sit')==='1';
 let initialRace=!invited&&!initialVisit&&!initialSeat&&!initialCast&&COURSES.find(c=>c.id===link.get('race'));
@@ -452,7 +453,7 @@ async function enter(site,i=-1,peer,others){
   }finally{
     loading.hidden=true;loading.style.removeProperty('--progress');
     if(!starting||arrived)screen('game');
-    if(!starting&&!arrived)toast(peer?'No clear spot nearby':'Could not open the door. Try again.',3200,'DoorOpen')
+    if(indoors.notice||!starting&&!arrived)toast(indoors.notice||(peer?'No clear spot nearby':'Could not open the door. Try again.'),3200,'DoorOpen')
   }
 }
 const hotdogBtn=document.createElement('button');
