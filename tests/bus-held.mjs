@@ -12,6 +12,9 @@ import {upperLevel} from '../src/overpasses.js';
 import {Traffic} from '../src/life-traffic.js';
 import {TrafficFlow} from '../src/life-traffic-flow.js';
 import {signalPhase} from '../src/road-controls.js';
+import {Cars} from '../src/cars.js';
+import {CAR,gapTo} from '../src/car-shape.js';
+import {SharedCars} from '../src/shared-cars.js';
 
 const nobody=new Map(),DT=.1;
 const line=key=>net.lines.find(l=>l.key===key);
@@ -85,6 +88,29 @@ for(const id of ['10071','10061','2938','2164','0716','0200','0049']){
 // The buses find these three by name.
 for(const [file,name] of [['hotdog-vehicle','Hotdog mobile'],['people','People'],['drone-pilot','You']])
   assert.ok(readFileSync(new URL(`../src/${file}.js`,import.meta.url),'utf8').includes(`'${name}'`),name);
+
+// ---- another player's car stands in the lane: a bus waits behind it and
+// drives on when it is gone
+{
+  const {line:l,s}=net.stop.get('0432').calls[0],{t,d}=next(l,s,43200),fleet=buses(t+20),p=l.at(s+90);
+  const cars={list:[],drivers:{list:[]},game:{life:{street:{parkedCars:()=>[]}}},
+    discard(c){this.list.splice(this.list.indexOf(c),1)}},shared=new SharedCars(cars);
+  const pose={x:p.x,z:p.z,yaw:Math.atan2(p.dx,-p.dz)*180/Math.PI,forward:0};
+  const room={status:'live',id:'1',cars:{2:[2,0,0,8,1]},peers:new Map([['2',{motion:{read:()=>pose}}]])};
+  fleet.traffic.others=()=>Cars.prototype.roadUsers.call(cars);
+  let time=0,bus,least=99,stood=0;
+  const step=()=>{
+    shared.update(room);fleet.step(time+=DT,DT,nobody,eyes(p.x+40,p.z+40));
+    bus=fleet.near.find(b=>b.duty===d)??bus
+  };
+  while(time<60){
+    step();const [car]=cars.list;assert.ok(car.remote&&car.half===CAR.half);
+    least=Math.min(least,gapTo(car,{x:bus.fx,z:bus.fz}));if(bus.why==='car')stood=bus.stuck
+  }
+  assert.ok(least>.8&&least<9&&stood>10,`${least} m, ${stood} s`);
+  room.cars={};while(time<110&&bus.s<s+110)step();
+  assert.ok(!cars.list.length&&bus.s>=s+110,`${bus.s-s}`)
+}
 
 // ---- the visitor flies a drone: buses see the visitor, not the drone
 {

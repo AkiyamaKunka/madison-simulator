@@ -76,3 +76,35 @@ body:has(dialog[open],#photo:not([hidden])) #bus-card{display:none}
   #hud:has(#hint.visible) #bus-card li:nth-child(n+3),
   #hud:has(#chat-preview:not([hidden]),#nav:not([hidden])) #bus-card{display:none}
 }
+/* In Public Campus: below the Prop Hunt card, and below the voice buttons on a
+   phone on its side. Who plays along watches the round, not the buses. */
+@media(min-width:666px) and (max-width:1190px) and (pointer:coarse){
+  #hud:has(#prop-hunt:not([hidden])) #bus-card{top:calc(var(--top) + 122px)}
+}
+@media(min-width:666px) and (max-width:990px){
+  #hud:has(#prop-hunt:not([hidden])) #bus-card{top:calc(var(--top) + 175px)}
+}
+@media(min-width:666px) and (max-width:990px) and (max-height:780px){
+  #hud:has(#prop-hunt:not([hidden])) #bus-card li:nth-child(n+4){display:none}
+}
+@media(min-width:666px) and (max-height:680px){
+  #hud:has(#chat-preview:not([hidden])):has(#prop-hunt:not([hidden])) #bus-card{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])) #bus-card{
+    top:calc(var(--top) + 103px);width:min(430px,100vw - 382px)
+  }
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])) #bus-card :is(li:nth-child(n+3),p+ul li:nth-child(n+2)),
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])):has(#hint.visible) #bus-card{display:none}
+}
+@media(min-height:446px) and (max-height:540px) and (orientation:landscape){
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])) #bus-card{top:calc(var(--top) + 148px)}
+}
+@media(max-width:990px) and (min-height:501px) and (max-height:540px) and (orientation:landscape){
+  #hud:has(#prop-hunt:not([hidden])) #bus-card{top:calc(var(--top) + 175px)}
+}
+@media(max-width:790px) and (max-height:540px) and (orientation:landscape){
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])) #bus-card{width:calc(100vw - 365px)}
+  #hud:has(:is(#prop-hunt,#voice-hud):not([hidden])) #bus-card li:nth-child(n+2){display:none}
+}
+#hud:has(#prop-hunt:not([hidden]) button:last-child:not([hidden])) #bus-card{display:none}

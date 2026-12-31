@@ -1,5 +1,5 @@
-// The card at a bus stop in the real HUD, with the real chat and the stored
-// timetable, without WebGL. It must not cover anything that a visitor needs.
+// The card at a bus stop in the real HUD, with the real chat, voice buttons and
+// Prop Hunt card and the stored timetable, without WebGL. It must not cover anything that a visitor needs.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync} from 'node:fs';
@@ -12,7 +12,8 @@ const browser=await chromium.launch({
 if(out)mkdirSync(out,{recursive:true});
 // Where a small window has no room for the card beside chat or route bar.
 const small=(w,h,what)=>{
-  const chat=what.includes('chat'),nav=what.includes('nav');
+  const chat=what.includes('chat'),nav=what.includes('nav'),room=/idle|lobby|over/.test(what);
+  if(room&&w>665&&(chat&&h<680||h<540&&what.includes('hint')))return true;
   return w<h?w<665&&h<730&&chat:h<540?w<790?chat||nav:chat&&what!=='chat':
     h<680&&chat&&nav
 };
@@ -26,8 +27,8 @@ try{
     await page.goto(url);await page.waitForSelector('#where svg');
     await page.addStyleTag({content:'#hint{transition:none!important}'});
     await page.evaluate(async touch=>{
-      const [{WorldChat},{StopCard},{network},{readPlan},{unpack}]=await Promise.all(
-        ['world-chat','bus-board','bus-net','bus-plan','geo'].map(n=>import('/src/'+n+'.js')));
+      const [{WorldChat},{StopCard},{network},{readPlan},{unpack},{VoiceHUD},{PropHunt}]=await Promise.all(
+        ['world-chat','bus-board','bus-net','bus-plan','geo','voice-ui','prop-hunt'].map(n=>import('/src/'+n+'.js')));
       const words=async n=>JSON.parse(new TextDecoder().decode(await unpack(n)));
       const $=q=>document.querySelector(q),hud=$('#hud');
       $('#title').hidden=true;hud.hidden=false;$('#speed').hidden=false;
@@ -41,8 +42,19 @@ try{
       const chat=new WorldChat({status:'live',seat:1,peers:new Map()});
       const net=network(await words('bus-lines'),await words('bus-times'));
       const plan=readPlan(await unpack('bus-class'),net),card=new StopCard(net);
+      // What Public Campus shows as well. ptt has the widest voice buttons.
+      const voice={active:true,mode:'ptt',preferredMode:'ptt'},room={status:'live',id:'1'};
+      const talk=new VoiceHUD(voice,hud),hunt=Object.assign(Object.create(PropHunt.prototype),
+        {friends:{hud,room,game:{state:{x:0,z:0,mode:'walk'}}}});
       let step=0;
       window.bus={net,plan,card,
+        // phase: of a round of Prop Hunt, joined: the visitor plays along
+        room(phase,joined){
+          voice.active=!!phase;talk.render();
+          room.hunt=phase&&{phase,x:0,z:0,seconds:119,seeker:0,
+            players:{...joined&&{1:0},...Object.fromEntries(Array.from({length:11},(_,i)=>[i+2,1]))}};
+          hunt.render()
+        },
         // Two updates half a second apart, d metres from each other.
         at(id,second,d=0,near=[]){
           const o=net.stop.get(id);step=1-step;second+=step*.5;
@@ -62,10 +74,12 @@ try{
       await page.setViewportSize({width,height});
       // Five buses, the longest names, and a night without buses.
       for(const [id,second] of [['0432',43200],['2502',60000],['0010',99600]])
-      for(const what of ['','nav','chat','nav chat','hint','hint chat','hint nav']){
+      for(const what of ['','nav','chat','nav chat','hint','hint chat','hint nav',
+        'idle','idle nav','idle chat','idle hint','lobby','lobby chat','over']){
         const found=await page.evaluate(([id,second,what,small])=>{
           const $=q=>document.querySelector(q),list=[],has=k=>what.includes(k);
           $('#nav').hidden=!has('nav');$('#hint').classList.toggle('visible',has('hint'));
+          bus.room(['idle','lobby','over'].find(has));
           if(has('chat'))bus.talk();$('#chat-preview').hidden=!has('chat');
           const seen=bus.at(id,second),card=$('#bus-card');
           if(!seen)return small?[]:['not to be seen'];
@@ -74,7 +88,7 @@ try{
           for(const o of card.querySelectorAll('*'))if(o.scrollWidth>o.clientWidth+1&&o.clientWidth||
             box(o).right>r.right)list.push('text spills: '+o.textContent);
           for(const o of document.querySelectorAll('#hud button,#map-thumb,#nav,#compass,#speed,#tools,#stick,'+
-            '#chat-preview,.location,.shortcuts,#hud .modes,#hint')){
+            '#chat-preview,.location,.shortcuts,#hud .modes,#hint,#prop-hunt')){
             const q=box(o),v=getComputedStyle(o);if(!q.width||v.visibility==='hidden'||v.opacity==='0')continue;
             if(q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top)
               list.push('covers '+(o.id||o.dataset.do||o.className))
