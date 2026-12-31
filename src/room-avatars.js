@@ -46,6 +46,16 @@ function wave(actor,seconds){
   rfore.multiply(forearmTurn.makeRotationY(amount));
   if(!actor.ride)rear.copy(rfore)
 }
+// A bus seat has no table: hands lie in the lap or on the steering wheel.
+const LAP={side:.115,above:.2,ahead:.37};
+function restHands(actor,{y,foot,wheel}){
+  for(const [,j] of sideNames){
+    const at=wheel?new V(j*wheel.side,wheel.up,wheel.ahead):new V(j*LAP.side,y-foot+LAP.above,LAP.ahead);
+    hand(actor,j,at,-j*.3)
+  }
+}
+// Seen from their own eyes, a body ends at the collar.
+const NO_HEAD=new T.Matrix4().makeScale(.001,.001,.001).setPosition(0,-.07,-.02);
 function sit(record,time){
   const {actor,parts,travel,mode}=record;
   const reclined=mode==='recumbent';
@@ -104,11 +114,11 @@ export class Company{
   }
   begin(){this.shadows.count=0;this.close=0}
   create(peer,character,mode,detail,chair){
-    const style=characterStyle(character),y=chair&&ground(this.game.interior??this.game.outdoorChairs,chair);
+    const style=characterStyle(character),y=chair&&(chair.foot??ground(this.game.interior??this.game.outdoorChairs,chair));
     const agent={style,character,seed:style*101+peer.seat,scale:1,idle:mode!=='walk'&&mode!=='bike',
       ride:mode==='bike',recumbent:mode==='recumbent',paddling:mode==='kayak',seated:false,coffee:false,speed:1.352,lane:0};
     if(chair)Object.assign(agent,{remoteChair:true,seated:true,idle:true,look:0,depth:chair.depth??.787,x:chair.x,z:chair.z,
-      tableX:chair.tableX,tableZ:chair.tableZ,seatHeight:chair.y-y,tableHeight:chair.tableY-y});
+      tableX:chair.tableX,tableZ:chair.tableZ,seatHeight:chair.y-y,tableHeight:Number.isFinite(chair.tableY)?chair.tableY-y:undefined});
     const actor=this.people.outfit(agent,detail);
     actor.manner.paired=false;
     actor.mesh.name=peer.name;
@@ -126,7 +136,7 @@ export class Company{
   draw(peer,s,since,time,dt,d,q){
     let r=this.records.get(peer.id);
     const character=s.character??peer.character??defaultCharacter(peer.seat);
-    const chair=occupiedChair(this.game.interior??this.game.outdoorChairs,s);
+    const chair=s.chair??occupiedChair(this.game.interior??this.game.outdoorChairs,s);
     if(r&&(r.mode!==s.mode||r.seat!==peer.seat||r.character!==character||r.chair!==chair)){this.remove(peer.id);r=null}
     // Keep every player visible at a crowded spawn. Spend the detailed
     // meshes on the closest players in the server's distance order.
@@ -197,6 +207,8 @@ export class Company{
       actor.dx=dx;actor.dz=dz;entry.travel=time
     }
     animateStudent(actor,entry,floor,time);
+    if(s.chair)restHands(actor,s.chair);
+    if(s.ownEyes)actor.matrices.head.multiply(NO_HEAD);
     const gripAtRest=beat?dancePose(actor,entry,floor,dance.kind,beat,this.game.settings?.reduce):.237;
     let fist=gripAtRest;
     if(stride){
@@ -229,14 +241,14 @@ export class Company{
     }else if(r.snack)dropSnack(r);
     if(actor.visitor){
       const grip=actor.visitor.shader.uniforms.grasp.value;
-      const closed=agent.ride||seated||s.fishing||s.piloting;
-      grip.x=chair&&!s.piloting?.084:closed?.962:fist;
-      grip.y=(chair&&!s.piloting?.084:closed?.962:fist)*(1-actor.wave);
+      const closed=agent.ride||seated||chair?.wheel||s.fishing||s.piloting;
+      grip.x=chair&&!chair.wheel&&!s.piloting?.084:closed?.962:fist;
+      grip.y=(chair&&!chair.wheel&&!s.piloting?.084:closed?.962:fist)*(1-actor.wave);
       actor.visitor.update(actor,grade);
       if(r.snack)finishSnack(r)
     }
     if(mode==='recumbent'){entry.ride=true;entry.lowCycle=parts}
-    if(!water&&d<72){
+    if(!water&&!s.chair&&d<72){
       if(aloft)entry.y=below?below.top:y-(s.hop||0);
       this.shadows.place(aloft?{floor:(X,Z)=>below&&!below.raised?bridgeFloor(X,Z,world.floor(X,Z),y):entry.y}:floor,entry,actor)
     }
