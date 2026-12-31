@@ -822,8 +822,8 @@ export class People{
   }
   // moto is the visitor's motorcycle, if they ride it: place, heading, speed and how far a point is
   // from it. It is not where the camera is while its rider flies a drone.
-  update(camera,time,dt,quality,moto){
-    const {x,z}=camera.position,{x:mx,z:mz}=moto??camera.position,w=this.w,yielding=moto?earshot(moto):6;
+  update(camera,time,dt,quality,moto,walker=camera.position){
+    const {x,z}=camera.position,{x:mx,z:mz}=moto??walker,w=this.w,yielding=moto?earshot(moto):6;
     camera.getWorldDirection(forward);
     if(dist(x,z,this.lastX,this.lastZ)>18){
       this.lastX=x;this.lastZ=z;this.routes=[];
@@ -847,15 +847,15 @@ export class People{
       const rider=agent.ride&&path.circuit.at(time+agent.begin);
       const travel=rider?rider.travel:agent.start+agent.speed*time;
       const pt=rider||(agent.idle?{x:agent.x,z:agent.z,dx:agent.dx,dz:agent.dz}:lanePoint(path,agent,travel));
-      let d=dist(x,z,pt.x,pt.z),near=moto?dist(mx,mz,pt.x,pt.z):d;
+      let d=dist(x,z,pt.x,pt.z),near=dist(mx,mz,pt.x,pt.z);
       const reach=agent.seated?Math.min(range,quality===0?32:44):range;
       if(d>reach)continue;
       const was=agent.stood,slide=agent.slide;
       if((near<yielding||agent.slide)&&!agent.idle){
         yieldSpace(pt,agent,mx,mz,this.clearance,dt,moto);
-        d=dist(x,z,pt.x,pt.z);near=moto?dist(mx,mz,pt.x,pt.z):d
+        d=dist(x,z,pt.x,pt.z);near=dist(mx,mz,pt.x,pt.z)
       }else agent.slide=agent.passSide=0;
-      let beside=moto?moto.gap(pt.x-mx,pt.z-mz):d;
+      let beside=moto?moto.gap(pt.x-mx,pt.z-mz):near;
       if(moto&&near<yielding&&!agent.idle){
         // Nobody takes a step closer to a motorcycle beside them. They stand until there is a way
         // round it. Ride.refuse keeps the motorcycle from getting any closer.
@@ -893,7 +893,7 @@ export class People{
       const {dx,dz}=pt;
       const grade=(w.floor(X+.48*dx,Z+.48*dz)-w.floor(X-.48*dx,Z-.48*dz))/.96;
       if(Math.abs(grade)>.43)continue;
-      const fade=clamp((reach-d)*.083)*clamp(moto?(beside-.4)*5:(d-.64)*2.91);
+      const fade=clamp((reach-d)*.083)*clamp(moto?(beside-.4)*5:(beside-.64)*2.91);
       visible.push({agent,path,travel,...pt,ride:agent.ride,d,y,grade,fade})
     }
     visible.sort((a,b)=>a.d-b.d);

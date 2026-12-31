@@ -8,11 +8,11 @@ export class CampusLife {
     this.people=new People(scene,world,light);
     this.traffic=new Traffic(scene,world,light,this.street.surface)
   }
-  update(camera,timeSeconds,deltaSeconds,quality=1,moto){
+  update(camera,timeSeconds,deltaSeconds,quality=1,moto,walker=camera.position){
     const {x,z}=camera.position;
     const changed=this.street.update(x,z,quality,timeSeconds);
-    this.people.update(camera,timeSeconds,deltaSeconds,quality,moto);
-    this.traffic.update(camera,timeSeconds,deltaSeconds,quality,this.people.active,moto);
+    this.people.update(camera,timeSeconds,deltaSeconds,quality,moto,walker);
+    this.traffic.update(camera,timeSeconds,deltaSeconds,quality,this.people.active,walker,moto);
     return changed
   }
   // What a motorcycle has to stop for. Cars fade in and out at the ends of their lanes.

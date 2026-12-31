@@ -324,8 +324,12 @@ export class Campus {
   // A height above the ground, or an absolute top, lets a walker jump onto
   // or over an object. Without either it blocks at every height.
   circle(x,z,r,type='object',{height=Infinity,top}={}){
-    const v=r+.46;this.solid.insert({x,z,r,type,height,top},x-v,z-v,x+v,z+v)
+    const v=r+.46,o={x,z,r,type,height,top};
+    this.solid.insert(o,x-v,z-v,x+v,z+v);
+    return o
   }
+  // Something that was moved away. Every search skips an object without a top.
+  clearCircle(o){o.top=-Infinity}
   topOf(o){
     if(o.rings||o.height===Infinity&&o.top===undefined)return Infinity;
     return o.top??=this.floor(o.x,o.z)+o.height
@@ -378,8 +382,8 @@ export class Campus {
   roadway(x,z){
     for(const r of this.street.get(x,z))if(r[0]!==5&&closest(r[4],x,z).dist<=r[1]*.5+.06)return r;
   }
-  onLawn(x,z){
-    if(onStateMall(x,z)||isShore(x,z)||this.altitude(x,z)<.42||this.roadway(x,z)||this.collide(x,z,.06))return false;
+  onLawn(x,z,clearOfRoad=false){
+    if(onStateMall(x,z)||isShore(x,z)||this.altitude(x,z)<.42||(!clearOfRoad&&this.roadway(x,z))||this.collide(x,z,.06))return false;
     for(const a of this.paved.get(x,z))if(inPolygon(a[1],x,z)){
       if(!this.islands.get(a)?.some(p=>inPolygon(p,x,z)))return false
     }

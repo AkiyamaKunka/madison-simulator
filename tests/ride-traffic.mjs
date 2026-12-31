@@ -195,7 +195,7 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
 {
   const {traffic}=campus(true),z=409,y=w.floor(-160,z)+1.5;
   for(const [moto,speed,seen] of [[true,18,18],[true,60,0],[false,18,0],[false,8,8]]){
-    const at=x=>{camera.position.set(x,y,z);return traffic.vulnerable(camera,dt,[],moto?{x,y,z}:undefined)[0]};
+    const at=x=>{camera.position.set(x,y,z);return traffic.vulnerable(camera.position,dt,[],moto?{x,y,z}:undefined)[0]};
     at(-160);const user=at(-160-speed*dt);
     assert.ok(Math.abs(user.vx+seen)<.01,`${speed} m/s is seen as ${-user.vx}`);
     assert.equal(user.radius,moto?1.1:.589)

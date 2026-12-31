@@ -1,13 +1,14 @@
 import {Vector3} from 'three';
 import {Company} from './room-avatars.js';
 import {dist} from './geo.js';
+import {beside,seatOf} from './car-shape.js';
 import {DANCES,DANCE_MS} from './room-dance.js';
 import {danceView,frameDance} from './dance-view.js';
 import {MotorcyclePilot} from './motorcycle-pilot.js';
 
 const NEAREST=.7,FARTHEST=185;
 
-/** One local avatar shared by the drone and the dance camera. */
+/** One local avatar shared by the drone, dance and third-person cameras. */
 export class DronePilot{
   dancing=false;
   head=null;
@@ -42,24 +43,28 @@ export class DronePilot{
     return !!(prior||this.shot)&&prior!==this.shot
   }
   update(camera,time,dt,q){
-    const {state,player,drone,character,interior}=this.game;
-    // A sailor is already drawn aboard with both hands on the boat, a motorcyclist in this line.
+    const {state,player,drone,character,interior,bus}=this.game;
     this.head=this.rider.update(camera,time,dt,q);
-    const shown=this.dancing||drone.flying&&state.mode!=='sail'&&state.mode!=='moto';
+    // A sailor is already drawn aboard with both hands on the boat.
+    const following=this.game.thirdPerson.active&&!this.dancing;
+    const seated=bus?.seated&&!following&&!this.dancing;
+    const shown=this.dancing||following||seated||drone.flying&&state.mode!=='sail'&&state.mode!=='moto';
     if(!shown){
       if(this.company?.records.size)this.company.remove(this.id);
       return
     }
     this.company??=new Company(this.game,1);
-    const {company,id}=this,{x,z,yaw,foot,mode}=state;
+    const {company,id}=this,{yaw,foot,mode}=state;
+    const car=mode==='car'?player.driving.car:null,seat=car&&seatOf(car);
+    const {x,z}=car?beside(car,seat.left,seat.ahead):state;
     const d=Math.hypot(dist(x,z,camera.position.x,camera.position.z),camera.position.y-player.eye);
     company.begin();
-    if(d<NEAREST||d>FARTHEST)company.hide(id);
+    if(d<NEAREST&&!seated||d>FARTHEST)company.hide(id);
     else{
       const wave=this.gesture?.kind==='wave';
-      company.draw({id,name:'You',seat:0,dance:wave?null:this.gesture},
-        {x,z,y:foot,yaw,mode,character,forward:0,side:0,paused:false,interior:interior?.id||0,
-          perched:player.perched,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
+      company.draw({id,name:'You',seat:0,dance:wave?null:this.gesture,snack:following?this.game.snack?.presence:undefined},
+        {x,z,y:foot+player.hop,yaw,mode,character,car,forward:bus?.path?1.4:following?player.forward:0,side:following?player.side:0,paused:false,interior:interior?.id||0,
+          perched:player.raised||!!bus?.riding,chair:bus?.seated?bus.seat:undefined,ownEyes:seated,airborne:player.airborne,hop:player.hop,piloting:drone.flying?drone:null},wave?(performance.now()-this.gesture.started)*.001:Infinity,time,dt,d,q);
       const {actor}=company.records.get(id);
       actor.mesh.updateMatrix();
       this.head=this.crown.set(0,.234,0).applyMatrix4(actor.matrices.head).applyMatrix4(actor.mesh.matrix)
