@@ -73,7 +73,8 @@ function ridingKeys(touch){
     ${line('Open the throttle','Push the stick all the way up')}
     ${line('Ride at the posted limit','Push it halfway up')}
     ${line('Full throttle in a corner','Drag past the stick')}
-    ${line('Brake','Pull the stick down, further to brake hard')}
+    ${line('Change gears','They change by themselves')}
+    ${line('Brake','Pull the stick down, past it to brake hard')}
     ${line('Back up','Stop, then pull down again')}
     ${line('Steer','Move the stick sideways')}
     ${line('Look around','Swipe the view')}
@@ -83,6 +84,7 @@ function ridingKeys(touch){
     ${line('Choose another motorcycle','Tap Moto again')}`:`
     ${line('Open the throttle',key('W'))}
     ${line('Full throttle in a corner','Hold '+key('W','Shift'))}
+    ${line('Change gears','They change by themselves')}
     ${line('Brake / brake hard',key('S')+' / '+key('Space'))}
     ${line('Back up','Stop, then hold '+key('S'))}
     ${line('Steer',key('A','D')+' or '+key('Q','E'))}

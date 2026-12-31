@@ -119,7 +119,7 @@ try{
           // How to ride stands right below them, clear of everything a thumb needs. It comes with a street.
           toast.textContent='Motorcycle · West Washington Avenue, 199 m away';
           const help=document.querySelector('#ride-help');rides.teach(1);help.style.transition='none';
-          const parts=[...help.children].filter(q=>q.offsetWidth),row=bounds('#ride-help');check(row,'how to ride');if(!row.width||getComputedStyle(help).visibility!=='visible')problems.push('nothing on how to ride');
+          const parts=[...help.children].filter(q=>q.offsetWidth),row=bounds('#ride-help');check(row,'how to ride');if(!row.width||getComputedStyle(help).opacity!=='1')problems.push('nothing on how to ride');
           if(parts.some(q=>{const r=q.getBoundingClientRect();return r.left<row.left||r.right>row.right||r.bottom>row.bottom}))problems.push('how to ride spills');
           for(const k of ['#nav','#map-thumb','.modes','#stick','#speed','#tools','.shortcuts','#view-button'])if(overlap(row,bounds('#hud '+k)))problems.push('how to ride over '+k);
           if(overlap(row,bounds('#toast')))problems.push('how to ride over the message');

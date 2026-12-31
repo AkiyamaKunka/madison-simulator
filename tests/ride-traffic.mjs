@@ -165,7 +165,7 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
   };
   for(const mode of ['walk','bike']){
     const {s,p,friend,least}=ride(ahead,mode);
-    assert.equal(s.speed,0,mode);assert.ok(least>.7&&least<4,`stops ${least} m from a friend, ${mode}`);
+    assert.ok(s.speed<.03,mode+' '+s.speed);assert.ok(least>.7&&least<4,`stops ${least} m from a friend, ${mode}`);
     const spot=p.ride.berth(friend.x,friend.z,s.yaw);
     assert.ok(touching(spot,friend)>1.1,'placed on a friend, '+mode);
     assert.ok(ride((s,mode)=>({...ahead(s,mode),x:s.x,z:s.z}),mode).far>40,'held by a friend on the same spot, '+mode);

@@ -16,10 +16,10 @@ export function rider(x,z,yaw,mode='moto',around,bike){
   p.ride.engine.running=true;p.ride.engine.reset();
   return [s,p]
 }
-// Stick is no key but a thumb that pushes the stick most of the way up. That holds the posted limit.
+// Stick is no key but a thumb that pushes the stick halfway up. That holds the posted limit.
 const push=(p,keys)=>{
   p.keys.clear();for(const k of keys.split(' '))if(k&&k!=='Stick')p.keys.add(k);
-  const up=keys.includes('Stick')?.7:0;
+  const up=keys.includes('Stick')?.55:0;
   if(up||p.thumb)p.pad=[p.pad[0],up];
   return p.thumb=up
 };
@@ -54,7 +54,9 @@ export function steer(p,line,run,dt,keys='Stick'){
   const s=p.state;
   while(run.i<line.length-1&&Math.hypot(line[run.i][0]-s.x,line[run.i][1]-s.z)<5+s.speed)run.i++;
   const [x,z]=line[run.i];
-  p.pad=[clamp(4*wrap(Math.atan2(x-s.x,s.z-z)-s.yaw*RAD),-1,1),push(p,keys)];
+  // A thumb that goes far aside is at the rim. In a fast bend that would open the throttle.
+  const up=push(p,keys),aside=up&&p.forward>13?.7:1;
+  p.pad=[clamp(4*wrap(Math.atan2(x-s.x,s.z-z)-s.yaw*RAD),-aside,aside),up];
   p.tick(dt);
   return run.i<line.length-1
 }

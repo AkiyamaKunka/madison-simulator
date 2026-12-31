@@ -1314,7 +1314,7 @@ function popup(name,error){
   if(panelName==='bug'&&name!=='bug'){disposeBugReport?.();disposeBugReport=null;bugReport=null}
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error,canStartHunt:name==='activities'&&friends?.hunt?.canStart,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
+  showPage(name,{origin,settings,audio,touch:name==='help'?touch:isTouch,area,error,canStartHunt:name==='activities'&&friends?.hunt?.canStart,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
   if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();

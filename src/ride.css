@@ -43,10 +43,9 @@ body:has(#hud.moto:not([hidden],.flying)) #toast{
   display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:11px 20px;border-radius:22px;
   width:max-content;max-width:calc(100% - 2*var(--note-side));
   color:var(--cream);font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;
-  opacity:0;visibility:hidden;transform:translate(-50%,-8px);pointer-events:none;
-  transition:opacity .28s,transform .28s,visibility 0s .28s
+  opacity:0;transform:translate(-50%,-8px);pointer-events:none;transition:opacity .28s,transform .28s
 }
-#ride-help.visible{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+#ride-help.visible{opacity:1;transform:translate(-50%,0)}
 /* Not for the pilot of a drone. What is left of it waits for the rider to come back. */
 #hud.flying #ride-help{display:none}
 #ride-help span{display:flex;align-items:center;gap:6px}

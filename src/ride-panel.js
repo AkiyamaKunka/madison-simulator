@@ -44,7 +44,8 @@ export class RidePanel{
   // Shows how to ride for so many milliseconds, or takes it away.
   teach(time){
     const {help}=this;
-    if(time&&!help.firstChild)help.innerHTML=controls[this.touch?'touch':'keys'].map(([how,what])=>`<span><b>${how}</b> ${what}</span>`).join('');
+    // New text each time, because that is what a screen reader reads out.
+    if(time)help.innerHTML=controls[this.touch?'touch':'keys'].map(([how,what])=>`<span><b>${how}</b> ${what}</span>`).join('');
     help.classList.toggle('visible',time>0);this.left=time;this.last=performance.now();
     if(time)this.settle()
   }

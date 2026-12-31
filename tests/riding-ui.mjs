@@ -240,7 +240,7 @@ try{
     assert.deepEqual(await page.evaluate(()=>[tour.game.drone.flying,read.filter(t=>/^Motorcycle/.test(t))]),[true,[]]);
     assert.equal(await page.locator('#ride-help').isVisible(),false,'how to ride, in flight');
     await key('u');await key('u');await page.waitForFunction(()=>!tour.game.drone.flying&&tour.view()==='game');
-    await taught();await key('1');await key('7');await teaches('W Throttle');await context.close()
+    await teaches('W Throttle');await taught();await key('1');await key('7');await teaches('W Throttle');await context.close()
   }
   // A saved visit from before the motorcycle, and a mode nobody knows.
   for(const [query,saved,want] of [['?start=terrace',{mode:'recumbent',sound:false},'recumbent'],['?start=terrace&mode=car',{mode:'hover'},'walk']]){
@@ -261,7 +261,7 @@ try{
     assert.deepEqual(notes.map(t=>t.replace('\u00a0',' ')),BIKES.map(b=>b.note));
     assert.equal(await chosen(page),usual.id);
     // The page also says how to ride, in the words of the Controls.
-    const manual=await page.locator('.bikes~.control-list').innerText();assert.match(manual,/Open the throttle\s+W\s/);assert.match(manual,/Brake \/ brake hard\s+S\s+\/\s+Space/);
+    const manual=await page.locator('.bikes~.control-list').innerText();assert.match(manual,/Open the throttle\s+W\s/);assert.match(manual,/Brake \/ brake hard\s+S\s+\/\s+Space/);assert.match(manual,/gears\s+They change by themselves/);
     for(const shut of ['7','Escape']){await key(shut);assert.equal((await get()).panel,null);await key('7')}
     await hit('.panel-x');s=await get();assert.deepEqual([s.panel,s.bike,s.view],[null,usual.id,'title']);
     await hit('#title [data-do=moto]');await hit(`[data-bike=${other.id}]`);
