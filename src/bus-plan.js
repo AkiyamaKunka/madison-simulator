@@ -83,6 +83,12 @@ export function readPlan(buffer,net){
   for(const l of legs){let k=l.first;for(let i=l.from;i<l.to;i++)t[i]=(k+=next())*STEP}
   for(const l of legs){let m=0;for(let i=l.from;i<l.to;i++)s[i]=(m+=next())/10}
   for(let i=0;i<total;i++){const c=next();open[i]=c<0?1:0;v[i]=c<0?0:c/10}
+  // A bus that rests away from its stops keeps its doors shut.
+  for(const l of legs){
+    const {calls}=l.run;
+    if(calls.length)for(let i=l.from;i<l.to;i++)
+      if(open[i]&&calls.every(o=>Math.abs(o.s-s[i])>50))open[i]=0
+  }
   for(const l of legs){l.begin=t[l.from];l.end=t[l.to-1]}
   for(const d of duties){
     d.begin=d.legs[0].begin;d.end=d.legs.at(-1).end;

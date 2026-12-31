@@ -319,7 +319,7 @@ export function drive(b,second,phase,dt,waiting){
     if(next){b.take(next);follow(b,next.line,next.s[next.from])}else b.over=true
   }
   // The stored bus waits here for the stand of its next trip: join it there.
-  else if(next&&plan?.leg===next){
+  else if(next&&plan?.leg===next&&end-b.s<60){
     const p=next.line.at(plan.s),x=b.fx-p.x,z=b.fz-p.z;
     const on=x*p.dx+z*p.dz,near=on>-6&&on<.02&&Math.abs(z*p.dx-x*p.dz)<.1;
     if(near&&p.dx*b.dx+p.dz*b.dz>.99){b.take(next);follow(b,next.line,plan.s+on)}

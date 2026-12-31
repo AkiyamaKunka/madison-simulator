@@ -13,16 +13,19 @@ if(out)mkdirSync(out,{recursive:true});
 // Where a small window has no room for the card beside chat or route bar.
 const small=(w,h,what)=>{
   const chat=what.includes('chat'),nav=what.includes('nav'),room=/idle|lobby|over/.test(what);
+  // The hint goes after seven seconds.
+  if(what.includes('hint')&&(w>h?h<=390:chat&&w<665))return true;
   if(room&&w>665&&(chat&&h<680||h<540&&what.includes('hint')))return true;
   return w<h?w<665&&h<730&&chat:h<540?w<790?chat||nav:chat&&what!=='chat':
     h<680&&chat&&nav
 };
 const errors=[],problems=[];let count=0;
 try{
-  for(const touch of [true,false]){
+  // A class day, a holiday, and a break after the last printed date: the longest texts.
+  for(const day of [['bus-class','2027-01-20'],['bus-holiday','2027-01-18'],['bus-break','2027-07-13']])for(const touch of [true,false]){
     const page=await browser.newPage({hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
     page.on('pageerror',e=>errors.push(e.message));
-    await page.addInitScript(()=>{window.requestIdleCallback=()=>0});
+    await page.addInitScript(day=>{window.requestIdleCallback=()=>0;window.day=day},day);
     await page.routeWebSocket(/.*/,()=>{});
     await page.goto(url);await page.waitForSelector('#where svg');
     await page.addStyleTag({content:'#hint{transition:none!important}'});
@@ -41,7 +44,7 @@ try{
       $('#nav-info').textContent='Materials Science and Engineering Building · 1.3 km';
       const chat=new WorldChat({status:'live',seat:1,peers:new Map()});
       const net=network(await words('bus-lines'),await words('bus-times'));
-      const plan=readPlan(await unpack('bus-class'),net),card=new StopCard(net);
+      const plan=readPlan(await unpack(day[0]),net),card=new StopCard(net);
       // What Public Campus shows as well. ptt has the widest voice buttons.
       const voice={active:true,mode:'ptt',preferredMode:'ptt'},room={status:'live',id:'1'};
       const talk=new VoiceHUD(voice,hud),hunt=Object.assign(Object.create(PropHunt.prototype),
@@ -59,7 +62,7 @@ try{
         at(id,second,d=0,near=[]){
           const o=net.stop.get(id);step=1-step;second+=step*.5;
           for(const k of [0,1])card.update({x:o.x+2+k*d,z:o.z},
-            {clock:{date:'2027-01-20',second:second+k*.5},duties:plan.duties,near});
+            {clock:{date:day[1],second:second+k*.5},duties:plan.duties,near});
           return !card.card.hidden&&card.card.getBoundingClientRect().height>0
         },
         talk(){for(let i=2;i<=6;i++)chat.receive({from:i,chat:'Can I play the next round?'})}
@@ -96,7 +99,7 @@ try{
           return list
         },[id,second,what,small(width,height,what)]);
         count++;
-        if(found.length)problems.push([width,height,touch?'touch':'mouse',id,what,...new Set(found)].join(' '));
+        if(found.length)problems.push([day[0],width,height,touch?'touch':'mouse',id,what,...new Set(found)].join(' '));
         if(out&&(what===''||what==='nav chat')&&sizes.findIndex(o=>o[0]===width&&o[1]===height)<4)
           await page.screenshot({path:`${out}/${width}-${touch?'touch':'mouse'}-${id}-${what.replace(' ','-')}.jpg`,quality:80})
       }
@@ -117,10 +120,10 @@ try{
         {press(mode);got[mode]=shown(3)}                     // 6 m/s
       press('');got.standing=shown();got.driving=shown(3);press('walk');
       got.far=(()=>{const {x,z}=bus.net.stop.get('0010');
-        bus.card.update({x:x+60,z:z-90},{clock:{date:'2027-01-20',second:noon+9},duties:bus.plan.duties});
+        bus.card.update({x:x+60,z:z-90},{clock:{date:day[1],second:noon+9},duties:bus.plan.duties});
         return !bus.card.card.hidden})();
       const {x,z}=bus.net.stop.get('0010'),here={x:x+2,z};
-      bus.card.update(here,{clock:{date:'2027-01-20',second:noon+12},duties:[]});
+      bus.card.update(here,{clock:{date:day[1],second:noon+12},duties:[]});
       got.empty=!bus.card.card.hidden;
       return got
     });
@@ -131,7 +134,7 @@ try{
       const {x,z}=bus.net.stop.get('0010'),said=[];let last='';
       const v=document.querySelector('#bus-voice');
       const go=(second,far=0)=>{
-        bus.card.update({x:x+2+far,z},{clock:{date:'2027-01-20',second},duties:bus.plan.duties});
+        bus.card.update({x:x+2+far,z},{clock:{date:day[1],second},duties:bus.plan.duties});
         if(v.textContent&&v.textContent!==last)said.push(v.textContent);last=v.textContent
       };
       go(35000,100);

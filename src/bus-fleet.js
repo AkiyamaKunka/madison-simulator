@@ -86,7 +86,7 @@ export class Buses{
     if(near.some(b=>b.gone))this.near=near.filter(b=>!b.gone||this.leave(b));
     for(const b of this.near){
       b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y;
-      b.left=b.door>0&&b.line.stops.some(o=>o.left&&Math.abs(o.s-b.s)<9);
+      b.left=b.door>0&&b.line.stops.some(o=>o.left&&Math.abs(o.s-b.s)<30);
       for(const [i,o] of b.boxes.entries()){o.y=b.stand.bodies[i].y;o.speed=b.speed}
     }
   }
@@ -95,6 +95,12 @@ export class Buses{
   solid(foot){
     return this.near.filter(b=>!b.over&&b.alpha>.5).flatMap(b=>b.boxes)
       .filter(o=>foot===undefined||!(Math.abs(o.y-foot)>2.5))
+  }
+  /** What night-lights.js has to know: the front body, and the one with the
+   *  tail lamps. */
+  lamps(){
+    return this.near.filter(b=>b.fade>.02&&b.skin).map(b=>({...b.boxes[0],bus:true,back:b.boxes.at(-1),
+      ride:{z:b.fade},braking:b.braking,ridden:b.ridden}))
   }
   // The bus with the visitor in it stays. It only runs late now.
   clear(){

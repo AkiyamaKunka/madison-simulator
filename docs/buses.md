@@ -24,7 +24,7 @@ There are eight kinds of day: weekday, Friday, Saturday, Sunday, the same in a U
 
 ## In the game
 
-- `src/bus-clock.js` knows Madison's time and the kind of day, also for a visitor somewhere else. The traffic lights follow it too.
+- `src/bus-clock.js` knows Madison's time and the kind of day, also for a visitor somewhere else. The traffic lights follow it too. The time of day chosen in Settings changes only the light: with **Night** at noon the noon buses run.
 - `src/bus-net.js` and `src/bus-plan.js` read the lines and the stored day: where a bus is at any second.
 - `src/bus-fleet.js` holds the buses around the visitor. `src/bus-driver.js` lets them stop for people, cars, the Hot Dog Mobile and each other. `src/bus-chassis.js` is the body that follows its front axle.
 - `src/bus-body.js` draws them, with the shapes of `src/bus-coach.js`, the paint of `src/bus-paint.js` and the route signs of `src/bus-signs.js`.
@@ -37,8 +37,10 @@ Far from the visitor a bus is where the stored day has it. Within 250 meters it 
 - When a person has held it up for four and a half minutes, or anything else for a minute and a half, it gives up. It fades slowly and goes on where the clock has it, or comes back later if another bus stands there. A bus with the visitor in it never gives up. After 45 seconds the visitor can get off at the nearest stop.
 - Cars see the way of a bus for the next seconds. Those that can still stop let it turn.
 - A late bus that nobody can see any more goes to its place. So two visitors can see the same bus at two places for some minutes.
+- After dark the signs and the cabin are lit, and `src/night-lights.js` adds the headlights and tail lamps.
+- A bus that waits behind a visitor's car honks like the cars do.
 - Nobody walks, rides or drives through a bus, and motorcycles brake for it. One on a bridge is in nobody's way below.
-- With the visitor on board a bus keeps to its route and its times. It also stops where the visitor has asked for it, or waits at the curb, when the stored bus passes that stop. The driver holds the doors up to 15 seconds for someone within 6 meters, and makes up for it on the way. After a pause of the page the bus goes on from where it was, late. The ride ends at the last stop with a curb inside the map.
+- With the visitor on board a bus keeps to its route and its times. It also stops where the visitor has asked for it, or waits at the curb, when the stored bus passes that stop. The driver holds the doors up to 15 seconds for someone within 6 meters, and makes up for it on the way. After a pause of the page the bus goes on from where it was, late. The ride ends at the last stop with a curb inside the map. Nobody can get on there or after it, although the doors open.
 - Walkers and cyclists do not see the buses yet. A bus stops for those in front of it, but now and then one walks or rides into its side.
 
 If a file with bus data cannot be loaded there are no buses, and the streets keep the plain stop poles of the map.

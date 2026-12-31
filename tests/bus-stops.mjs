@@ -59,7 +59,8 @@ for(const o of net.stops){
   assert.ok(!hit||hit==='boundary',`${o.id} in ${hit}`);
   assert.ok(Math.abs(p.y-w.altitude(p.x,p.z))<1e-6)
 }
-assert.ok(odd<16,`${odd} signs far from the bus`);
+// The real street lamps have taken some places at the curb.
+assert.ok(odd<20,`${odd} signs far from the bus`);
 
 // ---- around the visitor, one more in each frame
 const camera={position:new T.Vector3(-30,8,124)},made=[];

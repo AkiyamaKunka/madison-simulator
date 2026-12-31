@@ -186,7 +186,7 @@ const cases=[
 for(const [id,local,lines] of cases)assert.deepEqual(card(id,local),lines);
 // After March 6, 2027 the same timetable goes on, and the card says so.
 assert.deepEqual(card('0010','2027-04-14T12:01',{zone:'-05:00'}),
-  [...cases[0][2].slice(0,-1),live+' · Times from December 2026']);
+  [...cases[0][2].slice(0,-1),live+' · Times from Dec 2026']);
 
 // Twice a year the clocks of Madison change in the night. The buses go on by
 // the seconds of their day, so their times and the clock change together.

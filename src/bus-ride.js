@@ -130,7 +130,7 @@ export class BusRide{
       const {name}=this.wayOut();
       this.leave();this.notice('The driver let you off · '+name,3200);return
     }
-    if(this.here&&this.here!==this.boarded)return this.alight();
+    if(this.here)return this.alight();
     this.goal=this.goal?null:this.next;
     this.notice(this.goal?'Stop requested · '+this.goal.stop.name:'Staying on the bus',2200)
   }
@@ -149,7 +149,7 @@ export class BusRide{
   get label(){
     if(!this.bus)return this.near?'Get on the bus':'';
     if(this.path)return '';
-    if(this.here&&this.here!==this.boarded)return 'Get off';
+    if(this.here)return 'Get off';
     if(this.stuck)return 'Get off · '+this.wayOut().name;
     return (this.goal?'Stopping at ':'Request stop · ')+(this.goal??this.next).stop.name
   }

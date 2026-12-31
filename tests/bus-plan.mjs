@@ -121,6 +121,9 @@ for(const kind of Object.keys(dayKinds)){
   assert.ok(middle(late,.5)<30&&middle(late,.95)<100&&late.at(-1)<240,
     `${kind}: ${middle(late,.5)} ${middle(late,.95)} ${late.at(-1)} s late`);
   assert.ok(found.lights>5000);
+  // Nobody can get on far from a stop, so nobody sees open doors there.
+  for(const {run,s,open,from,to} of trips)for(let i=from;i<to;i++)
+    assert.ok(!open[i]||run.calls.some(o=>Math.abs(o.s-s[i])<=50),`${kind}: open doors at ${s[i]} m of ${run.line.key}`);
   // where a bus is, with and without unfolding its line
   const o={},r={};let out=0;
   for(const d of plan.duties){

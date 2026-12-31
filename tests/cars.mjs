@@ -314,6 +314,17 @@ state.mode='walk';
   assert(heard.length>30&&!flow.units.some(u=>u.around));
   flow.changes.start=start;
 
+  // A bus is not in the traffic of the lane, but its driver honks as well.
+  for(const u of line())u.s=5;
+  const front=beside(at,0,-10),held={id:3,why:'car',door:0,speed:0,boxes:[{...front,dx:at.dx,dz:at.dz,half:6,width:1.27}]};
+  game.life.traffic.buses={near:[held],solid:()=>held.boxes};
+  for(const u of [...lane.units,...lane.beside.units]){u.s=5;u.lane.at(5,u)}
+  while(green<9)step();
+  assert(heard.some(h=>h.bus)&&heard.filter(h=>h.bus).length<5,'a held-up bus honks, but not all the time');
+  heard.length=0;cars.horns.reset();held.door=1;for(let i=0;i<160;i++)cars.horns.update(time,.05);
+  assert(!heard.some(h=>h.bus),'no honking at a stop');
+  delete game.life.traffic.buses;
+
   // Moving ends the honking and calls the lane change off.
   line();
   while(!heard.length)step();

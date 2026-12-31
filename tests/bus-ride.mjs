@@ -228,6 +228,44 @@ assert(loop.stops.some(o=>flat(state,at(loop,o))<14),'a ride cut short still end
   traffic.buses.duties=duties('break');traffic.buses.clear();tick();
   assert(!ride.riding);clear()
 }
+// In a bus that rests with open doors the way out stays open, but nobody has
+// to take it.
+{
+  let rest;
+  for(const d of duties())for(const g of d.legs)if(!rest&&g.line===loop&&!g.run.empty&&g.t[g.from]>43200)
+    for(let i=g.from;i<g.to-1;i++)if(g.open[i]&&g.s[i]===g.s[i+1]&&g.t[i+1]-g.t[i]>150){
+      const o=ride.stops(g.run).slice(0,-1).find(o=>Math.abs(o.s-g.s[i])<40);if(o)rest??={d,o,t:g.t[i]}
+    }
+  go(rest.t+10);player.relocate({x:0,z:0,yaw:0,pitch:0});
+  const p=loop.at(rest.o.s);Object.assign(state,{x:p.x-p.dz*4,z:p.z+p.dx*4});tick();
+  const b=traffic.buses.near.find(b=>b.duty===rest.d);until(()=>ride.door(b,.95),20,'open doors');
+  const [side,z]=ride.door(b,.95).door,q=ride.world(b,[side*2.2,0,z]);
+  player.relocate({x:q.x,z:q.z,yaw:0,pitch:0});until(()=>ride.find()===b,5,'a resting bus');
+  ride.board();until(()=>ride.seated,14,'a seat');
+  for(let t=0;t<20;t+=FRAME)tick();
+  assert(ride.seated&&b.door===1&&b.speed===0,'nobody is put out of a resting bus');
+  assert.equal(ride.label,'Get off');ride.press();until(()=>!ride.riding,8,'out again');clear()
+}
+// The page slept for one round of the loop. The next trip begins at the end of
+// this one, not where the two buses meet.
+for(const minutes of [41,42,43,44]){
+  board();until(()=>ride.bus.speed>5,60,'moving');
+  const {clock}=traffic.buses,{last}=ride;FRAME=1/15;said.length=0;
+  clock.tick=function(){this.second+=minutes*60;this.jumped=true};tick();delete clock.tick;
+  until(()=>!ride.riding,3600,'the last stop');FRAME=1/30;
+  assert(said.includes('Last stop · '+last.stop.name)&&flat(state,at(loop,last))<40,'put out on the way, '+minutes);clear()
+}
+// Two buses at a platform between the lanes: both open on its side.
+{
+  const l=line('F east'),o=l.stops.findLast(o=>o.left);let seen=0;
+  for(const d of duties())for(const g of d.legs)if(g.line===l&&!g.run.empty)for(let i=g.from;i<g.to-1;i++)
+    if(g.open[i]&&o.s-g.s[i]>9&&o.s-g.s[i]<30&&g.t[i+1]-g.t[i]>5){
+      const p=l.at(g.s[i]);go(g.t[i]+3);Object.assign(state,{x:p.x+20,z:p.z+20});
+      for(let k=0;k<30;k++)tick();
+      const b=traffic.buses.near.find(b=>b.duty===d);assert(b.door>0&&b.left,'opens on the street side');seen++
+    }
+  assert(seen>4)
+}
 // A blocked bus must not strand its passenger. An ordinary wait is not a block.
 {
   const {others}=traffic;

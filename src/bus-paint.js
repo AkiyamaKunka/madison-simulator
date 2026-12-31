@@ -97,7 +97,11 @@ export function coachFinish(uniforms){
       // Dark cabin against the bright street behind the far windows, but not
       // for somebody in it.
       ['opacity=max(.759,opacity);','opacity=.31;'],
-      ['b*=.76;spec=.029;','b*=b.r>.7&&b.b<.3?.83:shape.w>1.5?1.4:.43;spec=.029;']
+      ['b*=.76;spec=.029;','b*=b.r>.7&&b.b<.3?.83:shape.w>1.5?1.4:.43;spec=.029;'],
+      // The cabin is lit after dark. A far bus has no cabin, only its windows.
+      ['  gl_FragColor=',`  if(id==14.)nightGlow=base*vec3(.5,.48,.42);
+  else if(shape.y<.5&&(id==13.||id==19.))nightGlow=vec3(.38,.36,.3);
+  gl_FragColor=`]
     ])
   }
   return pair

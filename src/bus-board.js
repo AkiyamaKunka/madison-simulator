@@ -179,7 +179,7 @@ export function cardText(stop,second,net,{date,duties,near=[]}){
     note,rows:rows.slice(0,ROWS),time:clockText(second,turn),
     day:second<86400?day.label:day.label.replace(/^\w+/,'$& night'),
     source:'Scheduled, not live'+(date<=net.valid[1]?'':' · Times from '+
-      name(net.valid[0],{month:'long',year:'numeric'}))}
+      name(net.valid[0],{month:'short',year:'numeric'}))}
 }
 
 const html=t=>`<header><strong>${t.name}</strong> <small>${t.number}</small></header>`+
@@ -216,7 +216,18 @@ export class StopCard{
     const t=cardText(together(this.net,stop),second,this.net,{date,duties,near});
     const text=html(t);
     if(text!==this.text)this.card.innerHTML=this.text=text;
+    this.fit();
     this.speak(t)
+  }
+  /** Leaves out the last buses, or the whole card, where it would lie on what
+   *  the visitor needs below it. */
+  fit(){
+    const {card,hud}=this,rows=[...card.querySelectorAll('li')],box=o=>o.getBoundingClientRect();
+    for(const r of rows)r.style.display='';
+    const {left,right}=box(card),low=min(...[...hud.querySelectorAll('.modes,#hint.visible,#chat-preview')]
+      .map(box).filter(o=>o.width&&o.left<right&&o.right>left).map(o=>o.top));
+    while(rows.length>1&&box(card).bottom>low)rows.pop().style.display='none';
+    card.hidden=box(card).bottom>low
   }
   find(speed){
     const {hud,x,z}=this,ride=hud.querySelector('.modes [aria-pressed=true]')?.dataset.do;
