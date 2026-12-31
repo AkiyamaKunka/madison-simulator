@@ -183,8 +183,8 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
 }
 // Far ahead at full throttle it sees whoever stands in its lane, up and down a hill, and after a bend that
 // the rider cuts. It stops, or goes past with room to spare. Cars in the next lane of a one-way
-// street do not slow it down, and one ahead does not once the rider has changed lanes. Nor does someone
-// on the road under a bridge.
+// street do not slow it down, and one ahead hardly does once the rider has changed lanes, also right
+// after a corner. Nor does someone on the road under a bridge.
 {
   const from=(name,x,z,length)=>{for(const q of net.pieces)if(q.name===name)for(const way of q.way?[q.way]:[1,-1]){const line=course(q,way,length);if(Math.hypot(line[0][0]-x,line[0][1]-z)<1.5)return line}};
   const place=(line,far)=>{let d=0,i=1;for(;i<line.length&&d<far;i++)d+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);const [[a,b],[x,z]]=[line[i-2],line[i-1]],l=Math.hypot(x-a,z-b)||1;return {x,z,y:w.floor(x,z),dx:(x-a)/l,dz:(z-b)/l}};
@@ -207,13 +207,38 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
     for(let t=0;t<9;t+=1/60){const far=Math.hypot(s.x-x,s.z-z);if(!steer(p,p.forward>0&&(far<100||least<99)?(least=Math.min(least,p.forward),next):own,run,1/60,'KeyW'))break;near=Math.min(near,outline(s,car))}
     assert.ok(least>17&&near>.3,`${id} slows to ${least} m/s to pass a car, ${near} m beside it`)
   }
-  // Over three bridges of Campus Drive and under one, with someone on the other level, and on the same one.
-  for(const [x,z,over] of [[-1870,380,true],[-1416,326,false],[-2186,441,true],[-2515,452,true]]){
-    const deck=from('Campus Drive',x,z,300),[a,b]=deck.find(([x,z])=>bridgeDeck(x,z)-w.floor(x,z)>4.5),far=Math.hypot(a-deck[0][0],b-deck[0][1]);
-    const ride=y=>{const people=y===undefined?[]:[{x:a,z:b,y,vx:0,vz:0}],[s,p]=rider(...deck[0],bearing(deck),'moto',()=>({cars:[],people}),'racer'),run={i:0};let t=0,gone=0;for(;t<12&&gone<far+20;t+=1/60){steer(p,deck,run,1/60,'KeyW');gone=Math.hypot(s.x-deck[0][0],s.z-deck[0][1])}return [gone,t]};
-    const levels=[w.floor(a,b),bridgeDeck(a,b)],[,free]=ride(),[,other]=ride(levels[over?0:1]),[same]=ride(levels[over?1:0]);
-    assert.ok(free<11&&other<free+.1,`${other} s past someone on the other level, ${free} s without`);
-    assert.ok(same<far-1&&same>far-6,`${same} m toward someone on the same level at ${far} m`)
+  // From North Park Street round the corner into University Avenue, and there past a car.
+  {
+    const near=([x,z])=>Math.hypot(x+51,z-412),to=net.pieces.filter(q=>q.name==='University Avenue'&&q.way).map(q=>course(q,q.way,260)).sort((a,b)=>near(a[0])-near(b[0]))[0];
+    const [[a,b],[c,d]]=[to[0],to[9]],l=Math.hypot(c-a,d-b),u=(c-a)/l,v=(d-b)/l,beside=(o,far)=>[a+u*far-v*o,b+v*far+u*o];
+    const come=net.pieces.filter(q=>q.name==='North Park Street').flatMap(q=>(q.way?[q.way]:[1,-1]).map(k=>course(q,k,30))).filter(m=>Math.abs(Math.sin((bearing(m)-bearing(to))*RAD))>.95&&near(m.at(-1))<14).sort((m,n)=>near(m.at(-1))-near(n.at(-1)))[0];
+    assert.ok(near(to[0])<12&&come,'the corner is gone');
+    const [slow,swift]=[1.75,-1.75].map(o=>[...come,...Array.from({length:60},(_,i)=>beside(o,8+4*i))]),[x,z]=beside(1.75,170);
+    const pass=cars=>{const [s,p]=rider(...come[0],bearing(come),'moto',()=>({cars,people:[]}),'sport'),run={i:0};let least=99,line=slow;
+      for(let t=0;t<30;t+=1/60){const far=(s.x-a)*u+(s.z-b)*v,round=Math.cos((s.yaw-bearing(to))*RAD)>.97;if(far>172)break;if(round&&far>84)line=swift;if(line===swift)least=Math.min(least,p.forward);if(!steer(p,line,run,1/60,p.forward<(round?22:7)?'KeyW':''))break}return least};
+    const [free,held]=[pass([]),pass([{x,z,y:w.floor(x,z),dx:u,dz:v,half:2.23,width:.954,speed:0}])];
+    assert.ok(free>21&&held>19.5,`${held} m/s past a car after a corner, ${free} m/s without`)
+  }
+  // And in a long gentle bend, where it leans all the way.
+  {
+    const mid=net.pieces.filter(q=>q.name==='University Avenue'&&q.way).map(q=>course(q,q.way,400)).sort((m,n)=>Math.hypot(m[0][0]+3474,m[0][1]-205)-Math.hypot(n[0][0]+3474,n[0][1]-205))[0];
+    const [slow,swift]=[1.75,-1.75].map(o=>mid.map(([x,z],i)=>{const [a,b]=mid[Math.max(0,i-1)],[c,d]=mid[Math.min(mid.length-1,i+1)],l=Math.hypot(c-a,d-b)||1;return [x-(d-b)/l*o,z+(c-a)/l*o]})),{x,z,y,dx,dz}=place(slow,208);
+    const pass=cars=>{const [s,p]=rider(...slow[0],bearing(slow),'moto',()=>({cars,people:[]}),'sport'),run={i:0};let least=99,line=slow;p.forward=22;
+      for(let t=0;t<14;t+=1/60){const ahead=(x-s.x)*dx+(z-s.z)*dz;if(ahead<86)line=swift;if(ahead<-2)break;if(line===swift)least=Math.min(least,p.forward);steer(p,line,run,1/60,p.forward<22?'KeyW':'')}return least};
+    const [free,held]=[pass([]),pass([{x,z,y,dx,dz,half:2.23,width:.954,speed:0}])];
+    assert.ok(free>21&&held>15,`${held} m/s past a car in a gentle bend, ${free} m/s without`)
+  }
+  // Over and under the bridges, from far away, with someone on the other level, and on the same one.
+  for(const [name,x,z,over] of [['Campus Drive',-1747,355,true],['Campus Drive',-1614,343,false],['Campus Drive',-2186,441,true],['Campus Drive',-2651,430,true],['Highland Avenue',-2363,133,false],
+    ['North Park Street',-59,492,false],['Walnut Street',-2058,61,false]]){
+    const way=from(name,x,z,420),[a,b]=way.find(([x,z])=>bridgeDeck(x,z)-w.floor(x,z)>4.5),far=Math.hypot(a-way[0][0],b-way[0][1]),{dx,dz}=place(way,far),levels=[w.floor(a,b),bridgeDeck(a,b)];
+    const ride=(what,y)=>{const all={cars:[],people:[],[what]:[what==='cars'?{x:a,z:b,y,dx,dz,half:2.23,width:.954,speed:0}:{x:a,z:b,y,vx:0,vz:0}]},[s,p]=rider(...way[0],bearing(way),'moto',()=>all,'racer'),run={i:0};let t=0,gone=0;for(;t<24&&gone<far+20;t+=1/60){steer(p,way,run,1/60,'KeyW');gone=Math.hypot(s.x-way[0][0],s.z-way[0][1])}return [gone,t]};
+    const [,free]=ride('trees',0);assert.ok(free<20,`${name} takes ${free} s`);
+    for(const what of ['cars','people']){
+      const [,other]=ride(what,levels[over?0:1]),[same]=ride(what,levels[over?1:0]);
+      assert.ok(other<free+.1,`${other} s past ${what} on the other level at ${name}, ${free} s without`);
+      assert.ok(same<far-1&&same>far-8,`${same} m toward ${what} on the same level at ${far} m on ${name}`)
+    }
   }
 }
 // Whoever stands beside it does not hold it, not even two friends on both sides. Only someone in

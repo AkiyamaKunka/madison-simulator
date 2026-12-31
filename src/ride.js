@@ -89,14 +89,13 @@ export class Ride{
   lookout(){
     const {state:{x,z,foot},forward,world}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
     const level=({x:a,z:b,y=foot})=>{
-      const d=Math.hypot(a-x,b-z),up=Math.abs(y-foot);
-      if(up<2.5)return true;
-      const deck=bridgeDeck(a,b),ground=world.floor(a,b);
-      if(deck===null)return up<2.5+.05*d||d>20&&up<.15*d&&Math.abs(y-ground)<1.5;
-      // At a bridge the rider is on one of the two levels, and they are on the other one.
-      const over=Math.abs(y-deck)<Math.abs(y-ground);
-      return up<2.5+.05*d&&Math.abs(foot-(over?ground:deck))>2.5
+      const d=Math.hypot(a-x,b-z),up=Math.abs(y-foot),deck=bridgeDeck(a,b);
+      if(deck===null)return up<2.5+.05*d||d>20&&up<.15*d&&Math.abs(y-world.floor(a,b))<1.5;
+      // At a bridge, whoever is on the level that the way of the rider takes there.
+      const over=this.ahead.over(a,b);
+      return over===null?up<2.5:over===Math.abs(y-deck)<Math.abs(y-world.floor(a,b))
     },here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
+    this.ahead.look();
     const all={cars:cars.filter(level),people:people.filter(level)};
     this.ahead.survey(all.cars,all.people);
     return {cars:all.cars.filter(here),people:all.people.filter(here)}

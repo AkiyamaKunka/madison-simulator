@@ -97,7 +97,7 @@ They pull, brake and turn like the real ones, as far as makers and road tests te
 | Motorcycle | Power | 0–60 mph | Top speed | 60–0 mph | Turning circle |
 | --- | --- | --- | --- | --- | --- |
 | Kawasaki Ninja 650 KRT | 67 hp | 3.5 s\* | 120 mph | 132 ft\* | 5.6 m |
-| Honda Gold Wing Tour | 125 hp | 4.2 s\* | 112 mph | 127 ft | 6.8 m |
+| Honda Gold Wing Tour | 125 hp | 4.2 s\* | 112 mph | 127 ft\* | 6.8 m |
 | Ducati Panigale V4 R | 206 hp | 3.1 s\* | 186 mph\* | 129 ft\* | 7.3 m\* |
 | BMW S 1000 RR | 205 hp | 3.2 s | 188 mph | 125 ft | 6.9 m\* |
 | Harley-Davidson Fat Boy | 103 hp | 3.9 s\* | 118 mph | 130 ft\* | 6.2 m |

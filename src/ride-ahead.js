@@ -4,7 +4,7 @@ import {axle,kerb} from './streets.js';
 // What a motorcycle keeps clear of: how near a car or a person is, and how fast it may go for
 // whoever is ahead. Up to 45 mph it sees far enough straight ahead. At 200 mph it needs a quarter of
 // a mile to stop and no street is straight that long, so further on it looks along the street.
-const near=46,quick=12;
+const near=46,quick=12,town=16;
 // From the sides of a car to the motorcycle, which is round at both ends. Circles cover it from one
 // end to the other, at most .3 m apart.
 export function room({nose,tail,half},car,x,z,u,w){
@@ -35,9 +35,9 @@ export class Ahead{
   reset(){this.way=[];this.list=[];this.end=Infinity;this.side=this.x=this.z=0;this.far=near}
   // m/s2 it counts on, a little less than the brakes can do, and less again while it leans.
   get hard(){return .93*this.ride.bike.braking*this.ride.left}
-  // Once per frame: the street the rider goes along, as far as the motorcycle needs to stop, where it
-  // ends for good, and who is on it.
-  survey(cars,people){
+  // Once per frame: the street the rider goes along, as far as the motorcycle needs to stop, and where it
+  // ends for good.
+  look(){
     const {x:X,z:Z}=this;this.reset();
     const {ride,hard}=this,{bike,street:s,net,player:{state,forward:v}}=ride,{x,z,yaw}=state;
     if(!s||v<=0)return;
@@ -47,20 +47,33 @@ export class Ahead{
     this.way.push([s,sign>0?-f:f-s.length,sign]);
     for(const [next,d,way] of net.ahead(s,f,sign,this.far))if(next)this.way.push([next,d,way]);else this.end=d-axle-kerb;
     // The line the rider keeps to, that far beside the middle of the street. Whoever cuts a bend comes back to
-    // the one they had before. So where the street bends, now or in the next second or in the last 40 m, it
+    // the one they had before. So where the street bends, now or in the next second or a little way back, it
     // follows only while they sit upright, or after a lean so long that it is no cut. On a straight street
-    // it is where they are, also when they change lanes to pass.
-    const gone=Math.hypot(x-X,z-Z),U=sign*s.u,W=sign*s.v,keep=gone>9?0:Math.exp(-gone/40),bend=(a,b)=>Math.abs(a*W-b*U)>.03;
+    // it is where they are, also when they change lanes to pass. A corner counts no longer than a bend.
+    const gone=Math.hypot(x-X,z-Z),U=sign*s.u,W=sign*s.v,bend=(a,b)=>Math.abs(a*W-b*U)>.03;
+    const keep=gone>9?0:Math.exp(-gone/40)*Math.min(1,.1/(Math.hypot(this.u-U,this.w-W)||1));
     this.u=U+(this.u-U)*keep;this.w=W+(this.w-W)*keep;this.leant=Math.abs(ride.lean)<8?0:this.leant+gone;
     if(gone>9||!bend(this.u,this.w)&&!this.way.some(([q,d,way])=>d<v&&bend(way*q.u,way*q.v)))this.own=this.side;
     else if(!this.leant||this.leant>120)this.own+=(this.side-this.own)*(1-Math.exp(-gone/20));
-    if(v<quick)return;
+  }
+  // Whether that way goes over a bridge at a place where one street crosses another, or under it. Null
+  // beside the way.
+  over(x,z){
+    const at=this.on(x,z,8);
+    return at&&this.way.some(([q,d])=>q.over&&at[0]>d-12&&at[0]<d+q.length+12)
+  }
+  // Who is on it.
+  survey(cars,people){
+    const {ride,hard}=this,{bike,player:{state:{x,z,yaw},forward:v}}=ride;
+    if(!this.way.length||v<quick)return;
+    const u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD);
     // How far beside the rider someone will be who is more than a second ahead. A rider on the way back to a
     // line is not as far beside it as now. So nearly upright, it also counts where it goes straight on, and
-    // whether it crosses over to them on the way.
+    // whether it crosses over to them on the way. At the speeds in town only where it is now counts, so that
+    // it does not slow down any more for a car it has just left behind in another lane.
     const beside=(it,side,far)=>{
       const on=(it.z-z)*u-(it.x-x)*w,straight=Math.abs(ride.lean)>12?Infinity:on*side<0?0:Math.abs(on);
-      return Math.min(Math.abs(side),straight,far<v?Infinity:Math.abs(side+this.side-this.own))
+      return Math.min(Math.abs(side),straight,far<v||v<town?Infinity:Math.abs(side+this.side-this.own))
     };
     for(const c of cars){
       const at=this.on(c.x,c.z,8);

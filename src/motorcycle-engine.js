@@ -23,6 +23,8 @@ const settle=.4;
 // Seconds until a rider who opens the throttle also goes down a gear, until one who lets go of throttle
 // or brakes goes up again, and that a foot needs for one gear down.
 const roll=.4,relax=.7,click=.12;
+// The first of these once a gear down has just turned out to be for nothing, until they stay on the throttle.
+const patience=1.2;
 
 export class Engine{
   constructor(bike){
@@ -34,7 +36,7 @@ export class Engine{
   reset(){
     this.gear=this.load=this.clutch=this.cut=this.speed=this.open=0;
     this.slip=true;this.wanted=this.limiting=this.blip=false;
-    this.gap=this.hold=this.since=this.rest=this.pull=this.time=this.opened=this.calm=0;this.done=-1;this.drive=1;
+    this.gap=this.hold=this.since=this.rest=this.pull=this.time=this.opened=this.calm=0;this.done=-1;this.kick=-9;this.wait=roll;this.drive=1;
     this.rpm=this.turns=this.running?this.bike.engine.idle:0;this.flap=this.bike.engine.flap?0:1
   }
   // Revs in a gear while the clutch holds.
@@ -84,14 +86,14 @@ export class Engine{
     }
     this.opened=pace>0?this.opened+dt:0;
     // Taps that hold a speed do not keep it from going up.
-    this.calm=pace<0||this.opened>roll?0:pace?this.calm:this.calm+dt;
+    this.calm=pace<0||this.opened>this.wait?0:pace?this.calm:this.calm+dt;
     if(this.gap)return;
     const revs=this.revs(v,gear),lower=this.revs(v,gear-1);
     if(pace>0){
       if(gear<gears&&revs>=best)this.shift(gear+1);
       // First with the gear that is in. Then down to where it pulls hardest, one after the other, but
       // into first only from low revs.
-      else if(this.opened>roll&&gear>1&&lower<=best*(gear>2?.85:.56))this.shift(gear-1);
+      else if(this.opened>this.wait&&gear>1&&lower<=best*(gear>2?.85:.56)){this.kick=this.time;this.wait=roll;this.shift(gear-1)}
       return
     }
     if(this.hold)return;
@@ -100,7 +102,7 @@ export class Engine{
     if(pace<0){if(slow||gear>2&&lower<redline*(.28-.22*pace))this.shift(gear-1);return}
     // Out of the highest revs, and up as it gets faster.
     const late=1+.6*clamp((this.pull-2.5)/3);
-    if(gear<gears&&this.calm>relax&&(revs>.6*redline||(this.pull>-1.5||v>up[gear]*1.2)&&v>up[gear]*late))this.shift(gear+1);
+    if(gear<gears&&this.calm>relax&&(revs>.6*redline||(this.pull>-1.5||v>up[gear]*1.2)&&v>up[gear]*late)){if(this.time-this.kick<4)this.wait=patience;this.shift(gear+1)}
     else if(slow)this.shift(gear-1)
   }
   shift(gear){

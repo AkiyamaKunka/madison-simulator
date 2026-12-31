@@ -167,7 +167,7 @@ for(const bike of BIKES){
     const more=gears(p,'',12);assert.ok(more.every(([a,b])=>b<a)||more.findLastIndex(([a,b])=>b>a)<=more.findIndex(([a,b])=>b<a),`${id} from ${v} mph: ${more}`)
   }
   // Tapping W to hold a speed, it rides in a gear for that speed and does not hunt.
-  for(const v of [25,35,45,60])for(const tap of [.1,.2,.3,.4]){
+  for(const v of [25,35,45,60])for(const tap of [.1,.2,.3,.4,.5,.7]){
     const p=straight(id),e=p.ride.engine;hold(p,'KeyW',30,()=>p.forward<v*mph);
     const ride=seconds=>{const list=[];for(let t=0;t<seconds;){const k=p.forward<v*mph?'KeyW':'',far=k?tap:.05;list.push(...gears(p,k,far));t+=far}return list};
     ride(8);const list=ride(12);
