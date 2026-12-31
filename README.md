@@ -104,7 +104,7 @@ They pull, brake and turn like the real ones, as far as makers and road tests te
 
 \* Estimate, or the road test of a sister model. Power is at the crank. Times count from the first foot on, stops from fully applied brakes.
 
-The motorcycles keep to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to them. They brake by themselves for cars and people in their way, at dead ends and at the edge of the map. At full lean in a fast bend that can come too late. None of them turns on the spot: hold **A** or **D** at a stop to go round. On the map you get an arrow for now, without a route or **Follow**.
+The motorcycles keep to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to them. They brake by themselves for cars and people in their way, at dead ends and at the edge of the map. In a fast bend or right after one, that can come too late. None of them turns on the spot: hold **A** or **D** at a stop to go round. On the map you get an arrow for now, without a route or **Follow**.
 
 The dash shows your speed, gear, revs, the limit and the time. The mirrors show the street behind you, and an imagined one on **Performance** and on slow computers. **Reduce motion** keeps the motorcycle upright and the view steady.
 
