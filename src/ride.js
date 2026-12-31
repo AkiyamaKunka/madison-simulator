@@ -83,11 +83,15 @@ export class Ride{
     }
     return all
   }
-  // Who is about on this level. Nobody on a bridge above or a street below is in the way. All of them
-  // count on the street ahead, and those that are returned close by.
+  // Who is about on this level. Nobody on a bridge above or a street below is in the way. Whoever stands
+  // on the ground further up or down a hill is. All of them count on the street ahead, and those that are
+  // returned close by.
   lookout(){
-    const {state:{x,z,foot},forward}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
-    const level=({x:a,z:b,y=foot})=>Math.abs(y-foot)<2.5+.05*Math.hypot(a-x,b-z),here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
+    const {state:{x,z,foot},forward,world}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
+    const level=({x:a,z:b,y=foot})=>{
+      const d=Math.hypot(a-x,b-z),up=Math.abs(y-foot);
+      return up<2.5+.05*d||d>20&&up<.15*d&&Math.abs(y-world.floor(a,b))<1.5
+    },here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
     const all={cars:cars.filter(level),people:people.filter(level)};
     this.ahead.survey(all.cars,all.people);
     return {cars:all.cars.filter(here),people:all.people.filter(here)}
@@ -271,9 +275,11 @@ export class Ride{
     for(let i=0;i<n;i++)v=this.step(v,this.safe,delta/n);
     return v
   }
+  // What a bend leaves of the grip, 0 to 1.
+  get left(){return Math.sqrt(Math.max(.2,1-(Math.tan(this.lean*RAD)/this.bike.side)**2))}
   // One small step: what the rider wants, what engine, tires and brakes give, what air and hill take.
   step(v,safe,dt){
-    const {engine,bike:{braking,side,ride:b}}=this,heavy=b.mass+rider,weight=heavy*gravity,down=(b.down??0)*v*v;
+    const {engine,left,bike:{braking,ride:b}}=this,heavy=b.mass+rider,weight=heavy*gravity,down=(b.down??0)*v*v;
     // Held by its own electronics at the top, it goes up through the gears and rolls on.
     this.topped=b.cap&&(v>b.cap-.3||this.topped&&v>b.cap-3);
     // The gears follow the brakes, but not when they only help to roll off. Right behind a car nobody
@@ -285,7 +291,6 @@ export class Ride{
     const against=.5*density*mix(b.air[1],b.air[0],this.tuck)*v*v+weight*(b.roll[0]+b.roll[1]*v*v+this.grade);
     const mass=heavy+b.wheels+engine.inertia;
     // The rear tire pushes until it slides or the front wheel lifts. A bend takes its share of the grip.
-    const left=Math.sqrt(Math.max(.2,1-(Math.tan(this.lean*RAD)/side)**2));
     const lift=b.lift*(weight*b.front+.6*down)*b.base/b.height;
     const hold=b.grip*left*(weight*(1-b.front)+.4*down)/(1-b.grip*b.height/b.base);
     // want is for the throttle, firm for the brakes, both in m/s2. With no key the rider only shuts the

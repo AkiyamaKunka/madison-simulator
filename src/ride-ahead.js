@@ -25,45 +25,54 @@ export const spare=(bike,it,x,z,u,w)=>it.half?room(bike,it,x,z,u,w)-.05:
 
 // The speed from which it stops within d meters: gently from 45 mph, and from more as hard as the
 // tires allow. And the speed at which it goes past with this much room, any speed with a lane between.
-const stop=(ease,hard,d)=>{const soft=400/ease;return Math.sqrt(ease*clamp(d,0,soft)+2*hard*Math.max(0,d-soft))};
+const stop=(ease,hard,d)=>{const soft=400/ease;return Math.sqrt(Math.min(ease,2*hard)*clamp(d,0,soft)+2*hard*Math.max(0,d-soft))};
 const pass=(ease,gap)=>gap>0?1.5+ease*gap+40*Math.max(0,gap-19/ease)**2:0;
 const forCar=(hard,d,v,gap)=>Math.max(stop(12,hard,d-1.2-v*.3),pass(24,gap));
 const forPerson=(hard,d,v,gap)=>Math.max(stop(10,hard,d-1-Math.max(0,v-20)*.2),pass(16,gap));
 
 export class Ahead{
-  constructor(ride){this.ride=ride;this.reset()}
+  constructor(ride){this.ride=ride;this.own=0;this.reset()}
   reset(){this.way=[];this.list=[];this.end=Infinity;this.side=this.x=this.z=0;this.far=near}
-  // m/s2 it counts on, a little less than the brakes can do.
-  get hard(){return .93*this.ride.bike.braking}
+  // m/s2 it counts on, a little less than the brakes can do, and less again while it leans.
+  get hard(){return .93*this.ride.bike.braking*this.ride.left}
   // Once per frame: the street the rider goes along, as far as the motorcycle needs to stop, where it
   // ends for good, and who is on it.
   survey(cars,people){
-    this.reset();
+    const {x:X,z:Z}=this;this.reset();
     const {ride,hard}=this,{bike,street:s,net,player:{state,forward:v}}=ride,{x,z,yaw}=state;
     if(!s||v<=0)return;
     const u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD),sign=u*s.u+w*s.v<0?-1:1,f=clamp((x-s.a)*s.u+(z-s.b)*s.v,0,s.length);
     this.x=x;this.z=z;this.far=near+v*.5+v*v/(2*hard);
     this.side=sign*((z-s.b)*s.u-(x-s.a)*s.v);
+    // The line the rider keeps to, as far beside the middle of the street as before they leaned over. Whoever
+    // cuts a bend comes back to it.
+    const gone=Math.hypot(x-X,z-Z);
+    if(gone>9)this.own=this.side;
+    else if(Math.abs(ride.lean)<8)this.own+=(this.side-this.own)*(1-Math.exp(-gone/20));
     this.way.push([s,sign>0?-f:f-s.length,sign]);
     for(const [next,d,way] of net.ahead(s,f,sign,this.far))if(next)this.way.push([next,d,way]);else this.end=d-axle-kerb;
     if(v<quick)return;
+    // How far beside the rider someone will be who is more than a second ahead. A rider on the way back to a
+    // line is not as far beside it as now. So nearly upright, it also counts where it goes straight on, and
+    // whether it crosses over to them on the way.
+    const beside=(it,side,far)=>{
+      const on=(it.z-z)*u-(it.x-x)*w,straight=Math.abs(ride.lean)>12?Infinity:on*side<0?0:Math.abs(on);
+      return Math.min(Math.abs(side),straight,far<v?Infinity:Math.abs(side+this.side-this.own))
+    };
     for(const c of cars){
       const at=this.on(c.x,c.z,8);
       if(!at)continue;
       const [d,side,q,way]=at,along=way*(c.dx*q.u+c.dz*q.v),across=Math.abs(c.dz*q.u-c.dx*q.v),go=along*c.speed;
       const far=d-c.half*Math.abs(along)-c.width*across-bike.nose;
       // One that rides on needs room to stop as well. One that comes the other way takes some.
-      // A rider on the way back to a lane is not as far beside it as now. So nearly upright, it also counts
-      // where it goes straight on.
-      const straight=go<0||Math.abs(ride.lean)>12?Infinity:Math.abs((c.z-z)*u-(c.x-x)*w);
-      if(far>0)this.list.push([forCar,go>0?far+go*go/7:far*v/(v-go),Math.min(Math.abs(side),straight)-c.half*across-c.width*Math.abs(along)-bike.half-.05])
+      if(far>0)this.list.push([forCar,go>0?far+go*go/7:far*v/(v-go),(go<0?Math.abs(side):beside(c,side,far))-c.half*across-c.width*Math.abs(along)-bike.half-.05])
     }
     // Where someone who walks will be half a second before and after the motorcycle gets there.
     for(const p of people){
       const at=this.on(p.x,p.z,8);
       if(!at||at[0]<=bike.nose)continue;
       const [d,side,q,way]=at,k=d/v,over=way*(p.vz*q.u-p.vx*q.v),a=side+over*(k-.5),b=side+over*(k+.5);
-      this.list.push([forPerson,d-bike.nose,(a*b<=0?0:Math.min(Math.abs(a),Math.abs(b)))-bike.half-.22])
+      this.list.push([forPerson,d-bike.nose,(a*b<=0?0:Math.min(Math.abs(a),Math.abs(b),Math.abs(side+this.side)<q.half?beside(p,side,d):Infinity))-bike.half-.22])
     }
   }
   // Where a place lies on the street ahead: how far on, how far to the right of the rider's own line,

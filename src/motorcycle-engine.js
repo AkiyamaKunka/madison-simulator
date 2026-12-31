@@ -82,7 +82,9 @@ export class Engine{
       if(g!==gear){this.gear=g;this.gap=this.hold=0}
       return
     }
-    this.opened=pace>0?this.opened+dt:0;this.calm=pace?0:this.calm+dt;
+    this.opened=pace>0?this.opened+dt:0;
+    // Taps that hold a speed do not keep it from going up.
+    this.calm=pace<0||this.opened>roll?0:pace?this.calm:this.calm+dt;
     if(this.gap)return;
     const revs=this.revs(v,gear),lower=this.revs(v,gear-1);
     if(pace>0){
@@ -98,7 +100,7 @@ export class Engine{
     if(pace<0){if(slow||gear>2&&lower<redline*(.28-.22*pace))this.shift(gear-1);return}
     // Out of the highest revs, and up as it gets faster.
     const late=1+.6*clamp((this.pull-2.5)/3);
-    if(gear<gears&&this.calm>relax&&(revs>.6*redline||this.pull>-1.5&&v>up[gear]*late))this.shift(gear+1);
+    if(gear<gears&&this.calm>relax&&(revs>.6*redline||(this.pull>-1.5||v>up[gear]*1.2)&&v>up[gear]*late))this.shift(gear+1);
     else if(slow)this.shift(gear-1)
   }
   shift(gear){

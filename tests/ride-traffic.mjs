@@ -180,6 +180,25 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
   for(let t=0;t<9;t+=dt){steer(p,line,run,dt);least=Math.min(least,touching(s,it))}
   assert.equal(s.speed,0);assert.ok(least>.5&&least<4,`stops ${least} m from the truck`)
 }
+// Far ahead at full throttle it sees whoever stands in its lane, up and down a hill, and after a bend that
+// the rider cuts. It stops, or goes past with room to spare. A row of cars in the next lane of a one-way street does not slow it down much.
+{
+  const from=(name,x,z,length)=>{for(const q of net.pieces)if(q.name===name)for(const way of q.way?[q.way]:[1,-1]){const line=course(q,way,length);if(Math.hypot(line[0][0]-x,line[0][1]-z)<1.5)return line}};
+  const place=(line,far)=>{let d=0,i=1;for(;i<line.length&&d<far;i++)d+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);const [[a,b],[x,z]]=[line[i-2],line[i-1]],l=Math.hypot(x-a,z-b)||1;return {x,z,y:w.floor(x,z),dx:(x-a)/l,dz:(z-b)/l}};
+  for(const [name,x,z,far] of [['Regent Street',-1225,1018,300],['North Park Street',-60,638,420],['North Park Street',-62,519,420],['University Avenue',-2822,353,420],
+    ['Amherst Drive',-3414,-451,200]])for(const {id,nose,tail,half} of chosen)for(const what of ['cars','people']){
+    const line=from(name,x,z,far+80);assert.ok(line,name+' is gone');
+    const {dx,dz,...spot}=place(line,far),it=what==='cars'?{...spot,dx,dz,half:2.23,width:.954,speed:0}:{...spot,vx:0,vz:0};
+    const [s,p]=rider(...line[0],bearing(line),'moto',()=>({cars:[],people:[],[what]:[it]}),id),run={i:0};let most=0,least=9;
+    for(let t=0;t<30&&!(t>5&&p.forward<.05);t+=1/60){if(!steer(p,line,run,1/60,'KeyW'))break;most=Math.max(most,p.forward);least=Math.min(least,touching(s,it,half-tail,nose-half)-half)}
+    assert.ok(most>20,`${id} only reaches ${most} m/s on ${name}`);assert.ok(least>.3,`${id} comes within ${least} m of ${what} on ${name}`)
+  }
+  const q=net.pieces.filter(q=>q.name==='West Johnson Street'&&q.way&&q.half>5.3&&q.length>20).sort((a,b)=>a.a-b.a)[2],lane=2*q.half/Math.floor(q.half/1.75);
+  const line=course(q,q.way,900),aside=o=>line.map(([x,z],i)=>{const [a,b]=line[Math.max(0,i-1)],[c,d]=line[Math.min(line.length-1,i+1)],l=Math.hypot(c-a,d-b)||1;return [x-(d-b)/l*o,z+(c-a)/l*o]});
+  const own=aside(-lane),next=aside(0),row=[];for(let far=45;far<850;far+=45){const {x,z,y,dx,dz}=place(next,far);row.push({x,z,y,dx,dz,half:2.23,width:.954,speed:0})}
+  const [free,beside]=[[],row].map(cars=>{const [s,p]=rider(...own[0],bearing(own),'moto',()=>({cars,people:[]}),'racer'),run={i:0};let far=0;for(let t=0;t<12;t+=1/60){const {x,z}=s;if(!steer(p,own,run,1/60,'KeyW'))break;far+=Math.hypot(s.x-x,s.z-z)}return far});
+  assert.ok(beside>.7*free,`${beside} m past a row of cars, ${free} m without`)
+}
 // Whoever stands beside it does not hold it, not even two friends on both sides. Only someone in
 // front does. And turned on the spot beside the corner of a car, it never touches the car.
 {

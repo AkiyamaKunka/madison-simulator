@@ -159,6 +159,28 @@ for(const bike of BIKES){
     assert.deepEqual(gears(q,'KeyW',.2),[],id+' changes gear for a tap');hold(q,'Stick',2);assert.ok(Math.abs(q.ride.engine.gear-gear)<2);
     const more=gears(q,'KeyW',1.2);assert.ok(more.length>1&&more.every(([a,b])=>b===a-1),`${id} for more push: ${more}`)
   }
+  // Let go of W in town, it stays in its gear for a moment, then goes up and rolls.
+  for(const v of [20,30,40,60]){
+    const p=straight(id),e=p.ride.engine;hold(p,'KeyW',30,()=>p.forward<v*mph);const {gear}=e;
+    assert.deepEqual(gears(p,'',.5).filter(([a,b])=>b>a),[],`${id} goes up at once at ${v} mph`);
+    hold(p,'',1.2);const next=e.gear;assert.ok(next>gear||v*mph<e.up[gear]*1.3,`${id} rolls on in gear ${next} from ${v} mph`);
+    const more=gears(p,'',12);assert.ok(more.every(([a,b])=>b<a)||more.findLastIndex(([a,b])=>b>a)<=more.findIndex(([a,b])=>b<a),`${id} from ${v} mph: ${more}`)
+  }
+  // Tapping W to hold a speed, it rides in a gear for that speed and does not hunt.
+  for(const v of [25,35]){
+    const p=straight(id),e=p.ride.engine;hold(p,'KeyW',30,()=>p.forward<v*mph);
+    const ride=seconds=>{const list=[];for(let t=0;t<seconds;){const k=p.forward<v*mph?'KeyW':'',far=k?.2:.05;list.push(...gears(p,k,far));t+=far}return list};
+    ride(8);const list=ride(12);
+    assert.ok(e.gear>1&&e.revs(p.forward,e.gear)<.6*redline,`${id} taps along at ${v} mph in gear ${e.gear}`);
+    assert.ok(list.length<4,`${id} hunts at ${v} mph: ${list}`)
+  }
+  // Right behind a car nobody rides at high revs, however far W is open.
+  {
+    const p=straight(id),e=p.ride.engine,car={x:p.state.x,z:p.state.z-14,y:p.state.foot,dx:0,dz:-1,half:2.23,width:.954,speed:11};let revs=0;
+    p.ride.around=()=>({cars:[car],people:[]});
+    hold(p,'KeyW',18,t=>{car.z-=11/60;if(t>14)revs+=e.rpm/240});
+    near(p.forward,11,1,id+' keeps up with the car');assert.ok(e.gear>1&&revs<.4*redline,`${id} turns ${revs} in gear ${e.gear} behind a car`)
+  }
   // S squeezes: a touch at first, all the brakes can do after a second. It takes a little longer than Space.
   {
     const slow=(keys,wait)=>{const p=straight(id);p.forward=60*mph;hold(p,keys,wait);const v=p.forward;hold(p,keys,.1);return (v-p.forward)*10};

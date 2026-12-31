@@ -89,13 +89,14 @@ These are original courses for Madverse, inspired by [fleet racing on Lake Mendo
 - Hold **W** for full throttle. No speed limit holds you back, and the gears change by themselves. Regent Street, eastward from its west end, is long enough to get close to top speed.
 - **S** brakes, gently at first and fully after about a second. **Space** brakes hard at once. After a stop, hold **S** again to back up.
 - Steer with **A** and **D**. In a street corner that you enter below 30 mph, **W** eases off to get you round, unless you hold **Shift** too.
-- Press **C** to see the motorcycle and its rider from outside, and **7** to choose another one. That page lists all controls, also for a phone. The main ones show for three seconds whenever you get on.
+- Press **C**, or tap the standing person, to see the motorcycle and its rider from outside.
+- Press **7** or tap **Moto** once more to choose another one. That page also lists all controls. The main ones show for three seconds whenever you get on.
 
 They pull, brake and turn like the real ones, as far as makers and road tests tell:
 
 | Motorcycle | Power | 0–60 mph | Top speed | 60–0 mph | Turning circle |
 | --- | --- | --- | --- | --- | --- |
-| Kawasaki Ninja 650 KRT | 67 hp | 3.5 s | 120 mph | 132 ft\* | 5.6 m |
+| Kawasaki Ninja 650 KRT | 67 hp | 3.5 s\* | 120 mph | 132 ft\* | 5.6 m |
 | Honda Gold Wing Tour | 125 hp | 4.2 s\* | 112 mph | 127 ft | 6.8 m |
 | Ducati Panigale V4 R | 206 hp | 3.1 s\* | 186 mph\* | 129 ft\* | 7.3 m\* |
 | BMW S 1000 RR | 205 hp | 3.2 s | 188 mph | 125 ft | 6.9 m\* |
@@ -103,7 +104,7 @@ They pull, brake and turn like the real ones, as far as makers and road tests te
 
 \* Estimate, or the road test of a sister model. Power is at the crank. Times count from the first foot on, stops from fully applied brakes.
 
-The motorcycles keep to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to them. They brake by themselves for cars and people in their way, at dead ends and at the edge of the map. None of them turns on the spot: hold **A** or **D** at a stop to go round. On the map you get an arrow for now, without a route or **Follow**.
+The motorcycles keep to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to them. They brake by themselves for cars and people in their way, at dead ends and at the edge of the map. At full lean in a fast bend that can come too late. None of them turns on the spot: hold **A** or **D** at a stop to go round. On the map you get an arrow for now, without a route or **Follow**.
 
 The dash shows your speed, gear, revs, the limit and the time. The mirrors show the street behind you, and an imagined one on **Performance** and on slow computers. **Reduce motion** keeps the motorcycle upright and the view steady.
 
