@@ -33,6 +33,23 @@ ODbL 1.0. Some limits were corrected by hand from public City of Madison and
 UW–Madison pages, each named in scripts/road-rules.mjs. They are for play only
 and must not be used for real navigation.
 
+LIVE WEATHER
+
+Weather data by Open-Meteo.com, available under CC BY 4.0. The game requests it
+only when Season or Weather is set to Auto, the usual setting, and sends only
+campus coordinates. The report is simplified to a type of weather, cloud cover, fog and snow depth.
+https://open-meteo.com/
+https://creativecommons.org/licenses/by/4.0/
+
+STREET LAMPS
+
+Lamp positions are adapted from "City Maintained Street Lights - Luminaire" and
+"Utility Maintained Street Lights", City of Madison open data, downloaded
+December 31, 2026. Positions were moved to the curbs of the game's streets, and
+fixture heights are estimates. The City gives no warranty for its data.
+https://data-cityofmadison.opendata.arcgis.com/
+https://www.cityofmadison.com/policy/data
+
 CAMPUS DIRECTORY
 
 UW–Madison Office of the Registrar, Fall 2026 General Assignment Classroom

@@ -21,6 +21,7 @@ import {completeSignals,crossing,setSignalClock} from './signals.js';
 import {front as watersFront,watersPoint} from './district-waters-site.js';
 import {isStateRoad,onStateMall,stateHalfWidth,streetCenter} from './state-street.js';
 import {roadAlong,stopApproaches} from './stops.js';
+import {postRoadLamps,roadLamp} from './road-lamps.js';
 import {postMcdonalds} from './street-mcdonalds-site.js';
 
 // Local +z is forward. The moving bikes share their geometry with the ones
@@ -353,6 +354,7 @@ function renderProps(group,surface,lod,world,small){
       case 'bus_shelter': glass=shelter(m,o,lod,world); break;
       case 'touring': tourer(m,lod); break;
       case 'street_lamp': lantern(m,lod,o.side); break;
+      case 'road-lamp': roadLamp(m,lod); break;
       case 'traffic_signals': crossing(m,o,lod); break;
       case 'utility-pole': daytonPole(m,lod);break;
       case 'stop': stopSign(m); break;
@@ -455,6 +457,8 @@ function postStops(w,tiles,add){
 // Seat, tabletop or rim heights of the models below. Posts stay solid.
 const JUMPABLE={bench:.49,picnic_table:.81,waste_basket:1.07,bicycle_parking:1.05,
   bicycle_rental:1.05,'mall-pot':.48};
+// Room for people to pass a lamp post on a walk.
+const LAMP_CLEARANCE=.4;
 function gather(w){
   const tiles=new Grid(52),banners=new Grid(38);
   let serial=482;
@@ -550,6 +554,7 @@ function gather(w){
   if(w.daytonPole)add('utility-pole',606.49,582.66,-.781);
   if(w.buildings.some(b=>b[0]===484383229&&b[6]?.[0]?.length===52))musicSeats(tiles,add);
   parkAlongStreets(w,tiles);
+  postRoadLamps(w,tiles,add,(x,z)=>clearOfTraffic(w,x,z,LAMP_CLEARANCE,true));
   return tiles
 }
 

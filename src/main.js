@@ -10,7 +10,7 @@ import {Fishing} from './fishing.js';
 import {tripStop} from './fishing-trip.js';
 import {decorate,icon,$,all,showPage} from './interface.js';
 import {PLACES} from './places.js';
-import {shoreName} from './waterfront-place.js';
+import {shoreName,waterModesVisible,WATER_MODE_RANGE} from './waterfront-place.js';
 import {dist,closest,clamp} from './geo.js';
 import {Friends} from './room-ui.js';
 import {holdToTalk,TALK_CODE} from './voice-keys.js';
@@ -33,6 +33,10 @@ import {Counters} from './counters.js';
 import {VENUES,VENUE_BY_ID} from './dining.js';
 import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
+import {ClimateSession} from './climate-session.js';
+import {climateNote,clockLabel,sceneryLink} from './climate-panel.js';
+import {TIMES,WEATHERS,choice} from './climate.js';
+import {SEASONS} from './seasons.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
@@ -62,7 +66,9 @@ let seen,stored={};
 try{stored=JSON.parse(seen=localStorage.getItem(prefs))||{}}catch{}
 const link=new URLSearchParams(location.search);
 let pendingPerf=profiling&&link.get('perf')==='1';
-const requestedLight=link.get('light');
+// Saves from before the time of day had more than two choices.
+const savedTime=choice(TIMES,stored.time??(stored.afternoon===true?'afternoon':undefined),'auto');
+const savedSeason=choice(SEASONS,stored.season,'auto'),savedWeather=choice(WEATHERS,stored.weather,'auto');
 // Let a visitor sample High from a direct link on one device without
 // overwriting the quality they chose for subsequent ordinary visits.
 let savedQuality=['0','1','2'].includes(stored.quality)?stored.quality:'auto';
@@ -77,12 +83,16 @@ if(invited){
   if(link.has('start'))guestDefaults.origin=stored.origin;
   if(link.has('mode'))guestDefaults.mode=stored.mode;
   if(link.has('bike'))guestDefaults.bike=stored.bike;
-  if(link.has('light'))guestDefaults.afternoon=stored.afternoon===true;
+  if(link.has('light')){guestDefaults.time=savedTime;guestDefaults.afternoon=stored.afternoon===true}
+  if(link.has('season'))guestDefaults.season=savedSeason;
+  if(link.has('weather'))guestDefaults.weather=savedWeather;
   if(link.has('piers'))guestDefaults.summerPiers=usualPiers
 }
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
 const settings={
-  afternoon:requestedLight==='afternoon'||(requestedLight!=='morning'&&stored.afternoon===true),
+  time:choice(TIMES,link.get('light'),savedTime),
+  season:choice(SEASONS,link.get('season'),savedSeason),
+  weather:choice(WEATHERS,link.get('weather'),savedWeather),
   summerPiers:invitedPiers(location)??usualPiers,
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
@@ -95,10 +105,14 @@ const settings={
   bgVolume:Number.isFinite(stored.bgVolume)?clamp(stored.bgVolume,0,1):1,
   voiceVolume:Number.isFinite(stored.voiceVolume)?clamp(stored.voiceVolume,0,2):1
 };
+const climate=new ClimateSession(settings,()=>updateScenery());
+// Which of the two baked lights suits the sun. Invitations and older saves use it.
+settings.afternoon=climate.read().afternoon;
 const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 // Cars are taken where they stand, so 'car' is no travel button or start.
 const MODES=['walk','bike','recumbent','kayak','sail'];
+const LAND_MODES=['walk','bike','recumbent'];
 // B goes round these five and still steps ashore from a boat. The motorcycle has its own key.
 const allModes=[...MODES,'moto'];
 const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','Enter','Slash']);
@@ -124,7 +138,7 @@ const initialMode=initialTrip?initialTrip.mode:initialRace?'sail':initialVisit||
   initialFlock?(onLand(linkedMode)?linkedMode:'walk'):
   allModes.includes(linkedMode)?linkedMode:initialCast?'walk':stored.mode;
 const state={
-  ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:allModes.includes(initialMode)?initialMode:'walk',bike:settings.bike,
+  ...origin,speed:0,target:null,afternoon:settings.afternoon,scenery:sceneryLink(settings),mode:allModes.includes(initialMode)?initialMode:'walk',bike:settings.bike,
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false,settings.bgVolume);
@@ -183,6 +197,23 @@ const invitations=gameIds.map(id=>{
 });
 let lastDraw=0,lastTick=0,lastInfo=0,queued=0,toastTimer,hintTimer,touch=isTouch;
 let discovery=0,landing=null,viewHinted=false;
+let waterModesShown=true,waterCheckX=Infinity,waterCheckZ=Infinity,waterCheckMode='',waterCheckInside=null;
+const hudModes=$('#hud .modes');
+const hudKayakBtn=$('#hud .modes [data-do="kayak"]');
+const hudSailBtn=$('#hud .modes [data-do="sail"]');
+function syncWaterModes(force=false){
+  const w=game?.world;
+  if(!w)return;
+  const inside=game.interior||null;
+  if(!force&&state.mode===waterCheckMode&&inside===waterCheckInside&&dist(state.x,state.z,waterCheckX,waterCheckZ)<=3)return;
+  waterCheckX=state.x;waterCheckZ=state.z;waterCheckMode=state.mode;waterCheckInside=inside;
+  const show=waterModesVisible(w,state,inside,waterModesShown);
+  if(show===waterModesShown)return;
+  waterModesShown=show;
+  hudModes.classList.toggle('land-only',!show);
+  hudKayakBtn.hidden=!show;
+  hudSailBtn.hidden=!show
+}
 const active=()=>view==='game'||view==='photo';
 const flying=()=>!!game?.drone?.flying;
 const flash=$('#toast'),hint=$('#hint');
@@ -243,6 +274,10 @@ function mode(to){
     if(to!=='sail')race?.stop();
     // Without a street in reach nothing changes, except that a boat still lands.
     if(riding&&!player.ride.mount(state))return isAfloat(prev)?mode('walk'):undefined;
+    if(isAfloat(to)&&!isAfloat(prev)&&player&&active()&&!waterModesVisible(game?.world,state,game?.interior,waterModesShown)){
+      toast(`Move within ${WATER_MODE_RANGE} m of Lake Mendota to ${to==='sail'?'sail':'kayak'}`,2400,'Waves');
+      return
+    }
     if(!onLand(to)&&state.target?.bird)target(null);
     if(wheeled&&player&&active()&&!isAfloat(prev)&&!player.makeRoomForCycle(to)){
       toast('Step into a wider space to ride',2400,'Footprints');return
@@ -298,7 +333,8 @@ function mode(to){
   rides?.show(to==='moto',horn);
   hud.classList.toggle('sail',to==='sail');
   if(to==='sail'&&active())helm?.update();
-  hud.classList.toggle('kayak',to==='kayak')
+  hud.classList.toggle('kayak',to==='kayak');
+  syncWaterModes(true)
 }
 function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
@@ -386,7 +422,10 @@ async function prepare(startsInside=!!initialVisit){
   if(booting)return booting;
   booting=(async()=>{
     try{
-      game=await new Runtime(canvas,state,settings,audio,toast).prepare(startsInside);
+      followMadison();
+      const runtime=new Runtime(canvas,state,settings,audio,toast);
+      runtime.outlook=climate.read();
+      game=await runtime.prepare(startsInside);
       player=game.player;
       atlas=new Atlas(game.world,{
         destinations:VENUES,onTravel:travel,onGame:id=>startActivity(id,'map'),
@@ -462,30 +501,60 @@ async function prepare(startsInside=!!initialVisit){
   return booting
 }
 let sunlightUpdate,lightChange=0;
-async function changeSunlight(select){
-  const change=++lightChange,enabled=select.value==='afternoon';
+const CLIMATE_FIELDS={season:'season',weather:'weather',sunlight:'time'};
+async function applyScenery(scene){
+  await prepare();
+  if(problem)throw problem;
+  await game.setOutlook(scene)
+}
+function noteScenery(scene){
+  settings.afternoon=state.afternoon=scene.afternoon;
+  state.scenery=sceneryLink(settings)
+}
+async function changeClimate(select){
+  const change=++lightChange,field=CLIMATE_FIELDS[select.id],prior=settings[field];
   const info=$('#sunlight-status');
-  settings.afternoon=enabled;
-  if(info)info.textContent='Changing light…';
+  settings[field]=select.value;
+  if(info)info.textContent='Changing the scene…';
   select.disabled=true;
+  climate.tick();
   try{
-    if(booting){
-      await prepare();
-      if(problem)throw problem;
-      await game.setAfternoon(enabled)
-    }
+    const scene=climate.read();
+    // Before the campus loads, a choice is saved at once.
+    if(booting)await applyScenery(scene);
+    persist(field);
     if(change!==lightChange)return;
-    settings.afternoon=state.afternoon=enabled;
-    persist('afternoon');
+    noteScenery(scene);
+    if(field==='time')persist('afternoon');
     if(info)info.textContent=''
   }catch(error){
     if(change!==lightChange)return;
-    settings.afternoon=state.afternoon=game?.light?.afternoon??false;
-    select.value=state.afternoon?'afternoon':'morning';
+    settings[field]=select.value=prior;
     if(info)info.textContent='Could not load that sky. Check your connection and try again.';
-    console.warn('Lighting change was cancelled.',error)
-  }finally{select.disabled=false}
+    console.warn('Scenery change was cancelled.',error)
+  }finally{select.disabled=false;showClock()}
 }
+// A sky that fails to load on its own is tried again at the next change.
+async function updateScenery(){
+  try{
+    const scene=climate.read();
+    if(booting)await applyScenery(scene);
+    noteScenery(scene)
+  }catch(error){console.warn('Scenery did not update.',error)}
+  showClock()
+}
+function showClock(){
+  const now=new Date();
+  $('#clock').textContent=clockLabel(climate,now);
+  const note=panel.querySelector('#climate-note');
+  if(note)note.textContent=climateNote(climate,now)
+}
+const CLOCK_CHECK=5000;
+// The title page asks no one for the weather. It waits for the campus or Settings.
+let outdoors=false;
+function followMadison(){outdoors=true;climate.tick();showClock()}
+setInterval(()=>{if(!document.hidden&&outdoors)followMadison()},CLOCK_CHECK);
+showClock();
 async function enter(site,i=-1,peer,others){
   if(!site||view==='loading'||backToSeat())return false;
   if(state.mode==='car')mode('walk');
@@ -804,7 +873,7 @@ function leaveVehicle(){
   if(bus.riding){bus.leave();game.cutView()}
   cars.reset();
   if(state.mode==='car')mode('walk');
-  refreshBus();refreshCar();
+  refreshBus();refreshCar();syncWaterModes(start);
   toast('Parked before joining multiplayer',3200,'UsersRound');
   return true
 }
@@ -1012,7 +1081,7 @@ function telemetry(start=false){
     if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
   }
   if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
-  refreshBus();refreshCar();
+  refreshBus();refreshCar();syncWaterModes(start);
   const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?'Memorial Union Terrace':areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
@@ -1156,6 +1225,7 @@ function popup(name,error){
   if(view==='game'){view='pause';stop()}
   panelName=name;
   showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
+  if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
   if(name==='options')rayOptions()
@@ -1404,7 +1474,7 @@ const updateVolumeSlider=(target,commit)=>{
 panel.addEventListener('input',e=>updateVolumeSlider(e.target,false));
 panel.addEventListener('change',e=>{
   updateVolumeSlider(e.target,true);
-  if(e.target.id==='sunlight')sunlightUpdate=changeSunlight(e.target);
+  if(Object.hasOwn(CLIMATE_FIELDS,e.target.id))sunlightUpdate=changeClimate(e.target);
   if(e.target.id==='rays'){
     settings.rays=savedRays=e.target.value;persist();game?.apply()
   }
@@ -1513,7 +1583,10 @@ window.addEventListener('keydown',e=>{
     else if(key==='Digit4')mode('kayak');
     else if(key==='Digit5')mode('sail');
     else if(key==='Digit7')dispatch('moto');
-    else mode(MODES[(MODES.indexOf(state.mode)+1)%MODES.length]);
+    else{
+      const cycle=waterModesShown?MODES:LAND_MODES;
+      mode(cycle[(cycle.indexOf(state.mode)+1)%cycle.length])
+    }
     return
   }
   if(view==='title'){

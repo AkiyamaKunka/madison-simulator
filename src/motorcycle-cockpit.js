@@ -225,10 +225,10 @@ void main(){
     c=mix(c,mirrored(around(r,sh,.25),red),.07+.50*fres)+shine*sh*(.62*pow(a,170.)+.06*pow(a,22.));
   }else if(id==15.){
     float real=at.x>0.?rearShown.x:rearShown.y;
-    c=real<1.?behind(normalize(r),sh):vec3(0.);
+    c=real<1.?climateLit(behind(normalize(r),sh),pos):vec3(0.);
     if(real>0.)c=mix(c,rearward(r,at.x>0.),real);
     c=ownArm(c,at,sh);
-    c=mix(c,vec3(.70,.76,.82),.06);
+    c=mix(c,vec3(.70,.76,.82)*climateTone(),.06);
     vec2 q=abs(uv-.5);
     c*=1.-.35*smoothstep(.43,.50,max(q.x,q.y));
   }else if(id==17.){
@@ -249,7 +249,10 @@ void main(){
   if(!cloth&&id!=17.&&id!=15.&&id!=1.)ao*=mix(.42,1.,smoothstep(shade.x,shade.y,at.y));
   c*=ao;
   c/=1.+max(vec3(0.),c-.87)*.87;
-  gl_FragColor=vec4(c,1.);
+  // The dash has its own light.
+  if(id==17.)nightGlow=c*.5;
+  // The street in a mirror was already lit for this hour.
+  gl_FragColor=vec4(id==15.?c:climateLit(c,pos),1.);
 }`;
 // A curved sheet of clear plastic. Only its edge and its sheen can be seen.
 const pane=scene+`
@@ -275,7 +278,7 @@ void main(){
     float dark=max(smoothstep(.16,.18,-vUv.y),smoothstep(.03,.07,fwidth(vUv.y)));
     c=mix(vec3(.62,.67,.68)*(.55+.45*sh)+glare()*sh*.3*pow(a,20.),vec3(.12,.14,.15),dark);alpha=.85;
   }
-  gl_FragColor=vec4(c,min(.92,alpha));
+  gl_FragColor=vec4(climateLit(c,pos),min(.92,alpha));
 }`;
 
 export class MotorcycleCockpit{
