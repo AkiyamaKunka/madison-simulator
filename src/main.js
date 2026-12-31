@@ -14,7 +14,7 @@ import {PLACES} from './places.js';
 import {shoreName,waterModesVisible,WATER_MODE_RANGE} from './waterfront-place.js';
 import {dist,closest,clamp} from './geo.js';
 import {Friends} from './room-ui.js';
-import {holdToTalk,TALK_CODE} from './voice-keys.js';
+import {toggleMicKey} from './voice-keys.js';
 import {worldAvailable,worldEndpoint} from './world.js';
 import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
@@ -36,7 +36,7 @@ import {Pocket} from './pocket.js';
 import {Runtime} from './runtime.js';
 import {ClimateSession} from './climate-session.js';
 import {climateNote,climatePopover,clockIcon,clockLabel,sceneryLink} from './climate-panel.js';
-import {DEFAULT_CLIMATE,TIMES,WEATHERS,choice} from './climate.js';
+import {ENABLE_SEASON_WEATHER,DEFAULT_CLIMATE,TIMES,WEATHERS,choice} from './climate.js';
 import {SEASONS} from './seasons.js';
 import {Outdoors} from './audio.js';
 import {travelSpeed} from './travel-speeds.js';
@@ -44,6 +44,7 @@ import {isAfloat} from './sailing-rules.js';
 import {SailingPanel} from './sailing-panel.js';
 import {DronePanel} from './drone-panel.js';
 import {RidePanel} from './ride-panel.js';
+import {VehicleRadio} from './vehicle-radio.js';
 import {defaultCharacter,isCharacter} from './characters.js';
 import {markCharacter,readName} from './character-panel.js';
 import {bikeOf,isBike} from './motorcycle-garage.js';
@@ -78,7 +79,8 @@ const rayChoice=s=>['on','off','auto'].includes(s)?s:null;
 let savedRays=rayChoice(stored.rays)||'auto';
 // Joining a room can set the scene for this visit. Keep the guest's
 // own defaults on autosaves until they make a choice for that field.
-const guestDefaults={};
+// Keep past choices in storage while the controls are paused.
+const guestDefaults=ENABLE_SEASON_WEATHER?{}:{season:savedSeason,weather:savedWeather};
 const usualPiers=stored.summerPiers!==false;
 const invited=!!invitation(location.hash);
 if(invited){
@@ -93,8 +95,8 @@ if(invited){
 const requestQuality=new Map([['auto','auto'],['performance','0'],['balanced','1'],['high','2']]);
 const settings={
   time:choice(TIMES,link.get('light'),savedTime),
-  season:choice(SEASONS,link.get('season'),savedSeason),
-  weather:choice(WEATHERS,link.get('weather'),savedWeather),
+  season:ENABLE_SEASON_WEATHER?choice(SEASONS,link.get('season'),savedSeason):DEFAULT_CLIMATE.season,
+  weather:ENABLE_SEASON_WEATHER?choice(WEATHERS,link.get('weather'),savedWeather):DEFAULT_CLIMATE.weather,
   summerPiers:invitedPiers(location)??usualPiers,
   reduce:stored.reduce??matchMedia('(prefers-reduced-motion:reduce)').matches,
   rays:rayChoice(link.get('rt'))??savedRays,
@@ -144,6 +146,7 @@ const state={
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false,settings.bgVolume);
+const radio=new VehicleRadio(hud,audio,canvas,()=>friends?.chat?.close());
 // The motorcycle in the save as this tab last knew it.
 let savedBike=stored.bike;
 // Every open tab writes this save, so a tab catches up before a change or a save.
@@ -245,6 +248,7 @@ function firstWalk(){
   hintTimer=setTimeout(hintOff,7400)
 }
 function sound(){
+  radio.sync();
   const b=action('sound');b.setAttribute('aria-pressed',String(audio.enabled));
   b.title=audio.enabled?'Mute sound':'Enable sound';b.innerHTML=icon(audio.enabled?'Volume2':'VolumeX');
   panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled));
@@ -332,6 +336,7 @@ function mode(to){
   const bell=$('#speed button'),horn=to==='car';
   bell.title=horn?'Sound the horn (R)':'Ring bell (R)';bell.setAttribute('aria-label',horn?'Sound the horn':'Ring bike bell');
   hud.classList.toggle('driving',horn);
+  radio.vehicle(view==='game'&&!flying()&&to);
   hud.classList.toggle('bike',wheeled||horn||isAfloat(to)||to==='moto');
   rides?.show(to==='moto',horn);
   hud.classList.toggle('sail',to==='sail');
@@ -341,9 +346,9 @@ function mode(to){
 }
 function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
+  radio.vehicle(false);
   friends?.chat?.close();
   friends?.gestures.reset();
-  friends?.voice?.setPtt(false);
   game?.snack?.quiet();
   game?.fishing?.suspend();
   cancelGuide();
@@ -393,7 +398,7 @@ async function joinWorld(){
   })
 }
 function screen(to,{unavailable=false}={}){
-  if(to!=='game'){friends?.chat?.close();closeClimateMenu()}
+  if(to!=='game'){radio.vehicle(false);friends?.chat?.close();closeClimateMenu()}
   photoSession.reset();
   view=to;title.hidden=to!=='title';hud.hidden=to!=='game';
   $('#photo').hidden=to!=='photo';$('#tools').hidden=to==='photo';
@@ -477,7 +482,7 @@ async function prepare(startsInside=!!initialVisit){
       if(game.cars){
         const talk=new CarTalk(hud);
         Object.assign(game.cars,{talk,board:()=>mode('car'),say:(text,where)=>talk.say(text,where),
-          honked:({first})=>{if(first)toast('Someone behind you honks',1900,'CarFront')}})
+          honked:({first,red})=>{if(first)toast(red?'You ran a red light · Someone had to brake for you':'Someone behind you honks',red?2600:1900,'CarFront')}})
       }
       indoors.actions.append(...invitations.map(g=>g.button),hotdogBtn,busButton,carButton);
       friends.roomName=id=>findSite(id)?.name;
@@ -577,7 +582,7 @@ function noteScenery(scene){
   state.scenery=sceneryLink(settings)
 }
 async function setClimate(field,value){
-  if(!field||settings[field]===value)return;
+  if(!field||(!ENABLE_SEASON_WEATHER&&field!=='time')||settings[field]===value)return;
   const change=++lightChange,prior=settings[field];
   const select=panel.querySelector('#'+CLIMATE_SELECT[field]);
   const setStatus=text=>{
@@ -1124,6 +1129,7 @@ function flightTelemetry(){
   pilot.update(drone);atlas.draw(at);audio.update({...at,mode:'walk'},player.sail,game?.hotdog?.sourcePosition(),false)
 }
 function telemetry(start=false){
+  radio.vehicle(!flying()&&state.mode);
   if(flying()){
     for(const {button} of invitations)button.hidden=true;
     carButton.hidden=true;
@@ -1299,7 +1305,7 @@ function popup(name,error){
   if(name==='chat'&&friends?.chat){
     if(panelName)dismiss();
     if(view==='game'){
-      unlock();
+      unlock();radio.open(false);
       friends.chat.mount()
     }
     return
@@ -1308,7 +1314,7 @@ function popup(name,error){
   if(panelName==='bug'&&name!=='bug'){disposeBugReport?.();disposeBugReport=null;bugReport=null}
   if(view==='game'){view='pause';stop()}
   panelName=name;
-  showPage(name,{origin,settings,audio,touch,area,error,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
+  showPage(name,{origin,settings,audio,touch,area,error,canStartHunt:name==='activities'&&friends?.hunt?.canStart,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
   if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
@@ -1442,6 +1448,12 @@ function dispatch(what){
     case 'play':travel();break;
     case 'online':if(view==='title'&&!$('#play-online').disabled)popup('online');break;
     case 'join-world':joinWorld();break;
+    case 'start-prop-hunt':
+      if(panelName==='activities'){
+        dismiss();
+        friends?.hunt?.start()
+      }
+      break;
     case 'door':doorway();break;
     case 'bags':case 'bowling':case 'fieldgoal':playLocal(what);break;
     case 'pool':playPool();break;
@@ -1637,11 +1649,13 @@ window.addEventListener('keydown',e=>{
     if(key==='Escape'||key==='KeyM'){e.preventDefault();if(!e.repeat)atlas.close()}
     return
   }
+  if(view==='game'&&!flying()&&!friends?.chat?.open&&radio.key(e))return;
   if(e.target instanceof HTMLInputElement&&e.target!==friends?.chat?.input&&key!=='Escape'&&key!=='KeyP'&&key!=='Enter')return;
   if(key==='Slash'&&!e.shiftKey&&!e.repeat&&view==='game'&&friends?.chat){
     e.preventDefault();dispatch('chat');return
   }
-  if(view==='game'&&holdToTalk(e,friends?.voice))return;
+  const sailing=active()&&!flying()&&state.mode==='sail';
+  if(view==='game'&&!sailing&&toggleMicKey(e,friends?.voice))return;
   if(flying()&&view==='game'&&!motionKeys.has(key)&&!FLIGHT_KEYS.has(key)&&e.key!=='?')return;
   if(!flying()&&game?.fishing?.key(e))return;
   if((key==='Enter'||key==='Space')&&e.target.closest('button,a[href]'))return;
@@ -1656,7 +1670,6 @@ window.addEventListener('keydown',e=>{
   if(view==='game'&&!flying()&&state.mode==='walk'&&key==='Space'){
     e.preventDefault();if(!e.repeat)jump();return
   }
-  const sailing=active()&&!flying()&&state.mode==='sail';
   if(active()&&(motionKeys.has(key)||sailing&&(key==='KeyZ'||key==='KeyX'))){
     e.preventDefault();
     if(!e.repeat){
@@ -1732,14 +1745,12 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>{
-  if(e.code===TALK_CODE)friends?.voice?.setPtt(false);
   game?.fishing?.keyUp(e);
   if(player?.keys.has(e.code)){physics(performance.now());player.keys.delete(e.code)}
 });
 window.addEventListener('storage',()=>flock?.refresh());
 window.addEventListener('pageshow',()=>flock?.refresh());
 window.addEventListener('blur',()=>{
-  friends?.voice?.setPtt(false);
   if(view==='game'&&race?.run&&!race.run.finished)popup('pause');
   else{cancelGuide();player?.stop()}
 });
@@ -1747,7 +1758,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&view==='game'&&race?.run&&!race.run.finished)popup('pause');
   friends?.gestures.reset();
   friends?.voice?.syncAudioState();
-  audio.fade();player?.stop();lastTick=lastDraw=performance.now();
+  audio.fade();radio.sync();player?.stop();lastTick=lastDraw=performance.now();
   if(profiling)game?.perf?.resetPacing();
   photoSession.reset();
   if(!document.hidden&&active()&&!queued)queued=requestAnimationFrame(update)
