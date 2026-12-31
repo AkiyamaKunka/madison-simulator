@@ -892,7 +892,7 @@ function useCar(){
   return !!kind
 }
 function changeView(){
-  if(view!=='game'||flying()||state.mode==='sail'||state.mode==='moto')return;
+  if(view!=='game'||flying()||state.mode==='sail')return;
   if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
   hintOff();
   if(state.mode==='hotdog'){
@@ -1417,6 +1417,8 @@ panel.addEventListener('change',e=>{
 $('#zoom').addEventListener('input',e=>setZoom(e.target.value));
 canvas.addEventListener('wheel',e=>{
   if(view==='photo'){e.preventDefault();setZoom(zoom*Math.exp(-.00152*e.deltaY))}
+  // Closer to the motorcycle, or further away from it.
+  else if(view==='game'&&state.mode==='moto'&&game.thirdPerson.active){e.preventDefault();game.thirdPerson.scale(Math.exp(.0012*e.deltaY))}
 },{passive:false});
 document.addEventListener('fullscreenchange',fullIcon);
 window.addEventListener('keydown',e=>{
