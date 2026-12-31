@@ -16,7 +16,7 @@ const small=(w,h,what)=>{
   // The hint goes after seven seconds.
   if(what.includes('hint')&&(w>h?h<=390:chat&&w<665))return true;
   if(room&&w>665&&(chat&&h<680||h<540&&what.includes('hint')))return true;
-  return w<h?w<665&&h<730&&chat:h<540?w<790?chat||nav:chat&&what!=='chat':
+  return w<h?w<665&&h<730&&chat:h<540?w<790?chat||nav:chat&&(w<850||what!=='chat'):
     h<680&&chat&&nav
 };
 const errors=[],problems=[];let count=0;

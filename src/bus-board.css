@@ -41,6 +41,7 @@ body:has(dialog[open],#photo:not([hidden])) #bus-card{display:none}
 }
 @media(max-height:680px){
   #bus-card header small{display:none}
+  #bus-card :is(ul,p){margin-block:3px}
   #hud:has(#chat-preview:not([hidden])) #bus-card li:nth-child(n+3),
   #hud:has(#chat-preview:not([hidden])):has(#nav:not([hidden])) #bus-card{display:none}
 }

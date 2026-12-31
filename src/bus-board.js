@@ -195,7 +195,7 @@ export class StopCard{
   constructor(net,hud=globalThis.document?.querySelector('#hud')){
     this.net=net;this.hud=hud;this.stop=null;this.second=-1e9;this.x=this.z=0;
     if(!hud)return;           // checks without a page read this file too
-    import('./bus-board.css');
+    import('./bus-board.css').then(()=>{this.styled=true});
     this.card=document.createElement('section');this.card.id='bus-card';
     this.card.hidden=true;this.card.setAttribute('aria-label','Bus stop');
     // Screen readers hear the stop once and then each bus that opens its doors.
@@ -206,7 +206,7 @@ export class StopCard{
    *  the duties of the stored day and the buses near by. */
   update(at,{clock,duties,near=[]}){
     const {second,date}=clock,time=second-this.second,{x,z}=at;
-    if(!this.hud||time>=0&&time<.3)return;
+    if(!this.styled||time>=0&&time<.3)return;
     const speed=hypot(x-this.x,z-this.z)/max(.3,abs(time));
     Object.assign(this,{second,x,z});
     const stop=duties.length&&!near.some(b=>b.ridden)?this.find(speed):null;
@@ -219,13 +219,18 @@ export class StopCard{
     this.fit();
     this.speak(t)
   }
-  /** Leaves out the last buses, or the whole card, where it would lie on what
-   *  the visitor needs below it. */
+  /** Moves the card below a long name of the place and the clock. Leaves out
+   *  the last buses, or the whole card, where it would lie on what the visitor
+   *  needs below it. */
   fit(){
     const {card,hud}=this,rows=[...card.querySelectorAll('li')],box=o=>o.getBoundingClientRect();
     for(const r of rows)r.style.display='';
-    const {left,right}=box(card),low=min(...[...hud.querySelectorAll('.modes,#hint.visible,#chat-preview')]
-      .map(box).filter(o=>o.width&&o.left<right&&o.right>left).map(o=>o.top));
+    card.style.marginTop='';
+    const {left,right,top}=box(card),near=list=>[...hud.querySelectorAll(list)]
+      .map(box).filter(o=>o.width&&o.left<right&&o.right>left);
+    const over=max(...near('.location,#clock-toggle').map(o=>o.bottom+8-top));
+    if(over>0)card.style.marginTop=over+'px';
+    const low=min(...near('.modes,#hint.visible,#chat-preview').map(o=>o.top));
     while(rows.length>1&&box(card).bottom>low)rows.pop().style.display='none';
     card.hidden=box(card).bottom>low
   }
