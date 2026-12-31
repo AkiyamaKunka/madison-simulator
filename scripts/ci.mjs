@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const suites={
   perf:{node:'perf-probe',browser:'perf-hud'},
-  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout'},
+  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout voice-spatial voice-consent voice-range voice-keys voice-link',browser:'voice-rtc'},
   rayCover:{browser:'ray-cover'},
   chat:{browser:'chat-bubbles'},
   gestures:{node:'room-dance room-wave room-stride dance-view',browser:'gestures'},
@@ -58,6 +58,7 @@ const rules=[
   [/^src\/bowling[.-]/, 'bowling'],
   [/^src\/bags[.-]/, 'bags'],
   [/^src\/(room-ui\.|room-avatars\.)/, 'rooms chat layout gestures'],
+  [/^src\/voice([.-]|$)/, 'world rooms chat layout'],
   [/^src\/(world-chat\.|chat-|player-profile\.)/, 'rooms chat layout'],
   [/^src\/(gestures\.|room-(dance|pose|stride)\.|dance-view\.|drone-pilot\.)/, 'gestures rooms travel'],
   [/^src\/(room-|friend-room\.)/, 'rooms'],
@@ -154,7 +155,7 @@ export function testJobs({node,browser,portable}){
     {name:'Lake and controls',node:'',browser:'',portable:false}
   ];
   for(const test of tests){
-    const group=['recumbent','ray-shaders','facade-fallback','optics','leaf-lighting','visitor-grip','ray-cover','flamingo-layout','indoor-layout'].includes(test)?groups[2]:
+    const group=['voice-rtc','recumbent','ray-shaders','facade-fallback','optics','leaf-lighting','visitor-grip','ray-cover','flamingo-layout','indoor-layout'].includes(test)?groups[2]:
       ['kayak','vehicle-layout','regatta-map','sailing-layout','launch-pad-dom','directory-ui','two-tabs'].includes(test)?groups[3]:groups[1];
     group.browser+=(group.browser?' ':'')+test
   }

@@ -13,6 +13,7 @@ import {PLACES} from './places.js';
 import {shoreName} from './waterfront-place.js';
 import {dist,closest} from './geo.js';
 import {Friends} from './room-ui.js';
+import {holdToTalk,TALK_CODE} from './voice-keys.js';
 import {worldAvailable,worldEndpoint} from './world.js';
 import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
@@ -202,7 +203,8 @@ function firstWalk(){
 function sound(){
   const b=action('sound');b.setAttribute('aria-pressed',String(audio.enabled));
   b.title=audio.enabled?'Mute sound':'Enable sound';b.innerHTML=icon(audio.enabled?'Volume2':'VolumeX');
-  panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled))
+  panel.querySelector('[data-do="sound"]')?.setAttribute('aria-checked',String(audio.enabled));
+  friends?.voice?.syncAudioState()
 }
 function motion(){
   document.body.classList.toggle('still',settings.reduce);
@@ -283,6 +285,7 @@ function unlock(){if(document.pointerLockElement)document.exitPointerLock?.()}
 function stop(){
   friends?.chat?.close();
   friends?.gestures.reset();
+  friends?.voice?.setPtt(false);
   game?.snack?.quiet();
   game?.fishing?.suspend();
   cancelGuide();
@@ -1401,6 +1404,7 @@ window.addEventListener('keydown',e=>{
   if(key==='Slash'&&!e.shiftKey&&!e.repeat&&view==='game'&&friends?.chat){
     e.preventDefault();dispatch('chat');return
   }
+  if(view==='game'&&holdToTalk(e,friends?.voice))return;
   if(flying()&&view==='game'&&!motionKeys.has(key)&&!FLIGHT_KEYS.has(key)&&e.key!=='?')return;
   if(!flying()&&game?.fishing?.key(e))return;
   if((key==='Enter'||key==='Space')&&e.target.closest('button,a[href]'))return;
@@ -1487,18 +1491,21 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>{
+  if(e.code===TALK_CODE)friends?.voice?.setPtt(false);
   game?.fishing?.keyUp(e);
   if(player?.keys.has(e.code)){physics(performance.now());player.keys.delete(e.code)}
 });
 window.addEventListener('storage',()=>flock?.refresh());
 window.addEventListener('pageshow',()=>flock?.refresh());
 window.addEventListener('blur',()=>{
+  friends?.voice?.setPtt(false);
   if(view==='game'&&race?.run&&!race.run.finished)popup('pause');
   else{cancelGuide();player?.stop()}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&view==='game'&&race?.run&&!race.run.finished)popup('pause');
   friends?.gestures.reset();
+  friends?.voice?.syncAudioState();
   audio.fade();player?.stop();lastTick=lastDraw=performance.now();
   if(profiling)game?.perf?.resetPacing();
   photoSession.reset();
