@@ -84,13 +84,18 @@ export class Ride{
     return all
   }
   // Who is about on this level. Nobody on a bridge above or a street below is in the way. Whoever stands
-  // on the ground further up or down a hill is, but not under a bridge. All of them count on the street ahead, and those that are
+  // on the ground further up or down a hill is. All of them count on the street ahead, and those that are
   // returned close by.
   lookout(){
     const {state:{x,z,foot},forward,world}=this.player,{cars,people}=this.scan(),close=80+Math.abs(forward);
     const level=({x:a,z:b,y=foot})=>{
       const d=Math.hypot(a-x,b-z),up=Math.abs(y-foot);
-      return up<2.5+.05*d||d>20&&up<.15*d&&bridgeDeck(a,b)===null&&Math.abs(y-world.floor(a,b))<1.5
+      if(up<2.5)return true;
+      const deck=bridgeDeck(a,b),ground=world.floor(a,b);
+      if(deck===null)return up<2.5+.05*d||d>20&&up<.15*d&&Math.abs(y-ground)<1.5;
+      // At a bridge the rider is on one of the two levels, and they are on the other one.
+      const over=Math.abs(y-deck)<Math.abs(y-ground);
+      return up<2.5+.05*d&&Math.abs(foot-(over?ground:deck))>2.5
     },here=({x:a,z:b})=>Math.hypot(a-x,b-z)<close;
     const all={cars:cars.filter(level),people:people.filter(level)};
     this.ahead.survey(all.cars,all.people);

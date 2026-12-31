@@ -207,9 +207,14 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
     for(let t=0;t<9;t+=1/60){const far=Math.hypot(s.x-x,s.z-z);if(!steer(p,p.forward>0&&(far<100||least<99)?(least=Math.min(least,p.forward),next):own,run,1/60,'KeyW'))break;near=Math.min(near,outline(s,car))}
     assert.ok(least>17&&near>.3,`${id} slows to ${least} m/s to pass a car, ${near} m beside it`)
   }
-  const deck=from('Campus Drive',-2342,454,300),spot=deck.map(([x,z])=>({x,z,y:w.floor(x,z)})).find(({x,z,y})=>bridgeDeck(x,z)-y>4.5);assert.ok(spot,'no bridge on Campus Drive');
-  const [clear,under]=[[],[{...spot,vx:0,vz:0}]].map(people=>{const [s,p]=rider(...deck[0],bearing(deck),'moto',()=>({cars:[],people}),'racer'),run={i:0};let far=0;for(let t=0;t<5;t+=1/60){const {x,z}=s;if(!steer(p,deck,run,1/60,'KeyW'))break;far+=Math.hypot(s.x-x,s.z-z)}return far});
-  assert.ok(under>.9*clear,`${under} m over someone on the road below, ${clear} m without`)
+  // Over three bridges of Campus Drive and under one, with someone on the other level, and on the same one.
+  for(const [x,z,over] of [[-1870,380,true],[-1416,326,false],[-2186,441,true],[-2515,452,true]]){
+    const deck=from('Campus Drive',x,z,300),[a,b]=deck.find(([x,z])=>bridgeDeck(x,z)-w.floor(x,z)>4.5),far=Math.hypot(a-deck[0][0],b-deck[0][1]);
+    const ride=y=>{const people=y===undefined?[]:[{x:a,z:b,y,vx:0,vz:0}],[s,p]=rider(...deck[0],bearing(deck),'moto',()=>({cars:[],people}),'racer'),run={i:0};let t=0,gone=0;for(;t<12&&gone<far+20;t+=1/60){steer(p,deck,run,1/60,'KeyW');gone=Math.hypot(s.x-deck[0][0],s.z-deck[0][1])}return [gone,t]};
+    const levels=[w.floor(a,b),bridgeDeck(a,b)],[,free]=ride(),[,other]=ride(levels[over?0:1]),[same]=ride(levels[over?1:0]);
+    assert.ok(free<11&&other<free+.1,`${other} s past someone on the other level, ${free} s without`);
+    assert.ok(same<far-1&&same>far-6,`${same} m toward someone on the same level at ${far} m`)
+  }
 }
 // Whoever stands beside it does not hold it, not even two friends on both sides. Only someone in
 // front does. And turned on the spot beside the corner of a car, it never touches the car.
