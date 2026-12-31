@@ -112,17 +112,19 @@ try{
     for(const [width,height] of sizes.filter(([w,h])=>w<h?w<500:h<400)){
       await page.setViewportSize({width,height});
       assert.deepEqual(await page.evaluate(most=>{
-        const button=document.querySelector('#bus-near'),text=button.querySelector('span'),cut=[];
-        button.hidden=false;
+        const button=document.querySelector('#bus-near'),text=button.querySelector('span'),cut=[],home=button.parentElement;
+        // Where main.js puts it.
+        const actions=document.createElement('div');actions.id='door-actions';document.querySelector('#hud').append(actions);
+        actions.append(button);button.hidden=false;
         for(const {name} of bus.net.stops)for(const ask of ['Request stop · ','Stopping at ']){
           text.textContent=ask+name;const r=button.getBoundingClientRect();
           if(!r.width||text.scrollWidth>text.clientWidth||r.left<0||r.right>innerWidth||r.height>most)cut.push(text.textContent);
-          for(const o of document.querySelectorAll('#hud .modes,#speed,#map-thumb,#stick,.shortcuts')){
+          for(const o of document.querySelectorAll('#hud .modes,#speed,#map-thumb,#stick,.shortcuts,#run-button,#jump-button')){
             const q=o.getBoundingClientRect();
             if(q.width&&q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top)cut.push((o.id||o.className)+' under '+text.textContent)
           }
         }
-        button.hidden=true;return cut
+        button.hidden=true;home.append(button);actions.remove();return cut
       },touch?56:76),[],width+' wide')   // two lines, or three beside the Enter key
     }
     await page.setViewportSize({width:1280,height:720});
