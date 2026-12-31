@@ -48,13 +48,14 @@ export class Buses{
       this.duties=plan.duties.filter(d=>!d.legs.some(l=>day.off.includes(l.route)))
     }catch(e){this.failed=true;console.warn('No buses: '+e.message)}
   }
-  update(camera,time,dt,q,actors,walker=camera.position){
+  update(camera,time,dt,q,actors,walker=camera.position,moto){
     // whoever rides a bus has moved it already, ahead of the camera
-    if(!dt||this.time!==time)this.step(time,dt,actors,walker);
+    if(!dt||this.time!==time)this.step(time,dt,actors,walker,moto);
     this.draw(camera,q);this.card?.update(walker,this)
   }
-  /** Moves the buses. walker: where the visitor is, if not at the camera. */
-  step(time,dt,actors,walker){
+  /** Moves the buses. walker: where the visitor is, if not at the camera,
+   *  moto: the motorcycle under the visitor. */
+  step(time,dt,actors,walker,moto){
     const {clock,traffic}=this;clock.tick(dt);this.time=time;
     const {second}=clock,jump=clock.jumped&&second!==this.second;this.second=second;
     // Lamps, cars and buses all read the same clock.
@@ -62,8 +63,8 @@ export class Buses{
     if(this.date!==clock.date||jump&&this.failed){this.failed=false;this.open(clock.date)}
     if(jump)this.clear();
     this.enter(second,walker,dt);
-    const cars=[...traffic.group.visible&&traffic.flow?.units||[],...this.van(dt)];
-    const {near}=this,users=this.people(walker,dt,actors);
+    const {near}=this,users=this.people(walker,dt,actors,moto);
+    const cars=[...traffic.group.visible&&traffic.flow?.units||[],...this.van(dt),...this.driven];
     const waiting=this.still>1.5?this.me:null;
     const n=dt?Math.ceil(dt/STEP):0,h=dt/n;
     for(let i=1;i<=n;i++){
@@ -84,12 +85,23 @@ export class Buses{
     for(const b of near)this.fade(b,walker,dt);
     if(near.some(b=>b.gone))this.near=near.filter(b=>!b.gone||this.leave(b));
     for(const b of this.near){
-      b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y
+      b.stand=stand(b,this.world,upperLevel,b.stand);b.y=b.stand.bodies[0].y;
+      b.left=b.door>0&&b.line.stops.some(o=>o.left&&Math.abs(o.s-b.s)<9);
+      for(const [i,o] of b.boxes.entries()){o.y=b.stand.bodies[i].y;o.speed=b.speed}
     }
   }
+  /** The bodies that nobody can walk, ride or drive through. foot: only at
+   *  this height, not on the bridge above or in the street below. */
+  solid(foot){
+    return this.near.filter(b=>!b.over&&b.alpha>.5).flatMap(b=>b.boxes)
+      .filter(o=>foot===undefined||!(Math.abs(o.y-foot)>2.5))
+  }
+  // The bus with the visitor in it stays. It only runs late now.
   clear(){
-    for(const b of this.near)this.leave(b);
-    this.near=[];this.wins.clear();this.late.clear()
+    const [kept]=this.near.filter(b=>b.ridden&&this.duties.includes(b.duty));
+    for(const b of this.near)if(b!==kept)this.leave(b);
+    if(kept)kept.loose=true;
+    this.near=kept?[kept]:[];this.wins.clear();this.late.clear()
   }
   // Another bus gets its body: a new one would hold up the picture.
   leave(b){
@@ -122,20 +134,31 @@ export class Buses{
   }
   /** The visitor and the people of the game, as in the rules for cars: a
    *  drone above 3.55 m is in nobody's way. While it flies the visitor stands
-   *  where the figure "You" is drawn. */
-  people(walker,dt,actors){
-    const {last}=this,{x,y,z}=walker,list=[];
+   *  where the figure "You" is drawn. Someone in a car or a bus is in nobody's
+   *  way: the vehicle is. */
+  people(walker,dt,actors,moto){
+    const {last,traffic}=this,{x,y,z}=moto??walker,list=[];
     let vx=0,vz=0;
     if(dt){
       vx=(x-last.x)/dt;vz=(z-last.z)/dt;Object.assign(last,{x,y,z});
-      if(!(vx*vx+vz*vz<169))vx=vz=0
+      // faster is a jump on the map, but not on a motorcycle
+      if(!(Math.hypot(vx,vz)<(moto?Math.max(30,1.3*moto.speed||0):13)))vx=vz=0
     }
+    const others=traffic.others?.()??[];
+    list.push(...others.filter(o=>!o.car));
+    this.driven=[...new Set(others.map(o=>o.car))].filter(Boolean)
+      .map(o=>({...o,speed:Math.max(0,o.speed)}));
     this.crowd??=this.traffic.group.parent?.children.find(o=>o.name==='People');
-    const you=this.crowd?.children.find(o=>o.name==='You'&&o.visible)?.position;
-    if(you)list.push({x:you.x,y:you.y,z:you.z,vx:0,vz:0,radius:.59});
-    if(!you||y-this.world.floor(x,z)<3.55)
-      list.push({x,z,y:y-1.7,vx,vz,radius:.59});
-    this.me=you?{x:you.x,y:you.y+1.7,z:you.z}:walker;
+    let you=this.crowd?.children.find(o=>o.name==='You'&&o.visible)?.position;
+    // the view from behind draws the visitor too
+    if(you&&far(you,{x,z})<1&&y-you.y<3)you=null;
+    if(traffic.aboard)this.me=null;
+    else{
+      if(you)list.push({x:you.x,y:you.y,z:you.z,vx:0,vz:0,radius:.59});
+      if(!you||y-this.world.floor(x,z)<3.55)
+        list.push({x,z,y:y-1.7,vx,vz,radius:moto?moto.radius??1.1:.59});
+      this.me=you?{x:you.x,y:you.y+1.7,z:you.z}:moto?null:walker
+    }
     this.still=you||vx*vx+vz*vz<.4?this.still+dt:0;
     for(const [agent,{mesh}] of actors){
       if(!mesh.visible||agent.seated)continue;
@@ -249,18 +272,18 @@ export class Buses{
       this.coaches=new Coaches(group,light,world)
     }
     for(const b of this.near){
-      // Nobody sees a bus from the inside, or one at the end of its line.
+      // Nobody but its passenger sees a bus from the inside, or anybody one at
+      // the end of its line. Right beside it, it is as solid as it looks.
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
       if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
         // A drone over its roof or a bridge above or below it is not inside.
         const u=p.x-o.x,v=p.z-o.z,up=p.y-b.y;
         if(up>3.6||up<-1)continue;
         const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
-        fade=Math.min(fade,clamp((out-.08)*2.76))
+        fade=Math.min(fade,clamp((out+.13)*2.76))
       }
       b.fade=fade;if(fade<=0)continue;
-      const {line,s}=b,left=b.door>0&&line.stops.some(o=>o.left&&Math.abs(o.s-s)<9);
-      b.doors={right:left?0:b.door,left:left?b.door:0};
+      b.doors={right:b.left?0:b.door,left:b.left?b.door:0};
       b.sign=b.run;b.turn=b.distance/WHEEL%(2*Math.PI);
       b.skin??=this.body(b.kind);b.skin.pose(b)
     }

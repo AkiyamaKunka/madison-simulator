@@ -1,3 +1,4 @@
+import {track} from './posthog.js';
 import './room-ui.css';
 import * as T from 'three';
 import {FriendRoom,identities,roomEndpoint} from './friend-room.js';
@@ -9,8 +10,12 @@ import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './roo
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
+import {isAfloat} from './sailing-rules.js';
+import {forFriends} from './ride.js';
 import {characterPanel,mountProfile} from './character-panel.js';
 import {icon,worldPrivacy} from './interface.js';
+import {VoiceController} from './voice.js';
+import {VoiceHUD,voicePanelMarkup} from './voice-ui.js';
 
 const action=(what,title,symbol,extra='')=>`<button type="button" data-room="${what}" class="${extra}">${icon(symbol,17)}${title}</button>`;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -21,9 +26,13 @@ const titles={walk:'On foot',bike:'Bike',recumbent:'Recumbent',kayak:'Kayak',sai
 const units=m=>m>999?(m*.001).toFixed(1)+' km':Math.max(1,Math.round(m))+' m';
 function rosterCard(id,person,canMeet=false){
   // Insert player-chosen text separately. IDs and palette colors are fixed.
+  const actions=id?`<div class="friend-actions">
+    <button type="button" data-room="mute-voice" class="voice-peer-mute" aria-pressed="false" aria-label="Mute voice">${icon('Volume2',15)}</button>
+    ${canMeet?`<button type="button" data-room="meet">Meet${icon('Navigation',14)}</button>`:''}
+  </div>`:'';
   return `<li data-member="${id}"><span class="friend-disc" style="background:${person.color};color:${person.ink}">${icon('Bird',20)}</span>
     <div><strong dir="auto"></strong><small></small></div>
-    ${canMeet?`<button type="button" data-room="meet">Meet${icon('Navigation',14)}</button>`:''}</li>`
+    ${actions}</li>`
 }
 const worldPage=`<strong>Public campus</strong>
   <p class="note room-privacy">${worldPrivacy}</p>
@@ -50,6 +59,7 @@ const inviteControls=`<div class="room-share">
   <input hidden id="friend-link" aria-label="Invitation link" readonly>`;
 const activePage=isPublic=>`${isPublic?'<strong>Public campus</strong>':inviteControls}
   <button class="room-plain edit-profile" data-do="character">${icon("Shirt",16)} Edit nickname and character</button>
+  <div id="voice-panel-slot"></div>
   <p class="room-status" role="status"></p>
   ${isPublic?action('chat','Campus chat','MessageCircle','room-chat'):''}
   <div class="room-size"><b></b><small></small></div>
@@ -84,8 +94,8 @@ function groupArrivals(peers,records){
   }
 }
 export class Friends{
-  constructor({game,read,atlas,travel,toast,dismiss,popup,view,saveName,activity}){
-    Object.assign(this,{game,read,atlas,travel,toast,dismiss,popup,view,saveName});
+  constructor({game,read,ready=()=>true,atlas,travel,toast,dismiss,popup,view,saveName,activity}){
+    Object.assign(this,{game,read,ready,atlas,travel,toast,dismiss,popup,view,saveName});
     this.endpoint=roomEndpoint(location);
     this.worldEndpoint=worldEndpoint(location);
     this.invite=invitation(location.hash);
@@ -95,9 +105,22 @@ export class Friends{
     this.hud=document.getElementById('hud');
     this.button.title='Friends (V)';
     this.gestures=new Gestures(this,activity);
+    this.voice=new VoiceController({
+      audio:game?.audio,
+      toast:toast||(()=>{}),
+      onChange:()=>this.voiceChanged()
+    });
+    this.voice.onMuteSync=(id,muted)=>{this.chat?.setMuted(id,muted)};
+    this.voiceHud=new VoiceHUD(this.voice,this.hud);
+    this.voicePanelKey='';
     this.panel.addEventListener('click',e=>{
+      if(!this.open)return;
+      const vm=e.target.closest('[data-voice-mode]');
+      if(vm){this.voice.setMode(vm.dataset.voiceMode);return}
+      const va=e.target.closest('[data-voice-action]');
+      if(va?.dataset.voiceAction==='deafen'){this.voice.setDeafened(!this.voice.deafened);return}
       const b=e.target.closest('[data-room]');
-      if(!b||!this.open)return;
+      if(!b)return;
       this.action(b.dataset.room,b)
     });
     this.panel.addEventListener('submit',e=>{
@@ -143,7 +166,7 @@ export class Friends{
     const box=this.query('#friends');
     if(!box)return;
     const room=this.room;
-    this.waiting=null;this.noticeUntil=0;this.rosterKey='';
+    this.waiting=null;this.noticeUntil=0;this.rosterKey='';this.voicePanelKey='';
     if(!this.endpoint&&!this.worldEndpoint){
       box.innerHTML='<p>This edition is for solo play. Use the online game to meet friends.</p><a class="room-online" href="https://odysa.github.io/madverse/" target="_blank" rel="noopener noreferrer">Open the online game</a>';
       return
@@ -174,14 +197,19 @@ export class Friends{
   start(code,onUnavailable){
     if(this.room&&!this.room.closed)return;
     if(this.open&&!this.saveName())return;
+    if(!this.ready()){this.note('Drive to an open spot first, then join.');return}
     this.onUnavailable=onUnavailable;
     const direct=this.query('[name="direct"]')?.checked===true;
     this.clearInvite();
-    const callbacks={read:this.read,change:room=>this.changed(room)};
+    const callbacks={read:()=>forFriends(this.read()),change:room=>this.changed(room)};
     this.room=code?new FriendRoom({...callbacks,code,endpoint:this.endpoint,direct}):
       new World({...callbacks,endpoint:this.worldEndpoint});
     this.lastStatus=this.room.status;
-    if(this.room.public)this.chat=new WorldChat(this.room);
+    if(this.room.public){
+      this.chat=new WorldChat(this.room);
+      this.chat.onMuteChange=(id,muted)=>this.voice.setPeerMuted(id,muted,false)
+    }
+    this.voice.attach(this.room);
     this.mount();this.updateButton();
     this.room.start()
   }
@@ -220,6 +248,11 @@ export class Friends{
       case 'cancel':this.clearInvite();this.dismiss();break;
       case 'copy-link':case 'copy-code':await this.copy(what==='copy-link');break;
       case 'wave':this.dismiss();this.gestures.play('wave');break;
+      case 'mute-voice':{
+        const id=b.closest('li')?.dataset.member;
+        if(id){this.voice.togglePeerMute(id);this.refresh()}
+        break
+      }
       case 'meet':await this.meet(b.closest('li').dataset.member);break;
       case 'leave':{
         const message=this.room.public?'You’re offline':'You left the room';
@@ -262,10 +295,23 @@ export class Friends{
     await this.travel(destination);
     if(this.view()==='game')this.toast('Near '+p.name,2100,'Navigation')
   }
+  voiceChanged(){
+    this.voiceHud?.render();
+    if(this.open)this.refresh()
+  }
+  refreshVoicePanel(r){
+    const slot=this.query('#voice-panel-slot');
+    if(!slot)return;
+    const key=[this.voice.mode,this.voice.deafened,r.public,r.voiceSupported,r.peers.size>0,r.fast>0].join(':');
+    if(key===this.voicePanelKey)return;
+    this.voicePanelKey=key;
+    slot.innerHTML=voicePanelMarkup(this.voice,r)
+  }
   refresh(){
     if(!this.open)return;
     const r=this.room,list=this.query('#friend-roster');
     if(!list||!r||r.closed)return;
+    this.refreshVoicePanel(r);
     const live=r.status==='live';
     const self=r.public?worldIdentity(r.seat):identities[r.seat];
     const count=r.peers.size;
@@ -285,7 +331,25 @@ export class Friends{
       const p=r.peers.get(item.dataset.member);
       const small=item.querySelector('small'),name=p?.name||r.profile?.name||self?.name;
       setText(item.querySelector('strong'),p?name:name+' · You');
-      if(p&&!r.public)item.querySelector('button').setAttribute('aria-label','Meet '+name);
+      if(p){
+        const speaking=this.voice.isPeerSpeaking(p.id);
+        item.classList?.toggle('speaking',speaking);
+        const muteBtn=item.querySelector?.('[data-room="mute-voice"]');
+        if(muteBtn?.getAttribute){
+          const muted=this.voice.isPeerMuted(p.id);
+          if(muteBtn.getAttribute('aria-pressed')!==String(muted)){
+            muteBtn.setAttribute('aria-pressed',String(muted));
+            muteBtn.innerHTML=icon(muted?'VolumeX':'Volume2',15)
+          }
+          const label=(muted?'Unmute ':'Mute ')+name;
+          if(muteBtn.getAttribute('aria-label')!==label){
+            muteBtn.setAttribute('aria-label',label);
+            muteBtn.title=label
+          }
+        }
+      }
+      const meetBtn=p&&!r.public?item.querySelector('[data-room="meet"]'):null;
+      if(meetBtn)meetBtn.setAttribute('aria-label','Meet '+name);
       if(!p){setText(small,this.game.interior?.name||closestPlace(state).name);continue}
       const s=p.motion.read(time,this.game.interior??this.game.outdoorChairs);
       if(!s)continue;
@@ -293,7 +357,7 @@ export class Friends{
       setText(small,p.age>10500?'Waiting for location':s.interior?(this.roomName?.(s.interior)||'Indoors')+paused:
         r.public&&pierMismatch(this.game.world,p.motion.samples.at(-1))?'Different pier layout':
         (s.fishing?'Fishing':occupiedChair(this.game.outdoorChairs,s)?'Seated on the Terrace':titles[s.mode])+' · '+units(distance(s,state))+paused);
-      if(!r.public)item.querySelector('button').disabled=!live||p.age>10500;
+      if(meetBtn)meetBtn.disabled=!live||p.age>10500;
     }
     this.query('[data-room="wave"]').disabled=!live||!count;
     if(time>=this.noticeUntil)setText(this.query('.room-status'),!live?
@@ -306,7 +370,6 @@ export class Friends{
     if(room.status!=='live')this.gestures.reset();
     this.updateButton();
     if(room.closed){
-      if(this.panel.open&&this.panel.dataset.name==='chat')this.dismiss();
       this.cleanup();
       if(this.open)this.mount();
       else if(room.status==='unavailable'){
@@ -316,11 +379,14 @@ export class Friends{
       else if(room.status==='full')this.toast(room.public?'The public campus is full':'The room is full',3200,'UsersRound');
       return
     }
+    if(room.public&&room.status==='live'&&this.lastStatus==='joining')track('online_world_joined');
     if(room.public&&room.status!==this.lastStatus&&this.view()==='game'){
       if(room.status==='live')this.toast('Joined public campus · '+room.online+' online',2800,'UsersRound');
       if(room.status==='reconnecting')this.toast('Reconnecting… You can keep exploring.',3200,'UsersRound')
     }
     this.lastStatus=room.status;
+    if(this.voice.room!==room)this.voice.attach(room);
+    this.voiceHud?.render();
     this.chat?.sync();
     const live=room.status==='live',now=performance.now();
     if(live){
@@ -402,6 +468,15 @@ export class Friends{
       if(!entry.label.hidden)entry.label.textContent=entry.name+' · Waving'
     }
   }
+  // Friends outdoors and on land, for a motorcycle that must not ride into them.
+  around(){
+    const now=performance.now(),list=[];
+    for(const p of this.room?.peers.values()||[]){
+      const s=p.age<19000&&p.motion.read(now,this.game.outdoorChairs);
+      if(s&&!s.interior&&!isAfloat(s.mode))list.push(s)
+    }
+    return list
+  }
   updateMap(now){
     const peers=[];
     for(const [id,p] of this.room?.peers||[]){
@@ -430,17 +505,32 @@ export class Friends{
   frame(camera,dt,time,q,photo){
     const r=this.room;
     if(!r||r.closed)return;
-    if(!r.peers.size){this.lost();if(this.chat)this.projectChat([],camera,photo);return}
     const now=performance.now();
     const {state,interior}=this.read(),room=this.game.interior;
+    const listenerPose={
+      x:state.x,
+      y:state.foot??state.y??0,
+      z:state.z,
+      yaw:state.mode==='sail'?(this.game.player?.sail?.viewYaw??state.yaw):state.yaw,
+      interior:interior||0
+    };
+    if(!r.peers.size){
+      this.voice.update(listenerPose,null,room);
+      this.lost();
+      if(this.chat)this.projectChat([],camera,photo);
+      return
+    }
     this.company??=new Company(this.game,r.public?WORLD_NEARBY:ROOM_SIZE);
     this.company.begin();
     const labels=r.public?[]:null;
+    const voicePoses=new Map();
     for(const [id,p] of r.peers){
       const entry=this.records.get(id);
       if(!entry)continue;
       const label=entry.label;
-      const s=p.motion.read(now,this.game.interior??this.game.outdoorChairs),visible=s&&p.age<19000&&(s.interior||0)===(interior||0)&&
+      const s=p.motion.read(now,this.game.interior??this.game.outdoorChairs);
+      if(s&&p.age<19000)voicePoses.set(id,s);
+      const visible=s&&p.age<19000&&(s.interior||0)===(interior||0)&&
         (!interior||s.mode==='walk'&&!s.fishing&&grounded(room,s)&&together(room,state,s)&&room.visibleAt?.(s.x,s.z,s.y)!==false);
       if(!visible){this.company.hide(id);label.hidden=true;continue}
       // A long frame during a meetup can otherwise skip every pose
@@ -485,10 +575,15 @@ export class Friends{
       setText(label,name)
     }
     this.company.end();
+    this.voice.update(listenerPose,voicePoses,room);
+    for(const [id,entry] of this.records){
+      entry.label.classList?.toggle('speaking',this.voice.isPeerSpeaking(id))
+    }
     if(r.public)this.projectChat(labels,camera,photo);
     if(now-(this.lastMap||0)>128){this.lastMap=now;this.updateMap(now)}
   }
   cleanup(){
+    this.voice.detach();
     this.gestures.reset();
     this.chat?.dispose();this.chat=null;
     this.waiting=null;this.told=false;this.liveAt=this.patience=undefined;

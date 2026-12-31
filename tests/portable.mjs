@@ -1,5 +1,6 @@
 /** Offline release smoke test. Pass the package directory as an argument.
- * Set PACKAGE_URL to compare the inline JS with a running production server. */
+ * Set PACKAGE_URL to compare the inline JS with a running production server.
+ * INSIDE=college START=second-floor begins upstairs in the library. */
 import {existsSync,readFileSync} from 'node:fs';
 import {inflateRawSync,crc32} from 'node:zlib';
 import {join,resolve} from 'node:path';
@@ -9,6 +10,7 @@ import {chromium} from 'playwright';
 import {root,standalone} from '../scripts/standalone.mjs';
 import {title} from '../scripts/package.mjs';
 import {activityList} from '../src/activities.js';
+import {BIKES} from '../src/motorcycle-garage.js';
 import {visitorPack} from '../scripts/visitor-packs.mjs';
 
 const out=resolve(process.argv[2]||join(root,'..'));
@@ -90,8 +92,8 @@ try{
   const page=await context.newPage();
   const pool=process.env.POOL==='1';
   const race=!pool&&process.env.RACE==='1';
-  const location=pool?'union':race?'':process.env.INSIDE||'';
-  const indoorLink=race?'?race=terrace&quality=performance':pool?'?start=stiftskeller&inside=union&pool=1&quality=performance':location?'?start=rathskeller&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
+  const location=pool?'union':race?'':process.env.INSIDE||'',start=process.env.START||'rathskeller';
+  const indoorLink=race?'?race=terrace&quality=performance':pool?'?start=stiftskeller&inside=union&pool=1&quality=performance':location?'?start='+encodeURIComponent(start)+'&quality=performance&mode=walk&inside='+encodeURIComponent(location):'';
   let url=pathToFileURL(path).href+indoorLink;
   const trace=process.env.RT==='on';
   const errors=[],requests=[];
@@ -219,7 +221,7 @@ try{
       await page.waitForSelector('#hud.inside #serving:visible');
       console.log('Held and tasted',key,'offline.')
     }else if(location==='college'||location==='redgym'){
-      assert.equal(await page.textContent('#area'),location==='college'?'College Library':'Entrance Hall');
+      assert.equal(await page.textContent('#area'),start==='second-floor'?'Quiet study · 2191':location==='college'?'College Library':'Entrance Hall');
       await page.keyboard.down('w');
       await page.waitForTimeout(500);
       await page.keyboard.up('w')
@@ -247,7 +249,33 @@ try{
       assert.deepEqual(requests,[]);
       assert.deepEqual(errors,[]);
       console.log('Verified offline start, timer and return to free sailing.')
-    }else assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+    }else{
+      assert.equal(await page.locator('#area').textContent(),'Memorial Union Terrace');
+      // The motorcycle waits in the nearest lane and rides at the limit.
+      await page.keyboard.press('7');
+      await page.waitForSelector('#limit:visible');
+      await page.keyboard.down('w');
+      // W reaches the posted speed, which can be just 20 mph by the Terrace.
+      const atLimit=()=>{
+        const limit=Number(document.querySelector('#limit strong').textContent);
+        return limit>=20&&Number(document.querySelector('#speed b').textContent)===limit
+      };
+      await page.waitForFunction(atLimit);
+      await page.keyboard.up('w');
+      // The others are packed too. Each one's shapes are asked for when it is chosen.
+      const missing=[];page.on('console',m=>{if(/^No (view|picture)/.test(m.text()))missing.push(m.text().slice(0,300))});
+      for(const {id} of [...BIKES.slice(1),BIKES[0],BIKES.at(-1)]){
+        await page.keyboard.press('7');
+        await click(`[data-bike=${id}]`);
+        await page.waitForSelector('#panel',{state:'hidden'});
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mendota.v1')).bike),id);
+        await page.waitForTimeout(700)
+      }
+      await page.keyboard.down('w');
+      await page.waitForFunction(atLimit);
+      await page.keyboard.up('w');
+      assert.deepEqual(missing,[],'Shapes of a motorcycle are missing offline')
+    }
     await page.keyboard.press('2');
     await page.waitForSelector('#speed:visible');
     await page.keyboard.press('r');
@@ -285,6 +313,6 @@ try{
     console.log('Running offline workers',workers);
     assert.deepEqual(requests,[],'Unexpected resources requested while offline');
     assert.deepEqual(errors,[],'Browser errors');
-    console.log('Verified offline launch, walk, bike, map travel, light switching, About downloads and photo capture.')
+    console.log('Verified offline launch, walk, all '+BIKES.length+' motorcycles, bike, map travel, light switching, About downloads and photo capture.')
   }
 }finally{await browser.close()}

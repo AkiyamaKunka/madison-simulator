@@ -6,10 +6,10 @@ import {fileURLToPath} from 'node:url';
 
 const suites={
   perf:{node:'perf-probe',browser:'perf-hud'},
-  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout'},
+  rooms:{node:'rooms friends world-avatars room-profiles player-profile presence room-activities room-snack room-dropout voice-spatial voice-consent voice-range voice-keys voice-link',browser:'voice-rtc'},
   rayCover:{browser:'ray-cover'},
   chat:{browser:'chat-bubbles'},
-  gestures:{node:'room-dance dance-view',browser:'gestures'},
+  gestures:{node:'room-dance room-wave room-stride dance-view',browser:'gestures'},
   fieldgoal:{node:'field-goal-sim field-goal-camera',browser:'field-goal-layout'},
   bowling:{node:'bowling-sim',browser:'bowling-layout'},
   bags:{node:'bags-sim bags-court bags-walk',browser:'bags-layout'},
@@ -17,8 +17,10 @@ const suites={
   flock:{node:'flamingo-hunt flamingo-flock flamingo-map flamingo-trail',browser:'flamingo-layout'},
   lake:{node:'regatta regatta-log regatta-marks sailing sailing-geometry sailing-traffic fishing-sim fishing-view fishing-water fishing-trip fishing-tactics',
     browser:'regatta-map sailing-layout'},
-  travel:{node:'jump drone characters riding-speeds guide kayak-guide launch-touch sound-recovery',
-    browser:'launch-pad-dom vehicle-layout'},
+  travel:{node:'jump drone third-person cars bus-ride characters riding-speeds ride ride-fast street-guard guide kayak-guide launch-touch sound-recovery',
+    browser:'launch-pad-dom vehicle-layout riding-ui'},
+  // A motorcycle at up to 200 mph needs people, cars, curbs and the street far ahead.
+  fast:{node:'ride-fast'},
   rides:{node:'recumbent-fit paddler',browser:'recumbent kayak'},
   layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs bus-card-layout'},
   directory:{browser:'directory-ui'},
@@ -27,13 +29,13 @@ const suites={
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
   alumni:{node:'alumni-steps'},
-  roads:{node:'roadside roadside-signals stops life-traffic ray-vehicles henry bus-clock bus-plan bus-late bus-held bus-street bus-coach bus-body bus-stops bus-board'},
+  roads:{node:'roadside roadside-signals stops life-traffic ray-vehicles henry road-rules street-guard ride ride-traffic motorcycle-performance bus-clock bus-plan bus-late bus-held bus-street bus-coach bus-body bus-stops bus-board bus-ride cars'},
   shaders:{node:'shader-warmup',browser:'ray-shaders'},
   optics:{browser:'optics'},
-  indoors:{node:'dining-doors indoor indoor-stairs running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
-  foliage:{node:'tree-view street-canopy',browser:'leaf-lighting ray-shaders'},
-  visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
-    browser:'visitor-grip'}
+  indoors:{node:'dining-doors indoor indoor-stairs college-upper running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit',browser:'indoor-layout'},
+  foliage:{node:'tree-view street-canopy leaf-fall',browser:'leaf-lighting ray-shaders'},
+  visitors:{node:'motorcycle motorcycle-garage motorcycle-sport motorcycle-tourer motorcycle-vfour motorcycle-racer motorcycle-cruiser motorcycle-cockpit motorcycle-mirrors motorcycle-sound human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
+    browser:'visitor-grip motorcycle-livery'}
 };
 // Keep the map directory and opt-in developer HUD out of broad client sweeps.
 const client=Object.keys(suites).filter(name=>name!=='directory'&&name!=='perf').join(' ');
@@ -58,8 +60,9 @@ const rules=[
   [/^src\/bowling[.-]/, 'bowling'],
   [/^src\/bags[.-]/, 'bags'],
   [/^src\/(room-ui\.|room-avatars\.)/, 'rooms chat layout gestures'],
+  [/^src\/voice([.-]|$)/, 'world rooms chat layout'],
   [/^src\/(world-chat\.|chat-|player-profile\.)/, 'rooms chat layout'],
-  [/^src\/(gestures\.|room-dance\.|dance-view\.|drone-pilot\.)/, 'gestures rooms travel'],
+  [/^src\/(gestures\.|room-(dance|pose|stride)\.|dance-view\.|drone-pilot\.)/, 'gestures rooms travel'],
   [/^src\/(room-|friend-room\.)/, 'rooms'],
   [/^(scripts\/(package|standalone)\.mjs|tests\/portable\.mjs|public\/credits\.txt)$/, 'portable'],
   [/^index\.html$/, 'film portable '+client],
@@ -78,9 +81,16 @@ const rules=[
   [/^(scripts\/(activities|menu-guide)\.mjs|tests\/(seasons|share)\.mjs)$/, 'entry travel layout'],
   [/^(scripts\/portraits\.mjs|tests\/friends-)/, 'rooms visitors'],
   [/^src\/character/, 'rooms travel rides visitors layout'],
+  // How long, wide and quick each motorcycle is.
+  [/^src\/motorcycle-(frame|garage|engine|sport|tourer|vfour|racer|cruiser)\.js$/, 'travel rides visitors roads'],
+  [/^src\/(motorcycle|cockpit-gloves)/, 'travel rides visitors'],
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
   [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
+  [/^src\/third-person\./, 'travel'],
+  [/^src\/(cars?[.-]|street-parking\.|bus-(ride|riders)\.|solid-traffic\.)/, 'travel roads rooms'],
   [/^src\/guide\./, 'travel flock'],
+  [/^src\/(ride|riding|streets)[.-]/, 'travel roads'],
+  [/^src\/life\.js$/, 'visitors rooms roads fast'],
   [/^src\/atlas/, 'travel layout flock directory'],
   [/^src\/(drone|wayfinding)/, 'travel layout'],
   [/^src\/pool[.-]/, 'pool indoors'],
@@ -89,7 +99,8 @@ const rules=[
   [/^src\/(indoor|college-|redgym|rathskeller|snack|servings|counters|directory-)/, 'indoors layout'],
   [/^src\/life-(enamel|traffic-surface)\.js$/, 'roads shaders'],
   [/^src\/bus-board\./, 'roads layout'],
-  [/^(src\/(road|oneway|stops|signals|life-traffic|crossings|bus-)|scripts\/((oneway|stops|bus-lines|bus-plan)\.mjs|bus\/))/, 'roads'],
+  [/^(src\/bus-|scripts\/(bus-(lines|plan)\.mjs|bus\/))/, 'roads'],
+  [/^(src\/(road|oneway|stops|signals|life-traffic|crossings)|scripts\/(oneway|stops|road-rules)\.mjs)/, 'roads fast'],
   [/^src\/(progress-point|progress-overlook)\.js$/, 'point campus travel'],
   [/^src\/(alumni-steps|terrace-steps)\.js$/, 'alumni campus travel'],
   [/^src\/(landmark-floor|terrace)\.js$/, 'alumni campus'],
@@ -137,6 +148,27 @@ export function select(files){
     node:[...checks.node].join(' '),browser:[...checks.browser].join(' ')}
 }
 
+// Broad builds currently spend several minutes in Chromium alone. Keep the
+// two live rides on separate runners, and use the portable runner for UI
+// checks too. Group only after selection so new tests cannot drop out.
+export function testJobs({node,browser,portable}){
+  const tests=words(browser);
+  if(!node&&!browser&&!portable)return [];
+  if(tests.length<12)return [{name:'E2E & Vehicle Tests',node,browser,portable}];
+  const groups=[
+    {name:'Node',node,browser:'',portable:false},
+    {name:'Package and UI',node:'',browser:'',portable},
+    {name:'Road and rendering',node:'',browser:'',portable:false},
+    {name:'Lake and controls',node:'',browser:'',portable:false}
+  ];
+  for(const test of tests){
+    const group=['voice-rtc','recumbent','ray-shaders','facade-fallback','optics','leaf-lighting','visitor-grip','ray-cover','flamingo-layout','indoor-layout'].includes(test)?groups[2]:
+      ['kayak','vehicle-layout','regatta-map','sailing-layout','launch-pad-dom','directory-ui','two-tabs'].includes(test)?groups[3]:groups[1];
+    group.browser+=(group.browser?' ':'')+test
+  }
+  return groups.filter(j=>j.node||j.browser||j.portable)
+}
+
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']});
 export function changed(event,before,run=git){
   try{
@@ -160,6 +192,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const files=changed(process.env.GITHUB_EVENT_NAME,process.env.BEFORE);
   const plan=select(files);
   console.log(files?files.length+' changed paths':'Full verification',plan);
-  if(process.env.GITHUB_OUTPUT)for(const [key,value] of Object.entries(plan))
+  const jobs=JSON.stringify({include:testJobs(plan)});
+  if(process.env.GITHUB_OUTPUT)for(const [key,value] of Object.entries({...plan,jobs}))
     appendFileSync(process.env.GITHUB_OUTPUT,key+'='+value+'\n')
 }

@@ -62,6 +62,14 @@ export class Coaches{
   }
 }
 
+/** Lays `slot` along body i of a bus, as if the whole unbent bus stood like
+ *  that body: places in its shape are places in the slot then. */
+export function lay(slot,boxes,planes,i=0){
+  const o=boxes[i],p=planes[i],d=i?coaches.long.nose+o.half:0;
+  slot.position.set(o.x+o.dx*d,p.y+p.pitch*d+.009,o.z+o.dz*d);
+  slot.rotation.set(-Math.atan(p.pitch),Math.atan2(o.dx,o.dz),Math.atan(p.roll),'YXZ');
+  slot.updateMatrix();return slot
+}
 class Coach{
   constructor(all,kind){
     const four=()=>({value:new T.Vector4()});
@@ -70,8 +78,10 @@ class Coach{
     this.number=(kind==='long'?7010:7110)+all.made++%80;
     const own=this.own={signs:all.signs.uniform,bodyColor:{value:[1,1,1]},
       wisconsin:{value:null},ride:four(),shape:four(),coach:four(),bend:four()};
-    this.mesh=new T.Mesh(all.shape(kind,false),
-      coachFinish({...all.light.u,...all.environment,...own}));
+    const finish=()=>coachFinish({...all.light.u,...all.environment,...own});
+    const [body,glass]=finish(),[people]=finish();
+    this.glass=glass;this.people=people;
+    this.mesh=new T.Mesh(all.shape(kind,false),[body,glass,people]);
     this.mesh.name='Bus';this.mesh.renderOrder=12;this.mesh.visible=false;
     this.mesh.rotation.order='YXZ';this.near=false;this.posed=false;
     all.group.add(this.mesh);all.bodies.add(this)
@@ -79,7 +89,7 @@ class Coach{
   detail(near){
     if(near!==this.near)this.mesh.geometry=this.all.shape(this.kind,near);
     this.near=near;this.own.shape.value.set(HUB,Number(near),
-      Number(!!this.all.environment.wallGrid.value),1)
+      Number(!!this.all.environment.wallGrid.value),this.inside?2:1)
   }
   /** Puts the bus where its chassis stands. bus: a body of bus-chassis.js and
    *    stand     what stand() said, worked out here if missing
@@ -88,11 +98,14 @@ class Coach{
    *    turn      angle of the wheels; missing: metres of the line / radius
    *    steer,bend angles of front wheels and joint, from the chassis if missing
    *    braking   0 to 1
-   *    fade      0 to 1, 1 if missing */
+   *    fade      0 to 1, 1 if missing
+   *    inside    somebody looks out through the windows from a seat */
   pose(bus){
     const {mesh,own,all}=this,{doors}=bus,{x,z,dx,dz}=bus;
     const {bodies}=bus.stand??stand(bus,all.world,upperLevel,this.at),[a,b]=bodies;
     this.boxes=bus.boxes;this.planes=bodies;this.fade=clamp(bus.fade??1);
+    // The glass is tinted for the street. From a seat it would be night.
+    this.inside=!!bus.inside;this.glass.visible=!this.inside;
     mesh.position.set(x,a.y+.009,z);
     mesh.rotation.set(-Math.atan(a.pitch),Math.atan2(dx,dz),Math.atan(a.roll));
     own.ride.value.set(bus.turn??bus.s/HUB%(2*Math.PI),clamp(+bus.braking||0),
@@ -110,13 +123,8 @@ class Coach{
     }
     this.posed=true
   }
-  /** Lays `slot` along body i, as if the whole unbent bus stood like that
-   *  body: the rays of ray-vehicles.js cannot bend a mesh. */
-  along(i,slot){
-    const o=this.boxes[i],p=this.planes[i],d=i?coaches.long.nose+o.half:0;
-    slot.position.set(o.x+o.dx*d,p.y+p.pitch*d+.009,o.z+o.dz*d);
-    slot.rotation.set(-Math.atan(p.pitch),Math.atan2(o.dx,o.dz),Math.atan(p.roll),'YXZ')
-  }
+  /** For the rays of ray-vehicles.js and the seats: neither can bend. */
+  along(i,slot){return lay(slot,this.boxes,this.planes,i)}
   dispose(){
     this.mesh.removeFromParent();this.all.bodies.delete(this);
     for(const m of this.mesh.material)m.dispose()

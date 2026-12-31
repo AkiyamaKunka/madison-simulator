@@ -31,6 +31,14 @@ export function buses(second,traffic={world,group:{visible:false}},kind='class')
   const b=new Buses(traffic,{clock:new Clock(second)});
   b.net=net;b.day={kind,off:[]};b.duties=duties(kind);b.date=b.clock.date;return b
 }
+/** The first bus after a second of the day that comes past metre s. */
+export function next(l,s,from){
+  let best=null;
+  for(const d of duties())for(const g of d.legs)if(g.line===l&&!g.run.empty)
+    for(let i=g.from+1;i<g.to;i++)if(g.s[i-1]<=s&&g.s[i]>=s&&g.t[i-1]>from&&!(g.t[i-1]>best?.t))
+      best={t:g.t[i-1],d,g};
+  return best
+}
 /** The visitor's eyes at a place. */
 export const eyes=(x,z,up=1.7)=>({x,y:world.floor(x,z)+up,z});
 export const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647;

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {Campus} from '../src/geo.js';
+import {FriendMotion} from '../src/room-motion.js';
 import {Player} from '../src/player.js';
 import {HotdogVehicle,HOTDOG_IDLE_RETURN_MS,HOTDOG_SEATS} from '../src/hotdog-vehicle.js';
 import {HOTDOG_AUDIO_RANGE,HOTDOG_SPAWN,hotdogMix,synthesizeJingle,synthesizeHorn} from '../src/hotdog-audio.js';
@@ -125,6 +126,70 @@ player.keys.add('Space');
 for(let i=0;i<20;i++)player.tick(.05);
 assert(player.hotdogTravel>1,'Expected hot dog truck to drive forward smoothly');
 
+// Chase camera pulls in immediately at walls and eases back out without >2.5 m snaps.
+{
+  let blocked=false;
+  const wallWorld={
+    collide:()=>blocked?'building':null,
+    floor:()=>0
+  };
+  const s={x:0,z:0,yaw:0,pitch:-6,foot:0,mode:'hotdog',speed:0};
+  const p=new Player(wallWorld,s,{step(){}},()=>{});
+  const c=new T.PerspectiveCamera(65,16/9,.1,1000);
+  p.camera(c,false,1,.016);
+  assert(Math.abs(c.position.z-7.2)<.01,'starts at full 7.2 m chase distance');
+  blocked=true;
+  p.camera(c,false,1,.016);
+  assert(c.position.z<3.0,'pulls in immediately when wall is behind truck');
+  const tight=c.position.z;
+  blocked=false;
+  p.camera(c,false,1,1/60);
+  const delta=c.position.z-tight;
+  assert(delta>0&&delta<.5,`expected smooth ease-out delta, got ${delta}`);
+  for(let i=0;i<180;i++)p.camera(c,false,1,1/60);
+  assert(Math.abs(c.position.z-7.2)<.05,'converges smoothly back to 7.2 m');
+  // noMotion snaps immediately for Photo Mode / reduced motion.
+  blocked=true;p.camera(c,false,1,1/60);
+  blocked=false;p.camera(c,true,1,1/60);
+  assert(Math.abs(c.position.z-7.2)<.01,'noMotion snaps directly to unobstructed target');
+}
+
+// RayWorld anchors BVH rebuilds to vehicle state in hotdog mode (immune to 7.2 m
+// trailing camera swing) and allows relaxed hysteresis while driving < 8 m/s.
+{
+  const {registerHooks}=await import('node:module');
+  const hooks=registerHooks({load:(url,ctx,next)=>url.endsWith('?worker&url')?
+    {format:'module',source:"export default ''",shortCircuit:true}:next(url,ctx)});
+  const {RayWorld}=await import('../src/ray-world.js');
+  hooks.deregister();
+  const s={x:10,z:20,foot:5,mode:'hotdog',speed:5};
+  const cam=new T.PerspectiveCamera(65,16/9,.1,1000);
+  const game={
+    state:s,camera:cam,q:1,compact:false,software:false,settings:{rays:'on'},
+    drone:{flying:false},kayak:{afloat:false},
+    light:{u:{rayHeader:{value:new T.Vector4()},rayMoving:{value:new T.Vector2()},rayAtlas:{value:null}}}
+  };
+  const rays=new RayWorld(game);
+  let runs=0;
+  rays.run=()=>{runs++;rays.stats={totalMs:40}};
+  cam.position.set(10,8,27.2);
+  rays.update();
+  assert.equal(runs,1);
+  assert.deepEqual(rays.requested.point.toArray(),[10,6.6,20],'anchored to hotdog vehicle state');
+  // Swinging the 7.2 m chase camera 180° around a stationary truck triggers 0 rebuilds.
+  cam.position.set(10,8,12.8);
+  rays.update();
+  assert.equal(runs,1,'camera lever-arm swing must not trigger BVH rebuild');
+  // Slow hotdog driving (< 8 m/s) uses relaxed q=1 hysteresis (90 = 9.48 m > 8.5 m).
+  s.x=18.5;
+  rays.update();
+  assert.equal(runs,1,'slow hotdog driving keeps relaxed BVH hysteresis (< 9.48 m)');
+  // Fast hotdog driving (>= 8 m/s) tightens headroom back to 58 (7.61 m < 8.5 m).
+  s.speed=10;
+  rays.update();
+  assert.equal(runs,2,'fast hotdog driving reverts to tight BVH headroom');
+}
+
 // 6. Wire protocol supports hidden mode=5 ('hotdog') while keeping public MODES unchanged.
 assert(!MODES.includes('hotdog'),'Hotdog must stay hidden from public MODES');
 assert.equal(WIRE_MODES[5],'hotdog');
@@ -132,5 +197,33 @@ const frame=sample(1,state,player,0,0,false,false,null);
 assert.equal(frame[5],5);
 assert(validSample(frame),'Hotdog mode frame must pass validSample');
 assert.equal(pose(frame).mode,'hotdog');
+
+// 7. The remote driver crosses north between two public-world packets.
+// The passenger's own heading remains independent of the cabin.
+const motion=new FriendMotion(),driver={id:'7',motion};
+const packet=(seq,x,yaw)=>sample(seq,{...state,x,z:280,foot:5,yaw},{forward:10,side:0},0,0,false,false,null);
+motion.receive(packet(1,510,359),1000,true);
+motion.receive(packet(2,511,1),1100,true);
+const server=[7,51100,28000,500,10];
+truck.syncRemote([driver],server,1162); // Public motion reads 112 ms behind.
+assert.equal(truck.pose.x,510.5);
+assert.equal(truck.pose.yaw,0);
+truck.syncRemote([driver],server,1900); // Late-packet prediction has eased to a stop.
+const held={...truck.pose};
+truck.syncRemote([driver],server,4000);
+assert.deepEqual(truck.pose,held,'Lost packets must not let the cabin drift');
+
+player.hotdogSeat=1;
+player.hotdogView='first';
+state.yaw=123;
+truck.update(player,.016,false,[driver],server);
+player.camera(cam,true,1);
+assert.equal(state.yaw,123);
+assert.equal(cam.rotation.y,-123*Math.PI/180);
+const seat=truck.group.localToWorld(new T.Vector3(...HOTDOG_SEATS[1]));
+assert(cam.position.distanceTo(seat)<1e-8,'Camera must move with the passenger seat');
+truck.syncRemote([driver],[0,51200,28000,500,10]);
+assert.equal(truck.occupiedBy,null);
+assert.equal(truck.pose.x,512,'Stale motion must not override a parked server vehicle');
 
 console.log('hotdog-cart tests passed');

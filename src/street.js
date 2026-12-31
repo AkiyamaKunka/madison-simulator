@@ -8,9 +8,11 @@ import {fieldFixture,fieldWire} from './lakeshore-fixtures.js';
 import {courtFurniture} from './white-site.js';
 import {selleryPosts,selleryHoop,selleryGlass} from './district-sellery.js';
 import {Batch,shade} from './mesh.js';
-import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random} from './geo.js';
+import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random, wayTo} from './geo.js';
 import {lamp as mallLamp,planter as mallPlanter,furnishMall,shelter} from './mall-furniture.js';
 import {car} from './life-motor.js';
+import {blockBody} from './car-shape.js';
+import {parkAlongStreets} from './street-parking.js';
 import {placeCarts,foodCart,cartPrint} from './food-carts.js';
 import {finish,STOP} from './life-enamel.js';
 import {StreetShadows} from './life-shadows.js';
@@ -19,6 +21,7 @@ import {completeSignals,crossing,setSignalClock} from './signals.js';
 import {front as watersFront,watersPoint} from './district-waters-site.js';
 import {isStateRoad,onStateMall,stateHalfWidth,streetCenter} from './state-street.js';
 import {roadAlong,stopApproaches} from './stops.js';
+import {postMcdonalds} from './street-mcdonalds-site.js';
 
 // Local +z is forward. The moving bikes share their geometry with the ones
 // parked in racks. A rider rig assigns the rotating wheels and pedals to bones.
@@ -314,8 +317,8 @@ function lots(w,tiles){
           for(const [,width,,,p] of w.street.get(a,b))if(closest(p,a,b).dist<1.16+width*.5)continue spots
         }
         const a=Math.atan2(v,u)+(rng()>.68?PI:0)+(rng()-.5)*.036;
-        tiles.insert({x,y,z,a,sx,sz,kind:'car',seed:Math.floor(rng()*3072)},x,z);
-        for(const d of [-1.31,0,1.31])w.circle(x-v*d,z+u*d,.929,'furniture');
+        const solid=blockBody(w,{x,z,dx:-Math.sin(a),dz:Math.cos(a)});
+        tiles.insert({x,y,z,a,sx,sz,kind:'car',seed:Math.floor(rng()*3072),solid},x,z);
         remaining--
       }
     }
@@ -529,6 +532,7 @@ function gather(w){
     }
     add(kind,x,at,a,side)
   }
+  postMcdonalds(w);
   lots(w,tiles);
   completeSignals(tiles,add);
   if(w.buildings.some(b=>b[0]===37751511))for(const side of [-1,1])
@@ -545,6 +549,7 @@ function gather(w){
   recFixtures(w,tiles,add);
   if(w.daytonPole)add('utility-pole',606.49,582.66,-.781);
   if(w.buildings.some(b=>b[0]===484383229&&b[6]?.[0]?.length===52))musicSeats(tiles,add);
+  parkAlongStreets(w,tiles);
   return tiles
 }
 
@@ -558,10 +563,30 @@ export class Street{
     this.visible=new Map();
     this.x=Infinity;this.z=Infinity;this.todo=[]
   }
-  update(x,z,q,seconds){
+  build(key,items,lod){
+    const old=this.visible.get(key)?.mesh;
+    if(old){this.group.remove(old);old.geometry.dispose()}
+    const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!this.q);
+    if(mesh)this.group.add(mesh);
+    this.visible.set(key,{mesh,lod,items})
+  }
+  parkedCars(x,z,r){return [...this.tiles.near(x,z,r)].filter(o=>o.kind==='car')}
+  // Someone drives a parked car away.
+  remove(o){
+    const items=this.tiles.get(o.x,o.z),key=this.tiles.key(o.x,o.z),i=items.indexOf(o);
+    if(i<0)return;
+    items.splice(i,1);
+    for(const part of o.solid)this.world.clearCircle(part);
+    const shown=this.visible.get(key);
+    if(!shown)return;
+    this.build(key,items,shown.lod);
+    this.contact.tiles=[];this.contact.update(this.visible)
+  }
+  // lead is how far ahead a fast rider needs signs and lamps already, as [x,z].
+  update(x,z,q,seconds,lead=[0,0]){
     const {campusSignals,time}=this.surface.uniforms;
     setSignalClock(campusSignals.value,seconds??time?.value??0);
-    const delta=dist(x,z,this.x,this.z),jump=delta>46;
+    const [u,v]=lead,delta=dist(x,z,this.x,this.z),jump=delta>46+Math.hypot(u,v);
     let shadows=false,rebatch=false;
     if(delta>8||this.q!==q){
       rebatch=true;
@@ -569,11 +594,11 @@ export class Street{
       const grid=this.tiles,s=grid.step,range=[110,176,215][q]||176;
       this.x=x;this.z=z;this.q=q;
       const keep=new Set();this.todo=[];
-      for(let i=Math.floor((x-range)/s);i<=Math.floor((x+range)/s);i++){
-        for(let j=Math.floor((z-range)/s);j<=Math.floor((z+range)/s);j++){
+      for(let i=Math.floor((x+Math.min(0,u)-range)/s);i<=Math.floor((x+Math.max(0,u)+range)/s);i++){
+        for(let j=Math.floor((z+Math.min(0,v)-range)/s);j<=Math.floor((z+Math.max(0,v)+range)/s);j++){
           const items=grid.get(i*s,j*s);if(!items.length)continue;
           const d=dist(x,z,clamp(x,i*s,i*s+s),clamp(z,j*s,j*s+s));
-          if(d>range)continue;
+          if(wayTo(x,z,lead,i*s,j*s,s)>range)continue;
           const key=grid.key(i*s,j*s),old=this.visible.get(key);
           const lod=d<(q===0?9:18)?0:d<(q===0?48:76)?1:2;
           keep.add(key);
@@ -589,11 +614,7 @@ export class Street{
     const start=performance.now();
     while(this.todo.length&&(jump||performance.now()-start<1.75)){
       const {key,items,lod,d}=this.todo.shift();
-      const old=this.visible.get(key)?.mesh;
-      if(old){this.group.remove(old);old.geometry.dispose()}
-      const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!q);
-      if(mesh)this.group.add(mesh);
-      this.visible.set(key,{mesh,lod,items});
+      this.build(key,items,lod);
       if(!lod)rebatch=true;
       if(d<45)shadows=true
     }

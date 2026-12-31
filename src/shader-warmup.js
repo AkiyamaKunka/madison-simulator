@@ -15,18 +15,28 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const groundVariants=[
   {},
   {WALK_FIELD:1},
+  {GROUND_CLIP:1},
+  {GROUND_CLIP:1,WALK_FIELD:1},
   {TEMIN:1},
   {TEMIN:1,WALK_FIELD:1},
+  {GROUND_CLIP:1,TEMIN:1},
+  {GROUND_CLIP:1,TEMIN:1,WALK_FIELD:1},
   {STATE_MALL:1},
   {STATE_MALL:1,WALK_FIELD:1},
   {REC_COURTS:1},
   {REC_COURTS:1,WALK_FIELD:1},
   {NIELSEN_COURTS:1},
   {NIELSEN_COURTS:1,WALK_FIELD:1},
+  {GROUND_CLIP:1,NIELSEN_COURTS:1},
+  {GROUND_CLIP:1,NIELSEN_COURTS:1,WALK_FIELD:1},
   {LAKESHORE_FIELDS:1},
   {LAKESHORE_FIELDS:1,WALK_FIELD:1},
+  {GROUND_CLIP:1,LAKESHORE_FIELDS:1},
+  {GROUND_CLIP:1,LAKESHORE_FIELDS:1,WALK_FIELD:1},
   {TEMIN:1,LAKESHORE_FIELDS:1},
-  {TEMIN:1,LAKESHORE_FIELDS:1,WALK_FIELD:1}
+  {TEMIN:1,LAKESHORE_FIELDS:1,WALK_FIELD:1},
+  {GROUND_CLIP:1,TEMIN:1,LAKESHORE_FIELDS:1},
+  {GROUND_CLIP:1,TEMIN:1,LAKESHORE_FIELDS:1,WALK_FIELD:1}
 ];
 
 function groundShaders(world,light){
@@ -96,6 +106,41 @@ function makeProbe(geometry,mat,instanced,colored){
   const mesh=new T.InstancedMesh(geometry,mat,1);
   if(colored)mesh.setColorAt(0,new T.Color());
   return mesh
+}
+
+// A rider can turn toward a nearby visitor just outside the frustum.
+// Queue only the active actors' missing maps after an outdoor draw. The
+// first frame may arrive long after shader compilation on the title screen.
+function warmVisitors(runtime,gl){
+  const {renderer}=runtime;
+  if(runtime.compact||!renderer.initTexture||
+    typeof requestIdleCallback!=='function'||typeof requestAnimationFrame!=='function')return;
+  runtime.warmVisitors=()=>{
+    runtime.warmVisitors=null;
+    const pending=new Set();
+    for(const {visitor} of runtime.life.people.active.values()){
+      if(!visitor?.asset)continue;
+      for(const tex of [visitor.asset.map,visitor.asset.detail]){
+        if(tex?.image&&!renderer.properties.has(tex))pending.add(tex)
+      }
+    }
+    // One upload per idle frame at most. Let draws load the rest on
+    // demand if there is no spare time or the player moves elsewhere.
+    function next(){
+      if(!pending.size)return;
+      requestAnimationFrame(()=>requestIdleCallback(deadline=>{
+        if(runtime.cancelled||gl.isContextLost()||deadline.timeRemaining()<6)return;
+        for(const tex of pending){
+          pending.delete(tex);
+          if(renderer.properties.has(tex))continue;
+          try{renderer.initTexture(tex)}catch{return}
+          next();
+          break
+        }
+      }))
+    }
+    next()
+  }
 }
 
 // Precompile deferred outdoor shaders asynchronously on background driver
@@ -235,7 +280,8 @@ export async function warmupShaders(runtime){
       if(o.userData?.depth)queue(o.userData.depth,opts)
     });
 
-    complete=await compileList(offscreen,false)&&await compileList(screen,true)
+    complete=await compileList(offscreen,false)&&await compileList(screen,true);
+    if(complete)warmVisitors(runtime,gl)
   }catch{
     // Optional warmup failed. The normal draw path can compile on demand.
   }finally{

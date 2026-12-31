@@ -250,7 +250,7 @@ export function drive(b,second,phase,dt,waiting){
   if(!b.loose){
     if(plan&&!same)b.take(plan.leg);           // the next trip begins
     const s=plan?.s-b.slip,ds=same?s-b.s:0;
-    if(plan&&!b.call&&!(b.hold&&plan.stands&&plan.doors)&&
+    if(plan&&!b.call&&!(b.hold&&b.door>0)&&
       (!ds||plan.v<=safe+.05&&ds<=hold+.05)){
       b.slip=Math.max(0,b.slip-.25*dt);
       move(b,plan.s-b.slip,plan.v,dt,plan.win);
@@ -260,7 +260,7 @@ export function drive(b,second,phase,dt,waiting){
     b.loose=true;
     // The stored bus has just left this stand or this stop sign: so may we.
     const at=o=>Math.abs(o.s-b.s)<.5&&second>=o.until-DOORS;
-    b.served=stands(b.leg).findLast(at)??null;b.stood=0;
+    b.served=b.hold?null:stands(b.leg).findLast(at)??null;b.stood=0;
     b.signed=plan.stands?0:b.leg.line.signs.find(s=>Math.abs(s-b.s-kind.front)<1);
     if(!same)follow(b,b.leg.line,plan.s)
   }
@@ -355,12 +355,16 @@ function waits({line,kind,y},{s,left},me){
   const aside=(v*p.dx-u*p.dz)*(left?-1:1);
   return Math.abs(u*p.dx+v*p.dz)<6&&aside>-1&&aside<9.5&&!(Math.abs(me.y-y)>6)
 }
-// Somebody waits at a stop which the stored bus passes: stop there too.
+/** Metres that a bus needs to stop for somebody at a stop or on board. */
+export const enough=b=>b.speed**2/(2*CALLED)+.5;
+// Somebody waits at a stop which the stored bus passes, or the visitor on
+// board has asked for it: stop there too.
 function call(b,plan,me){
-  if(b.call){if(!b.open&&!(me&&waits(b,b.call,me)))b.call=null;return}
-  if(!me||b.run.empty)return;
-  const {leg,line,s}=b,far=s+b.speed**2/(2*CALLED)+.5;
-  const o=line.stops.find(o=>o.s>=far&&o.s<s+60&&waits(b,o,me));
+  const wants=o=>b.ridden?o===b.asked:me&&waits(b,o,me);
+  if(b.call){if(!b.open&&!wants(b.call))b.call=null;return}
+  if(!me&&!b.ridden||b.run.empty)return;
+  const {leg,line,s}=b,far=s+enough(b),most=b.ridden?far+25:s+60;
+  const o=line.stops.find(o=>o.s>=far&&o.s<most&&wants(o));
   if(!o||o.s>leg.s[leg.to-1]-1||stands(leg).some(q=>Math.abs(q.s-o.s)<30))return;
   b.call=o
 }

@@ -94,9 +94,10 @@ export function coachFinish(uniforms){
   }else if(id==11.||id==23.){
     b=lettering(uv,coach.x,0.,id==11.?0.:1.);`],
       ['if(id==11.){emission=.958;','if(id>10.){emission=.958;'],
-      // Dark cabin against the bright street behind the far windows.
+      // Dark cabin against the bright street behind the far windows, but not
+      // for somebody in it.
       ['opacity=max(.759,opacity);','opacity=.31;'],
-      ['b*=.76;spec=.029;','b*=b.r>.7&&b.b<.3?.83:.43;spec=.029;']
+      ['b*=.76;spec=.029;','b*=b.r>.7&&b.b<.3?.83:shape.w>1.5?1.4:.43;spec=.029;']
     ])
   }
   return pair

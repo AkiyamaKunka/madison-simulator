@@ -5,8 +5,10 @@ import {paddleRadius,berthRadius,boatWater} from './water-access.js';
 import {travelSpeed,steeringRate} from './travel-speeds.js';
 import {Sailing} from './sailing.js';
 import {sailingWater} from './sailing-chart.js';
+import {Driving} from './car-motion.js';
 import {isAfloat,boatClearance} from './sailing-rules.js';
 import {sailingView} from './sailing-view.js';
+import {Ride} from './ride.js';
 import {bridgeBlocked,bridgeDeck,bridgeFloor} from './park-bridge.js';
 import {deadEnd} from './dead-end.js';
 import {HOTDOG_SEATS} from './hotdog-vehicle.js';
@@ -41,6 +43,8 @@ const INDOOR_HOP=.32;
 const WALK_RADIUS=.219;
 const launchSpeed=height=>Math.sqrt(2*GRAVITY*height);
 export class Player {
+  // Reports a moving vehicle in the way. The campus collision map has none.
+  traffic=()=>null;
   constructor(world,state,audio,notice){
     this.world=world;this.state=state;this.audio=audio;this.notice=notice;
     this.keys=new Set();this.speed=0;this.turn=0;this.tilt=0;this.bob=0;this.distance=0;this.gait=0;
@@ -49,18 +53,22 @@ export class Player {
     this.hotdogView='third';
     this.hotdogSeat=0;
     this.hotdogPose=null;
+    this.hotdogBack=null;
+    this.hotdogDt=0;
     this.forward=this.side=this.stuck=0;this.pad=[0,0];this.stickBoost=false;
     this.goal=null;this.warnings={};this.touchDown();
-    this.sail=new Sailing(this);
+    this.sail=new Sailing(this);this.ride=new Ride(this);this.driving=new Driving(this);
   }
   stop(){
-    this.sail.stop();
+    this.sail.stop();this.ride.reset();this.driving.stop();
     this.centerStick?.();
     this.keys.clear();this.pad=[0,0];this.goal=null;this.stickBoost=false;
     this.forward=this.side=this.speed=this.turn=this.tilt=this.bob=0;
+    this.hotdogBack=null;this.hotdogDt=0;
   }
   toggleHotdogView(){
     this.hotdogView=this.hotdogView==='first'?'third':'first';
+    this.hotdogBack=null;
     return this.hotdogView
   }
   // Raised feet belong to a walker only. `base` is the ground or bridge deck
@@ -129,6 +137,7 @@ export class Player {
     this.stop();
     const s=this.state,kayak=s.mode==='kayak',w=kayak?boatWater(this.world):this.world;
     let {x,z,yaw,pitch}=place;
+    if(s.mode==='moto'){if(this.ride.mount(place))return;s.mode='walk'}
     if(kayak){
       const spot=w.findWater(x,z);
       if(!spot)return false;
@@ -211,10 +220,13 @@ export class Player {
   turnView(dx,dy){
     const s=this.state;
     if(s.mode==='sail')return this.sail.lookAround(dx,dy);
+    if(s.mode==='moto')return this.ride.lookAround(dx,dy);
+    if(s.mode==='car')return this.driving.lookAround(dx,dy);
     s.yaw=(s.yaw+dx+3600)%360;s.pitch=clamp(s.pitch+dy,-76,78);
     this.goal=null;
   }
   moveToPoint(camera,x,y){
+    if(this.state.mode==='moto'||this.state.mode==='car')return;
     if(this.chair){standUp(this);return}
     const ndc=new T.Vector3(x/innerWidth*2-1,1-y/innerHeight*2,.5);
     const d=ndc.unproject(camera).sub(camera.position).normalize(),p=camera.position;
@@ -256,6 +268,8 @@ export class Player {
   }
   tick(dt,runOnFoot=false){
     if(this.state.mode==='sail')return this.sail.tick(dt);
+    if(this.state.mode==='moto')return this.ride.tick(dt);
+    if(this.state.mode==='car')return this.driving.tick(dt);
     if(this.state.mode==='hotdog'&&this.hotdogSeat>0){
       // Riding as a passenger: truck pose drives position; passenger can look around freely.
       const held=(...str)=>str.some(v=>this.keys.has(v))?1:0;
@@ -263,6 +277,7 @@ export class Player {
       if(turn)this.state.yaw=(this.state.yaw+dt*turn*90+360)%360;
       this.state.pitch=clamp(this.state.pitch+dt*70*(held('PageUp')-held('PageDown')),-76,78);
       this.speed=this.state.speed=0;
+      this.hotdogDt=Math.min(.25,(this.hotdogDt||0)+dt);
       return 0
     }
     const s=this.state,w=this.world,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',hotdog=s.mode==='hotdog',steerMode=bike||recumbent||kayak||hotdog,keys=this.keys;
@@ -270,6 +285,7 @@ export class Player {
     let front=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+this.pad[1];
     let side=held('KeyD')-held('KeyA')+this.pad[0];
     let turn=held('ArrowRight','KeyE')-held('ArrowLeft','KeyQ');
+    if(this.chair?.moving)front=side=0;
     if(this.chair&&(front||side))standUp(this);
     const walker=s.mode==='walk';
     if(!walker||this.chair)this.touchDown();
@@ -310,7 +326,7 @@ export class Player {
         const x=s.x,z=s.z;
         const test=(u,v)=>{
           const y=this.inside?stepHeight(this.inside,u,v,.224,s.foot):s.foot;
-          const reason=this.inside?y===null&&'furniture':kayak?boatWater(w).collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge'));
+          const reason=this.inside?y===null&&'furniture':kayak?boatWater(w).collideWater(u,v,r):(w.collide(u,v,r,walker?s.foot:undefined)||(bridgeBlocked(u,v,r,this.base)&&'bridge')||this.traffic(u,v,r));
           if(reason){blocked=reason;return false}
           s.x=u;s.z=v;s.foot=y;return true
         };
@@ -360,11 +376,14 @@ export class Player {
     if(!steerMode&&!this.airborne&&this.gait>stride&&this.speed>.25){
       this.gait%=stride;this.audio.step(boost)
     }
+    if(hotdog)this.hotdogDt=Math.min(.25,(this.hotdogDt||0)+dt);
     this.tilt=mix(this.tilt,kayak?-this.turn*clamp(this.speed/4)*.04:hotdog?-this.turn*clamp(this.speed/10)*.045:recumbent?-this.turn*clamp(this.speed/12)*.095:bike?-this.turn*clamp(this.speed/6)*.065:0,1-Math.exp(-dt*8));
     return moved
   }
-  camera(cam,noMotion,zoom=1){
+  camera(cam,noMotion,zoom=1,dt=null){
     if(this.state.mode==='sail')return sailingView(this,cam,noMotion,zoom);
+    if(this.state.mode==='moto')return this.ride.view(cam,noMotion,zoom);
+    if(this.state.mode==='car')return this.driving.camera(cam,zoom);
     const s=this.state,phase=this.distance*Math.PI/.89,bike=s.mode==='bike',recumbent=s.mode==='recumbent',kayak=s.mode==='kayak',hotdog=s.mode==='hotdog',steerMode=bike||recumbent||kayak||hotdog;
     const b=noMotion?0:this.bob;
     if(hotdog){
@@ -381,12 +400,17 @@ export class Player {
         cam.rotation.set(s.pitch*RAD,-s.yaw*RAD,noMotion?0:this.tilt*.45,'YXZ');
       }else{
         // Slightly wider chase camera to frame the full 5.3 m curved Wienermobile silhouette,
-        // pulling forward cleanly if backed close to a building wall.
-        let back=7.2;
+        // pulling forward immediately at building walls and easing back out smoothly.
+        let targetBack=7.2;
         for(let d=1.8;d<=7.2;d+=.45){
           const tx=s.x-sin*d,tz=s.z+cos*d;
-          if(this.world.collide(tx,tz,.35)==='building'){back=Math.max(2.6,d-.55);break}
+          if(this.world.collide(tx,tz,.35)==='building'){targetBack=Math.max(2.6,d-.55);break}
         }
+        const step=dt??this.hotdogDt??0;
+        this.hotdogDt=0;
+        if(noMotion||this.hotdogBack===null||targetBack<=this.hotdogBack)this.hotdogBack=targetBack;
+        else if(step>0)this.hotdogBack=mix(this.hotdogBack,targetBack,1-Math.exp(-3.5*step));
+        const back=this.hotdogBack;
         const cx=s.x-sin*back,cz=s.z+cos*back;
         const pitchOff=clamp(-s.pitch,-20,35)*.05;
         const ground=this.world.floor(cx,cz);
@@ -408,7 +432,9 @@ export class Player {
     const bob=kayak?(noMotion?0:(.016+.038*wobble)*Math.sin(t*2.1)+(.010+.024*wobble)*Math.cos(t*1.45)):recumbent?.005*Math.cos(phase*.76)*b:bike?.008*Math.cos(phase*.76)*b:.029*Math.sin(phase*2)*b;
     const waveRoll=kayak&&!noMotion?(.012+.068*wobble)*Math.cos(t*1.85)+(.028*wobble)*Math.sin(t*5.2):0;
     const wavePitch=kayak&&!noMotion?(.008+.036*wobble)*Math.sin(t*2.4):0;
-    cam.position.set(s.x+Math.cos(s.yaw*RAD)*sway,this.eye+bob,s.z+Math.sin(s.yaw*RAD)*sway);
+    // On a seat with a body to look down at, the eyes are ahead of the neck.
+    const lead=this.chair?.lead||0,cos=Math.cos(s.yaw*RAD),sin=Math.sin(s.yaw*RAD);
+    cam.position.set(s.x+cos*sway+sin*lead,this.eye+bob,s.z+sin*sway-cos*lead);
     cam.rotation.set(s.pitch*RAD+wavePitch,-s.yaw*RAD,noMotion?0:this.tilt+waveRoll,'YXZ');
     const speedFov=noMotion?0:recumbent?clamp(this.speed-4,0,22)*.45:clamp(this.speed-4,0,6)*.9;
     const fov=(cam.aspect<.9?77:cam.aspect>2.1?59:64)+(recumbent?5:bike?3:kayak?2:0)+speedFov;

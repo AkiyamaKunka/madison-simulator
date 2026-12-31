@@ -407,14 +407,32 @@ function person(m,x,y,z,coat,hair,skin=0xbc8264){
   m.oval(x,y,z,.075,.108,.092,skin,8,5,INSIDE);
   m.oval(x,y+.032,z-.02,.083,.09,.092,hair,8,4,INSIDE)
 }
+/** The seats of a bus, each with x to the left, d metres behind the front
+ *  bumper, the height of its cushion and of the floor under the feet. The
+ *  first one is at the curb, right behind the front wheel. Every third is
+ *  `taken`. The wheel of the driver is measured from the seat and the feet. */
+export function seatsOf(c){
+  if(c.seats)return c.seats;
+  const last=c.axles.at(-1)+ARCH,list=[];
+  const free=(s,d)=>!c.doors.some(([side,a,b])=>side===s&&d>a-.35&&d<b+.35)&&
+    !c.axles.some(k=>Math.abs(k-d)<ARCH+.3);
+  for(const [rear,[a,b]] of rooms(c).entries())for(const s of sides)
+    for(let d=a+(a<1?2.85:.5),i=0;d<b-.5;d+=.86,i++){
+      if(!free(s,d))continue;
+      // behind the last wheels, and first of all, they stand on a step
+      const foot=d>last?.77:!rear&&!i?.65:.36;
+      list.push({x:s*.8,d,rear,i,foot,cushion:foot+.4545,taken:list.length%3===1})
+    }
+  c.driver={x:.6,d:1.42,rear:0,foot:.478,cushion:1.07,wheel:{side:.19,up:.882,ahead:.42}};
+  return c.seats=list
+}
+const rooms=c=>c.long?[[.6,c.fold[0]],[c.fold[1],c.length-1.1]]:[[.6,c.length-1]];
 const riders=[[0x8b2f33,0x2a2120],[0x4f5a49,0x4d3926],[0x3b4a63,0x1f1b1a],[0x76695a,0x5e4432],
   [0x514157,0x2a2120],[0x9a7b3c,0x43352c],[0x3e5f5b,0x6d4e37]];
 function saloon(m,c){
   const at=d=>c.nose-d,box=(x,y,d,w,h,l,co,id=INSIDE)=>m.box(x,y,at(d),w,h,l,co,id);
-  const last=c.axles.at(-1)+ARCH,grey=0x81858a;let seat=0;
-  const free=(s,d)=>!c.doors.some(([side,a,b])=>side===s&&d>a-.35&&d<b+.35)&&
-    !c.axles.some(k=>Math.abs(k-d)<ARCH+.3);
-  for(const [a,b] of c.long?[[.6,c.fold[0]],[c.fold[1],c.length-1.1]]:[[.6,c.length-1]]){
+  const grey=0x81858a;
+  for(const [a,b] of rooms(c)){
     const mid=(a+b)/2,L=b-a;
     floors(c,a,b,1.25,(p,q,w)=>box(0,.33,(p+q)/2,2*w,.06,q-p,0x4b4d51));
     box(0,2.375,mid,2.5,.03,L,0xc3c5c3);
@@ -428,31 +446,34 @@ function saloon(m,c){
       for(const [p,q] of between(c,s,[a,b]))floors(c,p,q,1,(p,q,w)=>{
         if(w===1)box(s*1.225,.8,(p+q)/2,.02,.88,q-p-.04,grey)
       });
-      bar(m,[s*.6,2.2,at(a+1)],[s*.6,2.2,at(b-.3)],.018,yellow,INSIDE);
-      for(let d=a+(a<1?2.6:.5),i=0;d<b-.5;d+=.86,i++){
-        if(!free(s,d))continue;
-        const high=d>last,y=high?.86:.45;
-        if(high)box(s*.86,.6,d,.8,.5,.84,0x36393d);
-        box(s*.83,y+.42,d+.2,.8,.66,.09,0x3b3f45);
-        box(s*.83,y+.08,d-.03,.8,.1,.44,0x2f3338);
-        if(i%3===1)bar(m,[s*.45,.36,at(d)-.2],[s*.45,2.36,at(d)-.2],.018,yellow,INSIDE);
-        // Every third seat is taken.
-        if(seat++%3!==1)continue;
-        const n=(seat-2)/3;
-        person(m,s*.8,y+1.05,at(d)-.02,...riders[n%7],n%4===2?0x8f5f43:0xc48f70)
-      }
+      bar(m,[s*.6,2.2,at(a+1)],[s*.6,2.2,at(b-.3)],.018,yellow,INSIDE)
     }
   }
-  // Driver, dash and wheel.
-  const z=at(1.42),x=.6,sleeve=0x7c93ad,metal=0x1c1f22;
+  for(const {x,d,i,foot,cushion:y} of seatsOf(c)){
+    const s=Math.sign(x);
+    if(foot>.36)box(s*.86,foot/2+.17,d,.8,foot-.34,.84,0x36393d);
+    box(s*.83,y+.29,d+.2,.8,.66,.09,0x3b3f45);
+    box(s*.83,y-.05,d-.03,.8,.1,.44,0x2f3338);
+    if(i%3===1)bar(m,[s*.45,.36,at(d)-.2],[s*.45,2.36,at(d)-.2],.018,yellow,INSIDE)
+  }
+  // Dash and wheel, and the step and the seat of the driver.
+  const {x,d}=c.driver,z=at(d),metal=0x1c1f22;
   box(.1,.9,.5,2.2,.55,.34,0x25292d);box(x,.72,1.54,.52,.7,.5,0x2b2f34);
-  box(x,1.35,1.74,.5,.85,.12,0x24282c);
-  person(m,x,1.84,z,sleeve,0x33261f);
+  box(x,1.35,1.74,.5,.85,.12,0x24282c);box(x,.42,1.05,.8,.1,.8,0x2b2f34);
   m.ring(x,1.36,z+.42,.21,.016,metal,14,4,'xz');
-  bar(m,[x,.9,z+.5],[x,1.36,z+.42],.04,metal,INSIDE);
-  for(const k of sides)bar(m,[x+k*.2,1.55,z+.02],[x+k*.16,1.38,z+.36],.045,sleeve,INSIDE);
+  bar(m,[x,.9,z+.5],[x,1.36,z+.42],.04,metal,INSIDE)
 }
-// One buffer for a whole bus. The near one has its glass as a second group.
+// The driver and the passengers as one sees them through the windows. Close
+// up, people with faces take these seats, see bus-riders.js.
+function figures(m,c){
+  const {x,d}=c.driver,z=c.nose-d,sleeve=0x7c93ad;
+  person(m,x,1.84,z,sleeve,0x33261f);
+  for(const k of sides)bar(m,[x+k*.2,1.55,z+.02],[x+k*.16,1.38,z+.36],.045,sleeve,INSIDE);
+  for(const [n,o] of seatsOf(c).filter(o=>o.taken).entries())
+    person(m,o.x,o.cushion+.77,c.nose-o.d-.02,...riders[n%7],n%4===2?0x8f5f43:0xc48f70)
+}
+// One buffer for a whole bus. The near one has its glass as a second group
+// and the people in it as a third.
 export function coachGeometry(kind,near){
   const c=coaches[kind],m=new Batch(),axes=[];
   const parts=c.long?[[.4,c.fold[0]],[c.fold[1],c.length-.4]]:[[.4,c.length-.4]];
@@ -466,18 +487,24 @@ export function coachGeometry(kind,near){
   front(m,c,near);rear(m,c,near);domes(m,c,near);roof(m,c,near);
   if(c.long)bellows(m,c,near);
   if(near)saloon(m,c);
+  const empty=m.idx.length;
+  if(near)figures(m,c);
   const axis=new Float32Array(m.tile.length);
   for(const [a,b,value] of axes)axis.fill(value,a,b);
   const glass=[],solid=[];
-  for(let i=0;i<m.idx.length;i+=3){
+  for(let i=0;i<empty;i+=3){
     const id=m.tile[m.idx[i]],to=near&&(id===GLASS||id===PANE)?glass:solid;
     to.push(m.idx[i],m.idx[i+1],m.idx[i+2])
   }
-  m.idx=solid.concat(glass);
+  const people=m.idx.slice(empty);
+  m.idx=solid.concat(glass,people);
   const g=m.geometry();
   g.setAttribute('axis',new T.BufferAttribute(axis,1));
   g.addGroup(0,solid.length,0);
-  if(near)g.addGroup(solid.length,glass.length,1);
+  if(near){
+    g.addGroup(solid.length,glass.length,1);
+    g.addGroup(solid.length+glass.length,people.length,2)
+  }
   // Room for a fully bent rear body.
   if(c.long)g.boundingSphere.radius+=3;
   g.userData.shared=true;

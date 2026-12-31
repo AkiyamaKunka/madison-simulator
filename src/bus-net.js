@@ -184,6 +184,10 @@ class Run{
     this.stop=g.stop;[this.before,this.after]=g.routes;
     this.enters=g.s[0]<0;this.leaves=!!g.on||g.s.at(-1)>line.length
   }
+  /** Its stops on the map, in order. */
+  get calls(){
+    return this.on??=this.line.stops.filter(o=>o.s>this.s[0]-.3&&o.s<this.s.at(-1)+.3)
+  }
 }
 /** A bus without a sign on its way to its first trip or home from its last
  *  one. It stops nowhere and nobody can get on. */
@@ -191,7 +195,7 @@ class Empty{
   constructor(line,id){
     this.line=line;this.id=id;this.route=this.label=this.text='';
     this.before=this.after='';this.days=0;this.s=[];this.minute=[];
-    this.stop=[];this.empty=this.enters=this.leaves=true
+    this.stop=this.calls=[];this.empty=this.enters=this.leaves=true
   }
 }
 /** Lines, trips and stops. `times` may be missing: then there are no runs. */

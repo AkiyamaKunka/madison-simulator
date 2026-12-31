@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
-import {world,net,duties,light,buses,eyes} from './bus-near.mjs';
+import {world,net,duties,light,buses,eyes,next} from './bus-near.mjs';
 import {at} from '../src/bus-plan.js';
 import {overlap} from '../src/bus-chassis.js';
 import {Bus,drive,meet,untie} from '../src/bus-driver.js';
@@ -19,14 +19,6 @@ const level=(a,b)=>a.line.raised(a.s)===b.line.raised(b.s);
 /** How deep buses stand in each other, the deepest pair of all. */
 const deepest=list=>Math.max(0,...list.flatMap((a,i)=>list.slice(i+1)
   .map(b=>level(a,b)&&Math.hypot(a.x-b.x,a.z-b.z)<30?overlap(a,b):0)));
-/** The first bus after a second of the day that comes past metre s. */
-function next(l,s,from){
-  let best=null;
-  for(const d of duties())for(const g of d.legs)if(g.line===l&&!g.run.empty)
-    for(let i=g.from+1;i<g.to;i++)if(g.s[i-1]<=s&&g.s[i]>=s&&g.t[i-1]>from&&!(g.t[i-1]>best?.t))
-      best={t:g.t[i-1],d,g};
-  return best
-}
 
 // ---- somebody waits at the curb, 30 cm beside the road: no bus stops for
 // long, whether it calls there or only passes

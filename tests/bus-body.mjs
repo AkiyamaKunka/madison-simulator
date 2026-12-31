@@ -57,7 +57,9 @@ assert.ok(worst<.09&&aside<.12,`${worst} ${aside}`);
   const {ride,coach:own}=coach.own;
   assert.deepEqual(ride.value.toArray(),[2,1,.4,0]);
   assert.equal(own.value.z,1);assert.equal(own.value.w,1);assert.ok(own.value.x>=0);
-  b.doors={right:1,left:0};b.sign=null;b.braking=false;coach.pose(b);
+  assert.ok(coach.glass.visible);
+  b.doors={right:1,left:0};b.sign=null;b.braking=false;b.inside=true;coach.pose(b);
+  assert.ok(!coach.glass.visible&&coach.people.visible,'dark glass before the eyes of a passenger');
   assert.deepEqual([ride.value.y,ride.value.w,own.value.x,own.value.z],[0,1,-1,0])
 }
 for(const b of [...all.bodies])b.dispose();

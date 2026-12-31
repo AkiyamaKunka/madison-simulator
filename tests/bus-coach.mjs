@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {net} from './bus-near.mjs';
 import {vehicles} from '../src/bus-chassis.js';
-import {coachGeometry,coaches,HUB} from '../src/bus-coach.js';
+import {coachGeometry,coaches,seatsOf,HUB} from '../src/bus-coach.js';
 import {coachFace,SignSheet,STRIPS} from '../src/bus-signs.js';
 
 const v3=(a,i)=>new T.Vector3().fromBufferAttribute(a,i);
@@ -16,7 +16,7 @@ for(const kind of ['long','short'])for(const near of [true,false]){
   for(const a of [...Object.values(g.attributes),g.index])
     assert.ok(a.array.every(Number.isFinite),'broken vertex');
   assert.ok(faces<size[kind][near?0:1],`${kind} ${near} ${faces}`);
-  assert.equal(g.groups.length,near?2:1);
+  assert.equal(g.groups.length,near?3:1);
   g.computeBoundingBox();const {min,max}=g.boundingBox;
   assert.ok(Math.abs(min.y)<.01&&max.y<3.5&&max.x<1.6);
   assert.ok(Math.abs(max.z-c.nose)<.32&&Math.abs(c.nose-c.length-min.z)<.06,'length');
@@ -51,6 +51,14 @@ const doors=kind=>new Set([...coachGeometry(kind,true).attributes.axis.array]
   .filter(a=>Math.abs(a)>50).map(a=>Math.abs(a)>250?'left':Math.abs(a)>150?'right':'fold'));
 assert.deepEqual([...doors('long')].sort(),['fold','left','right']);
 assert.deepEqual([...doors('short')],['fold']);
+
+// The first seat is for the visitor: at the curb and free, with room ahead.
+for(const c of Object.values(coaches)){
+  const list=seatsOf(c),[first]=list;
+  assert.ok(first.x<0&&!first.taken&&!first.rear&&first.d>c.axles[0]+1.2);
+  assert.ok(list.filter(o=>o.taken).length>1&&list.filter(o=>o.taken).length<6);
+  for(const o of list)assert.ok(o.cushion-o.foot>.4&&o.cushion-o.foot<.5&&o.d<c.length-1.4)
+}
 
 // ---- what the signs say
 const pairs=new Map(net.runs.map(r=>[r.label+'|'+r.text,r]));

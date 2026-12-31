@@ -82,6 +82,28 @@ Choose **Games** or try [Terrace Sprint](https://odysa.github.io/madverse/?race=
 
 These are original courses for Madverse, inspired by [fleet racing on Lake Mendota](https://news.wisc.edu/content/uploads/2025/04/Hoofers-Race2024-09-28XS-7062.jpg). The [racing guide](tests/sailing.md#racing-off-the-union) explains timing, missed gates and controls.
 
+## Ride a motorcycle
+
+[Start on University Avenue](https://odysa.github.io/madverse/?start=avenue&mode=moto) or choose **Moto** wherever you are. You get on in the nearest clear lane within 200 m, and the game names the street. Hold **W** to ride at the posted limit, or **W** and **Shift** for full throttle, close to the top speed of the real motorcycle where the street is long enough. Regent Street, eastward from its west end, is. **S** brakes and **Space** brakes hard. Once you have stopped, hold **S** again to back up. Steer with **A** and **D**. Dragging the view only looks around. The sign beside your speed shows the limit.
+
+The motorcycle keeps to about 51 miles of public streets and alleys. State Street, Library Mall, paths, service drives and parking lots are closed to it. It brakes by itself for cars and people in its way, at dead ends and at the edge of the map. It does not slow down for a bend with an open throttle. That is up to you. On the map it gets an arrow for now, without a route or **Follow**. After a beer in the game you read a friendly hint to walk instead, and you can still ride.
+
+There are five motorcycles: a lime green sport bike with two cylinders, a candy red touring machine with cases, a tall screen and six cylinders, a red sport bike with four cylinders in a V, a white, blue and red sport bike with four in a row, and a dark red cruiser with a lot of chrome and a big twin. Each has its own shape, handlebars, dash, sound and way of riding. They have the power, gears, brakes and top speed of the real ones, as far as makers and road tests tell:
+
+| Motorcycle | Power at the crank | 0–60 mph | Top speed |
+| --- | --- | --- | --- |
+| Kawasaki Ninja 650 KRT | 67 hp | 3.5 s | 120 mph |
+| Honda Gold Wing Tour | 125 hp | 4.2 s (estimate) | 112 mph |
+| Ducati Panigale V4 R | 206 hp | 3.1 s (estimate) | 186 mph (estimate) |
+| BMW S 1000 RR | 205 hp | 3.2 s | 188 mph |
+| Harley-Davidson Fat Boy | 103 hp | 3.9 s (estimate) | 118 mph |
+
+Ducati writes the power of its American version as 208.4 hp, in metric horsepower. The 197 mph it is known for belong to the European version, which has about 10 hp more. The 4.2 s of the Gold Wing are those of the one with an automatic. Nobody has timed the manual one you ride here. All times count from the first foot on, as on a drag strip.
+
+Every dash shows your speed, the gear, the revs, the limit and the time, and the gears change by themselves. The mirrors show the street behind you, with the cars on it. People who walk there are missing unless you have just passed them. On **Performance** and on slow computers the mirrors show an imagined street. The engine follows the sound switch, and **Reduce motion** keeps the motorcycle upright and the view steady.
+
+Press **7** or tap **Moto** once more to choose a motorcycle, also on the title screen. While you ride, the pause menu names the one you are on and opens the same list. All of them follow the same rules. Your choice stays in this browser. A link can name one too, like `?start=avenue&mode=moto&bike=tourer`. The others are `sport`, `vfour`, `racer` and `cruiser`.
+
 ## Go fishing
 
 Start with a rod on [the Lakeside Steps](https://odysa.github.io/madverse/?start=steps&mode=walk&fish=1), at [Goodspeed Family Pier](https://odysa.github.io/madverse/?start=mendota&mode=walk&light=afternoon&fish=1) or in [a kayak](https://odysa.github.io/madverse/?start=boathouse&mode=kayak&fish=1). On a regular visit press **J** or tap **Fish** by the water. At the Terrace this opens a choice of fishing spots.
@@ -110,7 +132,7 @@ Press **O** or choose **Food, shops & bag** in the pause menu. Browse 23 stops, 
 
 You start with $65 in play money and earn $5 at each new landmark. At a counter, add items with **+**, choose **Buy**, then open **Bag** and choose **Hold**. You can refill a low balance for free. Beer requires a 21+ character. Your bag and balance stay in this browser. No orders or payments go to the businesses.
 
-On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite or sip. The dots count down as you go. Press **K** or tap the bag icon to put it away. Press **I** to pick up where you left off. Picking up a rod, a bike, a recumbent, a kayak or a sailboat also puts your order away. On servers with activity support, other players can see the item in your hand and when you take a bite or sip. The rest of your bag stays private.
+On foot or in a chair, press **Space** or tap **Eat** or **Drink** for one bite or sip. The dots count down as you go. Press **K** or tap the bag icon to put it away. Press **I** to pick up where you left off. Picking up a rod or choosing another way to travel also puts your order away. On servers with activity support, other players can see the item in your hand and when you take a bite or sip. The rest of your bag stays private.
 
 | [Take a Box Combo to the Terrace](https://odysa.github.io/madverse/?start=canes&mode=walk) | [Carry a Colectivo latte up Bascom Hill](https://odysa.github.io/madverse/?start=colectivo&mode=walk) |
 | --- | --- |
@@ -172,11 +194,13 @@ The [Union’s pool room](https://union.wisc.edu/sites/default/files/image/2025-
 
 [Enter the library](https://odysa.github.io/madverse/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madverse/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
 
+Take the elevator beside room 1191 to the second floor. Press **Enter** at its doors, or tap the button on a phone. Room 2191 is the big quiet study room, with 161 more free seats at its tables and carrels. The Prayer and Reflection Space is in its northwest corner. You can also [start upstairs](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor).
+
 | The reading room | Open Book Café |
 | --- | --- |
 | ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
 
-The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A. The outside stairs lead to an elevated walkway. Inside, the tour stays on the first floor.
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
 
 ## Climb the Red Gym stairs
 
@@ -212,7 +236,7 @@ The roster shows the total online and up to 100 other players within 185 m, eith
 
 When both players and the server support it, take out an order with **I** and a nearby friend can see it in your hand. Press **Space** to take a bite or a sip. Press **K** to put it away. Friends see the kind of food or drink and the gesture. Your bag, balance, purchase history and age confirmation stay on your device. Different flavors can share a model.
 
-Press **/** or tap the speech bubble to open **Campus chat**. Press **Enter** to send, then **Esc** to return to the game. New messages briefly appear in the corner, and a bubble follows a visible speaker above their name. The chat button shows how many messages are unread. Select a preview to reply or dismiss it with the ×. Muting hides that player’s messages and bubbles. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
+Press **/** or tap the speech bubble to open **Campus chat**. The chat stays beside the game without pausing. In the Hot Dog Mobile, drive with the arrow keys while typing. Press **Enter** to send and **Esc** to return to the pinned side feed. Recent messages stay in the corner, and a bubble follows a visible speaker above their name. The chat button shows how many messages are unread. Select a preview to reply or clear recent lines with the ×. Muting hides that player’s messages and bubbles. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
 
 Each message can contain up to 160 characters on one line. Your browser keeps the latest 50 messages in memory and clears them when you disconnect. The server keeps no chat history. Players who join later cannot read earlier messages.
 
@@ -228,6 +252,8 @@ Opening an invite link sets a nearby starting point, travel mode, light and pier
 
 On the lake, each sailor can adjust their own sail, rudder and weight. **Meet** places you nearby in clear water. Arriving from land puts you in a boat. A player already on the water keeps their kayak or dinghy.
 
+On a motorcycle, **Meet** takes you to the nearest clear lane within 200 m of your friend. If no street is that close, you arrive on foot. Friends see your motorcycle as a bicycle for now.
+
 Anyone with the link can use a free seat. Create a fresh room if a link is shared too widely. A bird name appears when you leave the nickname blank. Your nickname, character, in-game location, travel mode, activity, pause state, waves and what you’re holding are shared with the room. Each device runs its own campus simulation and keeps its own progress. Cars, pedestrians and sunlight can differ between screens. Buses follow the same clock on every screen. Traffic or a visitor can hold one up.
 
 Multiplayer is optional. The client contacts the private room service only after you choose to create or join a room. The service retains the latest movement update per seat. A silent seat expires after 30 seconds and expired records are cleared on later requests. **Direct connection** uses a WebRTC data channel when both players opt in. This can reveal network addresses to the other player and Cloudflare’s connection service. Otherwise updates go through HTTPS and motion can lag. Private rooms have no chat, microphone or webcam access.
@@ -235,7 +261,7 @@ Multiplayer is optional. The client contacts the private room service only after
 ## Play offline
 
 1. Open **Madverse.html** in a current desktop browser such as Chrome, Edge or Firefox. Save the HTML file to your device first if a download preview blocks scripts.
-2. Pick a starting point, select **Walk**, **Bike**, **Recumbent**, **Kayak** or **Sail**, then press **Start exploring**. Allow a few seconds for the first scene to load.
+2. Pick a starting point, select **Walk**, **Bike**, **Recumbent**, **Kayak**, **Sail** or **Moto**, then press **Start exploring**. Allow a few seconds for the first scene to load.
 3. Open **Map** to select a landmark. Choose **Travel** to go directly there or **Set route** for directions. **Follow** moves you along a planned route. Move or drag the view to take control again.
 
 In a kayak, **Set route** draws a course over water to a landing near the selected landmark. **Follow** steers around piers, moored boats and the summer swim area. Switch to a land mode to step ashore. A water route ends at the shore even when the landmark is inland. [Try paddling on Lake Mendota](https://odysa.github.io/madverse/?start=mendota&mode=kayak).
@@ -255,7 +281,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Action | Desktop |
 | --- | --- |
 | Move forward or back | W / S or ↑ / ↓ |
-| Walk sideways or steer a bike | A / D |
+| Walk sideways or steer | A / D |
 | Turn or look around | Drag the view, Q / E or ← / → |
 | Look up or down | Page Up / Page Down |
 | Move to a nearby spot | Click the ground |
@@ -264,9 +290,10 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Toggle running on foot | R or click Run, then move as usual |
 | Jump, on foot | Space. Land on benches, tables, planters and the Terrace stage, or clear a railing. |
 | Walk / bike / recumbent / kayak / sail | 1 / 2 / 3 / 4 / 5 or B to cycle |
+| Motorcycle / choose another | 7 / 7 again |
 | Set sail / stop / tack / change view | W / Space or S / T / C |
 | Trim in / ease out / auto trim / lean out | Z / X / R / Shift |
-| Brake / ring bike bell | Space / R |
+| Brake / bike bell or motorcycle horn | Space / R |
 | Map / follow a route | M / G |
 | Friends / wave | V / Y |
 | Gestures, respond or stop | N |
@@ -281,7 +308,7 @@ The regular bike cruises at 16 mph and reaches 23 mph with Shift. The recumbent 
 | Selective focus | In photo mode, click a subject or use L to focus at the center. L again restores full depth of field. |
 | Pause / controls / fullscreen | Esc / H / F |
 
-On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons.
+On a touch screen, drag the left stick to move or steer. Drag past the stick to go faster. Tap **Run** to switch between walking and running, indoors or outside. Swipe the scene to look around or tap the ground to move. The minimap opens the larger map. Tap any travel icon to switch modes. Tap the double arrow to jump. Tap the drone to launch it, then fly with the stick and the up and down buttons. On the motorcycle, push the stick up to ride at the posted limit and pull it down to brake. Push it past its rim for full throttle, or pull it past its rim to brake hard.
 
 ### Choose your character
 
@@ -291,9 +318,25 @@ The browser remembers your nickname and outfit in local storage on this site. Th
 
 Developers can retake the portraits with `node scripts/portraits.mjs` while a development server runs. The list is in `src/characters.js`. Its first four people are the defaults for friends in a room.
 
+### See yourself from behind
+
+Press **C** or tap the standing person to switch between first-person and third-person view. It works on foot, on both bikes and in the kayak, indoors and outdoors. On the sailboat, use **View** or **C**. Your browser remembers the choice.
+
+The camera moves closer when a wall is behind you, and returns to first person where there is no room. Fishing and the drone use their own views. During a flamingo hunt, **C** counts a flamingo, so use the button instead.
+
+### Ride the bus
+
+The buses drive the real routes of Metro Transit at the times of its printed schedule. Wait at any bus stop, stand by the front door while the bus is there and press **Enter**. On the long buses you can also use the second door. You take the seat behind the front wheel, and the view turns with you. Look down to see your hands and lap. Press **Enter** again to ask for the next stop. You can only get off at a stop of the route, so the map and other ways of getting around wait until then. Everyone gets off at the last stop, or at the last one inside the map. If something blocks the bus for 45 seconds, **Enter** lets you off at the nearest stop with a clear curb. The driver holds the doors up to 15 seconds for you. Late at night there may be no bus for hours. The card at the stop says when the next one comes. Buses are for solo play. If you join other players, you get off first.
+
+### Drive a car
+
+Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. Cars are for solo play. If you join other players, you get out first.
+
+Which curb spaces are taken is a guess, because the map has no parking survey.
+
 ### Fly a drone
 
-Press **U** or tap **Drone** outdoors to see campus from the air. The flight opens in front of you, so you see yourself holding the controller. Steer whenever you like. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings, stops in front of you and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. Landmarks count as visited only when you go there yourself. On the sailboat you let go of the tiller and hold the controller too. A message appears when the drone reaches the edge of the map.
+Press **U** or tap **Drone** outdoors to see campus from the air. The flight opens in front of you, so you see yourself holding the controller. Steer whenever you like. You stay where you are, and the drone can cross the whole map up to 400 feet above the ground. It stops at buildings, so climb to fly over them. Press **P** to take an aerial photo and **U** again to call the drone back. It flies home over any buildings, stops in front of you and you put it away. Press **U** once more to skip the flight, or steer to take over. Friends still see you at your launch spot. From the motorcycle you see yourself waiting in the saddle with a helmet on. Landmarks count as visited only when you go there yourself. On the sailboat you let go of the tiller and hold the controller too. A message appears when the drone reaches the edge of the map.
 
 ## Run the source
 
@@ -400,6 +443,7 @@ node tests/library.mjs
 node tests/henry.mjs
 node tests/street-regent.mjs
 node tests/street-regent-corner.mjs
+node tests/street-mcdonalds.mjs
 node tests/dining.mjs --all
 node tests/dining-doors.mjs
 node tests/rathskeller.mjs
@@ -408,6 +452,7 @@ node tests/white-geometry.mjs
 node tests/college-access.mjs
 node tests/college-contacts.mjs
 node tests/college-visit.mjs
+node tests/college-upper.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
 node tests/indoor-stairs.mjs
@@ -428,11 +473,30 @@ node tests/bus-clock.mjs
 node tests/bus-plan.mjs
 node tests/bus-board.mjs
 node tests/irradiance.mjs
+node tests/road-rules.mjs
+node tests/ride.mjs
+node tests/ride-traffic.mjs
+node tests/ride-fast.mjs
+node tests/motorcycle-performance.mjs
+node tests/street-guard.mjs
+node tests/motorcycle.mjs
+node tests/motorcycle-garage.mjs
+node tests/motorcycle-sport.mjs
+node tests/motorcycle-tourer.mjs
+node tests/motorcycle-vfour.mjs
+node tests/motorcycle-racer.mjs
+node tests/motorcycle-cruiser.mjs
+node tests/motorcycle-cockpit.mjs
+node tests/motorcycle-mirrors.mjs
+node tests/motorcycle-sound.mjs
 npx playwright install chromium
+node tests/motorcycle-livery.mjs
 npm run test:portable
 ```
 
 The first check validates building geometry at all three detail levels. The portable check opens the packaged game with network access disabled, verifies the bundled assets, starts a session and exercises the controls. Use `npm run test:portable -- ../release` for a custom output folder. Set `CHROME` to a local Chromium executable if needed. The remaining tests in `tests/` include development and screenshot tools. Some use a Vite server on port 5174 and the developer-only `survey.html` page.
+
+`tests/street-guard.mjs` rides at random and fails if a wheel ever leaves the street. Use `node tests/street-guard.mjs 2000` for a longer run. With the dev server on port 5174, `node tests/riding-ui.mjs` checks getting on and off the motorcycle and choosing one. The motorcycle tests run over all of them, or over one with `BIKE=sport`.
 
 Use `node tests/directory.mjs --all` to check search, labels and land routes to the academic stops. With the dev server on port 5174, `node tests/directory-ui.mjs` exercises the map controls on desktop and touch screens.
 
@@ -471,6 +535,7 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 - `public/world/bus-lines.gz` is gzip-compressed JSON with the driving lines of the buses in the same coordinate system, and the stops, lights and stop signs along them. Streets and stop poles come from OpenStreetMap. Stop numbers and the order of streets come from Metro Transit.
 - `public/world/bus-times.gz` contains Metro Transit’s scheduled times as printed on its [public timetable pages](https://www.cityofmadison.com/metro/routes-schedules), effective December 6, 2026, with the calendar of class days, breaks and holidays. The times are not derived from OpenStreetMap. The distances of the stops along the lines are. Run `node scripts/bus-lines.mjs` after changes to `scripts/bus/lines.json` or `scripts/bus/times.json` to write both files.
 - `public/world/bus-class.gz` and seven files like it each store how all buses drive on one kind of day. They are computed from the lines and times with `node scripts/bus-plan.mjs`.
+- `src/road-rules.js` lists the public streets and alleys that the motorcycle may use, with their speed limits. `scripts/road-rules.mjs` makes it from OpenStreetMap and a few corrections that each link their source. Where sources disagree about a limit, the game shows the lower one.
 - `src/geo.js` reads the database. The Python scripts document extraction, reprojection, interpolation, filtering and simplification. The processed files are sufficient for normal builds. The original regional OSM extract, survey point clouds, elevation raster and raw sound recordings are separate inputs for those optional processing tools.
 
 The terrain and some roof and canopy heights use public-domain U.S. Geological Survey 3DEP elevation data, including a subset of the 2017 Dane County lidar survey. Survey gaps, interpolation and later construction affect accuracy. Landmark details are hand-modeled, many facades are generated, and activity, weather and reflections are simulated. Most buildings have exterior visits only. Entrances, surfaces and routes may differ from current campus conditions. Use official resources for real-world navigation and accessibility planning.
@@ -554,7 +619,7 @@ The visual tests in `tests/` use a running Vite development server. Set `URL` to
 
 ## Art, audio and licenses
 
-The indoor crowd and two sailing loops were generated with Sound. The dining hall sound starts on entry with audio enabled. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches boat sounds only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game.
+The indoor crowd and two sailing loops were generated with Sound. The dining hall sound starts on entry with audio enabled. The hull splashes follow boat speed and the sail flutters as the wind comes out of it. The game fetches boat sounds only while sailing with audio enabled. The optional `scripts/ambient_loops.py` records the loop and level processing used on the source recordings. No audio processing tools are needed to play or build the game. The motorcycle’s engine, wind and horn have no recordings. `src/motorcycle-loops.js` works out each engine from its cylinders, pipes and gears, in small pieces after you get on. `src/motorcycle-noises.js` adds the starter, the chain and the gearbox, and `src/motorcycle-sound.js` plays them by revs and load.
 
 `art-source/` contains original image sheets for branches, gardens, perennials, finishes, surfaces, woods, leaves and sky. The build uses the ready-to-run files in `public/art/` and `public/sound/`. To repack the natural atlas run `node scripts/texture-pack.mjs`. Rebuild individual leaf and twig projections with `node scripts/bake-shoots.mjs`. Use `node scripts/beds.mjs` for the fall flower beds and `node scripts/web-textures.mjs woods` for the horizon and reflections. To bake the nearby treeline, run `node scripts/treeline.mjs` after preparing the other assets. It starts its own loopback Vite process and renders the in-game species from four directions. The 4K daylight environment uses `node scripts/skylight.mjs` with a CC0 Poly Haven source. `python3 scripts/materials.py` retrieves the corresponding normal, displacement and material data for `node scripts/bake-maps.mjs`. Rebuild the base materials with `node scripts/bake-art.mjs`. Compile the stone and understory models with `python3 scripts/nature-assets.py` followed by `node scripts/woodland.mjs`. Set `MENDOTA_DATA` to a writable folder for the external inputs. These two Python asset downloaders require NumPy and Requests. These optional utilities accept `CHROME_PATH` and use a local Chromium installation. The material and audio scripts describe additional processing of external inputs.
 

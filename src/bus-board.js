@@ -209,7 +209,7 @@ export class StopCard{
     if(!this.hud||time>=0&&time<.3)return;
     const speed=hypot(x-this.x,z-this.z)/max(.3,abs(time));
     Object.assign(this,{second,x,z});
-    const stop=duties.length?this.find(speed):null;
+    const stop=duties.length&&!near.some(b=>b.ridden)?this.find(speed):null;
     if(stop!==this.stop){this.stop=stop;this.since=second;this.said=null}
     this.card.hidden=!stop;
     if(!stop){this.voice.textContent='';return}
