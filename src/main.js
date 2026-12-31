@@ -37,6 +37,7 @@ import {travelSpeed} from './travel-speeds.js';
 import {isAfloat} from './sailing-rules.js';
 import {SailingPanel} from './sailing-panel.js';
 import {DronePanel} from './drone-panel.js';
+import {RidePanel} from './ride-panel.js';
 import {defaultCharacter,isCharacter} from './characters.js';
 import {markCharacter,readName} from './character-panel.js';
 import {playerProfile,validName} from './profile.js';
@@ -92,6 +93,8 @@ const bag=new Pocket(stored.pocket);
 let origin=resolveDestination(link.get('start'),VENUES)||resolveDestination(stored.origin,VENUES)||PLACES[0];
 // Cars are taken where they stand, so 'car' is no travel button or start.
 const MODES=['walk','bike','recumbent','kayak','sail'];
+// B goes round these five and still steps ashore from a boat. The motorcycle has its own key.
+const allModes=[...MODES,'moto'];
 const FLIGHT_KEYS=new Set(['KeyU','KeyP','KeyM','KeyF','KeyH','KeyV','Escape','Enter','Slash']);
 const isWheeled=m=>m==='bike'||m==='recumbent';
 // Only a venue explicitly named in this public link selects a room view.
@@ -113,9 +116,9 @@ if(initialFlock)origin=place('bascom');
 const linkedMode=link.get('mode');
 const initialMode=initialTrip?initialTrip.mode:initialRace?'sail':initialVisit||initialSeat||initialGame?'walk':
   initialFlock?(onLand(linkedMode)?linkedMode:'walk'):
-  MODES.includes(linkedMode)?linkedMode:initialCast?'walk':stored.mode;
+  allModes.includes(linkedMode)?linkedMode:initialCast?'walk':stored.mode;
 const state={
-  ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:MODES.includes(initialMode)?initialMode:'walk',
+  ...origin,speed:0,target:null,afternoon:settings.afternoon,mode:allModes.includes(initialMode)?initialMode:'walk',
   visited:new Set(Array.isArray(stored.visited)?stored.visited.filter(place):[])
 };
 const audio=new Outdoors(null,stored.sound!==false);
@@ -156,6 +159,7 @@ function persist(changed){
 let view='title',panelName='',previous='',area=origin.name;
 let game,player,atlas,guide,friends,helm,pilot,counters,indoors,booting,problem,zoom=1,showed=false,zoomDirty=false;
 let pool,race,flock,runOnFoot=false;
+let rides;
 const localGames={};
 const sessions={bags:BagsSession,bowling:BowlingSession,fieldgoal:FieldGoalSession};
 // The campus pins are viewpoints across the street. Follow the approach
@@ -210,7 +214,7 @@ function mode(to){
   }
   if(view==='title'&&initialGame==='bags')$('#origin').textContent=to==='walk'?'Alumni Park':origin.name;
   if(view==='title'&&initialTrip)$('#origin').textContent=to===initialTrip.mode?initialTrip.name:origin.name;
-  const prev=state.mode,wheeled=isWheeled(to);
+  const prev=state.mode,wheeled=isWheeled(to),riding=to==='moto'&&player&&active();
   if(prev!==to&&stayAboard())return;
   if(prev==='car'&&to!=='car'&&to!=='walk'){
     mode('walk');
@@ -222,19 +226,23 @@ function mode(to){
   if(prev!==to){
     friends?.gestures.reset();
     if(to!=='sail')race?.stop();
+    // Without a street in reach nothing changes, except that a boat still lands.
+    if(riding&&!player.ride.mount(state))return isAfloat(prev)?mode('walk'):undefined;
     if(!onLand(to)&&state.target?.bird)target(null);
     if(wheeled&&player&&active()&&!isAfloat(prev)&&!player.makeRoomForCycle(to)){
       toast('Step into a wider space to ride',2400,'Footprints');return
     }
+    if(prev==='moto')rides?.leave();
     if(player?.chair)standUp(player);
     game?.fishing?.stow();
     counters?.servings.pack();
     state.mode=to;
     if(player&&active()){
-      if(isAfloat(to)||isAfloat(prev)){
+      if(isAfloat(to)||isAfloat(prev)||riding){
         game.optics.temporal.reset();game.optics.rays.reset()
       }
-      if(isAfloat(to)){
+      if(riding){cancelGuide();game.force=true}
+      else if(isAfloat(to)){
         cancelGuide();
         if(isAfloat(prev)){player.stop();state.speed=0}
         if(to==='kayak'&&prev==='sail'){player.eye=.86;state.pitch=-5}
@@ -259,13 +267,14 @@ function mode(to){
     }
     persist('mode')
   }
-  for(const m of MODES)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
+  for(const m of allModes)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
   $('#speed').hidden=to==='walk'||to==='sail';
   $('#view-button').setAttribute('aria-pressed',String(seenFromBehind()));
   const bell=$('#speed button'),horn=to==='car';
   bell.title=horn?'Sound the horn (R)':'Ring bell (R)';bell.setAttribute('aria-label',horn?'Sound the horn':'Ring bike bell');
   hud.classList.toggle('driving',horn);
-  hud.classList.toggle('bike',wheeled||horn||isAfloat(to));
+  hud.classList.toggle('bike',wheeled||horn||isAfloat(to)||to==='moto');
+  rides?.show(to==='moto',horn);
   hud.classList.toggle('sail',to==='sail');
   if(to==='sail'&&active())helm?.update();
   hud.classList.toggle('kayak',to==='kayak')
@@ -390,6 +399,7 @@ async function prepare(startsInside=!!initialVisit){
       preferView(settings.thirdPerson);
       game.fishing=new Fishing(game,{view:()=>view,guide,activity,physics,travel,unlock});
       pilot=new DronePanel({hud,player,activity:()=>{takeOver();activity()}});
+      rides=new RidePanel({hud,player,toast,mode,view:()=>view,touch:isTouch});
       $('#map-thumb').prepend(atlas.mini);
       indoors=new Indoors({game,hud,state,audio,atlas,friends,counters,guide});
       game.bagsCourt=new BagsCourt(game);
@@ -842,7 +852,7 @@ function useCar(){
   return !!kind
 }
 function changeView(){
-  if(view!=='game'||flying()||state.mode==='sail')return;
+  if(view!=='game'||flying()||state.mode==='sail'||state.mode==='moto')return;
   if(game.fishing.busy){toast('Finish fishing to change the view',2100,'PersonStanding');return}
   hintOff();
   if(state.mode==='hotdog'){
@@ -875,6 +885,7 @@ function cancelGuide(){
 function assist(){
   if(!state.target||view!=='game'||stayAboard())return;
   if(state.mode==='car'){toast('Follow the line on the map · Automatic travel is for walks and rides',2900,'CarFront');return}
+  if(state.mode==='moto'){toast('Follow can’t ride the motorcycle yet · The arrow shows the way',3400,'Navigation');return}
   game.fishing.stow();
   if(guide.active){cancelGuide();return}
   if(player.chair)standUp(player);
@@ -894,7 +905,7 @@ function target(p){
   state.target=p;
   atlas.routeTo(p,state);
   $('#nav').hidden=!p;
-  if(p&&!p.bird)toast((endTrial?'Course ended · Route to ':'Follow the route to ')+p.name,3000,'Navigation')
+  if(p&&!p.bird)toast((endTrial?'Course ended · Route to ':state.mode==='moto'?'Motorcycle routes come later · The arrow points to ':'Follow the route to ')+p.name,3000,'Navigation')
 }
 function areaName(nearest,distance,{x,z,mode}=state){
   const w=game.world;
@@ -932,6 +943,7 @@ function telemetry(start=false){
     return flightTelemetry()
   }
   game.fishing.refresh(start);
+  rides.update(start);
   const {x,z,visited}=state;
   let nearest=null,best=Infinity;
   if(!game.interior)for(const p of PLACES){
@@ -943,11 +955,11 @@ function telemetry(start=false){
       catchUp();
       const first=!visited.has(p.id);
       visited.add(p.id);bag.discover(p.id);persist();
-      if(!start){
+      if(!start)rides.after(()=>{
         if(first&&visited.size===PLACES.length)toast('All '+visited.size+' landmarks explored!',5400,'Trophy');
         else toast((first?'Discovered · ':'Arrived · ')+p.name,3500,first?p.icon:'Check');
         if(first)discovery=performance.now()+(visited.size===PLACES.length?5400:3500)
-      }
+      });
       if(state.target===p&&!isAfloat(state.mode))target(null)
     }
   }
@@ -966,7 +978,7 @@ function telemetry(start=false){
   const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?'Memorial Union Terrace':areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
-  const bearing=state.mode==='sail'?player.sail.viewYaw:state.mode==='car'?player.driving.viewYaw:state.yaw;
+  const bearing=state.mode==='sail'?player.sail.viewYaw:state.mode==='car'?player.driving.viewYaw:state.mode==='moto'?player.ride.viewYaw:state.yaw;
   $('#ribbon').style.transform='translateX('+(-2.4*bearing)+'px)';
   $('#speed b').textContent=(state.speed*2.23694).toFixed(state.speed<4?1:0);
   if(state.mode==='sail')helm.update();
@@ -1057,7 +1069,7 @@ function update(){
   }
   if(view==='photo'){
     const rayChanged=photoSession.field!==game.rays.generation;
-    const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state.mode==='car'?{...state,yaw:player.driving.viewYaw}:state;
+    const pose=flying()?game.drone:state.mode==='sail'?{...state,yaw:state.yaw+player.sail.look}:state.mode==='car'?{...state,yaw:player.driving.viewYaw}:state.mode==='moto'?{...state,yaw:player.ride.viewYaw}:state;
     const mode=photoSession.next(now,pose,flying()?game.drone.y:player.eye,game.force||zoomDirty||rayChanged,game.software);
     photoSession.field=game.rays.generation;
     if(mode){
@@ -1271,7 +1283,7 @@ function dispatch(what){
     case 'close':if(panelName!=='character'||saveName())dismiss(false,true);break;
     case 'sound':audio.toggle();sound();persist();break;
     case 'full':full();break;
-    case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':mode(what);break;
+    case 'walk':case 'bike':case 'recumbent':case 'kayak':case 'sail':case 'moto':mode(what);break;
     case 'map':openMap();break;
     case 'photo':photo();break;
     case 'run':
@@ -1295,6 +1307,7 @@ function dispatch(what){
     case 'save':save();break;
     case 'bell':
       if(state.mode==='car')audio.horn();
+      else if(state.mode==='moto')game.moto.horn();
       else if(state.mode==='hotdog')audio.honk();
       else audio.ring();
       break;
@@ -1377,7 +1390,7 @@ window.addEventListener('keydown',e=>{
     if(friends.chat.view.contains(e.target)){
       // Leave text editing and IME selection alone. Only steering keys
       // reach the normal movement handler while driving.
-      if(state.mode!=='hotdog'||!key.startsWith('Arrow')||e.shiftKey)return
+      if((state.mode!=='hotdog'&&state.mode!=='moto')||!key.startsWith('Arrow')||e.shiftKey)return
     }
   }
   if(view==='map'){
@@ -1424,13 +1437,14 @@ window.addEventListener('keydown',e=>{
   if(view==='photo'){if(key==='Enter')save();if(key==='KeyL')changeFocus();if(key==='KeyN')dispatch('net');return}
   if(key==='KeyH'||e.key==='?')return popup('help');
   if(key==='Digit6'&&(view==='title'||view==='game'))return popup('activities');
-  if(key==='Digit1'||key==='Digit2'||key==='Digit3'||key==='Digit4'||key==='Digit5'||key==='KeyB'){
+  if(key==='Digit1'||key==='Digit2'||key==='Digit3'||key==='Digit4'||key==='Digit5'||key==='Digit7'||key==='KeyB'){
     hintOff();
     if(key==='Digit1')mode('walk');
     else if(key==='Digit2')mode('bike');
     else if(key==='Digit3')mode('recumbent');
     else if(key==='Digit4')mode('kayak');
     else if(key==='Digit5')mode('sail');
+    else if(key==='Digit7')mode('moto');
     else mode(MODES[(MODES.indexOf(state.mode)+1)%MODES.length]);
     return
   }
@@ -1467,7 +1481,7 @@ window.addEventListener('keydown',e=>{
     if(key==='KeyM')openMap();
     if(key==='KeyU'&&!e.repeat)dispatch(!flying()&&indoors.nearTable()?'pool':'drone');
     if(key==='KeyR'&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
-      if(isWheeled(state.mode)||state.mode==='car'||state.mode==='hotdog')dispatch('bell');
+      if(isWheeled(state.mode)||state.mode==='moto'||state.mode==='car'||state.mode==='hotdog')dispatch('bell');
       else if(state.mode==='walk')dispatch('run')
     }
   }

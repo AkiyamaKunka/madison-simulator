@@ -10,6 +10,8 @@ import {invitation,inviteURL,meetingPoint,closestPlace,pierMismatch} from './roo
 import {grounded,together} from './indoor-level.js';
 import {occupiedChair} from './indoor-chair.js';
 import {Company} from './room-avatars.js';
+import {isAfloat} from './sailing-rules.js';
+import {forFriends} from './ride.js';
 import {characterPanel,mountProfile} from './character-panel.js';
 import {icon,worldPrivacy} from './interface.js';
 
@@ -179,7 +181,7 @@ export class Friends{
     this.onUnavailable=onUnavailable;
     const direct=this.query('[name="direct"]')?.checked===true;
     this.clearInvite();
-    const callbacks={read:this.read,change:room=>this.changed(room)};
+    const callbacks={read:()=>forFriends(this.read()),change:room=>this.changed(room)};
     this.room=code?new FriendRoom({...callbacks,code,endpoint:this.endpoint,direct}):
       new World({...callbacks,endpoint:this.worldEndpoint});
     this.lastStatus=this.room.status;
@@ -403,6 +405,15 @@ export class Friends{
       this.toast(entry.name+' waved',1830,'Hand');
       if(!entry.label.hidden)entry.label.textContent=entry.name+' · Waving'
     }
+  }
+  // Friends outdoors and on land, for a motorcycle that must not ride into them.
+  around(){
+    const now=performance.now(),list=[];
+    for(const p of this.room?.peers.values()||[]){
+      const s=p.age<19000&&p.motion.read(now,this.game.outdoorChairs);
+      if(s&&!s.interior&&!isAfloat(s.mode))list.push(s)
+    }
+    return list
   }
   updateMap(now){
     const peers=[];

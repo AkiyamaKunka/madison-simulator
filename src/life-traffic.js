@@ -70,12 +70,13 @@ export class Traffic{
   // Someone in a vehicle is in nobody's way: the vehicle is the road user.
   riders=[];
   get aboard(){return this.riders.some(riding=>riding())}
-  vulnerable(walker,dt,actors){
-    const users=[],{x,z}=walker,y=walker.y??0;
+  vulnerable(walker,dt,actors,moto){
+    const users=[],{x,z,y=0}=moto??walker;
     if(!this.aboard&&y-this.world.altitude(x,z)<3.55){
       let vx=dt>0?(x-this.last.x)/dt:0,vz=dt>0?(z-this.last.z)/dt:0;
-      if(vx*vx+vz*vz>169)vx=vz=0;
-      users.push({x,z,vx,vz,radius:.589})
+      // Faster than this is a jump on the map. Drivers see a motorcycle at every speed it has.
+      if(vx*vx+vz*vz>(moto?900:169))vx=vz=0;
+      users.push({x,z,vx,vz,radius:moto?1.1:.589})
     }
     this.last.set(x,y,z);
     for(const [agent,{mesh}] of actors){
@@ -88,21 +89,23 @@ export class Traffic{
   }
   // The bus and its rider move ahead of the camera, once per frame.
   moved=false;
-  step(time,dt,actors,walker){
+  step(time,dt,actors,walker,moto){
+    const fresh=!this.flow||time<this.lastTime||time>this.lastTime+2;
     if(!this.flow)this.begin(time);
-    else if(time<this.lastTime||time>this.lastTime+2)this.flow.reset(time);
+    else if(fresh)this.flow.reset(time);
+    if(fresh&&moto)this.flow.makeRoom(moto.x,moto.z,time);
     this.lastTime=time;
-    this.users=this.vulnerable(walker,dt,actors);
+    this.users=this.vulnerable(walker,dt,actors,moto);
     this.flow.step(time,Math.min(.25,dt),this.users)
   }
-  update(camera,time,dt,q,actors,walker=camera.position){
+  update(camera,time,dt,q,actors,walker=camera.position,moto){
     const {x,z}=camera.position,range=[92,136,158][q]||136;
     const avenue=x> -820-range&&x<435+range&&z>395-range&&z<562+range;
     const park=(x-clamp(x,-84,-40))**2+(z-clamp(z,148,783))**2<range*range;
     this.group.visible=avenue||park;
     if(!this.group.visible)return;
     // A rider's bus has already moved this frame, ahead of the camera.
-    if(!this.moved)this.step(time,dt,actors,walker);
+    if(!this.moved)this.step(time,dt,actors,walker,moto);
     this.moved=false;
     const {users}=this;
     const look=camera.getWorldDirection(this.look);
