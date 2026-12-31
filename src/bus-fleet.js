@@ -285,9 +285,10 @@ export class Buses{
       let fade=Math.min(b.alpha,clamp((sight-Math.hypot(b.x-x,b.z-z))/15));
       if(!b.ridden)for(const o of b.boxes)for(const p of [camera.position,this.last]){
         // A drone over its roof or a bridge above or below it is not inside.
-        const u=p.x-o.x,v=p.z-o.z,up=p.y-b.y;
+        const u=p.x-o.x,v=p.z-o.z,up=p.y-o.y;
         if(up>3.5||up<-1)continue;
-        const out=Math.max(Math.abs(u*o.dx+v*o.dz)-o.half,Math.abs(v*o.dx-u*o.dz)-o.width);
+        const along=Math.abs(u*o.dx+v*o.dz)-o.half,across=Math.abs(v*o.dx-u*o.dz)-o.width;
+        const out=Math.min(0,Math.max(along,across))+Math.hypot(Math.max(0,along),Math.max(0,across));
         fade=Math.min(fade,clamp((out+.13)*3.1))
       }
       b.fade=fade;if(fade<=0)continue;

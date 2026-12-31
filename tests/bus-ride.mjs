@@ -355,8 +355,34 @@ for(const minutes of [41,42,43,44]){
   assert.deepEqual(said,['Get on at the open door']);
   assert(waited>13&&waited<17&&waited>alone+2,`held the doors for ${waited} and not ${alone}`);
   before(loop,mills,43200);player.relocate(far);until(()=>said.length>1||(ride.hint(),said.length>1),90,'the hint again');
+  // On a bike nobody gets on, so the game does not send anyone to the door.
+  said.length=0;before(loop,mills,43200);state.mode='bike';
+  until(()=>{ride.hint();return ride.buses.some(b=>ride.at(b,.95)?.stop===mills.stop)},90,'the bus for the bike');
+  ride.hint();assert.deepEqual(said,[]);
+  state.mode='walk';tick();ride.hint();assert.equal(said.length,1);
   player.relocate(door);tick();assert(ride.find(),'and there is the button');
   delete mills.stop.sign
+}
+// Two buses stand at Marsh at Lot 76. The driver of the nearer one waits, also after the other one did.
+{
+  const stop=net.stop.get('2076'),sign=stop.sign={x:-2387.75,z:-216.16};   // where bus-stops.js puts it
+  const here=key=>ride.buses.find(b=>b.line.key===key&&ride.at(b,.95)?.stop===stop);
+  for(const [second,key] of [[26160,'80 long loop'],[61736,'80 long loop']]){
+    go(second);player.relocate({...sign,yaw:0,pitch:0});let open=0,other=0;
+    until(()=>{const b=here(key);if(b)open+=FRAME;else if(!open)other+=ride.buses.some(b=>ride.at(b,.95)?.stop===stop)*FRAME;return open&&!b},200,key);
+    assert(open>13&&other>15,`held the doors for ${open} s after ${other} s at another bus`)
+  }
+  // It also waits for someone on the way from the sign to a door far from it.
+  go(31732);player.relocate({...sign,yaw:0,pitch:0});let bus;
+  until(()=>bus=here('80 short loop'),120,'a bus behind the place of another one');
+  const {away}=ride.door(bus,0);assert(away>12,away+' m to walk');
+  for(let t=0;t<4;t+=FRAME)tick();
+  until(()=>{
+    const {door}=ride.door(bus,0)??assert.fail('the doors shut in front of the visitor'),p=ride.world(bus,[door[0]*1.6,0,door[1]]);
+    const d=Math.hypot(p.x-state.x,p.z-state.z),k=Math.min(1,2.23*FRAME/d);
+    state.x+=(p.x-state.x)*k;state.z+=(p.z-state.z)*k;return ride.find()===bus
+  },12,'the way to the door');
+  delete stop.sign
 }
 // The view from behind draws the visitor as well. They still count once.
 {

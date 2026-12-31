@@ -108,15 +108,19 @@ try{
           await page.screenshot({path:`${out}/${width}-${touch?'touch':'mouse'}-${id}-${what.replace(' ','-')}.jpg`,quality:80})
       }
     }
-    // The button of a rider shows the whole name of every stop on a phone.
-    for(const [width,height] of sizes.filter(([w,h])=>w<h&&w<500)){
+    // The button of a rider shows the whole name of every stop on a phone, held either way.
+    for(const [width,height] of sizes.filter(([w,h])=>w<h?w<500:h<400)){
       await page.setViewportSize({width,height});
       assert.deepEqual(await page.evaluate(most=>{
         const button=document.querySelector('#bus-near'),text=button.querySelector('span'),cut=[];
         button.hidden=false;
         for(const {name} of bus.net.stops)for(const ask of ['Request stop · ','Stopping at ']){
           text.textContent=ask+name;const r=button.getBoundingClientRect();
-          if(!r.width||text.scrollWidth>text.clientWidth||r.left<0||r.right>innerWidth||r.height>most)cut.push(text.textContent)
+          if(!r.width||text.scrollWidth>text.clientWidth||r.left<0||r.right>innerWidth||r.height>most)cut.push(text.textContent);
+          for(const o of document.querySelectorAll('#hud .modes,#speed,#map-thumb,#stick,.shortcuts')){
+            const q=o.getBoundingClientRect();
+            if(q.width&&q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top)cut.push((o.id||o.className)+' under '+text.textContent)
+          }
         }
         button.hidden=true;return cut
       },touch?56:76),[],width+' wide')   // two lines, or three beside the Enter key

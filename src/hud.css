@@ -275,6 +275,8 @@ body:has(#nav:not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 79px)}
   #visited{display:none}
   #toast{bottom:calc(var(--btm) + 70px);top:auto}
   body:has(:is(#bus-near,#car-near):not([hidden])) #toast{top:auto;bottom:calc(var(--btm) + 126px)}
+  #bus-near{width:max-content}
+  #bus-near span{white-space:normal;text-align:left;line-height:1.2}
   #nav{top:calc(var(--top) + 38px)}
 }
 .assist{background:var(--cream);border-radius:22px;font-size:13px;color:#36281f;padding:7px 13px;gap:6px}
