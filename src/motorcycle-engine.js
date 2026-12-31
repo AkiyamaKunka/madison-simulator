@@ -22,7 +22,7 @@ const at=(table,x)=>{
 const settle=.4;
 // Seconds until a rider who opens the throttle also goes down a gear, until one who lets go of throttle
 // or brakes goes up again, and that a foot needs for one gear down.
-const roll=.25,relax=.7,click=.12;
+const roll=.4,relax=.7,click=.12;
 
 export class Engine{
   constructor(bike){

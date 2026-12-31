@@ -7,6 +7,7 @@ import {RAD,random} from '../src/geo.js';
 import {CampusLife} from '../src/life.js';
 import {People} from '../src/people.js';
 import {Traffic} from '../src/life-traffic.js';
+import {bridgeDeck} from '../src/park-bridge.js';
 import {truck} from '../src/ride.js';
 import {BIKES} from '../src/motorcycle-garage.js';
 import {chosen} from './motorcycles.mjs';
@@ -181,7 +182,9 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
   assert.equal(s.speed,0);assert.ok(least>.5&&least<4,`stops ${least} m from the truck`)
 }
 // Far ahead at full throttle it sees whoever stands in its lane, up and down a hill, and after a bend that
-// the rider cuts. It stops, or goes past with room to spare. A row of cars in the next lane of a one-way street does not slow it down much.
+// the rider cuts. It stops, or goes past with room to spare. Cars in the next lane of a one-way
+// street do not slow it down, and one ahead does not once the rider has changed lanes. Nor does someone
+// on the road under a bridge.
 {
   const from=(name,x,z,length)=>{for(const q of net.pieces)if(q.name===name)for(const way of q.way?[q.way]:[1,-1]){const line=course(q,way,length);if(Math.hypot(line[0][0]-x,line[0][1]-z)<1.5)return line}};
   const place=(line,far)=>{let d=0,i=1;for(;i<line.length&&d<far;i++)d+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);const [[a,b],[x,z]]=[line[i-2],line[i-1]],l=Math.hypot(x-a,z-b)||1;return {x,z,y:w.floor(x,z),dx:(x-a)/l,dz:(z-b)/l}};
@@ -197,7 +200,16 @@ for(const [what,back,least] of [['cars',5,.04],['people',2.5,.6]]){
   const line=course(q,q.way,900),aside=o=>line.map(([x,z],i)=>{const [a,b]=line[Math.max(0,i-1)],[c,d]=line[Math.min(line.length-1,i+1)],l=Math.hypot(c-a,d-b)||1;return [x-(d-b)/l*o,z+(c-a)/l*o]});
   const own=aside(-lane),next=aside(0),row=[];for(let far=45;far<850;far+=45){const {x,z,y,dx,dz}=place(next,far);row.push({x,z,y,dx,dz,half:2.23,width:.954,speed:0})}
   const [free,beside]=[[],row].map(cars=>{const [s,p]=rider(...own[0],bearing(own),'moto',()=>({cars,people:[]}),'racer'),run={i:0};let far=0;for(let t=0;t<12;t+=1/60){const {x,z}=s;if(!steer(p,own,run,1/60,'KeyW'))break;far+=Math.hypot(s.x-x,s.z-z)}return far});
-  assert.ok(beside>.7*free,`${beside} m past a row of cars, ${free} m without`)
+  assert.ok(beside>.97*free,`${beside} m past a row of cars, ${free} m without`);
+  for(const {id} of chosen){
+    const {x,z,y,dx,dz}=place(own,200),car={x,z,y,dx,dz,half:2.23,width:.954,speed:0},[s,p]=rider(...own[0],bearing(own),'moto',()=>({cars:[car],people:[]}),id),run={i:0};
+    let least=99,near=9;p.forward=20;
+    for(let t=0;t<9;t+=1/60){const far=Math.hypot(s.x-x,s.z-z);if(!steer(p,p.forward>0&&(far<100||least<99)?(least=Math.min(least,p.forward),next):own,run,1/60,'KeyW'))break;near=Math.min(near,outline(s,car))}
+    assert.ok(least>17&&near>.3,`${id} slows to ${least} m/s to pass a car, ${near} m beside it`)
+  }
+  const deck=from('Campus Drive',-2342,454,300),spot=deck.map(([x,z])=>({x,z,y:w.floor(x,z)})).find(({x,z,y})=>bridgeDeck(x,z)-y>4.5);assert.ok(spot,'no bridge on Campus Drive');
+  const [clear,under]=[[],[{...spot,vx:0,vz:0}]].map(people=>{const [s,p]=rider(...deck[0],bearing(deck),'moto',()=>({cars:[],people}),'racer'),run={i:0};let far=0;for(let t=0;t<5;t+=1/60){const {x,z}=s;if(!steer(p,deck,run,1/60,'KeyW'))break;far+=Math.hypot(s.x-x,s.z-z)}return far});
+  assert.ok(under>.9*clear,`${under} m over someone on the road below, ${clear} m without`)
 }
 // Whoever stands beside it does not hold it, not even two friends on both sides. Only someone in
 // front does. And turned on the spot beside the corner of a car, it never touches the car.

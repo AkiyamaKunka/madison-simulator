@@ -31,7 +31,7 @@ const forCar=(hard,d,v,gap)=>Math.max(stop(12,hard,d-1.2-v*.3),pass(24,gap));
 const forPerson=(hard,d,v,gap)=>Math.max(stop(10,hard,d-1-Math.max(0,v-20)*.2),pass(16,gap));
 
 export class Ahead{
-  constructor(ride){this.ride=ride;this.own=0;this.reset()}
+  constructor(ride){this.ride=ride;this.own=this.u=this.w=this.leant=0;this.reset()}
   reset(){this.way=[];this.list=[];this.end=Infinity;this.side=this.x=this.z=0;this.far=near}
   // m/s2 it counts on, a little less than the brakes can do, and less again while it leans.
   get hard(){return .93*this.ride.bike.braking*this.ride.left}
@@ -44,13 +44,16 @@ export class Ahead{
     const u=Math.sin(yaw*RAD),w=-Math.cos(yaw*RAD),sign=u*s.u+w*s.v<0?-1:1,f=clamp((x-s.a)*s.u+(z-s.b)*s.v,0,s.length);
     this.x=x;this.z=z;this.far=near+v*.5+v*v/(2*hard);
     this.side=sign*((z-s.b)*s.u-(x-s.a)*s.v);
-    // The line the rider keeps to, as far beside the middle of the street as before they leaned over. Whoever
-    // cuts a bend comes back to it.
-    const gone=Math.hypot(x-X,z-Z);
-    if(gone>9)this.own=this.side;
-    else if(Math.abs(ride.lean)<8)this.own+=(this.side-this.own)*(1-Math.exp(-gone/20));
     this.way.push([s,sign>0?-f:f-s.length,sign]);
     for(const [next,d,way] of net.ahead(s,f,sign,this.far))if(next)this.way.push([next,d,way]);else this.end=d-axle-kerb;
+    // The line the rider keeps to, that far beside the middle of the street. Whoever cuts a bend comes back to
+    // the one they had before. So where the street bends, now or in the next second or in the last 40 m, it
+    // follows only while they sit upright, or after a lean so long that it is no cut. On a straight street
+    // it is where they are, also when they change lanes to pass.
+    const gone=Math.hypot(x-X,z-Z),U=sign*s.u,W=sign*s.v,keep=gone>9?0:Math.exp(-gone/40),bend=(a,b)=>Math.abs(a*W-b*U)>.03;
+    this.u=U+(this.u-U)*keep;this.w=W+(this.w-W)*keep;this.leant=Math.abs(ride.lean)<8?0:this.leant+gone;
+    if(gone>9||!bend(this.u,this.w)&&!this.way.some(([q,d,way])=>d<v&&bend(way*q.u,way*q.v)))this.own=this.side;
+    else if(!this.leant||this.leant>120)this.own+=(this.side-this.own)*(1-Math.exp(-gone/20));
     if(v<quick)return;
     // How far beside the rider someone will be who is more than a second ahead. A rider on the way back to a
     // line is not as far beside it as now. So nearly upright, it also counts where it goes straight on, and
