@@ -2,12 +2,12 @@ import {
   createElement,Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
-  Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
+  Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,
-  Motorbike,Megaphone
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,PersonStanding,CarFront,Motorbike,Megaphone
 } from 'lucide';
+import {TALK_LABEL} from './voice-keys.js';
 import {RecumbentIcon} from './ride-icons.js';
 import {activityPanel,loadActivityPictures} from './activities.js';
 import {BIKES,bikeOf,figures} from './motorcycle-garage.js';
@@ -17,11 +17,10 @@ import {PLACES} from './places.js';
 const icons={Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad2,Info,
   Volume2,VolumeX,Maximize,Minimize,Settings,Sun,Check,ArrowUp,X,Map,Keyboard,
   Camera,BellRing,Pause,ZoomIn,Play,House,ChevronRight,ChevronLeft,Armchair,
-  Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,
+  Landmark,Trees,Sailboat,Castle,BookOpen,FlaskConical,Bell,Telescope,Flower2,Mic,MicOff,Headphones,HeadphoneOff,
   Waves,TreePine,Coffee,Trophy,BusFront,MousePointer2,RotateCcw,Compass,Navigation,
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
-  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,RecumbentIcon,
-  Motorbike,Megaphone};
+  DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,PersonStanding,CarFront,Motorbike,Megaphone,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
 export function icon(name,size=20,width=1.875){
   return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
@@ -124,15 +123,19 @@ function controls(touch){
     ${line('Toggle running on foot','Tap Run')}
     ${line('Jump on or over things','Tap the double arrow')}
     ${line('Change mode','Tap a travel icon')}
+    ${line('See yourself from behind','Tap the standing person')}
+    ${line('Drive a car','Stand by a car and tap Drive')}
     ${line('Find a landmark','Tap the minimap')}
     ${line('Games & activities','Tap the gamepad')}
     ${line('Invite friends','Tap the two people')}
+    ${line('Proximity voice','Tap Voice pill · Hold to talk')}
     ${line('Field goals','Tap Kick field goals at Camp Randall')}
     ${line('Bowling','Tap Bowl at the Sett at Union South')}
     ${line('Cornhole','Tap Play cornhole on the Alumni Park lawn')}
     ${line('Wave or dance','Tap the hand or Friends → Gestures')}
     ${line('Enter or leave','Tap the door prompt')}
     ${line('Sit or stand','Tap the chair prompt')}
+    ${line('Ride the bus','Tap Get on at a University Avenue stop')}
     ${line('Pool in Der Stiftskeller','Tap Play pool')}
     ${line('Food & shops','Tap a counter or pause')}
     ${line('Eat or drink','Bag · Hold · Eat or Drink')}
@@ -153,16 +156,20 @@ function controls(touch){
     ${line('Jump on or over things (on foot)',key('Space'))}
     ${line('Switch travel mode',key('1','2','3','4','5')+' or '+key('B'))}
     ${line('Get on the motorcycle',key('7'))}
+    ${line('See yourself from behind',key('C'))}
+    ${line('Get in or out of a car',key('Enter'))}
     ${line('Brake / bell or horn',key('Space')+' / '+key('R'))}
     ${line('Map / photo',key('M')+' / '+key('P'))}
     ${line('Launch or land a drone',key('U'))}
     ${line('Friends / wave',key('V')+' / '+key('Y'))}
+    ${line('Push-to-talk (Voice)',key(TALK_LABEL))}
     ${line('Field goals at Camp Randall',key('Enter'))}
     ${line('Bowling at Union South',key('Enter'))}
     ${line('Cornhole in Alumni Park',key('Enter'))}
     ${line('Gestures / respond',key('N'))}
     ${line('Enter or leave a building',key('Enter'))}
     ${line('Sit down or stand up',key('X'))}
+    ${line('Get on or off the bus at a stop',key('Enter'))}
     ${line('Pool in Der Stiftskeller',key('U'))}
     ${line('Food & shops / bag',key('O')+' / '+key('I'))}
     ${line('Bite or sip / put away',key('Space')+' / '+key('K'))}
@@ -188,7 +195,6 @@ export function page(key,{origin,settings,audio,touch,area,character,race,flock,
     case 'flock':return [flock.hunt.complete?'Flock reunited':'Find the flock',flock.info()];
     case 'regatta':return [race.run.course.name,race.info()];
     case 'market':return ['Food & shops','<section id="market"></section>'];
-    case 'chat':return ['Campus chat','<section id="world-chat"></section>'];
     case 'online':return ['Public campus',`
       ${characterPanel(settings.character,true)}
       <p class="note">${worldPrivacy}</p>

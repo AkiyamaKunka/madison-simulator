@@ -194,11 +194,13 @@ The [Union’s pool room](https://union.wisc.edu/sites/default/files/image/2025-
 
 [Enter the library](https://odysa.github.io/madverse/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madverse/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
 
+Take the elevator beside room 1191 to the second floor. Press **Enter** at its doors, or tap the button on a phone. Room 2191 is the big quiet study room, with 161 more free seats at its tables and carrels. The Prayer and Reflection Space is in its northwest corner. You can also [start upstairs](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor).
+
 | The reading room | Open Book Café |
 | --- | --- |
 | ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
 
-The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A. The outside stairs lead to an elevated walkway. Inside, the tour stays on the first floor.
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
 
 ## Climb the Red Gym stairs
 
@@ -234,7 +236,7 @@ The roster shows the total online and up to 100 other players within 185 m, eith
 
 When both players and the server support it, take out an order with **I** and a nearby friend can see it in your hand. Press **Space** to take a bite or a sip. Press **K** to put it away. Friends see the kind of food or drink and the gesture. Your bag, balance, purchase history and age confirmation stay on your device. Different flavors can share a model.
 
-Press **/** or tap the speech bubble to open **Campus chat**. Press **Enter** to send, then **Esc** to return to the game. New messages briefly appear in the corner, and a bubble follows a visible speaker above their name. The chat button shows how many messages are unread. Select a preview to reply or dismiss it with the ×. Muting hides that player’s messages and bubbles. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
+Press **/** or tap the speech bubble to open **Campus chat**. The chat stays beside the game without pausing. In the Hot Dog Mobile, drive with the arrow keys while typing. Press **Enter** to send and **Esc** to return to the pinned side feed. Recent messages stay in the corner, and a bubble follows a visible speaker above their name. The chat button shows how many messages are unread. Select a preview to reply or clear recent lines with the ×. Muting hides that player’s messages and bubbles. Everyone connected to the same public campus can read them, even inside other buildings or beyond 185 m. Keep personal details and invitation codes private. Use **Mute** beside a message to hide that player’s messages for the connection.
 
 Each message can contain up to 160 characters on one line. Your browser keeps the latest 50 messages in memory and clears them when you disconnect. The server keeps no chat history. Players who join later cannot read earlier messages.
 
@@ -315,6 +317,22 @@ Open **Character** from the title or pause menu to set a multiplayer nickname an
 The browser remembers your nickname and outfit in local storage on this site. The two game sites use separate storage. Invitation links don’t include your profile. The server shares your appearance during play. Earlier clients and servers may show the automatic names and outfits instead.
 
 Developers can retake the portraits with `node scripts/portraits.mjs` while a development server runs. The list is in `src/characters.js`. Its first four people are the defaults for friends in a room.
+
+### See yourself from behind
+
+Press **C** or tap the standing person to switch between first-person and third-person view. It works on foot, on both bikes and in the kayak, indoors and outdoors. On the sailboat, use **View** or **C**. Your browser remembers the choice.
+
+The camera moves closer when a wall is behind you, and returns to first person where there is no room. Fishing and the drone use their own views. During a flamingo hunt, **C** counts a flamingo, so use the button instead.
+
+### Ride the bus
+
+Two buses run west along University Avenue all day. They stop at North Park Street, North Mills Street and North Orchard Street. Stand by the front door while a bus waits at one of the first two stops and press **Enter**. You take the front seat, and the view turns with you. Look down to see your hands and lap. Press **Enter** again to ask for the next stop. You can only get off at one of the three stops, so the map and other ways of getting around wait until then. Everyone gets off at North Orchard Street. If something blocks the bus for 45 seconds, **Enter** lets you off at the nearest stop with a clear curb. The route and timing are illustrative, not Metro Transit’s schedule. Buses are for solo play. If you join other players, you get off first.
+
+### Drive a car
+
+Walk up to a parked car, or one that has stopped in traffic, and press **Enter**. In traffic you ask first. The driver says yes, gets out, waves and walks to the curb. Drive with **WASD**, hold **Shift** to go faster, brake with **Space**, sound the horn with **R** and press **Enter** again to get out. **C** switches between the view from behind and the driver’s seat. The car brakes by itself for people in its way. Wait too long at a green light and everyone behind you honks until you move or the light turns red. Then they go around you, one at a time, where there is room. Cars are for solo play. If you join other players, you get out first.
+
+Which curb spaces are taken is a guess, because the map has no parking survey.
 
 ### Fly a drone
 
@@ -425,6 +443,7 @@ node tests/library.mjs
 node tests/henry.mjs
 node tests/street-regent.mjs
 node tests/street-regent-corner.mjs
+node tests/street-mcdonalds.mjs
 node tests/dining.mjs --all
 node tests/dining-doors.mjs
 node tests/rathskeller.mjs
@@ -433,6 +452,7 @@ node tests/white-geometry.mjs
 node tests/college-access.mjs
 node tests/college-contacts.mjs
 node tests/college-visit.mjs
+node tests/college-upper.mjs
 node tests/indoor.mjs
 node tests/indoor-chair.mjs
 node tests/indoor-stairs.mjs

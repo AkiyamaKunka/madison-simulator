@@ -88,10 +88,16 @@ for(const id of ['terrace','lakeshore','bascom','redgym']){
 }
 assert.equal(all.size,13);
 const set=new Litter();
+assert.equal(set.data.length,0);
 for(let k=0;k<1024;k++)set.add(w,-697+Math.sin(k),-101+k*.002,k,.1,0xac4516,1);
 const g=set.draw(landscape.fall,-704,-112,16,2);
 const [blade,shadow]=g.children;
 const data=blade.geometry.attributes.leafOrigin.data.array;
+// Streaming uploads exactly the populated prefix, independent of staging
+// capacity. Later culling must never overwrite the builder's source.
+assert.equal(set.data.length,16*set.count);
+assert.deepEqual(data,new Float32Array(set.data));
+assert.notEqual(data.buffer,set.data.buffer);
 let associated=0;
 for(let i=6;i<data.length;i+=16)if([49,53,54,56,57,59,48].includes(data[i]))associated++;
 assert(associated>set.count*.85);
@@ -129,6 +135,15 @@ console.log('Species tint and LOD preservation',associated,set.count);
     }
     return leaves
   };
+  // The 16 m cell ends at -976. The private seed on this tree
+  // drops leaves across that seam only with both wind and the
+  // outer .034 of the scatter radius included.
+  const edge=Object.create(w),shifted=Object.assign([-969.3,344,10,false],{id:17});
+  const distant=[-900,344,10,false];
+  Object.defineProperty(distant,'id',{get(){assert.fail('Sampled an out-of-range tree')}});
+  edge.treesGrid={near:()=>[distant,shifted]};
+  const crossing=[...collect(edge).values()].filter(v=>v[0]>-976.2&&v[0]<-976&&Math.abs(v[2]-344)<1);
+  assert(crossing.length>0,'lost the wind-shifted edge of the scatter');
   const before=Object.create(w);
   before.treesGrid={near:(...p)=>[...w.treesGrid.near(...p)].filter(t=>!wells.includes(t))};
   const prior=collect(before),after=collect(w);
@@ -138,22 +153,50 @@ console.log('Species tint and LOD preservation',associated,set.count);
     assert.deepEqual(after.get(key),v,'scatter changed away from the wells')
   }
 }
-// Above 40 m/s nobody sees single blades. Below 34 they are back within a few frames, only a few
-// pieces of ground in each. A picture always has them. The clock here counts pieces, not time, so a
-// busy computer changes nothing.
+
+// Prepare a patch only between refreshes. A player who reverses course,
+// changes quality or teleports still sees the exact synchronous result.
 {
-  const {cells}=landscape,blades=()=>[...cells].filter(([k,m])=>m&&k.startsWith('1-2-')).length,dt=1/60,{now}=performance;
-  let x=-699,made=0,long=1;
-  cells.set=function(...it){made++;return Map.prototype.set.apply(this,it)};performance.now=()=>made*long;
-  const go=(v,n)=>{let most=0;for(;n--;){x+=v*dt;const was=made;landscape.update(x,-100.7,1,false,v);most=Math.max(most,made-was)}return most};
-  go(20,30);const usual=blades();assert(usual>12);
-  go(39,30);assert(blades()>12,'no grass below 40 m/s');
-  go(60,1);assert.equal(blades(),0);go(36,20);assert.equal(blades(),0);
-  const from=x;
-  for(const [ms,pieces,frames] of [[.6,5,12],[1.2,3,20],[3,1,60]]){
-    x=from-frames*30*dt;go(60,2);long=ms;const most=go(30,frames);
-    assert(most<=pieces,`${most} pieces of ${ms} ms in one frame`);assert(blades()>12,`the grass stays away for ${frames} frames of pieces of ${ms} ms: ${blades()}`)
+  const grid=()=>Object.assign(Object.create(Landscape.prototype),{
+    w,light,grade:new LawnGround(),turf:landscape.turf,fall:landscape.fall,
+    scene:new T.Scene(),cells:new Map()
+  });
+  const fast=grid(),direct=grid();
+  let hits=0;
+  const {x,z}=PLACES.find(p=>p.id==='lakeshore');
+  for(let i=0;i<=12;i++){
+    const X=x-(i>8?16-i:i),q=i===11?1:2,force=i===0||i===7;
+    const ready=fast.ahead?.ready;
+    assert.equal(fast.update(X,z,q,force),direct.update(X,z,q,force));
+    assert.deepEqual([...fast.cells.keys()],[...direct.cells.keys()]);
+    assert.equal(fast.scene.children.length,direct.scene.children.length);
+    if(force||i>=11)assert(!fast.ahead);
+    for(const [key,m] of fast.cells){
+      const n=direct.cells.get(key);
+      assert.equal(!!m,!!n);
+      if(!m||!ready?.has(key)||force)continue;
+      assert.equal(m,ready.get(key));
+      assert.deepEqual(m.userData.patch.source,n.userData.patch.source);
+      if(m.instanceColor)assert.deepEqual(m.instanceColor.array,n.instanceColor.array);
+      hits++
+    }
+    if(!fast.ahead)continue;
+    const live=fast.scene.children.length,keys=[...fast.cells.keys()];
+    const plan=fast.ahead;
+    for(let k=1;k<=5;k++){
+      const before=plan.ready.size;
+      const u=X+(i>=8?1:-1)*k*.15;
+      assert.equal(fast.update(u,z,q),false);
+      assert(plan.ready.size<=before+1&&plan.ready.size<=4);
+      const count=plan.ready.size;
+      fast.update(u,z,q);
+      assert.equal(plan.ready.size,count);
+      assert.equal(fast.scene.children.length,live);
+      assert.deepEqual([...fast.cells.keys()],keys);
+      for(const m of plan.ready.values())if(m)assert.equal(m.parent,null)
+    }
+    if(i===8)assert(!fast.ahead)
   }
-  go(60,2);landscape.update(x,-100.7,1,false,0);assert(blades()>12,'no grass in a picture');
-  performance.now=now
+  assert(hits>0);
+  for(const l of [fast,direct])for(const m of l.cells.values())if(m)release(m)
 }
