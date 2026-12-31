@@ -982,9 +982,7 @@ function refreshBus(){
     busButton.dataset.label=label;busButton.querySelector('span').textContent=label;
     busButton.title=label+' (Enter)'
   }
-  busButton.setAttribute('aria-pressed',String(bus.requested));
-  const news=canBoard()&&bus.arrival();
-  if(news)toast(news,4200,'BusFront')
+  busButton.setAttribute('aria-pressed',String(bus.requested))
 }
 function useBus(){
   if(view!=='game'||flying())return false;
