@@ -73,6 +73,8 @@ function ridingHelp(touch){
     ${line('Back up','Stop, then pull down again')}
     ${line('Steer','Move the stick sideways')}
     ${line('Look around','Swipe the view')}
+    ${line('Turn round','Stop, then hold the stick to one side')}
+    ${line('See it from outside','Tap the standing person')}
     ${line('Sound the horn','Tap the horn')}
     ${line('Choose another motorcycle','Tap Moto again')}`:`
     ${line('Ride at the posted limit',key('W'))}
@@ -81,6 +83,9 @@ function ridingHelp(touch){
     ${line('Back up','Stop, then hold '+key('S'))}
     ${line('Steer',key('A','D')+' or '+key('Q','E'))}
     ${line('Look around','Drag the view')}
+    ${line('Turn round','Stop, then hold '+key('A')+' or '+key('D'))}
+    ${line('See it from outside',key('C'))}
+    ${line('Closer or further away','Mouse wheel, from outside')}
     ${line('Sound the horn',key('R'))}
     ${line('Choose another motorcycle',key('7')+' again')}`;
   return `<details class="sailing-help" ${$('#hud')?.classList.contains('moto')?'open':''}>
