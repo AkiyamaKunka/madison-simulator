@@ -7,7 +7,7 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 | Part | State | Plan |
 |---|---|---|
 | Real Madison buses, which you can ride | In the game | [Buses](plans/buses.md) |
-| Five motorcycles modeled on real ones, also seen from outside | In the game | [Motorcycles](plans/motorcycles.md) |
+| Five motorcycles modeled on real ones, also seen from outside | In the game, [riding update](https://github.com/odysa/madverse/pull/433) waits for review | [Motorcycles](plans/motorcycles.md) |
 | College Library, second floor | In the game | [Library](plans/library.md) |
 | Police stops | On hold, not built | [Police](plans/police.md) |
 | Project rules | Done | [Rules](plans/rules.md) |

@@ -19,7 +19,9 @@ Ride a motorcycle on Madison's real streets. Each one pulls, brakes and sounds a
 These are the targets. The game comes within .2 seconds and 2 mph of them. Times start after the first foot, as on a US drag strip. \* Estimate, or measured on a close relative of this version.
 
 - **Real streets only:** about 51 miles. State Street, Library Mall, paths and parking lots are closed to them, and no wheel leaves the street.
-- **Riding:** **W** holds the posted limit. **W** and **Shift** open the throttle, with no 45 mph cap anymore. **S** or **Space** brakes.
+- **Riding:** **W** and **Shift** open the throttle, and there is no 45 mph cap. **W** alone holds the posted limit until [the riding update](https://github.com/odysa/madverse/pull/433) is merged. Then **W** alone is full throttle.
+- **Brakes and gears** (same update): **Space** stops from 60 mph in 125 to 131 feet, like the road tests. **S** squeezes the brakes and takes 143 to 148 feet. The gears change by themselves, as a rider would change them.
+- **Learning it** (same update): how to ride shows for three seconds after getting on, and the page with the five motorcycles lists all controls.
 - **Automatic brakes** for cars, people, dead ends and the edge of the map. Bends, red lights and stop signs are up to you.
 - **Sound** worked out from each engine's cylinders, firing order and exhaust, without recordings. We compared it with pictures of published recordings, mostly of similar engines.
 - **From outside:** press **C**, or tap the standing person on a phone, to see the motorcycle and its rider. Drag to look from every side. The mouse wheel brings you closer.
@@ -35,7 +37,9 @@ These are the targets. The game comes within .2 seconds and 2 mph of them. Times
 
 ## Where it stands
 
-The five are in the game. Three pull requests were merged: [the plain one](https://github.com/odysa/madverse/pull/368), [the five](https://github.com/odysa/madverse/pull/369), and [the outside view with the real turning circles](https://github.com/odysa/madverse/pull/399). All 158 checks pass, and all five were looked at from outside in Chrome.
+The five are in the game. Three pull requests were merged: [the plain one](https://github.com/odysa/madverse/pull/368), [the five](https://github.com/odysa/madverse/pull/369), and [the outside view with the real turning circles](https://github.com/odysa/madverse/pull/399). All 158 checks passed, and all five were looked at from outside in Chrome.
+
+Waiting for a maintainer: [the riding update](https://github.com/odysa/madverse/pull/433), sent on December 31. All 170 checks pass on our computer.
 
 **Later:** a route and **Follow** on the map.
 
