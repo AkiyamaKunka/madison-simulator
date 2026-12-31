@@ -35,7 +35,7 @@ Every bus follows a real Metro route, on the real streets, at the time Metro's t
 
 In the game: hxu296, a maintainer, played it and merged [the pull request](https://github.com/odysa/madverse/pull/354) for [issue 353](https://github.com/odysa/madverse/issues/353) on December 31. All 175 checks passed.
 
-A few small repairs found by playing it afterwards are built and not sent yet: clearer words where a bus leaves the map, lamps that follow a hill, and seven posts out of the way of turning buses.
+Small repairs found by playing it afterwards are sent as [a second pull request](https://github.com/odysa/madverse/pull/425) and wait for a review: clearer words where a bus leaves the map, drivers who wait for someone at the sign, lamps that follow a hill, and seven posts out of the way of turning buses.
 
 The times match the City's printed tables, apart from a few special cases that the notes in the pull request name. In about 2,000 simulated hours no bus ran a red light or left early.
 

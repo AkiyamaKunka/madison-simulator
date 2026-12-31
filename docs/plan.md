@@ -15,7 +15,7 @@ What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's fi
 
 ## Next
 
-Everything we built is in the game. Police stops wait for a yes from odysa.
+All our features are in the game. [Small repairs to the buses](https://github.com/odysa/madverse/pull/425) wait for a review, and police stops for a yes from odysa.
 
 ## How we work
 
