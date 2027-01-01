@@ -264,7 +264,7 @@ Surface coatAt(int k,vec3 rgb,vec3 p,vec3 n){
     if(!brick)turn=vec2(1.);
     float d=nearEdge(toEdge(t*turn)*(.3048/turn));
     float aa=aaSpan(p.xz),w=brick?.0023:.00123;
-    float joint=edge(d,w,.0011+aa)*lineCoverage(aa,brick?.0041:w);
+    float joint=edge(d,w,.0011+aa)*lineCoverage(aa,brick?.0041:.0034);
     float rim=edge(d,w+.00188,.0016+aa)*lineCoverage(aa,w+.0018);
     float index=shaderNoise(id*2.+floor(fract(t)*turn));
     vec3 scuff=swatch(p.xz*vec2(.687,.52),vec2(1,0));

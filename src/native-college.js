@@ -150,7 +150,7 @@ fn coatAt(k:i32,tint:vec3f,st:vec2f,p:vec3f,n:vec3f)->Surface{
     let d=nearEdge(toEdge(t*turn)*(.3048/turn));
     let aa=aaSpan(p.xz);
     let w=select(.00123,.0023,brick);
-    let joint=edge(d,w,.0011+aa)*lineCoverage(aa,select(w,.0041,brick));
+    let joint=edge(d,w,.0011+aa)*lineCoverage(aa,select(.0034,.0041,brick));
     let rim=edge(d,w+.00188,.0016+aa)*lineCoverage(aa,w+.0018);
     let index=shaderNoise(id*2.+floor(fract(t)*turn));
     let scuff=swatch(p.xz*vec2f(.687,.52),vec2f(1.,0.));
