@@ -6,6 +6,7 @@ import {writeFileSync} from 'node:fs';
 import {availableParallelism} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
+import {Color} from 'three';
 import {assemble} from '../src/venue-build.js';
 import {FINISHES} from '../src/venue-finish.js';
 import {encodeLight} from '../src/venue-light.js';
@@ -99,7 +100,8 @@ function prepare(model){
 }
 function lights({plan,walk}){
   return (plan.lamps||[]).map(({u,v,w=.6,d=1.2,power=1,tint=[1,.94,.86],...l})=>{
-    const y=walk.height(l);return {u,v,y:y-.02,w,d,light:tint.map(t=>t*power*w*d/Math.PI)}
+    const y=walk.height(l),c=Array.isArray(tint)?tint:new Color(tint).toArray();
+    return {u,v,y:y-.02,w,d,light:c.map(t=>t*power*w*d/Math.PI)}
   })
 }
 

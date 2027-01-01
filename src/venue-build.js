@@ -95,7 +95,9 @@ export class VenueBuilder{
     const put=(side,n,a,b,p,q,r)=>{
       if(!sides.includes(side))return;
       const at=along(along(o,n,p/2,a,-q/2),b,-r/2,b,0);
-      this.face(mat,paint,at,a,b,q>1.3?cuts(0,q):[0,q],r>1.3?cuts(0,r):[0,r])
+      // Bars and beams have no room for shadows at their edges.
+      const grid=(l,other)=>l<=1.3?[0,l]:other<.35?cuts(0,l,none,2.2,none):cuts(0,l);
+      this.face(mat,paint,at,a,b,grid(q,r),grid(r,q))
     };
     const neg=v=>v.map(i=>-i);
     put('s',Z,X,Y,d,w,h);put('n',neg(Z),neg(X),Y,d,w,h);
@@ -125,7 +127,7 @@ export class VenueBuilder{
   }
   // A flat polygon with openings at height y. Axis-aligned edges become grid
   // lines, slanted ones are cut from their cells.
-  sheet(mat,paint,{poly,holes=none,y,turn},up=true,marks=[none,none]){
+  sheet(mat,paint,{poly,holes=none,y,turn,step},up=true,marks=[none,none]){
     const part=this.part(mat||'paint'),c=this.rgb(paint),f=FINISHES[mat],[a,b,e,d]=bounds(poly);
     const lines=[[...marks[0]],[...marks[1]]],slant=[];
     for(const ring of [poly,...holes])ring.forEach((p,i)=>{
@@ -134,7 +136,8 @@ export class VenueBuilder{
       else if(Math.abs(p[1]-q[1])<1e-4)lines[1].push(p[1]);
       else slant.push([p,q])
     });
-    const us=cuts(a,e,lines[0]),vs=cuts(b,d,lines[1]),ids=new Map(),n=[0,up?1:-1,0];
+    // A roof or a lawn far outside does well with a coarse grid: step.
+    const size=step?[step,none]:none,us=cuts(a,e,lines[0],...size),vs=cuts(b,d,lines[1],...size),ids=new Map(),n=[0,up?1:-1,0];
     const id=([u,v])=>{
       const k=Math.round(u*2000)+'/'+Math.round(v*2000);
       if(!ids.has(k)){
@@ -296,9 +299,9 @@ export class VenueBuilder{
     const at=(s,v)=>along([a[0],y,a[1]],D,s,up,v),l=o.at-o.w/2,r=o.at+o.w/2,N=[-D[2],0,D[0]];
     // Lining of the cut through the wall.
     for(const [s,k] of [[l,1],[r,-1]])
-      this.face(null,trim,along(at(s,low),N,k*t/2,N,0),N.map(x=>-x*k),up,[0,t],cuts(0,high-low));
-    if(high<h-.01)this.face(null,trim,along(at(l,high),N,-t/2,N,0),D,N,cuts(0,o.w),[0,t]);
-    if(low>0)this.face(null,trim,along(at(l,low),N,-t/2,N,0),N,D,[0,t],cuts(0,o.w));
+      this.face(null,trim,along(at(s,low),N,k*t/2,N,0),N.map(x=>-x*k),up,[0,t],cuts(0,high-low,none,2.2,none));
+    if(high<h-.01)this.face(null,trim,along(at(l,high),N,-t/2,N,0),D,N,cuts(0,o.w,none,2.2,none),[0,t]);
+    if(low>0)this.face(null,trim,along(at(l,low),N,-t/2,N,0),N,D,[0,t],cuts(0,o.w,none,2.2,none));
     if(!o.kind)return;
     const frame=o.frame??(w.frame??0x33373d),bar=(s,v,p,q,deep=.1)=>this.box(frame,...at(s,v),p,q,deep,{turn});
     const door=o.kind==='door',f=door?.09:.06,n=Math.max(1,Math.round(o.w/(o.mull??(door?1.1:1.6))));
@@ -310,7 +313,7 @@ export class VenueBuilder{
   }
   pane(p,a,b,w,h,tint=0xa9c4cc){this.face('glass',tint,p,a,b,cuts(0,w,none,2,none),cuts(0,h,none,2,none))}
   // Along 3D points, so the same rail climbs a stair.
-  rail(path,{kind='glass',h=1.07,zone,paint=0x3a3e45,top=0xc4935a,post=1.5}={}){
+  rail(path,{kind='glass',h=1.07,zone,paint=0x3a3e45,top=0xc4935a,post=1.5,gap=.115}={}){
     if(zone)this.in(zone);
     for(let i=0;i<path.length-1;i++){
       const [p,q]=[path[i],path[i+1]],flat=Math.hypot(q[0]-p[0],q[2]-p[2]),n=Math.max(1,Math.round(flat/post));
@@ -319,13 +322,19 @@ export class VenueBuilder{
       for(let j=i?1:0;j<=n;j++)this.rod(paint,at(j/n,-.06),at(j/n,h-.02),.019,{n:5});
       if(kind==='bars'){
         this.rod(paint,at(0,.09),at(1,.09),.014,{n:5});
-        const m=Math.round(flat/.115);
-        for(let j=1;j<m;j++)this.rod(paint,at(j/m,.09),at(j/m,h-.02),.007,{n:3})
+        const m=Math.round(flat/gap);
+        for(let j=1;j<m;j++)this.bar(paint,at(j/m,.09),at(j/m,h-.02),[(q[0]-p[0])/flat*.008,(q[2]-p[2])/flat*.008])
       }else{
         const a=[(q[0]-p[0])/flat,(q[1]-p[1])/flat,(q[2]-p[2])/flat];
         this.pane(at(0,.1),a,[0,1,0],flat,h-.19)
       }
     }
+  }
+  // One flat bar of a rail, seen from both sides: four vertices.
+  bar(paint,a,b,[x,z]){
+    const part=this.part('paint'),c=this.rgb(paint),n=unit([-z,0,x]),first=part.xyz.length/3;
+    for(const p of [a,b])for(const k of [-1,1])this.vertex(part,[p[0]+x*k,p[1],p[2]+z*k],n,0,0,c);
+    part.idx.push(first,first+1,first+3,first,first+3,first+2,first,first+3,first+1,first,first+2,first+3)
   }
   stair({runs,landings=none,w=1.8,zone,rail='glass',paint=0xd8d5cd,finish,sides=0xf1f0ec,open=false,nose=0x4a4d52}){
     this.in(zone);
@@ -366,9 +375,10 @@ export class VenueBuilder{
         this.rail([[p[0]+d[0]*s,y,p[1]+d[1]*s],[p[0]+d[0]*t,y,p[1]+d[1]*t]],{kind,zone,h:1})
     })
   }
-  // kind: panel in a ceiling, line or bay on a rod, or strip along a wall.
-  lamp({u,v,w=.6,d=1.2,kind='panel',zone,up=.8,tint=0xfff4e4,bright=3.2},y){
+  // kind: panel in a ceiling, a round disc of diameter w, or line or bay on a rod.
+  lamp({u,v,w=.6,d=1.2,kind='panel',zone,up=.8,tint=0xfff4e4,bright=3.2,drop},y){
     this.in(zone);
+    if(kind==='disc')return this.disc([u,y,v],w/2,tint,bright,drop);
     const case_=kind==='panel'?.03:kind==='bay'?.16:.08,paint=kind==='panel'?0xf4f4f2:0xb9bcc0;
     this.box(paint,u,y+case_/2+.004,v,w+.05,case_,d+.05,{sides:'news+'});
     this.glow=bright;
@@ -376,6 +386,18 @@ export class VenueBuilder{
     this.glow=0;
     if(kind==='line'||kind==='bay')for(const k of d>w*2?[-.4,.4]:[0])
       this.rod(0x8d9196,[u,y+case_,v+k*d],[u,y+case_+up,v+k*d],.008,{n:3})
+  }
+
+  // A round lamp in a ceiling. With drop it is a can on a rod of that length.
+  disc([x,y,z],r,tint,bright,drop){
+    const n=r>1?32:10,part=this.part('paint'),c=this.rgb(tint);
+    this.rod(0xf1f1ee,[x,y-.004,z],[x,y+(drop?r*1.1:.03),z],r+.03,{n});
+    this.glow=bright;
+    const first=part.xyz.length/3;
+    for(let i=0;i<n;i++)this.vertex(part,[x+r*Math.cos(i/n*2*Math.PI),y,z+r*Math.sin(i/n*2*Math.PI)],[0,-1,0],0,0,c);
+    for(let i=1;i<n-1;i++)part.idx.push(first,first+i,first+i+1);
+    this.glow=0;
+    if(drop)this.rod(0x8d9196,[x,y+r,z],[x,y+drop,z],.012,{n:3})
   }
 
   // Freeze the arrays. The hash tells the baked light whether it still fits.

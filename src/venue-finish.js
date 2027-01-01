@@ -69,6 +69,11 @@ export const FINISHES={
     boards(c,r,[512,256],8,[190,130,78],.12,'rgba(60,34,14,.4)');
     for(let i=0;i<8;i++){c.fillStyle='#2b1c12';c.fillRect(i*64+44,0,20,256);c.fillStyle='rgba(255,230,190,.3)';c.fillRect(i*64,0,3,256)}
   }),
+  // Upright oak strips on a light wall.
+  battens:finish([.72,1.44],[.56,.36,.18],[512,256],(c,r)=>{
+    boards(c,r,[512,256],8,[214,170,116],.12,'rgba(90,56,26,.35)');
+    for(let i=0;i<8;i++){c.fillStyle='#8d7454';c.fillRect(i*64+40,0,7,256);c.fillStyle='#e6dfd2';c.fillRect(i*64+47,0,17,256);c.fillStyle='rgba(255,240,214,.35)';c.fillRect(i*64,0,3,256)}
+  }),
   rubber:finish([2,2],[.04,.05,.06],[512,512],(c,r)=>{
     fill(c,'#3b3d42');specks(c,r,2600,['#55585f','#2c2e32','#4b4e55'],1,3);specks(c,r,700,['#8b93a0','#a9adb4','#7d5358'],1,2.6)
   }),
