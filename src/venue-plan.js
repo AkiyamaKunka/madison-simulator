@@ -50,7 +50,7 @@ export class VenuePlan{
     const {origin,angle=0,floor=0,levels}=plan;
     this.cos=Math.cos(angle);this.sin=Math.sin(angle);
     this.origin=origin;this.angle=angle;this.floor=floor;
-    this.levels=levels.map((l,i)=>({name:l.name||i+1+'F',y:floor+l.y}));
+    this.levels=levels.map((l,i)=>({name:l.name||i+1+'F',title:l.title||'Floor '+(i+1),mark:l.mark??i+1,y:floor+l.y}));
     this.surfaces=[];this.solids=[];this.bins=new Map();
     for(const f of plan.floors)if(f.walk!==false)this.deck({...f,y:this.height(f)});
     for(const s of plan.stairs||none)this.stair(s);
@@ -76,8 +76,8 @@ export class VenuePlan{
     const {cos:c,sin:s}=this;
     return {x:this.origin.x+u*c-v*s,z:this.origin.z+u*s+v*c}
   }
-  pose(u,v,yaw,pitch=0,level=0){
-    return {...this.point(u,v),y:this.levels[level].y,yaw:(yaw+this.angle/RAD+360)%360,pitch}
+  pose(u,v,yaw,pitch=0,level=0,y=0){
+    return {...this.point(u,v),y:this.levels[level].y+y,yaw:(yaw+this.angle/RAD+360)%360,pitch}
   }
 
   file(item,list,[a,b,c,d]){
@@ -91,15 +91,16 @@ export class VenuePlan{
   deck(s){
     this.surfaces.push(s);this.file(s,'surfaces',bounds(s.poly))
   }
-  stair({runs,landings=none,w=1.8,rail=true,area='Stairs',zone}){
+  // ramp:true makes each run a slope without steps. rail:1 or -1 is one side.
+  stair({runs,landings=none,w=1.8,rail=true,area='Stairs',zone,ramp}){
     for(const {a,b,y0,y1} of runs){
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/length,(b[1]-a[1])/length];
       const side=t=>[a[0]-d[1]*t,a[1]+d[0]*t,b[0]-d[1]*t,b[1]+d[0]*t];
       const [p,q,r,s]=side(w/2),[t,u,v,o]=side(-w/2);
-      this.deck({poly:[[t,u],[v,o],[r,s],[p,q]],area,zone,a,d,length,y:y0,slope:(y1-y0)/length,stair:true});
+      this.deck({poly:[[t,u],[v,o],[r,s],[p,q]],area,zone,a,d,length,y:y0,slope:(y1-y0)/length,stair:!ramp});
       // Short pieces follow the slope, so there is room to pass beneath.
       const n=Math.ceil(length/.4);
-      if(rail)for(const k of [-1,1])for(let i=0;i<n;i++){
+      if(rail)for(const k of rail===1||rail===-1?[rail]:[-1,1])for(let i=0;i<n;i++){
         const at=j=>[a[0]-d[1]*k*(w/2+.03)+d[0]*length*j/n,a[1]+d[0]*k*(w/2+.03)+d[1]*length*j/n];
         const low=y0+(y1-y0)*i/n;
         this.beam(at(i),at(i+1),.06,low-.1,low+1)
@@ -180,7 +181,7 @@ export class VenuePlan{
   // Under a stair there is less than standing height.
   low(u,v,foot){
     for(const s of this.bins.get(key(bin(u),bin(v)))?.surfaces||none){
-      if(!s.stair||!covers(s,u,v))continue;
+      if(!s.stair&&!s.slope||!covers(s,u,v))continue;
       const y=s.slope?s.y+s.slope*((u-s.a[0])*s.d[0]+(v-s.a[1])*s.d[1]):s.y;
       if(y>foot+.5&&y<foot+HEAD+.25)return true
     }
@@ -210,8 +211,8 @@ export class VenuePlan{
       for(const from of on){
         const others=on.filter(i=>i!==from).sort((a,b)=>(a<from)-(b<from)||Math.abs(a-from)-Math.abs(b-from));
         for(const to of others){
-          const name=this.plan.levels[to].title||'Floor '+(to+1);
-          stops.push({...this.pose(e.u,e.v,e.yaw,0,from),to:to+1,label:'Elevator to floor '+(to+1),
+          const name=this.levels[to].title;
+          stops.push({...this.pose(e.u,e.v,e.yaw,0,from),to:to+1,label:'Elevator to '+name[0].toLowerCase()+name.slice(1),
             arrive:{...this.pose(e.u,e.v,e.yaw+180,-1,to),name}})
         }
       }
@@ -231,14 +232,14 @@ export class VenuePlan{
   }
   flights(){
     const nearest=y=>this.levelAt(this.floor+y);
-    return (this.plan.stairs||none).map(({runs})=>({from:nearest(runs[0].y0),to:nearest(runs.at(-1).y1),
+    return (this.plan.stairs||none).filter(s=>!s.ramp).map(({runs})=>({from:nearest(runs[0].y0),to:nearest(runs.at(-1).y1),
       path:runs.flatMap(r=>[this.point(...r.a),this.point(...r.b)])}))
   }
   // The walking half of an interior, ready for src/indoors.js.
   visit(){
     const {plan,levels}=this,bind=n=>(...a)=>this[n](...a);
     const gaps=levels.slice(1).map((l,i)=>l.y-levels[i].y);
-    const pose=p=>({...this.pose(p.u,p.v,p.yaw,p.pitch,p.level),...p.name&&{name:p.name}});
+    const pose=p=>({...this.pose(p.u,p.v,p.yaw,p.pitch,p.level,p.y),...p.name&&{name:p.name}});
     return {floor:this.floor,levels,...gaps.length&&{upper:this.floor+Math.min(...gaps)},
       flights:this.flights(),elevators:this.elevators,outline:bind('outline'),
       spawn:pose(plan.spawn),exits:plan.exits.map(pose),

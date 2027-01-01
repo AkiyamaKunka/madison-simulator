@@ -135,6 +135,9 @@ export const FINISHES={
   },{shine:.26})
 };
 
+// Terrazzo without its shine, for slopes, steps and a second height in a zone.
+FINISHES.stone={...FINISHES.terrazzo,shine:0};
+
 // Court markings as [points, width, closed], with the long side along v.
 // Turn them by swapping the two numbers of a point.
 const box=(w,l)=>[[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]];
