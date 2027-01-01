@@ -6,6 +6,7 @@ import {occupiedChair,besideChair} from './indoor-chair.js';
 import {inside as unionPoint,pose as unionPose} from './rathskeller-plan.js';
 import {pose as collegePose} from './college-plan.js';
 import {upper as quietFloor} from './college-upper-plan.js';
+import {arrivals as nickStarts,court7,floor as nickFloor} from './nick-site.js';
 function unionArea(x,z){
   const [u,v]=unionPoint(x,z);
   if(u>14.18&&v< -1.28)return 'Lakeview Lounge';
@@ -57,7 +58,12 @@ export const INDOORS=[
     entries:[door('Fugu Asian Fusion',506.645,276.451,136.02,2)],
     tables:[[4,5,6,10],[6,7,14,17]],
     attendants:[13],
-    bounds:[503,274,530,302]}
+    bounds:[503,274,530,302]},
+  // The sidewalk outside is .7 m lower than Level 1, like the doors inside.
+  {id:6,slug:'nick',name:'Nicholas Recreation Center',floor:nickFloor,sound:'hall',useSpawn:true,
+    entries:[door('The Nick',83.2,683,180,7)],
+    arrivals:nickStarts,play:{id:'badminton',...court7},
+    bounds:[75,684,205,748]}
 ];
 export function findSite(key,start){
   const site=INDOORS.find(site=>site.id===key||site.slug===key);
