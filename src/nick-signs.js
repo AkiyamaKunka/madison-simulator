@@ -40,7 +40,7 @@ function globe(b,u,y,v,r,top){
 }
 export function dress(b){
   for(const [zone,level,mark] of [['lower',0,'LL'],['hall',1,'1'],['cardio',2,'2'],['strength',3,'3'],['track',4,'4']]){
-    b.in(zone,level);b.sign(31.21,1.62,15.53,.72,.94,0,{draw:list(mark),px:300})
+    b.in(zone,level);b.sign(31.21,1.84,15.53,.72,.94,0,{draw:list(mark),px:300})
   }
   // --- Level 1
   b.in('lobby',1);
@@ -51,6 +51,8 @@ export function dress(b){
     for(const x of [-.75,.75]){b.box(INK2,u+x,y+h+.26,13.95,.52,.32,.03);b.box(INK2,u+x,y+h+.1,13.95,.05,.12,.05)}
   }
   b.box(0x1e2024,14.8,1.9,15.5,6.6,2.5,.06,{sides:'news+-'});
+  // The same list, large, across from the sofas.
+  b.sign(1.33,1.05,16.6,2.9,1.9,90,{draw:list('1'),px:180});
   b.sign(14.8,2.35,15.46,5.4,.62,0,{text:'Nicholas Recreation Center',bg:'#1e2024'});b.sign(14.8,1.72,15.46,2.4,.34,0,{text:'Welcome',bg:'#1e2024',fg:'#e6b0b4'});
   b.rail([[13.87,-.33,7.15],[13.87,-.33,7.8]],{paint:STEEL,top:STEEL});
   for(const [u,v,r,y] of [[12,9.9,.42,4.1],[13.4,11.6,.55,4.9],[15.2,10,.35,4.5],[16.2,11.9,.45,3.95],[17.6,10.4,.52,4.8]])globe(b,u,y,v,r,9.3);

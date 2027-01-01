@@ -16,27 +16,27 @@ export const staffWear=who=>[who,crew];
 const level1=u=>[1.13+(u-43.9)*.0704,4.03],above=u=>u<47.62?[5.38-(u+4.04)*.0995,-5.68]:[.24+(u-47.62)*.0676,3.87];
 const along=(glass,level,zone,type,u,off,n,pitch,more)=>{const [v,yaw]=glass(u);return {type,level,zone,u,v:v+off,yaw,n,pitch,...more}};
 const at=(level,zone,type,u,v,yaw,n=1,pitch,more)=>({level,zone,type,u,v,yaw,n,...pitch&&{pitch},...more});
-const busy=(fraction,seed,more)=>({act:{fraction,seed,...more}});
+const busy=(fraction,seed)=>({act:{fraction,seed}});
 
 // --- Lower Level
 const power=(...a)=>at(0,'power',...a),ride=(...a)=>at(0,'ride',...a),lower=(...a)=>at(0,'lower',...a),pool=(...a)=>at(0,'pool',...a);
 const lowerGear=[
   power('rack',13.85,44.45,180,12,2.15,busy(.42,4)),
-  power('dumbbells',.78,35.2,90,6,2.4,busy(.34,7,{})),
+  power('dumbbells',.78,35.2,90,6,2.4,busy(.34,7)),
   power('fitbench',3.5,35.2,270,6,2.4),
   power('bench',7.2,35.2,270,5,2.6,busy(.5,3)),
   power('leverage',13.1,33,270,5,2.25),power('leverage',15.9,33,90,5,2.25,{accent:0xd8b13a}),
   power('machine',21.6,31,90,6,2),
   power('cable',26.5,30.4,90,6,2.05,busy(.34,5)),
   power('kettlebells',12,19.75,180,2,1.9,busy(.5,2)),power('ballrack',16,19.72,180),power('plates',20.3,40.9,0,1),power('plates',8.6,41.3,0,1),
-  power('mat',3,39.9+2.4,90,0),power('bin',23.4,19.72,180),
+  power('bin',23.4,19.72,180),
   ...[[22.5,23.6],[22.5,25.6]].map(([u,v],i)=>power('mat',u,v,90,1,0,i?{}:busy(1,6))),
   // Bikes in the dark face their teacher.
   ...[27.9,29.7,31.5,33.3].map((v,i)=>ride('spin-bike',33.1,v,0,6,1.25,busy([.67,.5,.5,.34][i],11+i))),
   ride('spin-bike',33.1,25.55,180,1,0,busy(1,8)),
   lower('locker',26.3,12.24,180,2,1.72,{w:1.68,tiers:3}),lower('seat',21.4,9.2,0,2,2.2,{w:1.8}),lower('fountain',36.95,13,270),
   lower('sofa',33.6,7.6,180,1,0,{w:2.6}),lower('plant',36.7,7.6,0,1,0,{look:'tall'}),lower('bin',36.9,10.7,270)
-].filter(r=>r.n);
+];
 // The pool, with its tower over the deep water.
 const poolGear=[
   pool('tower',116.5,41.13,270,1,0,{w:7.4,d:8.6}),
@@ -46,7 +46,7 @@ const poolGear=[
   pool('lift',102.4,28.7,180),pool('lift',86.4,53.6,0),pool('lift',45.2,28.7,180),
   pool('ladder',41.02,33,270),pool('ladder',41.02,49,270),pool('ladder',98.45,33,270),pool('ladder',108,52.58,180),
   pool('seat',78,26.1,180,5,7,{w:2.4,paint:0xe6e6e2}),pool('seat',119.6,55.4,270,1,0,{w:2.4,paint:0xe6e6e2}),
-  pool('scoreboard',37.62,41.13,90,1,0,{y:9.3,w:8,h:2.9,...{text:'The Nick',sub:'50 m pool · Diving well',bg:'#131417'}})
+  pool('scoreboard',37.62,41.13,90,1,0,{y:9.3,w:8,h:2.9,text:'The Nick',sub:'50 m pool · Diving well',bg:'#131417'})
 ];
 
 // --- Level 1
@@ -92,7 +92,7 @@ const level2=[
   // The Flex Deck.
   along(above,2,'cardio','curved-treadmill',4.4,1.85,3,1.35,busy(.34,4)),
   cardio('fitbench',-1.5,11.2,180,1),cardio('fitbench',3.4,11.1,180,3,1.9),cardio('dumbbells',3.4,12.58,0,2,2.4,busy(.5,2)),cardio('kettlebells',-.6,12.65,0),
-  cardio('crank',8.7,10.6,90,2,1.5),cardio('cage',-2.5,7.3+1.5,0),...[[1.2,8],[3.1,8]].map(([u,v],i)=>cardio('mat',u,v,0,1,0,i?busy(1,3):{})),cardio('ballrack',7,12.7,0),
+  cardio('crank',8.7,10.6,90,2,1.5),cardio('cage',-2.5,8.8,0),...[[1.2,8],[3.1,8]].map(([u,v],i)=>cardio('mat',u,v,0,1,0,i?busy(1,3):{})),cardio('ballrack',7,12.7,0),
   cardio('seat',23,12.6,0,2,2.6,{w:2.2}),cardio('bin',27.3,12.68,0),
   cardio('locker',83.6,9.84,0,2,1.95,{tiers:3}),cardio('seat',87,9.84,0,1,0,{w:2}),cardio('fountain',89.3,9.83,0),cardio('mat',78,8.7,90,2,2,busy(.5,5)),
   cardio('rower',95.2,8.6,0,3,1.5,busy(.6,3)),cardio('plant',99.2,11,0,1,0,{look:'tall'}),
@@ -108,7 +108,7 @@ const level3=[
   iron('rack',51.6,10.4,0,9,2.4,busy(.45,6)),
   iron('leverage',49.6,14.6,180,6,2.3,{accent:0xd8b13a}),
   iron('machine',49.2,18,0,7,1.95),iron('machine',49.2,19.8,180,7,1.95,{accent:0xd8b13a}),
-  iron('bench',51.9,22.3-.3,180,4,2.5,busy(.5,5)),iron('dumbbells',51.9,24.22,0,4,2.5,busy(.5,8)),
+  iron('bench',51.9,22,180,4,2.5,busy(.5,5)),iron('dumbbells',51.9,24.22,0,4,2.5,busy(.5,8)),
   iron('cable',60.3,17.6,270,4,2.3,busy(.5,7)),iron('plates',57.2,14.6,0,1),iron('plates',42.1,14.6,0,1),
   iron('mat',73.5,19.5,90,4,1.7,{...busy(.5,9),along:false}),iron('mat',77.5,19.5,90,4,1.7,busy(.25,4)),iron('ballrack',70.4,16.5,180),iron('kettlebells',73.4,16.45,180,1,0,busy(1,3)),
   iron('cage',86.5,22.2,0),iron('machine',82.2,19,270,3,2),iron('seat',82.4,24.1,0,1,0,{w:2.4}),iron('bin',89.9,16.5,180),iron('fountain',88,16.3,180),
@@ -116,7 +116,7 @@ const level3=[
   iron('lounge',38.5,8.2,90,2,1.2),iron('plant',38.3,10.1,90,1,0,{look:'tall'}),
   // Turf
   iron('sled',22.8,10.2,270),iron('sled',20.2,10.2,270,1,0,{accent:0xd8b13a}),iron('ballrack',16.6,10.75,0,2,1.8),iron('kettlebells',13,10.78,0,1,0,busy(1,5)),
-  iron('fitbench',4.2,10.1,90,4,1.9,{along:true}),iron('locker',29.9,11.1,0),iron('cage',-2.5,11.7,0),
+  iron('fitbench',4.2,10.1,90,4,1.9,{along:true}),iron('locker',25.6,10.82,0,2,1.85,{tiers:3}),iron('cage',-2.5,11.7,0),
   // Courts
   ...hoops(gym3,courts[1],9.1,[1],1.4),...hoops(gym3,courts[2],9.1,[0,1,3,4,6,7],3),
   gym3('curtain',19.04,41.03,90,1,0,{w:24,h:9.05}),gym3('curtain',83.49,40,90,1,0,{w:24,h:9.05}),
@@ -140,11 +140,11 @@ const level4=[
   big('mirror',24.74,16.4,270,1,0,{w:7.4,h:2.3}),big('ballrack',.9,19.75,90),big('seat',9,20.3,0,3,2.8,{w:2.2}),big('plant',24.1,20,0,1,0,{look:'tall'}),
   ...[0,1,2].flatMap(j=>[0,1,2,3].map(i=>big('mat',8+i*2.9+(j%2),11.3+j*2.6,90,1,0,{paint:j%2?BLACK:0x8b2b36,...(i+j)%2===0&&busy(1,60+i*3+j)})))
 ];
-export const gear=[...lowerGear,...poolGear,...upperHall,...fitness1,...level2,...level3,...level4].filter(r=>r.n);
+export const gear=[...lowerGear,...poolGear,...upperHall,...fitness1,...level2,...level3,...level4];
 
 // --- People who are not at a machine. Heights are those of the campus where
 // a floor is not that of its level.
-const water=floor+LL-.1,swim=(a,b,v,count,seed,reverse)=>({act:'swim',path:[[a,v],[b,v]],y:water,count,seed,reverse});
+const water=floor+LL-.1,swim=(a,b,v,count,seed)=>({act:'swim',path:[[a,v],[b,v]],y:water,count,seed});
 const places=gearSeats(gear);
 // Sits on the n-th seat of a piece near u, v.
 function rest(u,v,level,seed){
@@ -152,16 +152,16 @@ function rest(u,v,level,seed){
   p.used=true;return {act:'sit',at:[p.u,p.v],yaw:p.yaw,y:floor+heights[level]+p.foot,h:p.y-p.foot,seed}
 }
 const others=[
-  ...[0,1,2,3,4,5,6,7].filter(i=>i!==3).map(i=>swim(43.2,64,31.1+i*2.86,1+(i%3===0),3+i*2,i%2)),...[1,2,4,6].map(i=>swim(70,90.5,31.1+i*2.86,1+(i===4),23+i*3,i%2)),
+  ...[0,1,2,3,4,5,6,7].filter(i=>i!==3).map(i=>swim(43.2,64,31.1+i*2.86,1+(i%3===0),3+i*2)),...[1,2,4,6].map(i=>swim(70,90.5,31.1+i*2.86,1+(i===4),23+i*3)),
   {act:'sit',at:[67,54.25],yaw:0,y:floor+LL,h:1.58,drop:-1.11,seed:5,wear:staffWear('m09')},{act:'sit',at:[96.65,46.5],yaw:90,y:floor+LL,h:1.58,drop:-1.11,seed:8,wear:staffWear('f04')},
   {act:'talk',at:[104,26.5],level:0,count:2,yaw:30,seed:4},
-  {act:'talk',at:[9.6,13.9-.2],y:floor-.58,count:2,yaw:10,seed:6},{act:'talk',at:[32.3,12.7],level:1,count:3,yaw:50,seed:9},{act:'talk',at:[41.6,13],level:1,count:2,yaw:80,seed:12},
+  {act:'talk',at:[9.6,13.7],y:floor-.58,count:2,yaw:10,seed:6},{act:'talk',at:[32.3,12.7],level:1,count:3,yaw:50,seed:9},{act:'talk',at:[41.6,13],level:1,count:2,yaw:80,seed:12},
   {act:'walk',path:[[21,11],[37.6,11.4],[44.8,7.84],[66,7.8],[70,7.35],[75.8,7.55],[93,8.75]],level:1,count:3,seed:5,width:.5},
   {act:'talk',at:[31,45],level:1,count:3,yaw:20,seed:14},{act:'talk',at:[6.5,45.4],level:1,count:2,yaw:70,seed:15},
   {act:'walk',path:[[26.3,16.5],[26.1,20.9],[24.1,21.6],[18,22],[11.4,23.4]],level:0,count:2,seed:7},{act:'talk',at:[31,13],level:0,count:2,yaw:0,seed:22},
   {act:'walk',path:[[12,8.15],[29,8.15],[34.8,10.6],[35.2,13.2]],level:2,count:3,seed:8,width:.5},{act:'talk',at:[24,10.4],level:2,count:2,yaw:40,seed:17},
   {act:'walk',path:[[39.6,5.72],[64.6,5.72],[64.6,12.75],[39.6,12.75]],loop:true,level:3,count:3,seed:9},{act:'jog',path:[[-1.4,8.75],[25,8.75]],level:3,count:2,seed:3,width:.8},
-  {act:'talk',at:[84,20.6+.6],level:3,count:2,yaw:15,seed:19},{act:'talk',at:[74.4,43],level:3,count:3,yaw:5,seed:21},{act:'talk',at:[110,37],level:3,count:3,yaw:60,seed:24},{act:'talk',at:[9,37],level:3,count:2,yaw:100,seed:27},
+  {act:'talk',at:[84,21.2],level:3,count:2,yaw:15,seed:19},{act:'talk',at:[74.4,43],level:3,count:3,yaw:5,seed:21},{act:'talk',at:[110,37],level:3,count:3,yaw:60,seed:24},{act:'talk',at:[9,37],level:3,count:2,yaw:100,seed:27},
   ...[101.5,107.5,110.5].map((u,i)=>({act:'punch',at:[u,22.35],yaw:0,level:3,seed:3+i*4})),
   {act:'jog',path:lane(1.6),loop:true,level:4,count:20,lanes:3,width:1.05,seed:2},
   {act:'rally',at:[54.6,10.8],yaw:270,level:4,front:7,other:[2.5,-.4],seed:2},{act:'rally',at:[55,13.3],yaw:270,level:4,front:7.4,other:[-2.5,.4],lead:.5,seed:2},
