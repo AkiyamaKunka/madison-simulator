@@ -815,9 +815,11 @@ function exitHotdog(){
 // A door, chair or other counter takes precedence. The Sett shares its
 // entrance between the pub on floor 1 and bowling on the lower level.
 function nearbyGame(){
-  if(game.interior||flying()||state.mode!=='walk'||player.raised||player.airborne||
-    player.chair||game.fishing.busy||game.snack?.active||guide.active||
-    indoors.seat||!indoors.action.hidden)return;
+  if(flying()||state.mode!=='walk'||player.raised||player.airborne||
+    player.chair||game.fishing.busy||game.snack?.active||guide.active||indoors.seat)return;
+  // The Nick has both on offer: Enter goes through the door, L plays.
+  if(!indoors.action.hidden)return indoors.play;
+  if(game.interior)return;
   if(!indoors.counter.hidden&&counters.near!==sett)return;
   for(const {id,path} of invitations){
     if(id==='bags'?atBags(state):closest(path,state.x,state.z).dist<10)return id
@@ -1249,6 +1251,10 @@ function telemetry(start=false){
   const room=indoors.update();
   const nearby=nearbyGame();
   for(const {id,button} of invitations)button.hidden=nearby!==id;
+  if(nearby){
+    const b=$('#'+nearby+'-near'),key=indoors.action.hidden?'Enter':'L',kbd=b.querySelector('kbd');
+    if(kbd.textContent!==key){kbd.textContent=key;b.setAttribute('aria-keyshortcuts',key);b.title=b.title.replace(/\(.*\)/,'('+key+')')}
+  }
   const hdRole=nearby?null:nearHotdog();
   hotdogBtn.hidden=!hdRole;
   if(hdRole){
@@ -1864,9 +1870,10 @@ window.addEventListener('keydown',e=>{
       if(state.mode==='hotdog'){exitHotdog();return}
       if(nearHotdog()){boardHotdog();return}
       const nearby=nearbyGame();
-      if(nearby)playLocal(nearby);
+      if(nearby&&indoors.action.hidden)playLocal(nearby);
       else if(!useBus()&&!useCar())doorway()
     }
+    if(key==='KeyL'&&!e.repeat&&!indoors.action.hidden&&nearbyGame()){e.preventDefault();playLocal(indoors.play);return}
     if(key==='KeyZ'&&!flying()&&game?.hotdog&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
       const pose=game.hotdog.pose;
       if(state.mode==='hotdog'||(!game.interior&&dist(state.x,state.z,pose.x,pose.z)<=5.5)){
