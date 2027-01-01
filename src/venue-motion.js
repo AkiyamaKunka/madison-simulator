@@ -16,6 +16,12 @@ export const FIT={
   // The head lies away from where the person faces. Uprights stand at z -.72.
   bench:{top:.45,pad:[-.95,.28],bar:{low:.79,high:1.16,z:-.33}},
   mat:{top:.015},
+  // Pedals ride on links from a crank ahead to a rail behind.
+  elliptical:{x:.2,crank:{y:.45,z:.81,r:.19},rail:.17,link:1.46,pole:{x:.28,y:.62,z:.71,long:1.0,lean:-.3}},
+  // Seat and handle move. The feet rest on plates at z .5.
+  rower:{seat:.48,plate:{y:.36,z:.46,tip:.84},chain:{y:.66,z:.9}},
+  // Treads of an endless stair: one top, and the way to the next one up.
+  stepper:{y:.615,z:.18,rise:.2,go:.25,rail:{x:.38,y:1.44,z:.3}},
   hoop:{ahead:4.3,height:3.05}
 };
 export const BLADE=.07,BALL=.12;
@@ -146,6 +152,71 @@ function bike(a,e,w,t,o){
   }
   fist(a,.8);
   e.turn=c
+}
+
+/** Where one link of an elliptical is when its crank stands at `c`. */
+export function glide(c){
+  const {crank:C,rail,link}=FIT.elliptical,y=C.y+C.r*Math.sin(c),z=C.z+C.r*Math.cos(c),slope=Math.asin((y-rail)/link);
+  return {y,z,slope,pedal:[y-link*.5*Math.sin(slope)+.045,z-link*.5*Math.cos(slope)],pole:FIT.elliptical.pole.lean-.17*Math.cos(c)}
+}
+function elliptical(a,e,w,t,o){
+  const c=-(t*(o.calm?.5:1.05)*(o.pace??1)+o.seed*.37)*TAU,P=FIT.elliptical.pole;
+  torso(a,.015*Math.sin(c),1.135+.012*Math.cos(2*c),-.03,.1+.01*a.u.motion.value.y,.07*Math.cos(c),.02*Math.sin(c),.5);
+  head(a,.04,.12*Math.sin(t*.37+o.seed)-.05*Math.cos(c));
+  e.links=[];
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],g=glide(c+(i?PI:0)),k=g.slope;
+    // Heels come up a little as a pedal moves back.
+    const tip=-k+.1*Math.max(0,-Math.cos(c+(i?PI:0)));
+    leg(a,i,onSole(side*(FIT.elliptical.x-.035),g.pedal[0]+.012,g.pedal[1]+.09,tip),tip,side*.03);
+    const grip=v(side*(P.x-.01),P.y+.82*Math.cos(g.pole),P.z+.82*Math.sin(g.pole)),hand=palm(side,v(-side*.35,.25,1),v(-side,0,-.2));
+    arm(a,i,holding(hand,side,grip),v(side*.5,-1,-.35),hand);
+    e.links.push(g)
+  }
+  fist(a,.85)
+}
+
+// Legs, back, arms, and the other way round. The seat slides on its rail.
+function row(a,e,w,t,o){
+  const T=2.5*(o.calm?1.7:1)/(o.pace??1),k=((t+o.seed*.77)%T)/T,F=FIT.rower;
+  const legs=up(0,.26,k)*(1-up(.62,1,k)),back=up(.14,.36,k)*(1-up(.5,.76,k)),pull=up(.24,.4,k)*(1-up(.44,.58,k));
+  const z=mix(.03,-.37,legs),lean=mix(.46,-.26,back);
+  torso(a,0,F.seat+.1,z,lean,0,0,.55);head(a,mix(.12,-.02,back));
+  const S=shoulderPoint(a,1,a.style,0),grip=v(0,mix(.78,.86,back),mix(Math.min(.66,S.z+.5),z+.19,pull));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1];
+    leg(a,i,v(side*.12,F.plate.y,F.plate.z),-F.plate.tip+.25*(1-legs),side*.08,-side*.12);
+    const hand=palm(side,v(0,.1,1),v(0,-1,.1));
+    arm(a,i,holding(hand,side,grip.clone().add(v(side*.17,0,0))),v(side*.35,-1,-.3),hand)
+  }
+  e.grip=grip;e.seat=z;fist(a,.88)
+}
+
+// Each foot rides a tread down, then steps up to the next but one.
+function step(a,e,w,t,o){
+  const c=(t*(o.calm?.5:1.15)*(o.pace??1)+o.seed*.41)/2,F=FIT.stepper,stay=.62;
+  torso(a,.03*Math.sin(c*TAU),1.315+.012*Math.cos(2*c*TAU),-.02,.16,.05*Math.cos(c*TAU),.03*Math.sin(c*TAU),.5);
+  head(a,.1,.12*Math.sin(t*.33+o.seed));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],f=((c+(i?.5:0))%1+1)%1,u=ease((f-stay)/(1-stay)),down=f<stay?f*2:mix(stay*2,0,u),lift=f<stay?0:.13*Math.sin(PI*u);
+    const tip=f<stay?.35*up(stay-.2,stay,f):.35*(1-up(0,.6,u));
+    leg(a,i,onSole(side*.11,F.y-F.rise*down+lift,F.z+.03-F.go*down-.04*Math.sin(PI*u)*(f>stay),tip),tip,side*.04);
+    const hand=palm(side,v(-side*.1,.15,1),v(0,-1,-.1));
+    arm(a,i,holding(hand,side,v(side*F.rail.x,F.rail.y,F.rail.z)),v(side*.8,-1,-.4),hand)
+  }
+  e.tread=(c*2)%1;fist(a,.7)
+}
+
+// On a bench or a row of seats: `h` is the height of the seat.
+function sit(a,e,w,t,o){
+  const h=o.h??.45,lean=.1+.16*(.5+.5*Math.sin(o.seed*5));
+  torso(a,0,h+.1,-.06,lean+.01*a.u.motion.value.y,.1*Math.sin(o.seed*3),0,.35);head(a,.02,.3*Math.sin(t*.23+o.seed*2));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1];
+    leg(a,i,v(side*.14,.083-(o.drop??0),.36+.05*Math.sin(o.seed*9+i*2)),0,side*.16,-side*.1);
+    arm(a,i,v(side*.13,h+.17,.25-.04*i),v(side*.8,-.5,-.6),palm(side,v(-side*.35,-.15,1),v(0,-1,-.1)))
+  }
+  fist(a,.3)
 }
 
 // Three ways to lift. The bar or the dumbbells follow the same points.
@@ -382,8 +453,8 @@ function skate(a,e,w,t,{run=0,speed=3,pace=3}){
   fist(a,.5)
 }
 
-const acts={treadmill,bike,lift,bench,stretch,shoot,swim,skate};
-export const ACTS=['walk','jog','skate','swim','treadmill','bike','lift','bench','stretch','shoot','talk'];
+const acts={treadmill,bike,elliptical,row,step,lift,bench,stretch,shoot,swim,skate,sit};
+export const ACTS=['walk','jog','skate','swim','treadmill','bike','elliptical','row','step','lift','bench','stretch','shoot','sit','talk'];
 
 /** Poses one figure at `t`. `o` holds the entry of the plain list. */
 export function perform(a,e,w,t,o){

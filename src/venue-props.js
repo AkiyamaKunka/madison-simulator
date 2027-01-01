@@ -60,6 +60,15 @@ const make={
     {shape:new T.BoxGeometry(.026,.042,.07),color:0xd7dadd,place:[0,-.108,.135]},
     {shape:new T.BoxGeometry(.006,.03,.3),color:0xc3cad0,place:[0,-.083-BLADE+.0165,.055]}
   ]),
+  // The moving parts of an elliptical, a rower and an endless stair.
+  link:()=>{const {link:l}=FIT.elliptical;return model([{shape:rod(.022,l,8),color:0xaeb3b9,place:[0,0,-l/2],turn:[PI/2,0,0]},{shape:new T.BoxGeometry(.17,.045,.38),color:0x1b1c20,place:[0,.022,-l/2]}])},
+  pole:()=>{const {long:l}=FIT.elliptical.pole;return model([{shape:rod(.021,l,8),color:0x2c2f35,place:[0,l/2,0]},{shape:rod(.027,.3,8),color:0x1b1c20,place:[0,l-.16,0]}])},
+  saddle:()=>model([{shape:new T.BoxGeometry(.32,.05,.24),color:0x1b1c20,place:[0,FIT.rower.seat-.03,0]}]),
+  oar:()=>model([{shape:rod(.016,.48,8),color:0x1b1c20,turn:across}]),
+  chain:()=>model([{shape:new T.BoxGeometry(.008,.008,1),color:0xaeb3b9,place:[0,0,.5]}]),
+  treads:()=>{const {y,z,rise,go}=FIT.stepper;return model([-2,-1,0,1].flatMap(i=>[
+    {shape:new T.BoxGeometry(.6,.03,go),color:0x5d626a,place:[0,y-.015+rise*i,z+go*i]},{shape:new T.BoxGeometry(.6,.17,.02),color:0x131416,place:[0,y-.115+rise*i,z-.11+go*i]},
+    {shape:new T.BoxGeometry(.6,.032,.02),color:0xa81d2a,place:[0,y-.013+rise*i,z-.115+go*i]}]))},
   // Ragged flat patches with drops around them.
   foam:()=>{
     const rnd=random(41),parts=[];
@@ -80,7 +89,7 @@ function unlit(more){
   m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','gl_FragColor.rgb=sqrt(max(gl_FragColor.rgb,vec3(0.)));')};
   return m
 }
-const wanted={bike:{crank:1,pedal:2},bench:{bar:1},shoot:{ball:1},skate:{skate:2},swim:{foam:3}};
+const wanted={bike:{crank:1,pedal:2},elliptical:{link:2,pole:2},row:{saddle:1,oar:1,chain:1},step:{treads:1},bench:{bar:1},shoot:{ball:1},skate:{skate:2},swim:{foam:3}};
 
 /** One set of shapes per room. People share them. */
 export class Props{
@@ -115,6 +124,14 @@ export class Props{
         b.matrix.copy(m[i?'rshoe':'lshoe']).setPosition((i?1:-1)*.115,y+r*Math.sin(a),z+r*Math.cos(a))
       })
     }
+    g.link?.forEach((b,i)=>{const l=e.links[i],s=i?1:-1;b.matrix.makeRotationX(-l.slope).setPosition(s*FIT.elliptical.x,l.y,l.z)});
+    g.pole?.forEach((b,i)=>{const {x,y,z}=FIT.elliptical.pole;b.matrix.makeRotationX(e.links[i].pole).setPosition((i?1:-1)*x,y,z)});
+    if(g.oar){
+      const {y,z}=FIT.rower.chain,d=Math.hypot(y-e.grip.y,z-e.grip.z);
+      g.saddle[0].matrix.makeTranslation(0,0,e.seat);g.oar[0].matrix.makeTranslation(e.grip);
+      g.chain[0].matrix.makeRotationX(-Math.asin((y-e.grip.y)/d)).multiply(pull.makeScale(1,1,d)).setPosition(e.grip)
+    }
+    if(g.treads){const {rise,go}=FIT.stepper;g.treads[0].matrix.makeTranslation(0,-rise*e.tread,-go*e.tread)}
     g.foam?.forEach((b,i)=>{
       // White water at the kicking feet and where a hand goes in.
       const side=i?1:-1,f=(((e.foam/(2*PI)+(i===2?.5:0))%1)+1)%1;
@@ -124,4 +141,5 @@ export class Props{
   }
   dispose(){for(const g of this.shapes.values())g.dispose();this.material.dispose();this.spray.dispose()}
 }
+const pull=new T.Matrix4();
 const quarter=new T.Matrix4().makeRotationY(PI/2);
