@@ -1734,6 +1734,10 @@ fn surface(i:Vary,front:bool)->vec4f {
       rough=select(.633,.481,seam)+.071*tileGrain.x;
       color*=.96-.117*lap;
     }
+    if(id== -7){
+      let milkLin=color*color;
+      glow=milkLin*(.14+.92*night);
+    }
     if((k!=19&&(id==0||id== -2))||(k==12&&id== -3)){
       let peak=max(color.r,max(color.g,color.b));
       let excess=max(0.,peak-.82);
