@@ -356,12 +356,12 @@ function mode(to){
   for(const m of allModes)for(const b of all(`[data-do="${m}"]`))b.setAttribute('aria-pressed',String(m===to));
   $('#speed').hidden=to==='walk'||to==='sail';
   $('#view-button').setAttribute('aria-pressed',String(seenFromBehind()));
-  const bell=$('#speed button'),horn=to==='car';
+  const bell=$('#speed button'),car=to==='car',horn=car||to==='hotdog';
   bell.title=horn?'Sound the horn (R)':'Ring bell (R)';bell.setAttribute('aria-label',horn?'Sound the horn':'Ring bike bell');
-  hud.classList.toggle('driving',horn);
+  hud.classList.toggle('driving',car);
   radio.vehicle(view==='game'&&!flying()&&to);
   hud.classList.toggle('bike',wheeled||horn||isAfloat(to)||to==='moto');
-  rides?.show(to==='moto',horn);
+  rides?.show(to==='moto',car,to==='moto'||horn);
   hud.classList.toggle('sail',to==='sail');
   if(to==='sail'&&active())helm?.update();
   hud.classList.toggle('kayak',to==='kayak');
@@ -539,7 +539,7 @@ async function prepare(startsInside=!!initialVisit){
         Object.assign(game.cars,{talk,board:()=>mode('car'),say:(text,where)=>talk.say(text,where),
           honked:({first,red})=>{if(first)toast(red?'You ran a red light · Someone had to brake for you':'Someone behind you honks',red?2600:1900,'CarFront')}})
       }
-      indoors.actions.append(...invitations.map(g=>g.button),hotdogBtn,busButton,carButton);
+      indoors.actions.append(...invitations.map(g=>g.button),hotdogBtn,hotdogDoorBtn,busButton,carButton);
       buckyUI=new BuckyUI({hud,actions:indoors.actions,onInteract:()=>interactBucky()});
       friends.roomName=id=>findSite(id)?.name;
       friends.enterRoom=(id,peer,others)=>enter(findSite(id),-1,peer,others);
@@ -741,8 +741,33 @@ hotdogBtn.id='hotdog-near';
 hotdogBtn.type='button';
 hotdogBtn.className='glass sit-nearby';
 hotdogBtn.hidden=true;
-hotdogBtn.innerHTML=icon('Utensils')+'<span>Drive Hot Dog Truck</span><kbd>Enter</kbd>';
+hotdogBtn.innerHTML=icon('Utensils')+'<span>Drive Hot Dog Mobile</span><small>Drive</small><kbd>Enter</kbd>';
 hotdogBtn.addEventListener('click',()=>boardHotdog());
+
+// Hidden by default; appears on mobile & desktop only when near or inside the Hot Dog Mobile.
+const hotdogDoorBtn=document.createElement('button');
+hotdogDoorBtn.id='hotdog-door';
+hotdogDoorBtn.type='button';
+hotdogDoorBtn.className='glass sit-nearby';
+hotdogDoorBtn.hidden=true;
+hotdogDoorBtn.innerHTML=icon('DoorOpen')+'<span>Open Door</span><small>Open</small><kbd>Z</kbd>';
+hotdogDoorBtn.addEventListener('click',()=>toggleHotdogDoor());
+
+function toggleHotdogDoor(){
+  if(view!=='game'||flying()||!game?.hotdog)return false;
+  const pose=game.hotdog.pose;
+  if(state.mode!=='hotdog'&&(game.interior||dist(state.x,state.z,pose.x,pose.z)>5.5))return false;
+  const open=game.hotdog.toggleDoor();
+  activity();game.force=true;telemetry(true);
+  toast(open?'Gullwing door opened · slow speed until closed':'Gullwing door closed',2000,'DoorOpen');
+  return true;
+}
+function honkHotdog(){
+  audio.honk();
+  const pose=game?.hotdog?.pose??state;
+  const dancers=game?.life?.triggerHotdogDance(pose.x,pose.z,50,8.4)||0;
+  if(dancers>0)audio.hotdog?.singChorus(dancers,8.4);
+}
 
 function nearHotdog(){
   if(!game?.hotdog||game.interior||flying()||game.cars?.boarding||state.mode!=='walk'||player.raised||player.airborne||
@@ -768,6 +793,10 @@ function interactBucky(){
 function boardHotdog(){
   const role=nearHotdog();
   if(view!=='game'||!role)return false;
+  if(!game.hotdog.doorOpen){
+    toast('Open the gullwing door first (Z)',2200,'DoorOpen');
+    return false;
+  }
   const pose=game.hotdog.pose;
   cancelGuide();
   player.stop();
@@ -1211,6 +1240,7 @@ function telemetry(start=false){
     carButton.hidden=true;
     busButton.hidden=true;
     hotdogBtn.hidden=true;
+    hotdogDoorBtn.hidden=true;
     return flightTelemetry()
   }
   game.fishing.refresh(start);
@@ -1245,12 +1275,24 @@ function telemetry(start=false){
     if(kbd.textContent!==key){kbd.textContent=key;b.setAttribute('aria-keyshortcuts',key);b.title=b.title.replace(/\(.*\)/,'('+key+')')}
   }
   const hdRole=nearby?null:nearHotdog();
-  hotdogBtn.hidden=!hdRole;
-  if(hdRole){
-    const label=hotdogBtn.querySelector('span');
-    if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
+  const hdDoorNear=!!(game?.hotdog&&!nearby&&!flying()&&!game.cars?.boarding&&state.mode==='walk'&&
+    !player.raised&&!player.airborne&&!player.chair&&!game.fishing.busy&&!game.snack?.active&&
+    !guide.active&&!indoors.seat&&indoors.action.hidden&&!counters?.near&&
+    dist(state.x,state.z,game.hotdog.pose.x,game.hotdog.pose.z)<=5.5);
+  const hdDoorAvailable=!!(game?.hotdog&&!game.interior&&(state.mode==='hotdog'||hdDoorNear));
+  hotdogDoorBtn.hidden=!hdDoorAvailable;
+  if(hdDoorAvailable){
+    const dLabel=hotdogDoorBtn.querySelector('span'),dShort=hotdogDoorBtn.querySelector('small');
+    if(dLabel)dLabel.textContent=game.hotdog.doorOpen?'Close Door':'Open Door';
+    if(dShort)dShort.textContent=game.hotdog.doorOpen?'Close':'Open';
   }
-  if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
+  hotdogBtn.hidden=!(hdRole&&game.hotdog?.doorOpen);
+  if(hdRole&&game.hotdog?.doorOpen){
+    const label=hotdogBtn.querySelector('span'),short=hotdogBtn.querySelector('small');
+    if(label)label.textContent=hdRole==='driver'?'Drive Hot Dog Mobile':'Ride as Passenger';
+    if(short)short.textContent=hdRole==='driver'?'Drive':'Ride';
+  }
+  if(indoors.action.hidden)indoors.actions.classList.toggle('joint',(nearby==='bowling'&&counters.near===sett)||(!hotdogBtn.hidden&&!hotdogDoorBtn.hidden));
   refreshBus();refreshCar();syncWaterModes(start);
   const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?(player.chair.at.place||'Memorial Union Terrace'):areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
@@ -1684,7 +1726,7 @@ function dispatch(what){
     case 'bell':
       if(state.mode==='car')audio.horn();
       else if(state.mode==='moto')game.moto.horn();
-      else if(state.mode==='hotdog')audio.honk();
+      else if(state.mode==='hotdog')honkHotdog();
       else audio.ring();
       break;
     case 'car':useCar();break;
@@ -1826,7 +1868,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(view==='game'&&!flying()&&state.mode==='hotdog'&&key==='Space'){
-    e.preventDefault();if(!e.repeat)audio.honk();return
+    e.preventDefault();if(!e.repeat)honkHotdog();return
   }
   if(view==='game'&&!flying()&&state.mode==='walk'&&key==='Space'){
     e.preventDefault();if(!e.repeat)jump();return
@@ -1883,12 +1925,8 @@ window.addEventListener('keydown',e=>{
     }
     if(key==='KeyL'&&!e.repeat&&!indoors.action.hidden&&nearbyGame()){e.preventDefault();playLocal(indoors.play);return}
     if(key==='KeyZ'&&!flying()&&game?.hotdog&&!e.isComposing&&!e.target.isContentEditable&&!(e.target instanceof HTMLTextAreaElement)){
-      const pose=game.hotdog.pose;
-      if(state.mode==='hotdog'||(!game.interior&&dist(state.x,state.z,pose.x,pose.z)<=5.5)){
+      if(toggleHotdogDoor()){
         e.preventDefault();
-        const open=game.hotdog.toggleDoor();
-        activity();game.force=true;
-        toast(open?'Gullwing door opened (Z)':'Gullwing door closed (Z)',1800,'DoorOpen');
         return
       }
     }
