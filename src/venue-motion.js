@@ -161,7 +161,7 @@ export function glide(c){
 }
 function elliptical(a,e,w,t,o){
   const c=-(t*(o.calm?.5:1.05)*(o.pace??1)+o.seed*.37)*TAU,P=FIT.elliptical.pole;
-  torso(a,.015*Math.sin(c),1.135+.012*Math.cos(2*c),-.03,.1+.01*a.u.motion.value.y,.07*Math.cos(c),.02*Math.sin(c),.5);
+  torso(a,.015*Math.sin(c),1.18+.012*Math.cos(2*c),-.03,.1+.01*a.u.motion.value.y,.07*Math.cos(c),.02*Math.sin(c),.5);
   head(a,.04,.12*Math.sin(t*.37+o.seed)-.05*Math.cos(c));
   e.links=[];
   for(let i=0;i<2;i++){

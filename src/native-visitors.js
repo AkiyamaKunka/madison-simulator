@@ -12,6 +12,11 @@ export function writeVisitor(renderer,data,k,m){
     for(let i=0;i<3;i++)skin[offset+j*4+i]=dye[j*3+i];
     u.jacket?.value[j]?.toArray(skin,offset+16+j*4)
   }
+  if(u.sport){
+    // Gym clothes use what the dye leaves free, and the slots of the jacket.
+    u.sport.value.toArray(skin,offset+12);u.knee.value.toArray(skin,offset+16);u.ankle.value.toArray(skin,offset+20);
+    u.calf.value.toArray().forEach((c,i)=>{skin[offset+3+4*i]=c})
+  }
   u.knuckle.value.toArray(skin,offset+32);
   u.grasp.value.toArray(skin,offset+36);
   skin[offset+38]=u.seatedScale.value;skin[offset+39]=u.seatHeight.value;
@@ -55,6 +60,7 @@ fn visitorVertex(v:Vertex,model:mat4x4f)->Vary{
   var piece=v.coat.w;
   var tint=vec3f(1.,1.,0.);
   var st=v.uv;
+  let sport=poses[u32(obj.extra.x)][3];
   if(joint==13u||joint==14u){
     let grip=select(fitting[1].y,fitting[1].x,joint==13u);
     let bend=grip*max(detail,smoothstep(.42,.78,grip));
@@ -72,6 +78,8 @@ fn visitorVertex(v:Vertex,model:mat4x4f)->Vary{
   }
   if(piece<-.5){
     tint=mimic.rgb;
+    // No scarf in the gym.
+    if(sport.x+sport.w>0.&&piece>-1.5&&p.y<1.53){var hidden:Vary;hidden.pos=vec4f(2.,2.,2.,1.);return hidden;}
     if(obj.bend.y>1.5){
       if(piece< -4.5){var hidden:Vary;hidden.pos=vec4f(2.,2.,2.,1.);return hidden;}
       p=vec3f(.846*p.x,p.y-.006,.848*p.z-.006);
@@ -90,6 +98,19 @@ fn visitorVertex(v:Vertex,model:mat4x4f)->Vary{
       dye=1.-tint.z;
     }
     tint.x=dye*smoothstep(-.08,.022,p.y-obj.bend.x);
+    if(sport.x+sport.w>0.&&abs(p.x)<.3){
+      piece=.25*(1.-dye)*(1.-tint.z);
+      let leg=poses[u32(obj.extra.x)+1u];
+      if(p.y<sport.w&&p.y>.06){
+        let k=(p.y-leg[1].y)/(leg[0].y-leg[1].y);
+        let w=smoothstep(leg[1].y+.005,leg[1].y+.075,p.y);
+        let d=p.xz-mix(leg[1].xz,leg[0].xz,k)*vec2f(sign(p.x),1.);
+        let l=max(.001,length(d));
+        let q=p.xz-d*(1.-min(1.,(.041+.017*smoothstep(0.,.6,k)-.003*smoothstep(.7,1.,k))/l))*w;
+        p=vec3f(q.x,p.y,q.y);
+        n=normalize(mix(n,vec3f(d.x/l,.1*n.y,d.y/l),.75*w));
+      }
+    }
     let strap=fitting[3].y;
     if(strap>0.&&joint==1u){
       let band=strap+.029*(1.-smoothstep(.26,.401,p.y-hip));
@@ -173,6 +194,21 @@ fn visitorColor(i:Vary)->vec3f{
   }else if(body){
     let dye=poses[u32(obj.extra.x)];
     color=mix(color,(dye*vec4f(color,0.)).xyz,i.tint.x)*i.tint.y;
+    let sport=dye[3];
+    if(sport.x+sport.w>0.){
+      let calf=vec3f(dye[0].w,dye[1].w,dye[2].w);
+      let ankle=poses[u32(obj.extra.x)+1u][1];
+      var cloth=sport.rgb*clamp(.62+3.8*dot(albedo.rgb,vec3f(.3,.55,.15)),.62,1.45);
+      if(sport.w>.1){
+        let hem=p.y-sport.w;
+        cloth=mix(cloth*(1.-.3*(1.-smoothstep(.012,.015,hem))),mix(calf,vec3f(.66),1.-smoothstep(.172,.176,p.y)),step(hem,0.));
+      }else{
+        cloth=mix(cloth,calf,step(.001,dot(calf,calf))*step(abs(p.z-ankle.z-.03*smoothstep(.3,.8,p.y)),.011)*step(ankle.x,abs(p.x)));
+      }
+      // Plain sneakers instead of leather.
+      color=mix(color,vec3f(.05+1.5*dot(albedo.rgb,vec3f(.3,.55,.15))),.85*(1.-smoothstep(.088,.108,p.y)));
+      color=mix(color,cloth,saturate(4.*i.tile)*step(abs(p.x),.3)*smoothstep(.088,.108,p.y)*(1.-smoothstep(1.02,1.07,p.y)));
+    }
     if(obj.bend.y>.5){
       let x=abs(p.x);
       let y=obj.shape.y-p.y;
