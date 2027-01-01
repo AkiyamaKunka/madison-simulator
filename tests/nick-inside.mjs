@@ -15,6 +15,7 @@ import {assemble} from '../src/venue-build.js';
 import {decodeLight} from '../src/venue-light.js';
 import {seatSide} from '../src/venue-visit.js';
 import {Player} from '../src/player.js';
+import {Campus} from '../src/geo.js';
 
 const site=INDOORS.find(s=>s.slug==='nick'),model=assemble({plan,furnish}),{walk}=model;
 const room=validateInterior({...site,...walk.visit()});
@@ -100,6 +101,28 @@ assert.equal(entrance({x:door.x,z:door.z,mode:'walk'}).site.id,6);
 assert(!entrance({x:94,z:683.3,mode:'walk'}),'badminton alone at its stop on the map');
 assert.equal(nearestDoor(room.exits,room.spawn,4),0);
 const out=stepOut(site,0);assert(Math.hypot(out.x-door.x,out.z-door.z)<3);
+// From each pair of doors up to the glass, which stands in a recess. The way in
+// stays on offer, and the ground is as high as the lobby behind it.
+const world=name=>gunzipSync(readFileSync(new URL(`../public/world/${name}.gz`,import.meta.url))),rise=world('height');
+const campus=new Campus(JSON.parse(world('campus')),new Int16Array(rise.buffer,rise.byteOffset,rise.byteLength/2),new Uint8Array(world('backdrop')));
+assert.equal(site.entries.length,2);
+site.entries.forEach((door,i)=>{
+  const a=door.yaw*Math.PI/180;let d=0;
+  for(;d<3;d+=.05){
+    const p={x:door.x+d*Math.sin(a),z:door.z-d*Math.cos(a),mode:'walk'};p.foot=campus.floor(p.x,p.z);
+    if(campus.collide(p.x,p.z,.4))break;
+    assert.equal(entrance(p)?.i,i,`no way in ${d.toFixed(2)} m past door ${i}`);assert(Math.abs(p.foot-floor-street)<.25)
+  }
+  assert(d>.9&&d<1.7,'door '+i+' stands '+d.toFixed(2)+' m from the wall');
+  assert.equal(nearestDoor(room.exits,walk.pose([2.2,6][i],6.2,0,0,1,street)),i)
+});
+// The wall beside the lobby windows has a face on either side.
+const faces=new Set;
+for(const {xyz:X,idx:I} of model.parts)for(let i=0;i<I.length;i+=3){
+  const [a,b,c]=[0,1,2].map(k=>[0,1,2].map(j=>X[3*I[i+k]+j]));
+  if([a,b,c].every(p=>Math.abs(p[0]-37.7)<.15&&p[1]>-.1&&p[1]<4&&p[2]>4.7&&p[2]<7.2))faces.add(Math.sign((b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1])))
+}
+assert(faces.has(1)&&faces.has(-1),'one sees through the wall at the lobby windows');
 assert.equal(findSite('nick','track').arrival.id,'track');assert.equal(findSite('nick').slug,'nick');
 assert.equal(site.play.id,'badminton');assert.equal(room.areaAt(court7.x,court7.z,court7.y),'Courts 7 and 8');
 // The elevator stops at all five floors.

@@ -97,7 +97,7 @@ room({level:1,zone:'hall',area:'Level 1',finish:'terrazzo',h:3.9,look:white,slab
 const bays=[[43.3,8.4],[52.6,7.9],[61.4,7.9],[69.9,7.4]].flatMap(([c,w])=>[[2.5,4.95],[5.6,9.1]].map(([a,b])=>pane(c,w,a,b,{mull:2,bars:a>5?[7.3]:[],frame:0xf1f1ef})));
 const toStands=way(40.75,4.9,2.3),east=[[43.9,1.13],[117.75,6.33],[117.75,9.5],[98.1,9.5],[98.1,10.35],[74.2,10.35]];
 room({level:1,zone:'fitness',area:'Level 1 fitness',finish:'track',paint:GRAY,h:3.9,look:white,poly:[[37.7,4.8],[43.9,4.8],...east,[74.2,15.4],[37.7,15.4],[37.7,7.1]],
-  sides:[[10,11],[11,12,{both:true}],[1,2],[2,3,{open:[pane(80.8,73,.35,3.7)]}],[3,7],[7,8,{h:L2+3.9}],[8,9,{h:L2+3.9,bands:[{y0:0,y1:2.35,paint:RED}],open:[toStands,...bays]}]]});
+  sides:[[10,11,{both:true}],[11,12,{both:true}],[1,2],[2,3,{open:[pane(80.8,73,.35,3.7)]}],[3,7],[7,8,{h:L2+3.9}],[8,9,{h:L2+3.9,bands:[{y0:0,y1:2.35,paint:RED}],open:[toStands,...bays]}]]});
 ceilings.push({level:1,zone:'fitness',y:3.9,finish:'acoustic',step:1.5,poly:[[37.7,4.8],[43.9,4.8],...east,[74.2,6.77],[37.9,6.77],[37.9,15.4],[37.7,15.4]]});
 // Floor behind the seats, with the glass on its north side.
 const deck=[[37.35,15.4],[74.2,15.4],[74.2,15.9],[98,15.9],[98,18.7],[109.6,18.7],[109.6,20.9],[37.35,20.9]];
@@ -275,7 +275,7 @@ const ring=(n,r,from,to,seed)=>Array.from({length:n},(_,i)=>{
 export const plan={
   name:'Nicholas Recreation Center',origin,angle,floor,
   levels:['LL',1,2,3,4].map((mark,i)=>({y:heights[i],h:[4,3.9,3.9,4.1,4.6][i],mark,name:i?'L'+mark:mark,title:i?'Level '+mark:'Lower Level'})),
-  spawn:{u:4.1,v:9.3,yaw:150,level:1,y:street,pitch:2},exits:[{u:4.1,v:6.2,yaw:0,level:1,y:street}],
+  spawn:{u:4.1,v:9.3,yaw:150,level:1,y:street,pitch:2},exits:[3.2,5.4].map(u=>({u,v:6.2,yaw:0,level:1,y:street})),
   floors,ceilings,walls,stairs,rails,columns,lamps,
   elevators:[{u:29.79,v:14.55,yaw:180}],
   light:{lamp:1,day:1.3},

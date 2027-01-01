@@ -74,8 +74,9 @@ export const INDOORS=[
     attendants:[13,7],
     bounds:[155,240,183,263]},
   // The sidewalk outside is .7 m lower than Level 1, like the doors inside.
+  // Both pairs of doors on Dayton Street lead into the one lobby.
   {id:6,slug:'nick',name:'Nicholas Recreation Center',floor:nickFloor,sound:'hall',useSpawn:true,
-    entries:[door('The Nick',83.2,683,180,7)],
+    entries:[door('The Nick',83.2,684,180,7),door('The Nick',96.6,686.6,176,7)],
     arrivals:nickStarts,play:{id:'badminton',...court7},
     bounds:[75,684,205,748]}
 ];

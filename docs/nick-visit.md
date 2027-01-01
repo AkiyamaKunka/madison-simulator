@@ -1,6 +1,6 @@
 # Inside the Nicholas Recreation Center
 
-Walk in from West Dayton Street and press **Enter** at the glass doors. The same doors lead back out. Five levels are open, joined by the main stair and by the elevator beside it. At the elevator press the number of a floor, or **0** for the Lower Level.
+Walk in from West Dayton Street and press **Enter** at the glass doors under the sign, or at the second pair of doors a little farther east. Both lead into the lobby, and the two halves of the lobby doors lead back out to them. The doors on Lake Street stay closed. Five levels are open, joined by the main stair and by the elevator beside it. At the elevator press the number of a floor, or **0** for the Lower Level.
 
 A link can open a room directly: [the lobby](https://odysa.github.io/madverse/?inside=nick), [the pool](https://odysa.github.io/madverse/?inside=nick&start=pool) or [the track](https://odysa.github.io/madverse/?inside=nick&start=track). The other names are `power-house`, `revolution`, `fitness`, `pool-stands`, `courts-1-2`, `level-2`, `momentum`, `level-3`, `turf`, `courts-3-6`, `courts-7-8`, `spark`, `balance`, `racquetball` and `elevation`.
 
@@ -22,7 +22,7 @@ Press **X** beside an empty bench, sofa or bleacher to sit down. On Courts 7 and
 | --- | --- | --- |
 | Walls, columns, stairs, openings | The architects’ plans of July 2021 | Checked against the official floor map. They fit the building’s outline on OpenStreetMap to about 0.5 m, 1.1 m at worst |
 | Height of the floors | 4.78 m below Level 1, then 5.49 m from floor to floor | Printed on the city’s drawings of 2017, which are design drawings |
-| Street doors | 0.71 m below Level 1 | City drawings. Where the floor slopes up is an estimate |
+| Street doors | 0.71 m below Level 1, level with the sidewalk in the game | City drawings. Where the floor slopes up is an estimate. The plans show one pair of doors into the lobby, the outside of the game two |
 | Courts | 84 by 50 feet, eight of them | Plans. Only the groups 1 and 2, 3 to 6 and 7 and 8 are published, so single numbers in 3 to 6 are not shown |
 | Power House | 12 racks and 6 cable machines | Stated by Rec Well. The list may be older than the renovation of 2025 |
 | Level 3 | 9 racks, 4 cable machines, 4 adjustable benches | Stated by Rec Well |
@@ -31,7 +31,7 @@ Press **X** beside an empty bench, sofa or bleacher to sit down. On Courts 7 and
 | Ceilings and lamps | 3.9 to 4.1 m above most floors, about 9 m clear over the large courts | Estimates from photos |
 | Diving platforms and boards | Tower with platforms at 3, 5, 7.5 and 10 m, springboards of 1 and 3 m | From a pool directory read in a search index. Shapes are estimates |
 
-The game’s model of the outside is about 6 m lower than the real roof, so Levels 3 and 4 are taller inside than they look from the street. The view through the windows is a simple drawing of the surroundings.
+The outside ([#336](https://github.com/odysa/madverse/issues/336)) is lower than the city’s drawings. Its three metal bands run about where Levels 2, 3 and 4 begin. The main roof follows right above the third, about 6 m below the real one, and the raised roof over the west courts ends about 2.5 m below it. So there is more of Level 4 inside than you see from the street. Solid and glass parts of the front do not always match the windows inside, which follow the plans. The view through the windows is a simple drawing of the surroundings.
 
 ## Sources
 
