@@ -7,7 +7,7 @@ import {upper,elevators,reflection,areaAt as upperArea} from './college-upper-pl
 import {Stairwells,stairs,east,line,stairAt,rise,stairways} from './college-stairs-plan.js';
 import {helper} from './college-upper-east.js';
 import {parts as upperParts,UpperLibrary} from './college-upper.js';
-import {furnish,directory,stairSign} from './college-upstairs.js';
+import {furnish,directory,stairSign,stairNumber} from './college-upstairs.js';
 import {StairDoors,openDoors} from './college-stair-doors.js';
 import {printSize} from './college-prints.js';
 import {collegeMaterials} from './college-material.js';
@@ -231,7 +231,7 @@ export async function createCollege({scene,renderer,compact=false,afternoon,ligh
       maps[name]=owned[i];
       prepare(name,maps[name],model.size,compact,max)
     }
-    const materials=collegeMaterials(model,maps,compact,afternoon??light?.afternoon);
+    const materials=collegeMaterials(model,maps,compact,afternoon??light?.afternoon,light);
     if(materials.strips)owned.push(materials.strips);
     openDoors(model);
     sealGround(model.pages);
@@ -242,7 +242,7 @@ export async function createCollege({scene,renderer,compact=false,afternoon,ligh
     const syncPiers=await outlook(outdoors,world,light,materials.uniforms,compact,owned);
     const second={model:storey,open:open=>furnish({root,outdoors,model:storey,maps,piece,compact,light,owned,open,staff:[attendant],
       load:name=>pageTexture(loader,name),afternoon:!!materials.uniforms.late.value})};
-    const board=directory(owned),doors=new StairDoors(model,materials.solid,stairSign(owned));root.add(board,doors.root);
+    const board=directory(owned),doors=new StairDoors(model,materials.solid,stairSign(owned),stairs.map(s=>stairNumber(s.letter,owned)));root.add(board,doors.root);
     const visit=interior(root,owned,hall,outdoors,model,materials.uniforms,light,syncPiers,second,board,doors,still);
     scene.add(root);
     return visit

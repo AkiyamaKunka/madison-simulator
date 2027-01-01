@@ -40,6 +40,7 @@ export function directory(owned){
 }
 // The sign on the doors to the stairs, one picture for all four leaves.
 export const stairSign=owned=>picture(...signSize('stairsTo'),drawBoard,'stairsTo',owned);
+export const stairNumber=(letter,owned)=>picture(...signSize('1200'+letter),drawBoard,'1200'+letter,owned);
 
 // The second floor has three light sheets of its own. All other surfaces
 // come from the first floor, which is already here.
@@ -65,7 +66,7 @@ export async function furnish({root,outdoors,model,maps,load,piece,compact,after
     throw error
   }
   own.letters=lettering(drawSigns);
-  const materials=collegeMaterials(model,{...maps,...own},compact,afternoon);
+  const materials=collegeMaterials(model,{...maps,...own},compact,afternoon,light);
   owned.push(...fresh,own.letters);
   if(materials.strips)owned.push(materials.strips);
   sealGround(model.pages);

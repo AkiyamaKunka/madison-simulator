@@ -21,6 +21,8 @@ const signs={
   down:[.78,.52,540,[['Elevator',.05,.07,.05],['2',.05,.185,.05],['You are here',.03,.185,.15],
     ['1',.05,.3,.05],['Exit',.036,.293,.15],['Check Out and Information',.024,.346,.15],['Open Book Café',.024,.394,.15],['Books, computers, group study',.024,.442,.15]]],
   stairsTo:[.167,.5,560,[['STAIRS',.024,.13],['to 2nd &',.0155,.2],['3rd floor',.0155,.232],['ONLY',.0155,.264]]],
+  // Above the stair doors downstairs. Photos show 1200B; A follows the plan.
+  '1200A':number('1200A'),'1200B':number('1200B'),
   // The corridor, the stairs and the Media Lab.
   room2250:[1.5,.2,330,[['Room 2250',.13,.1]]],
   '2200A':number('2200A'),'2200B':number('2200B'),'2206':number('2206'),
@@ -35,7 +37,7 @@ export const sheetSize=[1024,1024];
 export const spots={};
 let x=4,y=4,row=0;
 for(const [name,[w,h,k]] of Object.entries(signs)){
-  if(name==='up')continue;
+  if(name==='up'||name.startsWith('1200'))continue;
   const W=Math.round(w*k),H=Math.round(h*k);
   if(x+W+4>sheetSize[0]){x=4;y+=row+6;row=0}
   spots[name]=[x,y,W,H];x+=W+6;row=Math.max(row,H)

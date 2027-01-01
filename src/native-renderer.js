@@ -415,7 +415,8 @@ class NativeRenderer{
     const {encoder,device:d,game:g}=this;
     this.p.fields.update();
     this.p.post.draw(encoder,this.hdr,present?this.context.getCurrentTexture().createView():null,
-      this.optics.u.exposure.value,g.settings.bloom!==false,this.color.width,this.color.height,this.timer,
+      // Rooms are finished at a fixed exposure. The meter only reads outdoors.
+      g.interior?1:this.optics.u.exposure.value,g.settings.bloom!==false,this.color.width,this.color.height,this.timer,
       this.optics.temporal,this.foreground);
     for(const old of this.retire){
       d.queue.writeBuffer(old,0,this.cameraData,0,Math.min(this.views*stride,old.size)/4)

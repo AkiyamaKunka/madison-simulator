@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {origin,angle,floor} from './college-plan.js';
 import {mat} from './college-frame.js';
+import {hoursGLSL,hourUniforms} from './window-hours.js';
 
 // The ceiling is full of long, bright troffers. They are just a couple
 // of pixels in the diffuse reflection probes. Keep their true floor-plan
@@ -48,7 +49,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 
-const common=`
+const common=hoursGLSL+`
 uniform vec3 roomOrigin;
 uniform vec2 basis;
 uniform float late;
@@ -67,6 +68,8 @@ const float DROP=.402; // how much lower the ceiling is upstairs
 const float DROP=0.;
 #endif
 float sat(float x){return clamp(x,0.,1.);}
+// The room's own tone in the afternoon. It goes with the daylight.
+float lateDay(){return late*(1.-climate.y);}
 float luma(vec3 v){return dot(v,vec3(.23,.71,.06));}
 vec3 square(vec3 v){return v*v;}
 vec3 insidePoint(vec3 p){
@@ -162,7 +165,7 @@ vec3 reflected(vec3 p,vec3 r,float level,float gloss){
   vec2 face=vec2(.5)+vec2(atan(d.x,d.z),2.*asin(clamp(d.y,-1.,1.)))/TAU;
   vec2 safe=vec2(.012,.024);
   vec3 value=textureLod(probes,(cell+clamp(face,safe,1.-safe))/grid,level).rgb;
-  value=square(value)*8.;
+  value=hourReflection(square(value)*8.,r.y);
   #ifndef HCW_SMALL
     if(r.y>.105&&t<walls&&t<18.){
       vec2 uv=(p.xz+r.xz*t+vec2(49.,1.))/vec2(96.,66.);
@@ -172,7 +175,7 @@ vec3 reflected(vec3 p,vec3 r,float level,float gloss){
       value+=vec3(1.,.955,.887)*sharp;
     }
   #endif
-  return value*mix(vec3(1.),vec3(.997,.909,.844),late);
+  return value*mix(vec3(1.),vec3(.997,.909,.844),lateDay());
 }
 `;
 
@@ -564,14 +567,14 @@ void main(){
     n=raised(point,n,finish.bump);
   #endif
   vec3 daylight=square(texture2D(sunlight,chart).rgb);
-  float direct=mix(daylight.r,daylight.g,late);
-  float clear=sat(daylight.b*2.42);
+  float direct=dot(daylight.rg,hourPatches());
+  float clear=sat(daylight.b*2.42)*(1.-climate.y);
   vec3 sun=mix(vec3(5.48,5.17,4.42),vec3(5.04,3.61,2.04),late);
-  vec3 ambient=square(texture2D(illumination,chart).rgb)*6.5;
+  vec3 ambient=hourAmbient(square(texture2D(illumination,chart).rgb)*6.5,daylight.b);
   vec3 white=mix(vec3(.955,1.008,1.099),vec3(.974,1.019,1.044),clear);
   white*=mix(vec3(1.),vec3(.867,.755,.643),clear*late);
   vec3 irradiance=ambient*white+direct*sun;
-  float exposure=.925-.075*late;
+  float exposure=.925-.075*lateDay();
   irradiance*=exposure;
   // The broad backscatter at the edges of a recessed fluorescent
   // fitting is smaller than a cell in the diffuse atlas. Recover it
@@ -602,7 +605,7 @@ void main(){
     float vis=smoothstep(.028,1.23,luma(irradiance));
     result+=f*weight*lightbox*(.264+.736*vis);
     if(direct>.0065){
-      vec3 sunRay=insidePoint(mix(vec3(.654203,.601815,.458079),vec3(-.863976,.275637,.421389),late));
+      vec3 sunRay=insidePoint(sundir);
       float shine=pow(max(0.,dot(r,sunRay)),15.+211.*(1.-rough));
       result+=sun*f*direct*weight*shine;
     }
@@ -626,9 +629,10 @@ uniform sampler2D letters;
 // Each has its own baked light, like the walls behind them.
 vec4 sheer(int k,vec3 n,vec3 v){
   vec3 day=square(texture2D(sunlight,chart).rgb);
-  vec3 light=square(texture2D(illumination,chart).rgb)*6.5*mix(vec3(.955,1.008,1.099),vec3(.974,1.019,1.044),sat(day.b*2.42));
-  light+=mix(day.r*vec3(5.48,5.17,4.42),day.g*vec3(5.04,3.61,2.04),late);
-  vec3 c=square(tint.rgb)*max(light,vec3(.014))*(.925-.075*late);
+  vec3 light=hourAmbient(square(texture2D(illumination,chart).rgb)*6.5,day.b);
+  light*=mix(vec3(.955,1.008,1.099),vec3(.974,1.019,1.044),sat(day.b*2.42)*(1.-climate.y));
+  light+=dot(day.rg,hourPatches())*mix(vec3(5.48,5.17,4.42),vec3(5.04,3.61,2.04),late);
+  vec3 c=square(tint.rgb)*max(light,vec3(.014))*(.925-.075*lateDay());
   if(k==46)return vec4(displayRGB(c*1.4),texture2D(letters,st,-.6).r);
   if(k==47){
     // Reeded glass: upright ribs over a pale, blurred room.
@@ -661,11 +665,19 @@ void main(){
   vec3 film=displayRGB(bounce*1.183)+vec3(.024,.047,.054)+.119*dirt;
   float alpha=(outer?.082:.096)+.364*fresnel+.058*dirt.g;
   alpha+=.047*smoothstep(.77,3.2,luma(bounce));
-  gl_FragColor=vec4(clamp(film,vec3(0.),vec3(1.)),alpha);
+  film=clamp(film,vec3(0.),vec3(1.));
+  if(outer){
+    // After dark a window is a mirror. What is bright inside covers the view.
+    vec3 mirror=displayRGB(bounce*(.075+.7*fresnel));
+    float cover=clamp(luma(mirror),.16,.92);
+    film=mix(film,min(mirror/cover,vec3(1.)),climate.y);
+    alpha=mix(alpha,cover,climate.y);
+  }
+  gl_FragColor=vec4(film,alpha);
 }
 `;
 
-export function collegeMaterials(model,maps,compact,afternoon){
+export function collegeMaterials(model,maps,compact,afternoon,outdoors){
   const [w,h]=model.size;
   const strips=compact?null:stripMap(model);
   const uniforms={
@@ -675,7 +687,7 @@ export function collegeMaterials(model,maps,compact,afternoon){
     late:{value:afternoon?1:0},seconds:{value:0},
     illumination:{value:maps.light},sunlight:{value:maps.sun},probes:{value:maps.probes},
     specimens:{value:maps.matter},prints:{value:maps.prints},bindings:{value:maps.volumes},
-    strips:{value:strips}
+    strips:{value:strips},...hourUniforms(outdoors)
   };
   const defines=compact?{HCW_SMALL:1}:{},second=model.datum!==floor;
   if(second){defines.HCW_UPPER=1;uniforms.letters={value:maps.letters}}

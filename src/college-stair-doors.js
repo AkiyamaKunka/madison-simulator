@@ -94,7 +94,7 @@ const wide=Math.PI*.494,swing=.75;
 // The leaves swing into the stairs, and only when there is something to
 // see behind them. They take their light with them, as the walls do.
 export class StairDoors{
-  constructor(model,material,sign){
+  constructor(model,material,sign,numbers){
     this.root=new T.Group();this.root.name='College Library · stair doors';
     this.root.position.set(origin.x,floor,origin.z);this.root.rotation.y=-angle;
     this.doors=openDoors(model).map((groups,i)=>{
@@ -108,6 +108,9 @@ export class StairDoors{
         const board=new T.Mesh(sign.geometry,sign.material);
         board.name='Stairs sign';board.position.set(way*(leaf-.007)*.5,1.62,-.055);board.rotation.y=Math.PI;mesh.add(board)
       }
+      const plate=new T.Mesh(numbers[i].geometry,numbers[i].material);
+      plate.name='Stairs number';plate.position.set(x,doorHeight+.17,line-.235);plate.rotation.y=Math.PI;plate.scale.setScalar(.72);
+      this.root.add(plate);
       return door
     });
   }
