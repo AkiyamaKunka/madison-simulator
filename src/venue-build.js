@@ -8,13 +8,14 @@ import {VenuePlan,bounds,covers,spans} from './venue-plan.js';
 
 const RAD=Math.PI/180,STEP=.95,none=[];
 // Cuts along one side: required marks, a finer grid beside them, then the rest.
-export function cuts(from,to,marks=none,step=STEP,fine=[.11,.42]){
+// corners keeps the finer grid to both ends, where a wall meets another.
+export function cuts(from,to,marks=none,step=STEP,fine=[.11,.42],corners=false){
   const list=[from,to,...marks.filter(m=>m>from+.02&&m<to-.02)].sort((a,b)=>a-b).filter((m,i,a)=>!i||m-a[i-1]>.02);
   const out=[];
   for(let i=0;i<list.length-1;i++){
     const a=list[i],b=list[i+1],room=b-a;
     const near=room>2.2?fine:room>1?fine.slice(0,1):none;
-    const inner=[a,...near.map(f=>a+f),...near.map(f=>b-f).reverse(),b];
+    const inner=[a,...corners&&i?none:near.map(f=>a+f),...corners&&i<list.length-2?none:near.map(f=>b-f).reverse(),b];
     for(let j=0;j<inner.length-1;j++){
       const n=Math.max(1,Math.ceil((inner[j+1]-inner[j])/step-.15));
       for(let k=0;k<n;k++)out.push(inner[j]+(inner[j+1]-inner[j])*k/n)
@@ -54,6 +55,8 @@ export class VenueBuilder{
   }
   // Special pieces give heights above the floor of their level.
   in(zone,level=0){this.zone=zone||'room';this.up=this.plan.levels[level].y;return this}
+  // The plan counts from the ground floor, which may lie above the lowest level.
+  at(zone){this.zone=zone||'room';this.up=0;return this}
   rgb(paint){
     if(paint==null)return [1,1,1];
     if(!this.colors.has(paint)){const c=new Color(paint);this.colors.set(paint,[c.r,c.g,c.b])}
@@ -88,14 +91,16 @@ export class VenueBuilder{
       else part.idx.push(q[0],q[1],q[3],q[1],q[2],q[3])
     }
   }
-  // {mat,paint} over the whole box. Small boxes have one cell on each side.
-  box(paint,x,y,z,w,h,d,{turn=0,mat,sides='news+-',tilt=0}={}){
+  // {mat,paint} over the whole box. Small boxes have one cell on each side, long
+  // thin ones may ask for cells of a given length.
+  box(paint,x,y,z,w,h,d,{turn=0,mat,sides='news+-',tilt=0,cell}={}){
     const c=Math.cos(turn*RAD),s=Math.sin(turn*RAD),k=Math.cos(tilt*RAD),l=Math.sin(tilt*RAD);
     const X=[c*k,l,s*k],Y=[-c*l,k,-s*l],Z=[-s,0,c],o=[x,y,z];
     const put=(side,n,a,b,p,q,r)=>{
       if(!sides.includes(side))return;
       const at=along(along(o,n,p/2,a,-q/2),b,-r/2,b,0);
-      this.face(mat,paint,at,a,b,q>1.3?cuts(0,q):[0,q],r>1.3?cuts(0,r):[0,r])
+      const split=l=>cell?cuts(0,l,none,cell,none):l>1.3?cuts(0,l):[0,l];
+      this.face(mat,paint,at,a,b,split(q),split(r))
     };
     const neg=v=>v.map(i=>-i);
     put('s',Z,X,Y,d,w,h);put('n',neg(Z),neg(X),Y,d,w,h);
@@ -107,12 +112,14 @@ export class VenueBuilder{
     const d=unit(b.map((x,i)=>x-a[i])),length=Math.hypot(...b.map((x,i)=>x-a[i]));
     const u=unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),v=cross(d,u),part=this.part(mat||'paint'),c=this.rgb(paint);
     const rows=Math.max(1,Math.ceil(length/long)),first=part.xyz.length/3,f=FINISHES[mat];
-    for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
+    // Only a picture needs a seam.
+    const around=f?n+1:n;
+    for(let j=0;j<=rows;j++)for(let i=0;i<around;i++){
       const q=i/n*2*Math.PI,m=along([0,0,0],u,Math.cos(q),v,Math.sin(q)),t=j/rows,R=r+(r2-r)*t;
       this.vertex(part,along(along(a,d,length*t,m,R),m,0,m,0),m,f?q*r/f.size[0]:0,f?length*t/f.size[1]:0,c)
     }
     for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
-      const k=first+j*(n+1)+i;part.idx.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)
+      const k=first+j*around+i,l=first+j*around+(i+1)%around;part.idx.push(k,l,k+around,l,l+around,k+around)
     }
     if(caps)for(const [p,s,R] of [[a,-1,r],[b,1,r2]]){
       const m=d.map(x=>x*s),o=this.vertex(part,p,m,0,0,c);
@@ -125,7 +132,8 @@ export class VenueBuilder{
   }
   // A flat polygon with openings at height y. Axis-aligned edges become grid
   // lines, slanted ones are cut from their cells.
-  sheet(mat,paint,{poly,holes=none,y,turn},up=true,marks=[none,none]){
+  // step is the size of a cell, for a large ceiling that needs fewer.
+  sheet(mat,paint,{poly,holes=none,y,turn,step},up=true,marks=[none,none]){
     const part=this.part(mat||'paint'),c=this.rgb(paint),f=FINISHES[mat],[a,b,e,d]=bounds(poly);
     const lines=[[...marks[0]],[...marks[1]]],slant=[];
     for(const ring of [poly,...holes])ring.forEach((p,i)=>{
@@ -134,7 +142,7 @@ export class VenueBuilder{
       else if(Math.abs(p[1]-q[1])<1e-4)lines[1].push(p[1]);
       else slant.push([p,q])
     });
-    const us=cuts(a,e,lines[0]),vs=cuts(b,d,lines[1]),ids=new Map(),n=[0,up?1:-1,0];
+    const us=cuts(a,e,lines[0],step),vs=cuts(b,d,lines[1],step),ids=new Map(),n=[0,up?1:-1,0];
     const id=([u,v])=>{
       const k=Math.round(u*2000)+'/'+Math.round(v*2000);
       if(!ids.has(k)){
@@ -204,24 +212,23 @@ export class VenueBuilder{
 
   // Everything in the plan. Special pieces come from the building itself.
   shell(){
-    const {plan}=this,top=p=>this.walk.height(p)-this.up;
-    this.in();
+    const {plan}=this,top=p=>this.walk.height(p);
     for(const f of plan.floors){
       const y=top(f),inner=this.marks(f);
-      this.in(f.zone).sheet(f.finish,f.paint,{...f,y},true,inner);
+      this.at(f.zone).sheet(f.finish,f.paint,{...f,y},true,inner);
       if(f.ceiling){
         const c=f.ceiling;
-        this.sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{poly:f.poly,holes:c.holes??f.holes,y:y+c.h},false,inner)
+        this.sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{poly:f.poly,holes:c.holes??f.holes,y:y+c.h,step:c.step},false,inner)
       }
       // The cut edge of the slab around an opening.
       for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6)
     }
-    for(const c of plan.ceilings||none)this.in(c.zone).sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{...c,y:top(c)},false);
+    for(const c of plan.ceilings||none)this.at(c.zone).sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{...c,y:top(c)},false);
     for(const w of plan.walls||none)this.wall(w);
     for(const r of plan.rails||none)this.rail(r.path.map(([x,z])=>[x,top(r),z]),r);
     for(const c of plan.columns||none){
       const y=top(c),h=c.h??this.walk.rise(c.level);
-      this.in(c.zone);
+      this.at(c.zone);
       if(c.r)this.rod(c.paint??0xf0efeb,[c.u,y,c.v],[c.u,y+h,c.v],c.r,{n:18,long:1.1});
       else this.box(c.paint??0xf0efeb,c.u,y+h/2,c.v,c.w,h,c.d,{turn:c.turn,sides:'news'})
     }
@@ -268,21 +275,21 @@ export class VenueBuilder{
         const s=back&&w.back?{base:w.base,...w.back}:w,k=back?1:-1,O=[a[0]-d[1]*t/2*k,y,a[1]+d[0]*t/2*k];
         // Each side runs left to right for whoever looks at it.
         const A=D.map(x=>x*k),grow=[back?from:-from,back?l-to:l+to],flip=x=>back?x:l-x;
-        const start=along(O,D,back?0:l,up,0),us=cuts(Math.min(...grow.map(flip)),Math.max(...grow.map(flip)),edges.map(flip));
-        this.in(s.zone||w.zone);
+        const start=along(O,D,back?0:l,up,0),us=cuts(Math.min(...grow.map(flip)),Math.max(...grow.map(flip)),edges.map(flip),w.step,[.11,.42],true);
+        this.at(s.zone||w.zone);
         const bands=[...s.bands||none,{y0:0,y1:h}];
         const levels=[...new Set([0,h,...(s.bands||none).flatMap(b=>[b.y0,b.y1])])].sort((p,q)=>p-q);
         for(let j=0;j<levels.length-1;j++){
           const mid=(levels[j]+levels[j+1])/2,band=bands.find(b=>mid>b.y0&&mid<b.y1);
           const look=band.paint!=null||band.finish?band:s;
           this.face(look.finish,look.paint??(look.finish?null:0xf3f1ec),start,A,up,us,
-            cuts(levels[j],levels[j+1],rows),{skip:(u,v)=>skip(flip(u),v)})
+            cuts(levels[j],levels[j+1],rows,w.step,[.11,.42],true),{skip:(u,v)=>skip(flip(u),v)})
         }
         if(s.base!==false&&!w.y)for(const [p,q] of solid(l,open.filter(o=>!o.y0)))
           this.box(s.base??0x3b3e44,...along(along(O,D,(p+q)/2,[-d[1]*k,0,d[0]*k],.008),up,.05,up,0),q-p,.1,.016,
             {turn:Math.atan2(d[1],d[0])/RAD,sides:back?'s+':'n+'})
       }
-      this.in(w.zone);
+      this.at(w.zone);
       for(const o of open)this.opening(o,{a,D,y,t,h,w})
       if(w.cap)this.box(w.cap,...along([a[0],y+h+.02,a[1]],D,l/2,D,0),l+t,.04,t+.04,{turn:Math.atan2(d[1],d[0])/RAD})
       if(w.ends)for(const [s,k] of [[0,-1],[l,1]]){
@@ -294,27 +301,38 @@ export class VenueBuilder{
   opening(o,{a,D,y,t,h,w}){
     const low=o.y0||0,high=o.y1??h,up=[0,1,0],turn=Math.atan2(D[2],D[0])/RAD,trim=o.trim??0xdedcd6;
     const at=(s,v)=>along([a[0],y,a[1]],D,s,up,v),l=o.at-o.w/2,r=o.at+o.w/2,N=[-D[2],0,D[0]];
-    // Lining of the cut through the wall.
+    // Lining of the cut through the wall. Where two walls of one side each meet
+    // back to back, one of them draws it.
+    if(o.lining!==false){
     for(const [s,k] of [[l,1],[r,-1]])
       this.face(null,trim,along(at(s,low),N,k*t/2,N,0),N.map(x=>-x*k),up,[0,t],cuts(0,high-low));
     if(high<h-.01)this.face(null,trim,along(at(l,high),N,-t/2,N,0),D,N,cuts(0,o.w),[0,t]);
-    if(low>0)this.face(null,trim,along(at(l,low),N,-t/2,N,0),N,D,[0,t],cuts(0,o.w));
+    if(low>0)this.face(null,trim,along(at(l,low),N,-t/2,N,0),N,D,[0,t],cuts(0,o.w))
+    }
     if(!o.kind)return;
-    const frame=o.frame??(w.frame??0x33373d),bar=(s,v,p,q,deep=.1)=>this.box(frame,...at(s,v),p,q,deep,{turn});
+    const frame=o.frame??(w.frame??0x33373d),bar=(s,v,p,q,sides)=>this.box(frame,...at(s,v),p,q,.1,{turn,sides,cell:2.8});
     const door=o.kind==='door',f=door?.09:.06,n=Math.max(1,Math.round(o.w/(o.mull??(door?1.1:1.6))));
-    for(let i=0;i<=n;i++)bar(l+f/2+(o.w-f)*i/n,(low+high)/2,f,high-low);
-    for(const v of [low+f/2,high-f/2,...(o.bars||none)])bar(o.at,v,o.w,f);
+    for(let i=0;i<=n;i++)bar(l+f/2+(o.w-f)*i/n,(low+high)/2,f,high-low,'news');
+    for(const v of [low+f/2,high-f/2,...(o.bars||none)])bar(o.at,v,o.w,f,'ns+-');
     if(door)for(let i=0;i<n;i++)for(const k of [-1,1])
       this.box(0xc9ccd0,...along(at(l+(i+.5)*o.w/n,1.03),N,k*.085,N,0),o.w/n-.3,.05,.03,{turn});
     this.pane(at(l,low),D,up,o.w,high-low,o.tint)
   }
   pane(p,a,b,w,h,tint=0xa9c4cc){this.face('glass',tint,p,a,b,cuts(0,w,none,2,none),cuts(0,h,none,2,none))}
   // Along 3D points, so the same rail climbs a stair.
-  rail(path,{kind='glass',h=1.07,zone,paint=0x3a3e45,top=0xc4935a,post=1.5}={}){
-    if(zone)this.in(zone);
+  // kind solid is a white wall of hand height.
+  rail(path,{kind='glass',h=1.07,zone,paint=0x3a3e45,top=0xc4935a,post=1.5,body=0xf3f1ec}={}){
+    if(zone)this.at(zone);
     for(let i=0;i<path.length-1;i++){
       const [p,q]=[path[i],path[i+1]],flat=Math.hypot(q[0]-p[0],q[2]-p[2]),n=Math.max(1,Math.round(flat/post));
       const at=(t,v)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t+v,p[2]+(q[2]-p[2])*t];
+      if(kind==='solid'){
+        const l=Math.hypot(flat,q[1]-p[1]),a=q.map((x,k)=>(x-p[k])/l),n=[-(q[2]-p[2])/flat*.07,(q[0]-p[0])/flat*.07];
+        for(const k of [-1,1])
+          this.face(null,body,[...(k>0?p:q)].map((x,i)=>x+[n[0]*k,-.35,n[1]*k][i]),a.map(x=>x*k),[0,1,0],cuts(0,l),cuts(0,h+.35));
+        this.face(null,body,[p[0]+n[0],p[1]+h,p[2]+n[1]],a,[-n[0]/.07,0,-n[1]/.07],cuts(0,l),[0,.14]);
+        continue
+      }
       this.rod(top,at(0,h),at(1,h),.032,{n:8});
       for(let j=i?1:0;j<=n;j++)this.rod(paint,at(j/n,-.06),at(j/n,h-.02),.019,{n:5});
       if(kind==='bars'){
@@ -327,27 +345,28 @@ export class VenueBuilder{
       }
     }
   }
-  stair({runs,landings=none,w=1.8,zone,rail='glass',paint=0xd8d5cd,finish,sides=0xf1f0ec,open=false,nose=0x4a4d52}){
-    this.in(zone);
+  stair({runs,landings=none,w=1.8,zone,rail='glass',kind=rail===1||rail===-1?'glass':rail,paint=0xd8d5cd,finish,sides=0xf1f0ec,open=false,nose=0x4a4d52,ramp,top}){
+    this.at(zone);
     for(const {a,b,y0,y1} of runs){
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/length,(b[1]-a[1])/length],turn=Math.atan2(d[1],d[0])/RAD;
       const n=Math.max(2,Math.round((y1-y0)/.165)),go=length/(n-1),up=(y1-y0)/n;
       const at=(s,v,t=0)=>[a[0]+d[0]*s-d[1]*t,v,a[1]+d[1]*s+d[0]*t];
-      for(let i=0;i<n;i++){
+      const long=Math.hypot(length,y1-y0),A=[d[0]*length/long,(y1-y0)/long,d[1]*length/long],B=[-d[1],0,d[0]];
+      if(ramp)this.face(finish,paint,at(0,y0,w/2),A,B.map(x=>-x),cuts(0,long),cuts(0,w));
+      else for(let i=0;i<n;i++){
         const y=y0+(i+1)*up,s=i*go;
-        if(!open)this.box(sides,...at(s+.012,y-up/2-.02),.024,up-.04,w,{turn,sides:'we'});
+        if(!open)this.box(sides,...at(s+.012,y-up/2-.02),.024,up-.04,w,{turn,sides:'w'});
         if(i===n-1)continue;
-        this.box(paint,...at(s+go/2-.012,y-.022),go+.025,.044,w,{turn,mat:finish});
+        this.box(paint,...at(s+go/2-.012,y-.022),go+.025,.044,w,{turn,mat:finish,sides:'nsw+'});
         this.box(nose,...at(s+.008,y+.001),.045,.004,w-.04,{turn,sides:'+'})
       }
       // Stringers and the slanted underside.
-      const tilt=Math.atan2(y1-y0,length)/RAD,long=Math.hypot(length,y1-y0);
-      for(const k of [-1,1])this.box(sides,...at(length/2,(y0+y1)/2-.06,k*(w/2+.02)),long,.34,.05,{turn,tilt});
-      if(!open){
-        const A=[d[0]*length/long,(y1-y0)/long,d[1]*length/long],B=[-d[1],0,d[0]];
+      const tilt=Math.atan2(y1-y0,length)/RAD;
+      if(ramp!=='floor')for(const k of [-1,1])this.box(sides,...at(length/2,(y0+y1)/2-.06,k*(w/2+.02)),long,.34,.05,{turn,tilt});
+      if(!open&&ramp!=='floor'){
         this.face(null,sides,at(0,y0-.2,-w/2),A,B,cuts(0,long),cuts(0,w))
       }
-      if(rail)for(const k of [-1,1])this.rail([at(0,y0+.04,k*(w/2+.03)),at(length,y1+.04,k*(w/2+.03))],{kind:rail,zone,h:1})
+      if(rail)for(const k of rail===1||rail===-1?[rail]:[-1,1])this.rail([at(0,y0+.04,k*(w/2+.03)),at(length,y1+.04,k*(w/2+.03))],{kind,zone,h:1,...top&&{top}})
     }
     for(const l of landings){
       this.sheet(finish,paint,l);
@@ -368,9 +387,10 @@ export class VenueBuilder{
   }
   // kind: panel in a ceiling, line or bay on a rod, or strip along a wall.
   lamp({u,v,w=.6,d=1.2,kind='panel',zone,up=.8,tint=0xfff4e4,bright=3.2},y){
-    this.in(zone);
-    const case_=kind==='panel'?.03:kind==='bay'?.16:.08,paint=kind==='panel'?0xf4f4f2:0xb9bcc0;
-    this.box(paint,u,y+case_/2+.004,v,w+.05,case_,d+.05,{sides:'news+'});
+    this.at(zone);
+    const case_=kind==='bay'?.16:.08,paint=0xb9bcc0;
+    // Nobody sees the case of a lamp that is flush with the ceiling.
+    if(kind!=='panel')this.box(paint,u,y+case_/2+.004,v,w+.05,case_,d+.05,{sides:'news+',cell:3});
     this.glow=bright;
     this.face(null,tint,[u-w/2,y,v-d/2],[1,0,0],[0,0,1],[0,w],[0,d]);
     this.glow=0;

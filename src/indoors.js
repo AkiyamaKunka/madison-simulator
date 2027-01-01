@@ -36,12 +36,13 @@ export class Indoors{
     visits.className='indoor-visits';
     visits.append(pool,counters.trigger);
     // Every floor of a taller building, beside the button of its elevator.
+    // The number keys work too, 0 for a floor below the first.
     const lift=this.lift=document.createElement('div');
     lift.id='lift';lift.hidden=true;lift.setAttribute('role','group');lift.setAttribute('aria-label','Elevator floors');
     lift.onclick=e=>{const to=Number(e.target.dataset?.floor);if(to)this.ride(to)};
     addEventListener('keydown',e=>{
       if(lift.hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-      const button=lift.querySelector(`[data-floor="${e.key}"]:not(:disabled)`);
+      const button=lift.querySelector(`[data-key="${e.key}"]:not(:disabled)`);
       if(button&&button.offsetParent){e.preventDefault();button.click()}
     });
     actions.append(b,lift,visits,chair);
@@ -75,7 +76,7 @@ export class Indoors{
     const here=stops.length&&room.levels.findIndex(l=>Math.abs(l.y-stops[0].y)<.5)+1,key=stops.length&&room.id+'/'+here;
     if(lift.hidden||lift.dataset.key===key)return;
     lift.dataset.key=key;
-    lift.innerHTML=room.levels.map((l,i)=>`<button data-floor="${i+1}"${i+1===here?' disabled aria-current="true"':stops.some(s=>s.to===i+1)?'':' disabled'} aria-label="Floor ${i+1}">${i+1}</button>`).join('')
+    lift.innerHTML=room.levels.map((l,i)=>`<button data-floor="${i+1}"${i+1===here?' disabled aria-current="true"':stops.some(s=>s.to===i+1)?'':' disabled'} data-key="${(l.mark??i+1)>0?l.mark??i+1:0}" aria-label="${l.title||'Floor '+(i+1)}">${l.mark??i+1}</button>`).join('')
   }
   exit(room){
     let i=nearestDoor(room.exits,this.state,3.7);
