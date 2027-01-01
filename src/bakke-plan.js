@@ -23,7 +23,7 @@ const floors=[
   [0,'hall','West hall',S.westHall,'terrazzo'],
   [0,'hall','East hall',S.eastHall,'terrazzo'],
   [0,'strength','Strength floor',S.strength,'track',{paint:gray}],
-  [0,'strength','Powerlifting',S.lifting,'rubber'],
+  [0,'strength','Powerlifting',S.lifting,'rubber'],[0,'strength','',S.adapted,'rubber',{walk:false}],
   [0,'pool','Cove Pool',S.pool,'deck',{holes:[S.basin],slab:.3,edge:0xe9efee}],
   [0,'pool','',S.basin,'water',{y:-.1,walk:false}],
   [0,'courts34','Courts 3 and 4',S.courts34,'maple'],
@@ -45,7 +45,7 @@ const floors=[
 // Heights above the level. Two floors high where a balcony looks down.
 const ceilings=[
   [0,'lobby',S.vestibule,3,null],[0,'lobby',S.porch,4.2,'wood',0xd8cabb],[0,'lobby',S.eaves,LOW],[0,'lobby',S.ledge,LOW],
-  [0,'lobby',S.high,Y[1]+LOW],[0,'strength',S.ceiling1,LOW,null,white,[S.well2]],
+  [0,'lobby',S.high,Y[1]+LOW],[0,'strength',S.ceiling1,LOW,null,white,[S.well2]],[0,'strength',S.adapted,LOW],
   [0,'hall',S.westHall,3.6],[0,'hall',S.eastHall,3.6],[0,'pool',S.pool,7.5,null,0xf4f7f6],
   [0,'courts34',S.courts34,8.7,'metal'],[0,'courts12',S.courts12,8.8,'metal'],[0,'rink',S.rink,8,'metal'],[0,'rink',S.skates,3.6],
   [1,'second',S.floor2,LOW,null,white,[S.well3]],
@@ -56,7 +56,7 @@ const ceilings=[
 
 // Rooms on either side of a wall. A side that nobody sees is not built.
 const open=[
-  [S.vestibule,S.lobby,S.mat,S.stall,S.atrium,S.westHall,S.eastHall,S.strength,S.lifting,S.pool,S.courts34,S.courts12,S.rink,S.skates],
+  [S.vestibule,S.lobby,S.mat,S.stall,S.atrium,S.westHall,S.eastHall,S.strength,S.lifting,S.adapted,S.pool,S.courts34,S.courts12,S.rink,S.skates],
   [S.floor2,S.high],[S.fitness3,S.turf,S.climb,S.courts58],[S.roof4,S.trackDeck]
 ].map((list,i)=>list.map(poly=>({poly,holes:i===3?[S.core4]:[]})));
 // To the left of a path, where the kit puts the front of a wall.
@@ -86,7 +86,7 @@ const walls=[
   {level:0,zone:'lobby',path:line(-21.45,-29.2,-21.45,-24.8),y:3.6,h:LOW-3.6,paint:white},
   wall(0,'hall',line(-21.4,-29.3,-43.4,-29.3,-43.4,-40.7,-46.4,-40.7,-46.4,-29.3,-50.8,-29.3,-50.8,-26.7,-23.23,-26.7,-22.08,-26.03,-21.49,-24.76),3.6),
   wall(0,'hall',line(14.8,-30.25,82.6,-30.25,82.6,-33.4,56.6,-33.4,56.6,-47.8,53.5,-47.8,53.5,-33.2,31.6,-33.2,31.6,-38.7,28.7,-38.7,28.7,-33.2,14.8,-33.2),3.6),
-  wall(0,'strength',line(1.3,-68.5,1.35,-50.01,3.2,-40.32),LOW),
+  wall(0,'strength',line(-43.3,-48.4,-43.3,-29.4,-19.1,-29.4),LOW),wall(0,'strength',line(1.3,-68.5,1.35,-50.01,3.2,-40.32),LOW),
   wall(0,'pool',line(7.5,-68,17.4,-68,17.4,-65.7,31.5,-65.7,31.5,-38.8,28.7,-38.8,28.7,-39.7,24.2,-39.7,24.2,-40.4,3.85,-40.4,3.31,-41.06,2,-49.99,2,-68),7.5,tile),
   wall(0,'courts34',[[94.72,-65.4],[96.12,-64.82],[96.7,-63.42],[96.7,-35.58],[96.12,-34.18],[94.72,-33.6],[58.78,-33.6],[57.38,-34.18],[56.8,-35.58],[56.8,-63.42],[57.38,-64.82],[58.78,-65.4]],8.7,{closed:true,...court}),
   wall(0,'courts12',line(-10.4,-5.49,-12.66,-5.5,-14.01,-16.1,-52.3,-16.1,-52.3,16.4,-17.49,16.4),8.8,court),
@@ -100,7 +100,7 @@ const walls=[
   {level:0,zone:'lobby',path:line(-10.1,-14.9,-9.8,-13.1,7.4,-13.1),y:4.2,h:Y[1]+.1,paint:white,t:.2,back:false,base:false,
     open:[{span:1,at:8.6,w:16.4,y0:1.4,y1:5.2,kind:'glass',frame:steel,mull:1.8}]},
   wall(1,'second',line(1.3,-67.5,1.35,-50.01,3.09,-41.05,3.84,-40.4,7.2,-40.4,7.2,-36,12.4,-36,12.4,-33.6,3.9,-33.6),LOW),
-  wall(1,'second',line(-10,-14.8,-15.1,-14.8,-15.1,-23.6,-20.6,-23.6,-20.6,-26.5,-20.4,-28.49),LOW),
+  wall(1,'second',line(-10,-14.8,-13.7,-14.8,-13.7,-16.3,-15.1,-16.3,-15.1,-23.6,-20.6,-23.6,-20.6,-26.5,-20.4,-28.49),LOW),
   wall(1,'second',line(-20.4,-28.49,-21.09,-30.46,-24.59,-36.95,-25.57,-38.32,-26.92,-39,-28.18,-38.9,-34.97,-37.1,-42.16,-35.01,-43.21,-34.24,-43.5,-32.99),LOW,{finish:'wood'}),
   wall(1,'second',line(-43.5,-32.99,-43.5,-29.8,-41.1,-29.8,-41.1,-27.6,-46.1,-27.6,-46.1,-39.6),LOW),
   wall(2,'third',line(1.5,-71.5,1.6,-44.12,2.19,-42.34,2.97,-41.07,4.13,-40.3,7.2,-40.3,7.2,-36,18.3,-36,18.3,-32.8,7.5,-32.8),UNDER,{paint:dark}),
@@ -143,6 +143,7 @@ walls.push({level:0,zone:'lobby',path:front,h:2.45,t:.12,base:false,open:[...[0,
 glass(0,'lobby',front,1.75,{y:2.45});
 glass(0,'strength',line(-18.96,-29.4,-19.11,-31.18,-27.38,-48.43),LOW,{bars:[2.5],frame:0x4a4e55});
 glass(0,'strength',S.lake1,LOW,{bars:[2.9]});
+glass(0,'strength',line(-43.3,-48.5,-27.5,-48.5),LOW,{bars:[2.9]});
 glass(0,'pool',line(2,-68,7.5,-68),7.5,{bars:[2.5,5]});
 glass(1,'second',S.lake2,LOW,{bars:[2.9]});
 glass(2,'third',S.lake3,TOP,{bars:[3,5.5,7.6]});
@@ -153,7 +154,7 @@ glass(2,'third',S.turf3,TOP,{bars:[3,5.5,7.6],doors:[[1,7,2,true],[1,21.8,2,true
 // oak slats. Another one hangs above Orbit.
 for(const from of [-68,112])glass(2,'drum',arc(cu,cv,cr+.1,from,from+136,12),3.05,{frame:0x6d737c,bars:[2.3]});
 for(const [level,y,h] of [[2,3.05,Y[3]-Y[2]-3.05],[3,2.88,ATTIC-2.88]])
-  walls.push({level,zone:'drum',path:S.circle(cu,cv,cr+.12,36),closed:true,y,h,t:.24,finish:'battens',front:false,base:false});
+  walls.push({level,zone:'drum',path:S.circle(cu,cv,cr+.12,36),closed:true,y,h,t:.24,finish:'battens',base:false});
 glass(3,'fourth',line(1.4,-71.56,5.49,-72.16,17.4,-72.16),ATTIC,{bars:[2.9]});
 
 // Ways through: [level, u, v, width, height]. Each one cuts every wall it
@@ -232,7 +233,7 @@ const lamps=[
   ...[-8,-9.5,-11,-12.4].flatMap(v=>strip(0,'lobby',4.18,[-11,v],[11.8,v])),
   {level:0,zone:'lobby',y:2.98,u:-1,v:-4,w:3,d:.3,power:1.2},
   ...grid(0,'lobby',Y[1]+LOW-.02,[-9,-32.5,7,-14],2.3,{poly:S.high},{...disc,power:5}),
-  ...grid(0,'strength',LOW-.02,[-26,-67,13,-17.3],2.35,{poly:S.ceiling1,holes:[S.well2]},disc),
+  ...grid(0,'strength',LOW-.02,[-26,-67,13,-17.3],2.35,{poly:S.ceiling1,holes:[S.well2]},disc),...grid(0,'strength',LOW-.02,[-41,-46,-22,-31],3,{poly:S.adapted},disc),
   ...grid(0,'lobby',LOW-.02,[7.8,-23.5,12,-14],2.1,{poly:S.eaves},disc),...strip(0,'lobby',LOW-.02,[-12.8,-20],[-11.3,-13.6],{w:.3}),
   ...strip(0,'hall',3.58,[16,-31.8],[81,-31.8]),...strip(0,'hall',3.58,[-49,-28],[-23,-28]),
   ...strip(0,'hall',3.58,[30.1,-38],[30.1,-34]),...strip(0,'hall',3.58,[55,-47],[55,-34]),...strip(0,'hall',3.58,[-44.9,-40],[-44.9,-30]),

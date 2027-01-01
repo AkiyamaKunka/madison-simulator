@@ -53,7 +53,7 @@ function doors(b){
     for(let i=0;i<n;i++){
       const x=(i-(n-1)/2)*w/n,l=w/n-.05;
       mount(b,at,glass?0x59656c:oak,x,1.09,l,2.14,.02,.03);
-      if(!glass)mount(b,at,0x4d5a61,x+l*.3,1.45,.14,.8,.006,.05);
+      if(!glass)mount(b,at,0x4d5a61,x+l*.3,1.45,.14,.8,.02,.05);
       mount(b,at,steel,x+(n>1?(i?-1:1)*(l/2-.1):-l/2+.1),1.02,glass?.04:.14,glass?.9:.03,.04,.05)
     }
   }
@@ -97,7 +97,7 @@ function lobby(b){
   mount(b,[8.7,-17.7,180],BLACK,0,2.1,4.2,4.1,.04);
   b.sign(8.7,2.75,-17.64,3.9,1.2,180,{text:'Bakke',sub:'Recreation & Wellbeing Center',bg:'#1d1f23'});
   b.sign(12.37,3.05,-9,3.4,.5,270,{text:'Sub-Zero Ice Center',bg:'#262b45'});
-  b.sign(-12.3,3.05,-8.35,2.6,.45,98.5,{text:'Courts 1 and 2',bg:'#8f2f3a'})
+  b.sign(-12.36,3.05,-8.75,2.1,.38,98.5,{text:'Courts 1 and 2',bg:'#8f2f3a'})
 }
 function courts(b){
   for(const [level,zone,cu,cv,all] of [[0,'courts12',-41.28,-.25],[0,'courts12',-22.98,-.25],[0,'courts34',66.87,-49.7],[0,'courts34',86.52,-49.7],
@@ -162,7 +162,7 @@ function beams(b){
 function stairLight(b){
   b.in('stair');b.glow=2.6;
   for(const {runs,landings,zone} of b.plan.stairs)if(zone==='stair'){
-    for(const {poly,y} of landings)b.sheet(null,0xfff6ea,{poly:beside(poly,.24,true),holes:[beside(poly,.36,true)],y:y-.262,step:4},false);
+    for(const {poly,y} of landings)b.line(0xfff6ea,beside(poly,.3,true),.1,y-.262,{closed:true,down:true});
     for(const {a,b:c,y0,y1} of runs){
       const l=Math.hypot(c[0]-a[0],c[1]-a[1]),d=[(c[0]-a[0])/l,(c[1]-a[1])/l],up=(y1-y0)/l;
       for(const k of [-.9,.9])b.box(0xfff6ea,(a[0]+c[0])/2-d[1]*k,(y0+y1)/2-.235,(a[1]+c[1])/2+d[0]*k,Math.hypot(l,y1-y0)-.5,.02,.07,{turn:Math.atan2(d[1],d[0])/RAD,tilt:Math.atan(up)/RAD,sides:'-'})
@@ -184,7 +184,7 @@ function climbing(b){
 }
 function upstairs(b){
   // The round ceilings of Halo and Orbit: a bright disc with a thin ring.
-  for(const [level,y,r] of [[2,3.655,2],[3,2.855,2.4]]){b.in('drum',level);b.sheet(null,0xd9d5cc,{poly:ring(-27.15,-22.45,r+.1),holes:[ring(-27.15,-22.45,r-.1)],y:y-.01,step:4},false)}
+  for(const [level,y,r] of [[2,3.655,2],[3,2.855,2.4]]){b.in('drum',level);b.line(0xd9d5cc,ring(-27.15,-22.45,r,36),.2,y-.01,{closed:true,down:true})}
   b.in('drum',3);b.sign(-27.15,3.35,-14.05,2.6,.46,180,{text:'Orbit',bg:'#1d1f23'});
   b.in('drum',2);b.sign(-27.15,3.9,-14.05,2.6,.46,180,{text:'Halo',bg:'#1d1f23'});
   b.in('third',2).box(0xf4f3ef,2.3,.5,-41.3,2.6,1,.7,{turn:-55});
@@ -197,15 +197,24 @@ function upstairs(b){
 function outside(b){
   b.in('outside').sheet('track',0x7c9655,{poly:S.lawn,y:-.25,step:5});
   b.sheet('track',0xc4bdb0,{poly:S.court,y:-.08,step:4});
-  // Stone walls of the skate rooms on the far side of the court.
-  const side=[[12.5,-6.5],[9.2,-2.2],[10.4,1.8],[12,9.5],[14.2,11.5],[20,14]];
-  for(let i=0;i<side.length-1;i++){
-    const [q,p]=[side[i],side[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]);
-    b.face('block',TINT.stone,[p[0],-.1,p[1]],[(p[0]-q[0])/-l,0,(p[1]-q[1])/-l],[0,1,0],[0,l/2,l],[0,2,4.4])
+  // The wings beside the court: stone below, metal with a band of windows above.
+  const east=[[12.5,-13.3],[12.5,-6.5],[9.2,-2.2],[10.4,1.8],[12,9.5],[14.2,11.5],[20,14]],west=[[-15.1,17.2],[-12.8,12.5],[-12.2,9.5],[-10.3,-5.4],[-10,-13.3]];
+  for(const path of [east,west])for(let i=0;i<path.length-1;i++){
+    const [p,q]=[path[i],path[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),a=[(q[0]-p[0])/l,0,(q[1]-p[1])/l];
+    for(const [paint,y,h] of [[0xb4b6b9,4.3,1.7],[0x7f97a6,6,2.5],[0xb4b6b9,8.5,2.2]])
+      b.face(null,paint,[p[0],y,p[1]],a,[0,1,0],[0,l/2,l],[0,h]);
+    // Closer to the lobby there is a porch below.
+    if(Math.min(p[1],q[1])>-13)b.face('block',TINT.stone,[p[0],-.1,p[1]],a,[0,1,0],[0,l/2,l],[0,2,4.4])
   }
+  b.face('block',TINT.stone,[-10.3,-.1,-5.65],[-1,0,0],[0,1,0],[0,2.3],[0,2,4.4]);
+  // The outer wall of Courts 5 to 8, below its high windows.
+  b.face(null,0xb4b6b9,[18.4,10.5,-33],[1,0,0],[0,1,0],[0,20,40,60,78.3],[0,3.5,6.9]);
   b.sheet('track',0xa9a69c,{poly:S.porch,y:4.7,step:4});
   b.in('outside',1).sheet('wood',0xd9d2c8,{poly:S.willowDeck,y:-.12,step:3});
   b.sheet('track',0xb5b2ab,{poly:[...S.lake2.slice(5),...[...S.lake1].reverse().slice(0,8),[-23.2,-50.7]],y:-.4,step:3});
+  // Floors 2 and 3 reach out over the glass below them.
+  for(const poly of [S.fitness3,S.climb])b.sheet(null,0xc9cacb,{poly,holes:[S.well3],y:4.6,step:5},false);
+  b.in('outside').sheet(null,0xc9cacb,{poly:S.willowDeck,y:4.9,step:4},false);
   b.in('outside',2).sheet('track',0x8d9a63,{poly:S.roofs,y:-.35,step:6});
   const terrace=[[-53.7,-5.3],[-17.4,-5.3],[-22,11],[-52.3,11]];
   b.sheet('turf',null,{poly:terrace,y:-.06,step:5});

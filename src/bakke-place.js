@@ -9,7 +9,7 @@ const cos=Math.cos(angle),sin=Math.sin(angle);
 export const pose=(u,v,yaw=0,pitch=0,level=0)=>({x:origin.x+u*cos-v*sin,z:origin.z+u*sin+v*cos,
   y:floor+LEVELS[level],yaw:(yaw+.53+360)%360,pitch});
 export const door=pose(-.94,1.1,0,5);
-// ?inside=bakke&start=rink and so on. Leaving leads to the front door.
+// ?inside=bakke&start=bakke-rink and so on. Leaving leads to the front door.
 export const arrivals=Object.entries({
   'bakke-gates':[-1.9,-16.5,358,4],'bakke-rink':[23.6,-6.5,78,2],'bakke-court-1':[-18,-4,282,3],
   'bakke-court-3':[60.2,-36.4,40,3],'bakke-pool':[29.8,-41.5,310,-3],'bakke-strength':[-14.5,-31.3,20,14],

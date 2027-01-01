@@ -1,0 +1,25 @@
+# A walk through the Bakke
+
+Enter from the court on Observatory Drive. The ice rink is on the right, Courts 1 and 2 are on the left. Both are open to everybody in the game. Behind the gates are the atrium with the strength floor, the white stair, the pool and Courts 3 and 4. The stair and the elevator lead to the gallery on floor 2, to the fitness floor, Halo, the turf, the climbing wall and Courts 5 to 8 on floor 3, and to the track, Orbit and the lake windows on floor 4.
+
+This is a reconstruction from public sources. It does not describe current access, opening hours or accessible routes. Offices, locker rooms, the kitchen and the roof terrace stay closed.
+
+## Sources
+
+| What | Where it comes from |
+| --- | --- |
+| Rooms, walls, holes in the floors, stairs | [Floor maps of April 2024](https://recwell.wisc.edu/wp-content/uploads/sites/659/2024/04/Bakke-Floor-Maps-04262024.pdf) and the [floor plans shown to donors in 2021](https://recwell.wisc.edu/wp-content/uploads/sites/659/2021/06/DonorSpaces-Nat_Level-1.png). Where they differ, the newer map counts. |
+| Colors and materials | Photos by [the architects](https://www.kahlerslater.com/expertise/sports-and-recreation/university-of-wisconsin-madison-recreation-wellbeing-center) and [Rec Well](https://recwell.wisc.edu/locations/bakke/) |
+| Ice, pool and climbing wall | Rec Well on the [rink](https://recwell.wisc.edu/locations/icerink/), the [pool](https://recwell.wisc.edu/pools/pool-cove/) and [climbing](https://recwell.wisc.edu/locations/climbing/) |
+
+The scale comes from basketball courts of 84 by 50 feet. With it the ice measures 200 feet and the short track an eighth of a mile, as published.
+
+## Estimates
+
+- All heights. Plans and a photo show 31 steps per floor, which fits 18 feet. The outer walls of the game are lower. Nobody sees both at once.
+- The place and size of the climbing walls within their area, the boards and glass of the rink, lamps and roof beams.
+- The north door of Courts 1 and 2 is shut, so the way to the members' floors leads through the gates.
+
+## Working on it
+
+`src/bakke-shape.js` holds the outlines, `src/bakke-plan.js` floors, walls, glass, rails, stairs and lamps, `src/bakke-gear.js` the equipment and `src/bakke-fixtures.js` what is drawn by hand. u runs east and v south, in meters from the front door. After a change run `node scripts/venue-bake.mjs src/bakke-room.js public/inside/bakke.bin` and `node tests/bakke.mjs`. Look at it with both renderers: WebGL 2 leaves out faces that look away, WebGPU shows them.
