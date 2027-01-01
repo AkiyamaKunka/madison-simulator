@@ -14,12 +14,18 @@ This is a reconstruction from public sources. It does not describe current acces
 
 The scale comes from basketball courts of 84 by 50 feet. With it the ice measures 200 feet and the short track an eighth of a mile, as published.
 
+Pages and photos were read in December 2026.
+
 ## Estimates
 
 - All heights. Plans and a photo show 31 steps per floor, which fits 18 feet. The outer walls of the game are lower. Nobody sees both at once.
+- The number and place of machines, racks, tables and seats. Kinds and colors follow the photos. The red stand by the rink is 26 meters long, as on the map. [RINK magazine](https://read.uberflip.com/i/1504285-july-august-2023/17) of July 2023 gives room for 270 people, and the game draws it as benches without single seats.
+- Everybody in the building is made up, and so are the score, the clock times and the pictures on the walls.
 - The place and size of the climbing walls within their area, the boards and glass of the rink, lamps and roof beams.
 - The north door of Courts 1 and 2 is shut, so the way to the members' floors leads through the gates.
 
 ## Working on it
 
-`src/bakke-shape.js` holds the outlines, `src/bakke-plan.js` floors, walls, glass, rails, stairs and lamps, `src/bakke-gear.js` the equipment and `src/bakke-fixtures.js` what is drawn by hand. u runs east and v south, in meters from the front door. After a change run `node scripts/venue-bake.mjs src/bakke-room.js public/inside/bakke.bin` and `node tests/bakke.mjs`. Look at it with both renderers: WebGL 2 leaves out faces that look away, WebGPU shows them.
+`src/bakke-shape.js` holds the outlines, `src/bakke-plan.js` floors, walls, glass, rails, stairs and lamps, `src/bakke-gear.js` the equipment, `src/bakke-climb.js` the climbing walls, `src/bakke-signs.js` the signs, `src/bakke-people.js` who is there and `src/bakke-fixtures.js` what else is drawn by hand. u runs east and v south, in meters from the front door. After a change run `node scripts/venue-bake.mjs src/bakke-room.js public/inside/bakke.bin` and `node tests/bakke.mjs`. Look at it with both renderers: WebGL 2 leaves out faces that look away, WebGPU shows them.
+
+The test walks to every area and seat, climbs the stairs both ways and keeps the bake under 700 KB. Aim for at most 60 draw calls and 400,000 triangles in a view. Moving people does not change the bake, moving anything else does.

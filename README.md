@@ -216,6 +216,10 @@ Take the elevator beside room 1191 to the second floor. Press **Enter** at its d
 
 The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
 
+## Work out at the Bakke
+
+[Start on Observatory Drive](https://odysa.github.io/madverse/?start=bakke&mode=walk) and press **Enter**, or [step straight into the lobby](https://odysa.github.io/madverse/?start=bakke&mode=walk&inside=bakke). All four floors are open: the ice rink, eight courts, the weights, the pool, the climbing wall and the track above the lake. Climb the white stair or press **Enter** at the elevator. Press **X** to sit down. The [model and sources](docs/bakke.md) say what is measured and what is an estimate.
+
 ## Climb the Red Gym stairs
 
 [Start at 716 Langdon Street](https://odysa.github.io/madverse/?start=uw-343&mode=walk) and press **Enter**, or [step straight into the entrance hall](https://odysa.github.io/madverse/?start=uw-343&mode=walk&inside=redgym). Take the stairs on your right and turn back at the landing. The arrow on the floor plan shows the way up. On the second floor, walk through the art gallery into the former drill hall.
