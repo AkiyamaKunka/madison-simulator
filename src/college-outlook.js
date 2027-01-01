@@ -353,22 +353,21 @@ vec4 leaf(vec2 cell,float x){
   return textureGrad(crowns,(cell+uv)*k,dFdx(st)*k*.72,dFdy(st)*k*.72);
 }
 // The street trees stand a few steps from the desks, closer than their
-// pictures were made for. Break those into leaves: offset to the nearest
-// leaf and its shade.
+// pictures were made for. Lay pointed leaves over the picture there. Each
+// takes the color at its middle. Returns the way to it and its shade.
 vec3 single(vec2 p){
-  vec2 k=vec2(186.,226.),q=p*k,c=floor(q);
-  vec3 best=vec3(0.);
-  float least=9.;
+  vec2 k=vec2(168.,204.),q=p*k,c=floor(q);
+  vec3 best=vec3(0.,0.,.7);
+  float top=0.;
   for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){
     vec2 id=c+vec2(i,j);
-    float a=hourHash(id),b=hourHash(id+31.7);
-    vec2 d=id+.1+.8*vec2(a,b)-q;
+    float a=hourHash(id),b=hourHash(id+31.7),h=fract(a*7.3+b*3.1);
+    vec2 d=q-id-.1-.8*vec2(a,b);
     float t=a*19.+b*7.;
-    vec2 e=vec2(d.x*cos(t)+d.y*sin(t),(d.y*cos(t)-d.x*sin(t))*1.7);
-    float r=dot(e,e);
-    if(r<least){least=r;best=vec3(d/k,fract(a*7.3+b*3.1));}
+    vec2 e=vec2(d.x*cos(t)+d.y*sin(t),d.y*cos(t)-d.x*sin(t));
+    float side=abs(e.y)/max(.001,.46*(1.-e.x*e.x));
+    if(abs(e.x)<1.&&side<1.&&h>top){top=h;best=vec3(-d/k,.86+.3*b+.07*sign(e.y)-.1*side);}
   }
-  best.z=.77+.5*best.z-.34*smoothstep(.12,.55,least);
   return best;
 }
 void main(){
@@ -382,7 +381,12 @@ void main(){
   float close=cover*(1.-smoothstep(.16,.5,fwidth(st.y)*226.));
   float shade=1.;
   twig=st;
-  if(close>.01){vec3 s=single(st);twig+=s.xy*close;shade=mix(1.,s.z,close);}
+  if(close>.01){
+    // The trunk and the branches stay as they are. They have little color.
+    vec4 bark=leaf(cell,offset.x);
+    close*=smoothstep(.13,.23,max(bark.r,max(bark.g,bark.b))-min(bark.r,min(bark.g,bark.b))+max(0.,.15-bark.a)*2.);
+    vec3 s=single(st);twig+=s.xy*close;shade=mix(1.,s.z,close);
+  }
   vec4 a=leaf(cell,offset.x),b=leaf(next,offset.y);
   float region=.123*sin(dot(st,vec2(31.,14.)))*sin(st.y*27.);
   float f=smoothstep(.179,.821,frame.z+region*cover);

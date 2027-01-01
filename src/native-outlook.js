@@ -174,21 +174,20 @@ fn ripple(uv:vec2f)->f32{return scan(uv,vec2f(1.,0.)).g-.592;}
 }
 // Street trees a few steps from the desks, as in college-outlook.js.
 fn single(p:vec2f)->vec3f{
-  let k=vec2f(186.,226.);
+  let k=vec2f(168.,204.);
   let q=p*k;
   let c=floor(q);
-  var best=vec3f(0.);
-  var least=9.;
+  var best=vec3f(0.,0.,.7);
+  var top=0.;
   for(var j=-1;j<2;j++){for(var i=-1;i<2;i++){
     let id=c+vec2f(f32(i),f32(j));
-    let a=hourHash(id);let b=hourHash(id+31.7);
-    let d=id+.1+.8*vec2f(a,b)-q;
+    let a=hourHash(id);let b=hourHash(id+31.7);let h=fract(a*7.3+b*3.1);
+    let d=q-id-.1-.8*vec2f(a,b);
     let t=a*19.+b*7.;
-    let e=vec2f(d.x*cos(t)+d.y*sin(t),(d.y*cos(t)-d.x*sin(t))*1.7);
-    let r=dot(e,e);
-    if(r<least){least=r;best=vec3f(d/k,fract(a*7.3+b*3.1));}
+    let e=vec2f(d.x*cos(t)+d.y*sin(t),d.y*cos(t)-d.x*sin(t));
+    let side=abs(e.y)/max(.001,.46*(1.-e.x*e.x));
+    if(abs(e.x)<1.&&side<1.&&h>top){top=h;best=vec3f(-d/k,.86+.3*b+.07*sign(e.y)-.1*side);}
   }}
-  best.z=.77+.5*best.z-.34*smoothstep(.12,.55,least);
   return best;
 }
 fn leaf(cell:vec2f,uv:vec2f,library:bool,near:f32,du:vec2f,dv:vec2f)->vec4f{
@@ -221,7 +220,11 @@ fn leaf(cell:vec2f,uv:vec2f,library:bool,near:f32,du:vec2f,dv:vec2f)->vec4f{
   let near=select(0.,cover*(1.-smoothstep(.16,.5,fwidth(q.y)*226.)),library);
   var twig=q;
   var shade=1.;
-  if(near>.01){let s=single(q);twig+=s.xy*near;shade=mix(1.,s.z,near);}
+  if(near>.01){
+    let bark=leaf(cell,q+vec2f(shift.x,0.),library,near,du,dv);
+    let close=near*smoothstep(.13,.23,max(bark.r,max(bark.g,bark.b))-min(bark.r,min(bark.g,bark.b))+max(0.,.15-bark.a)*2.);
+    let s=single(q);twig+=s.xy*close;shade=mix(1.,s.z,close);
+  }
   let a=leaf(cell,twig+vec2f(shift.x,0.),library,near,du,dv);
   let b=leaf(next,twig+vec2f(shift.y,0.),library,near,du,dv);
   let region=select(.107*sin(38.*q.x),.123*sin(dot(q,vec2f(31.,14.))),library)*sin(q.y*27.);
