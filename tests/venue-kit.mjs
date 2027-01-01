@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import {Player} from '../src/player.js';
 import {rect,switchback,arc} from '../src/venue-plan.js';
-import {assemble} from '../src/venue-build.js';
+import {VenueBuilder,assemble} from '../src/venue-build.js';
 import {decodeLight,encodeLight,hour,plainLight} from '../src/venue-light.js';
 import {bake} from '../scripts/venue-bake.mjs';
 import {clearWalk,elevator,elevatorStops,validateInterior} from '../src/indoor-sites.js';
@@ -82,6 +82,15 @@ const map=new IndoorMap(room);
 assert.deepEqual([7,8.9,9,12.9,13.1,15].map(y=>map.levels[map.level(y)].name),['1F','1F','2F','2F','3F','3F']);
 assert.deepEqual(room.flights.map(f=>[f.from,f.to]),[[0,1],[1,2]]);
 assert.equal(room.outline(1).floors[0].length,3);
+
+// A ceiling stops exactly at the corners of a slanted opening.
+const size=ring=>Math.abs(ring.reduce((n,p,i)=>{const q=ring[(i+1)%ring.length];return n+p[0]*q[1]-q[0]*p[1]},0)/2);
+const gap=[[-3.1,-3.2],[.4,-2.9],[2.3,-1.1],[2.2,.7],[1.1,2.6],[-2.8,2.2],[-4.4,.3]],bare=new VenueBuilder(plan,walk).in('one');
+bare.sheet(null,0xffffff,{poly:hall,holes:[gap],y:3},false);
+const {xyz:spots,idx:corners}=bare.part('paint');
+let drawn=0;
+for(let i=0;i<corners.length;i+=3)drawn+=size([0,1,2].map(k=>[spots[3*corners[i+k]],spots[3*corners[i+k]+2]]));
+assert.ok(Math.abs(drawn-size(hall)+size(gap))<1e-3,'the ceiling covers '+drawn);
 
 // Every face looks away from its solid, and every index has a vertex.
 for(const {xyz,norm,idx,count,zone,mat} of model.parts)for(let i=0;i<idx.length;i+=3){

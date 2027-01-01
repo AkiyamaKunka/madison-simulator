@@ -2,7 +2,7 @@
 // One mesh for every zone and finish. Large faces are split into a grid, so
 // light can live in the vertices. Runs in Node too, where scripts/venue-bake.mjs
 // needs the same vertices in the same order: no canvas and no random numbers.
-import {Color,ShapeUtils,Vector2} from 'three';
+import {Color} from 'three';
 import {FINISHES,SHEET} from './venue-finish.js';
 import {VenuePlan,bounds,covers,spans} from './venue-plan.js';
 
@@ -23,19 +23,6 @@ export function cuts(from,to,marks=none,step=STEP,fine=[.11,.42],corners=false){
   }
   out.push(list.at(-1));
   return out
-}
-// Keep the part of a polygon inside one cell.
-function clip(poly,a,b,c,d){
-  for(const [axis,limit,sign] of [[0,a,1],[1,b,1],[0,c,-1],[1,d,-1]]){
-    const out=[];
-    poly.forEach((p,i)=>{
-      const q=poly[(i+1)%poly.length],s=(p[axis]-limit)*sign,t=(q[axis]-limit)*sign;
-      if(s>=0)out.push(p);
-      if(s>0&&t<0||s<0&&t>0)out.push([p[0]+(q[0]-p[0])*s/(s-t),p[1]+(q[1]-p[1])*s/(s-t)])
-    });
-    poly=out
-  }
-  return poly
 }
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
@@ -162,17 +149,28 @@ export class VenueBuilder{
         else{tri(q[0],q[1],q[3]);tri(q[1],q[2],q[3])}
         continue
       }
-      const vectors=ring=>{
-        const list=clip(ring,l,m,r,s).map(p=>new Vector2(...p)).filter((p,i,a)=>p.distanceTo(a[(i+1)%a.length])>1e-4);
-        return list.length>2&&Math.abs(ShapeUtils.area(list))>1e-5?list:null
-      };
-      const ring=vectors(poly);
-      if(!ring)continue;
-      const inner=holes.map(vectors).filter(Boolean);
-      if(ShapeUtils.area(ring)<0)ring.reverse();
-      for(const h of inner)if(ShapeUtils.area(h)>0)h.reverse();
-      const all=[ring,...inner].flat();
-      for(const t of ShapeUtils.triangulateShape(ring,inner))tri(...t.map(k=>id([all[k].x,all[k].y])))
+      this.strips([poly,...holes],shape,[l,m,r,s],(...k)=>{const t=k.map(id);if(new Set(t).size>2)tri(...t)})
+    }
+  }
+  // A cell with slanted edges in it: upright strips without a corner
+  // inside, each cut where an edge crosses it.
+  strips(rings,shape,[l,m,r,s],tri){
+    const edges=rings.flatMap(ring=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]])).filter(([p,q])=>Math.abs(p[0]-q[0])>1e-6);
+    const at=([p,q],x)=>p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]),xs=[l,r];
+    for(const [p,q] of edges)for(const x of [p[0],...[m,s].map(y=>p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]))])
+      if(x>l&&x<r&&x>=Math.min(p[0],q[0])&&x<=Math.max(p[0],q[0]))xs.push(x);
+    xs.sort((a,b)=>a-b);
+    for(let i=1;i<xs.length;i++){
+      const [a,b]=[xs[i-1],xs[i]],x=(a+b)/2,hold=y=>Math.min(s,Math.max(m,y));
+      if(b-a<1e-5)continue;
+      const cut=edges.filter(([p,q])=>Math.min(p[0],q[0])<x&&Math.max(p[0],q[0])>x).map(e=>[at(e,x),hold(at(e,a)),hold(at(e,b))])
+        .filter(([y])=>y>m&&y<s).sort((a,b)=>a[0]-b[0]);
+      const list=[[m,m,m],...cut,[s,s,s]];
+      for(let j=1;j<list.length;j++){
+        const [p,q]=[list[j-1],list[j]];
+        if(q[0]-p[0]<1e-5||!covers(shape,x,(p[0]+q[0])/2))continue;
+        tri([a,p[1]],[b,p[2]],[b,q[2]]);tri([a,p[1]],[b,q[2]],[a,q[1]])
+      }
     }
   }
   // Painted lines lie a few millimeters above the floor.
