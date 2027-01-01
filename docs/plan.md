@@ -2,20 +2,19 @@
 
 What we want to add to [Madverse](https://github.com/odysa/madverse), odysa's first-person game of UW–Madison. This is our own plan, not the project's roadmap. Each part has a short plan in [plans](plans).
 
-*Updated December 31, 2026*
+*Updated January 1, 2027*
 
 | Part | State | Plan |
 |---|---|---|
 | Real Madison buses, which you can ride | In the game | [Buses](plans/buses.md) |
-| Five motorcycles modeled on real ones, also seen from outside | In the game, [riding update](https://github.com/odysa/madverse/pull/433) waits for review | [Motorcycles](plans/motorcycles.md) |
+| Five motorcycles modeled on real ones, also seen from outside | In the game, [riding update](https://github.com/odysa/madverse/pull/433) is approved and waits for its merge | [Motorcycles](plans/motorcycles.md) |
 | College Library, second floor | In the game | [Library](plans/library.md) |
-| Police stops | On hold, not built | [Police](plans/police.md) |
 | Project rules | Done | [Rules](plans/rules.md) |
 | Bug fixes | Done, 17 pull requests merged | [Fixes](plans/fixes.md) |
 
 ## Next
 
-All our features are in the game. Only police stops are left, and they wait for a yes from odysa.
+All our features are in the game. Only the riding update of the motorcycles waits for its merge. Police stops are cancelled and were never built.
 
 ## How we work
 
