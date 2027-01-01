@@ -24,4 +24,4 @@ export const bakke={id:'bakke',name:'Bakke Recreation & Wellbeing Center',shortN
   aliases:['Bakke','Rec Well','RecWell','Gym','Fitness center','Ice rink','Ice skating','Skating','Hockey','Sub-Zero Ice Center',
     'Climbing','Climbing wall','Bouldering','Mt. Mendota','Swimming','Swimming pool','Cove Pool','Running track','Basketball','Volleyball',
     'Weights','Shake Smart','Smoothies','Halo Studio','Orbit','Natatorium','The Nat'],
-  approach:'Walk in through the front door',note:'The front door is open. Go through the gates to the weights, the pool and the stair to the track. The ice rink and Courts 1 and 2 are on the public side.'};
+  approach:'The front door is open'};

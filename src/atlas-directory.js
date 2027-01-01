@@ -217,7 +217,7 @@ export class AtlasDirectory {
         this.matches=new Set(this.rows.map(r=>r.place.id));
         status=count(this.rows.length,'game')+' · Choose a location';
       } else if (group==='academic') {
-        const buildings=this.classrooms?classroomBuildings:[...TEACHING,bakke];
+        const buildings=this.classrooms?classroomBuildings:TEACHING;
         this.rows=buildings.map(place=>({place}));
         status=this.classrooms ? rooms+' rooms · '+terms : count(buildings.length,'building');
         this.matches=new Set(buildings.map(p=>p.id));
