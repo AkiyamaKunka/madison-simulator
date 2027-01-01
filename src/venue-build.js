@@ -352,7 +352,8 @@ export class VenueBuilder{
     for(const p of [a,b])for(const k of [-1,1])this.vertex(part,[p[0]+x*k,p[1],p[2]+z*k],n,0,0,c);
     part.idx.push(first,first+1,first+3,first,first+3,first+2,first,first+3,first+1,first,first+2,first+3)
   }
-  stair({runs,landings=none,w=1.8,zone,rail='glass',kind=rail===1||rail===-1?'glass':rail,paint=0xd8d5cd,finish,sides=0xf1f0ec,open=false,nose=0x4a4d52,ramp,top}){
+  // look holds more options for its rails, such as paint and gap.
+  stair({runs,landings=none,w=1.8,zone,rail='glass',kind=rail===1||rail===-1?'glass':rail,paint=0xd8d5cd,finish,sides=0xf1f0ec,open=false,nose=0x4a4d52,ramp,top,look}){
     this.at(zone);
     for(const {a,b,y0,y1} of runs){
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/length,(b[1]-a[1])/length],turn=Math.atan2(d[1],d[0])/RAD;
@@ -373,23 +374,23 @@ export class VenueBuilder{
       if(!open&&ramp!=='floor'){
         this.face(null,sides,at(0,y0-.2,-w/2),A,B,cuts(0,long),cuts(0,w))
       }
-      if(rail)for(const k of rail===1||rail===-1?[rail]:[-1,1])this.rail([at(0,y0+.04,k*(w/2+.03)),at(length,y1+.04,k*(w/2+.03))],{kind,zone,h:1,...top&&{top}})
+      if(rail)for(const k of rail===1||rail===-1?[rail]:[-1,1])this.rail([at(0,y0+.04,k*(w/2+.03)),at(length,y1+.04,k*(w/2+.03))],{kind,zone,h:1,...top&&{top},...look})
     }
     for(const l of landings){
       this.sheet(finish,paint,l);
       this.sheet(null,sides,{...l,y:l.y-.25},false);
       this.fascia(l.poly,l.y,.25,sides,true);
-      if(rail&&l.rail!==false)this.landing(l,runs,w,rail,zone)
+      if(rail&&l.rail!==false)this.landing(l,runs,w,rail,zone,look)
     }
   }
   // A rail on every side of a landing that no flight meets.
-  landing({poly,y},runs,w,kind,zone){
+  landing({poly,y},runs,w,kind,zone,look){
     poly.forEach((p,i)=>{
       const q=poly[(i+1)%poly.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]),d=[(q[0]-p[0])/l,(q[1]-p[1])/l];
       const gaps=runs.flatMap(r=>[r.a,r.b]).filter(e=>Math.abs((e[0]-p[0])*d[1]-(e[1]-p[1])*d[0])<.05)
         .map(e=>(e[0]-p[0])*d[0]+(e[1]-p[1])*d[1]).filter(s=>s>0&&s<l).map(at=>({at,w}));
       for(const [s,t] of solid(l,gaps))if(t-s>.3)
-        this.rail([[p[0]+d[0]*s,y,p[1]+d[1]*s],[p[0]+d[0]*t,y,p[1]+d[1]*t]],{kind,zone,h:1})
+        this.rail([[p[0]+d[0]*s,y,p[1]+d[1]*s],[p[0]+d[0]*t,y,p[1]+d[1]*t]],{kind,zone,h:1,...look})
     })
   }
   // kind: panel in a ceiling, a round disc of diameter w, line or bay on a rod,
