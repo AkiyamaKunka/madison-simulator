@@ -45,7 +45,7 @@ export async function pipelines(d,game,format){
   }
   function pipelineDescriptor(label,bind,vertex,fragment,compare='less-equal',write=true,blend,constants,count=1){
     const depthOnly=!fragment||fragment==='cut';
-    const cover=count===4&&[2,3,4,5,20,21].includes(constants?.surfaceKind);
+    const cover=count===4&&[3,4,5,20,21].includes(constants?.surfaceKind);
     return {label,layout:bind,
       multisample:{count,alphaToCoverageEnabled:cover},
       vertex:{module,entryPoint:vertex,constants,buffers:vertex==='triangle'?[]:
@@ -65,8 +65,8 @@ export async function pipelines(d,game,format){
     // unspecialized uber-shader expands to ~467 KB MSL and crashes Apple M3's
     // Metal compiler. Pre-warm common finite opaque/transparent kinds in
     // parallel, and lazily compile any remaining specialized kind on demand.
-    const hot=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,19,20,21,24,25,26,27,28,29,31];
-    const clearKinds=full?[0,8,9,10,11,12,13,15,16,17,18,24,25,30,60,61]:[0];
+    const hot=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,19,20,21,24,25,26,27,28,29,31,32,66];
+    const clearKinds=full?[0,8,9,10,11,12,13,15,16,17,18,24,25,30,60,61,67]:[0];
     const variants=hot.map(surfaceKind=>
       pipeline('Surface '+surfaceKind,main,'vertex','fragment','less-equal',true,undefined,{surfaceKind},count)
         .then(program=>{specialized[surfaceKind]=program})
