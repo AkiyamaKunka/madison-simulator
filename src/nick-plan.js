@@ -37,7 +37,7 @@ function side(r,[from,to,o={}]){
 }
 function room(r){
   const {level,zone,area,poly,y,holes,finish,paint,slab,edge,ceiling,turn}=r;
-  if(finish)floors.push({level,zone,area,poly,y,holes,finish,paint,slab,edge,turn,...ceiling&&{ceiling:{holes:[],...ceiling}}});
+  if(finish)floors.push({step:finish==='track'?1.35:finish==='deck'?1.6:undefined,level,zone,area,poly,y,holes,finish,paint,slab,edge,turn,...ceiling&&{ceiling:{holes:[],...ceiling}}});
   for(const s of r.sides||[])side(r,s)
 }
 // Glass from a sill to the ceiling, with black bars about 1.5 m apart.
@@ -46,7 +46,7 @@ const pane=(c,w,y0,y1,more)=>({c,w,...glass(y0,y1,more)});
 // The other side of a wall that already has its lining and glass.
 const bare=o=>{const {kind,...q}=o;return {...q,lining:false}};
 const way=(c,w,y1=2.3)=>({c,w,y1});
-const white={paint:WHITE},block={finish:'block',step:1.6},tile=[{y0:0,y1:3,finish:'tile'}];
+const white={paint:WHITE,step:1.5},block={finish:'block',step:1.9},tile=[{y0:0,y1:3,finish:'tile'}];
 
 // The glass on the street bends where the building does.
 const bend=[47.62,.24],corner=[-4.04,5.38];
@@ -65,7 +65,7 @@ room({level:0,zone:'ride',area:'Revolution Studio',poly:rect(28,24.2,37.35,36.6)
   ceiling:{h:3.6,paint:0x17181b},sides:[[0,1],[1,2,{open:[bare(rideGlass)]}],[2,3,{open:[bare(toRide)]}],[3,4]]});
 room({level:0,zone:'lower',area:'Lower Level',finish:'track',paint:GRAY,h:3.4,look:white,ceiling:{h:3.4,finish:'acoustic',step:1.5,holes:[well1,down]},
   poly:[[18,6.95],[37.35,6.95],[37.35,18.4],[37.35,24.1],[31.6,24.1],[31.6,15.65],[27.4,15.65],[27.4,19.25],[24.2,19.25],[24.2,11.85],[28.2,11.85],[28.2,9.75],[18,9.75]],
-  sides:[[0,2,{open:[{span:1,c:11.93,w:1.2,y1:2.15,kind:'door',frame:0xb9bcc0,tint:0x2a2c31}]}],[2,3,{h:-LL,open:[{...toPool,c:19.4}]}],
+  sides:[[0,2],[2,3,{h:-LL,open:[{...toPool,c:19.4}]}],
     [5,7],[7,8,{open:[bare(toPower)]}],[8,13]]});
 // The pool and its stands are one hall, as high as three floors.
 const basins=[rect(41.02,29.67,92.98,52.58),rect(98.45,29.67,114.26,52.58)];
@@ -97,19 +97,21 @@ room({level:1,zone:'hall',area:'Level 1',finish:'terrazzo',h:3.9,look:white,slab
 const bays=[[43.3,8.4],[52.6,7.9],[61.4,7.9],[69.9,7.4]].flatMap(([c,w])=>[[2.5,4.95],[5.6,9.1]].map(([a,b])=>pane(c,w,a,b,{mull:2,bars:a>5?[7.3]:[],frame:0xf1f1ef})));
 const toStands=way(40.75,4.9,2.3),east=[[43.9,1.13],[117.75,6.33],[117.75,9.5],[98.1,9.5],[98.1,10.35],[74.2,10.35]];
 room({level:1,zone:'fitness',area:'Level 1 fitness',finish:'track',paint:GRAY,h:3.9,look:white,poly:[[37.7,4.8],[43.9,4.8],...east,[74.2,15.4],[37.7,15.4],[37.7,7.1]],
-  sides:[[10,12],[1,2],[2,3,{open:[pane(80.8,73,.35,3.7)]}],[3,7],[7,8,{h:L2+3.9}],[8,9,{h:L2+3.9,bands:[{y0:0,y1:2.35,paint:RED}],open:[toStands,...bays]}]]});
+  sides:[[10,11],[11,12,{both:true}],[1,2],[2,3,{open:[pane(80.8,73,.35,3.7)]}],[3,7],[7,8,{h:L2+3.9}],[8,9,{h:L2+3.9,bands:[{y0:0,y1:2.35,paint:RED}],open:[toStands,...bays]}]]});
 ceilings.push({level:1,zone:'fitness',y:3.9,finish:'acoustic',step:1.5,poly:[[37.7,4.8],[43.9,4.8],...east,[74.2,6.77],[37.9,6.77],[37.9,15.4],[37.7,15.4]]});
 // Floor behind the seats, with the glass on its north side.
 const deck=[[37.35,15.4],[74.2,15.4],[74.2,15.9],[98,15.9],[98,18.7],[109.6,18.7],[109.6,20.9],[37.35,20.9]];
 room({level:1,zone:'pool',area:'Pool stands',poly:deck,finish:'stone',paint:0xd6d4cf,h:-LL+4.85,look:block,sides:[[0,1,{open:[bare(toStands),...bays.map(bare)]}],[1,5]]});
 for(const path of [[[37.35,24.1],[37.35,15.4]],[[109.6,18.7],[109.6,24.1]]])walls.push({zone:'pool',level:1,y:-1.8,h:11.43,path,front:false,...block});
 ceilings.push({zone:'pool',level:0,y:14.4,finish:'metal',step:1.9,poly:[...deck.slice(0,6),[109.6,24.1],[121.3,24.1],[121.3,58],[37.35,58]]});
+// From the street windows one sees the underside of Level 2 stand out.
+ceilings.push({level:1,zone:'hall',y:L2-SLAB[2]+.03,step:3,paint:0xb9b8b3,poly:[corner,bend,front(99.9),[99.9,7.6],[74.3,7.6],[74.3,6.7],[37.8,6.7],[37.8,8.9],[-4.04,8.9]]});
 const sky=[3.8,12.8,21.6].map(c=>pane(c,2.6,.9,9.4,{span:2,mull:1.3,bars:[3.1,5.3,7.4]}));
 // Basketball courts, 84 by 50 feet, in a field of red. Centers of their middle.
 export const courts=[{level:1,v:40.96,at:[10.27,27.92]},{level:3,v:41.03,at:[10.2,27.88]},{level:3,v:41.03,at:[56.97,74.65,92.33,109.98]}];
 const court=(u,v)=>rect(u-7.62,v-12.8,u+7.62,v+12.8);
 function maple(level,zone,names,poly,groups,holes=[]){
-  const red=groups.map(({v,at})=>rect(at[0]-8.85,v-14.4,at.at(-1)+8.85,v+14.4)),o={level,zone,finish:'maple',slab:.02};
+  const red=groups.map(({v,at})=>rect(at[0]-8.85,v-14.4,at.at(-1)+8.85,v+14.4)),o={level,zone,finish:'maple',slab:.02,step:1.75};
   floors.push({...o,area:names[0],poly,holes:[...red,...holes]});
   groups.forEach(({v,at},i)=>{
     floors.push({...o,area:names[i],poly:red[i],holes:at.map(u=>court(u,v)),paint:STAIN},...at.map(u=>({...o,area:names[i],poly:court(u,v)})))
@@ -177,8 +179,8 @@ const outer=[gap[1],gap[0],front(36.5),bend,[60.67,1.12],[60.67,2],[121.3,5.96],
 room({level:4,zone:'track',area:'Level 4 track',poly:outer,holes:[[...over.slice(1,-1),[48.2,53.87],...core.slice().reverse()],upper],slab:SLAB[4],finish:'track',paint:GRAY,
   h:top,look:white,ceiling:{h:top,finish:'metal',step:1.9,holes:[[...over.slice(1,-1),[48.2,53.87],...core.slice().reverse()]]},
   sides:[[2,8,{open:[pane(null,10.7,.35,5),{span:1,...pane(null,12.6,.35,5)},{span:3,...pane(null,60,.35,5)},{span:4,...pane(null,51.4,.35,5)},{span:5,...pane(82.5,74,.35,5)}]}],
-    [10,11],[12,13],[13,14,{open:[toElevation,pane(7.1,3.3,.3,3),pane(13.4,3,.3,3)]}]]});
-walls.push({zone:'track',level:4,h:top,front:false,paint:COAL,path:[[117.53,24.7],...core,[48.2,53.87]],open:[{span:5,at:75-61.3,w:2.2,y1:2.7}]});
+    [10,11],[12,13],[13,14,{open:[toElevation,pane(7.1,3.3,.3,3)]}]]});
+walls.push({zone:'track',level:4,h:top,front:false,paint:COAL,step:1.7,path:[[117.53,24.7],...core,[48.2,53.87]],open:[{span:5,at:75-61.3,w:2.2,y1:2.7}]});
 const glassy=v=>[{c:11.3,w:1,y1:2.3},{c:10.25,w:1,...glass(.02,2.9,{bars:[],mull:2})},{c:12,w:.3,...glass(.02,2.9,{bars:[],mull:2})}].filter(o=>o.c<v);
 room({level:4,zone:'racket',area:'Racquetball',poly:rect(60.05,9,62.55,12.2),finish:'maple',h:3,look:white,ceiling:{h:3},
   sides:[[0,1,{open:[{...toRacket,lining:false}]}],[1,4,{open:glassy(13).flatMap(o=>[o,{span:2,...o}])}]]});
@@ -259,7 +261,7 @@ for(const y of [3.9,L2+3.9,L3+4.1])lamps.push({zone:'stair',level:1,y:y-.02,u:34
 rows(3,'spark',3.98,[93.5,115.5,8],[17.5,23.3,3],{...strip,w:1.6},{poly:floors.find(f=>f.zone==='spark').poly});
 rows(3,'balance',3.98,[82.5,100.5,6],[4.9,9.6,3],{...strip,w:1.6},{poly:floors.find(f=>f.zone==='balance').poly});
 rows(3,'courts3',9.2,[3.5,34.5,6],[31,55.5,5],{...bay,power:7.5,up:1.6});rows(3,'courts3',9.2,[50.6,115,12],[27.3,51.3,5],{...bay,power:7.5,up:1.6});
-rows(3,'courts3',LOW-.02,[3,119.5,18],[26.4,26.4,1],{...strip,w:1.4},{holes:[over]});rows(3,'courts3',LOW-.02,[39,119.5,12],[56.4,56.4,1],{...strip,w:1.4});rows(3,'courts3',LOW-.02,[119.4,119.4,1],[30,52,5],{...strip,w:1.4});
+rows(3,'courts3',LOW-.02,[3,119.5,18],[26.4,26.4,1],{...strip,w:1.4},{holes:[over]});rows(3,'courts3',LOW-.02,[39,119.5,12],[56.4,56.4,1],{...strip,w:1.4});rows(3,'courts3',LOW-.02,[40.2,44.6,2],[28.3,28.3,1],{...strip,w:1.6});rows(3,'courts3',LOW-.02,[119.4,119.4,1],[30,52,5],{...strip,w:1.4});
 rows(4,'track',4.5,[40.5,116,12],[4.1,4.1,1],{...bay,power:13,up:.8,w:.4,d:.4},{slant:.04});rows(4,'track',4.5,[40.5,116,12],[55.9,55.9,1],{...bay,power:13,up:.8,w:.4,d:.4});
 for(const u of [39.3,119.4])rows(4,'track',4.5,[u,u,1],[11,51,8],{...bay,power:13,up:.8,w:.4,d:.4});rows(4,'track',4.5,[30,34,2],[8,26,4],{...bay,power:11,up:.8,w:.4,d:.4},{holes:[upper]});
 rows(4,'racket',5.28,[50,57.6,3],[10.9,13.4,2],{...strip,w:1.2,power:5});rows(4,'racket',5.28,[65,72.6,3],[10.9,13.4,2],{...strip,w:1.2,power:5});rows(4,'racket',2.98,[61.3,61.3,1],[10.6,10.6,1],{kind:'panel'});
@@ -275,6 +277,8 @@ export const plan={
   floors,ceilings,walls,stairs,rails,columns,lamps,
   elevators:[{u:29.79,v:14.55,yaw:180}],
   light:{lamp:1,day:1.3},
+  // Seen out of a street window and back in through one higher up.
+  apart:{lobby:['courts3','elevation','strength','track'],fitness:['courts3','elevation','strength','track','balance','ride'],hall:['courts3','elevation','track','ride'],cardio:['courts3','elevation','track']},
   // Dayton Street with its halls to the north, East Campus Mall to the west,
   // the Kohl Center lawn to the south. Shapes only, no real fronts.
   outlook:{y:-.8,ground:0x74904f,

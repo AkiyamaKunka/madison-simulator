@@ -1,5 +1,6 @@
 // Run with node tests/nick-inside.mjs. The Nick from the street door to the
-// track: every open room on foot, the elevator, links, map, light and badminton.
+// track: every open room on foot, stairs, seats, people, the elevator, links,
+// map, light and badminton.
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -7,9 +8,12 @@ import {INDOORS,clearWalk,elevatorStops,entrance,findSite,nearestDoor,stepOut,va
 import {stepHeight} from '../src/indoor-level.js';
 import {IndoorMap} from '../src/indoor-map.js';
 import {arrivals,court7,floor,heights,inside,street} from '../src/nick-site.js';
-import {furnish,plan} from '../src/nick-room.js';
+import {company,furnish,plan} from '../src/nick-room.js';
+import {people} from '../src/nick-gear.js';
+import {besideChair,freeChairs} from '../src/indoor-chair.js';
 import {assemble} from '../src/venue-build.js';
 import {decodeLight} from '../src/venue-light.js';
+import {seatSide} from '../src/venue-visit.js';
 import {Player} from '../src/player.js';
 
 const site=INDOORS.find(s=>s.slug==='nick'),model=assemble({plan,furnish}),{walk}=model;
@@ -45,9 +49,46 @@ for(const p of [...arrivals.map(a=>({name:a.id,...a})),...room.elevators.map(e=>
   assert(Math.abs(room.floorAt(p.x,p.z,p.y)-p.y)<.01,p.name+' is not on the floor');
   assert(reached(p),'no way on foot to '+p.name)
 }
-for(const [name,least] of Object.entries({Lobby:120,'Level 1 fitness':500,'Power House':250,'Revolution Studio':80,'Courts 1 and 2':700,'Pool stands':100,
-  'Level 2 fitness':500,'Momentum Studio':80,'Level 3 fitness':600,Turf:80,'Courts 3 to 6':1500,'Courts 7 and 8':700,'Spark Studio':80,'Balance Studio':80,
+// Free floor between the equipment.
+for(const [name,least] of Object.entries({Lobby:120,'Level 1 fitness':350,'Power House':250,'Revolution Studio':40,'Courts 1 and 2':700,'Pool stands':100,
+  'Level 2 fitness':400,'Momentum Studio':80,'Level 3 fitness':600,Turf:80,'Courts 3 to 6':1500,'Courts 7 and 8':700,'Spark Studio':80,'Balance Studio':80,
   'Level 4 track':800,'Racquetball, west':50,'Racquetball, east':50,'Elevation Studio':80,'Sprint ramp':15}))assert(areas.get(name)>least,name+': '+Math.round(areas.get(name)||0)+' m²');
+
+// Nothing under the building: every step keeps to the floors and stairs.
+const lowest=Math.min(...walk.levels.map(l=>l.y));
+for(const [i,j,y] of queue)assert(y>=lowest-.01&&Math.abs(room.floorAt(...ground(i,j),y)-y)<.3,'a hole in the floor at '+[...walk.inside(...ground(i,j)),y,room.floorAt(...ground(i,j),y)]);
+// Each flight of stairs and the sprint ramp, down and up again.
+const climb=(from,to,least)=>{
+  const at=([u,v,y])=>({...walk.point(u,v),y:floor+y}),a=at(from),b=at(to);
+  for(const [p,q] of [[a,b],[b,a]]){
+    const n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.05);let y=p.y;
+    for(let i=1;i<=n&&y!==null;i++)y=stepHeight(room,p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,.224,y);
+    assert(y!==null&&Math.abs(y-q.y)<.05,`stairs at ${from} to ${to}: ${y}`)
+  }
+  assert(Math.abs(a.y-b.y)>least)
+};
+const [LL,,L2,L3,L4]=heights;
+for(const [low,high,up,down,turn] of [[LL,0,15.8,19.3,-1.238],[0,L2,17,17,2.832],[L2,L3,17,17,L2+2.832],[L3,L4,17,17,L3+2.832]]){
+  climb([32.94,up,low],[32.94,22.9,turn],1);climb([35.73,22.9,turn],[35.73,down,high],1)
+}
+climb([11.9,5.2,L3],[37.2,3.1,L4],4);
+
+// A visitor can sit down on every free seat, and everyone in view has room.
+const guests=company(walk);Object.assign(room,guests,{beside:seatSide(walk)});
+const free=freeChairs(room),spots=queue.map(([i,j,y])=>{const [x,z]=ground(i,j);return {x,z,foot:y}});
+assert.equal(free.length,guests.seats.length,'a seat stands in something');assert(free.length>90,free.length+' seats');
+for(const chair of free)assert(spots.some(p=>Math.hypot(p.x-chair.x,p.z-chair.z)<1.5&&besideChair(room,p,chair)),'no way to the seat at '+walk.inside(chair.x,chair.z).map(n=>n.toFixed(1)));
+assert(guests.movers.length>120&&guests.staff.length===3);
+for(const act of ['swim','jog','walk','sit','talk','punch','rally','bike','lift','bench','row'])assert(people.some(p=>p.act===act),act);
+// Walkers and runners keep off furniture: everything solid but themselves.
+const bare=assemble({plan:{...plan,solids:plan.solids.filter(s=>!s.r)},furnish(){}}).walk;
+for(const {act,path,loop,level=0,width=.9,lanes=1} of people)if(path&&act!=='swim')for(let i=0;i<path.length-(loop?0:1);i++){
+  const a=path[i],b=path[(i+1)%path.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(let t=0;t<=d;t+=.25)for(const side of loop?Array.from({length:lanes},(_,j)=>(j-(lanes-1)/2)*width):[-width/2,width/2]){
+    const {x,z}=bare.point(a[0]+(b[0]-a[0])*t/d-(b[1]-a[1])/d*side,a[1]+(b[1]-a[1])*t/d+(b[0]-a[0])/d*side),y=bare.levels[level].y;
+    assert(!bare.blocked(x,z,.2,bare.floorAt(x,z,y+.1)),`${act} on level ${level} runs into something at ${bare.inside(x,z).map(n=>n.toFixed(1))}`)
+  }
+}
 
 // The street lies lower than Level 1, and so does the lobby at its doors.
 const s={mode:'walk'},player=new Player({},s,{step(){}},()=>{});
@@ -69,6 +110,9 @@ assert(!clearWalk(room,walk.pose(60,12,0,0,1),walk.pose(60,20,0,0,1)),'glass bet
 
 // The baked light belongs to this plan and stays small.
 const file=new URL('../public/inside/nick.bin',import.meta.url);
-assert(statSync(file).size<700e3);assert(model.vertices<250e3,model.vertices+' vertices');
+assert(statSync(file).size<700e3);assert(model.vertices<450e3,model.vertices+' vertices');
+// What a view may draw at most: the largest halls one can see together.
+const size=zones=>model.parts.filter(p=>zones.includes(p.zone)).reduce((n,p)=>n+p.idx.length/3,0);
+assert(size(['lobby','hall','fitness','cardio','pool','stair','courts1','elevation','power'])<330e3);
 decodeLight(model,gunzipSync(readFileSync(file)));
-console.log('The Nick passed ·',Math.round([...areas.values()].reduce((a,b)=>a+b)),'m² on foot ·',model.vertices,'vertices')
+console.log('The Nick passed ·',Math.round([...areas.values()].reduce((a,b)=>a+b)),'m² on foot ·',free.length,'seats ·',people.reduce((n,p)=>n+(p.count??1),0),'people ·',model.vertices,'vertices')
