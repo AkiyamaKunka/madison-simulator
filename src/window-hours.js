@@ -8,7 +8,8 @@ import {BAKED_SUN} from './climate.js';
 const vec=v=>v.join(',');
 const {morning,afternoon}=BAKED_SUN;
 // Sky light by the baked share of visible sky. Fitted to a second bake with
-// dark windows: the mean error falls from 51 to 12 of 255.
+// dark windows: where the sky is seen, the error (RMS) falls from 50 to
+// 10 of 255.
 const SKY=[4.73,5.32,5.98],FALL=.909;
 
 // The same uniform objects as outdoors, so they never need a copy.
@@ -32,12 +33,15 @@ vec3 hourAmbient(vec3 light,float sky){
   // What is left is the light of the lamps. Where the sky was most of it,
   // the baked color is too coarse.
   float gone=climate.y*dot(day,vec3(.333))/max(.001,dot(light,vec3(.333)));
-  return mix(rest,dot(rest,vec3(.3,.6,.1))*vec3(1.04,1.,.93),.85*smoothstep(.15,.7,gone));
+  float lamps=max(dot(rest,vec3(.3,.6,.1)),min(dot(light,vec3(.3,.6,.1)),.19*climate.y));
+  return mix(rest,lamps*vec3(1.04,1.,.93),.93*smoothstep(.15,.7,gone));
 }
-// Windows in a reflection: bright and bluish, or bright and below the lamps.
+// Windows in a reflection are bright and bluish, and dark at night. Desks
+// and floors below the lamps lose the light that came from outside.
 vec3 hourReflection(vec3 c,float up){
-  float window=max(smoothstep(.04,.18,(c.b-c.r)/max(c.b,.01)),1.-smoothstep(.0,.12,up));
-  return c*(1.-.96*climate.y*window*smoothstep(.2,.95,c.g));
+  float below=1.-smoothstep(-.05,.1,up);
+  float window=smoothstep(.04,.18,(c.b-c.r)/max(c.b,.01));
+  return c*mix(1.,min(1.,mix(.05,.3,below)/max(c.g,.001)),climate.y*max(window,below));
 }
 float hourHash(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -92,11 +96,13 @@ fn hourAmbient(light:vec3f,sky:f32)->vec3f{
   let day=min(light*.92,vec3f(${vec(SKY)})*pow(max(sky,0.),${FALL}));
   let rest=light-hourNight()*day;
   let gone=hourNight()*dot(day,vec3f(.333))/max(.001,dot(light,vec3f(.333)));
-  return mix(rest,dot(rest,vec3f(.3,.6,.1))*vec3f(1.04,1.,.93),.85*smoothstep(.15,.7,gone));
+  let lamps=max(dot(rest,vec3f(.3,.6,.1)),min(dot(light,vec3f(.3,.6,.1)),.19*hourNight()));
+  return mix(rest,lamps*vec3f(1.04,1.,.93),.93*smoothstep(.15,.7,gone));
 }
 fn hourReflection(c:vec3f,up:f32)->vec3f{
-  let window=max(smoothstep(.04,.18,(c.b-c.r)/max(c.b,.01)),1.-smoothstep(0.,.12,up));
-  return c*(1.-.96*hourNight()*window*smoothstep(.2,.95,c.g));
+  let below=1.-smoothstep(-.05,.1,up);
+  let window=smoothstep(.04,.18,(c.b-c.r)/max(c.b,.01));
+  return c*mix(1.,min(1.,mix(.05,.3,below)/max(c.g,.001)),hourNight()*max(window,below));
 }
 fn hourHash(p:vec2f)->f32{
   var v=fract(p.xyx*vec3f(.1031,.1030,.0973));

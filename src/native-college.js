@@ -2,7 +2,7 @@ import {frameWGSL} from './native-shader.js';
 import {roomProbeWGSL,upperWGSL} from './native-indoor.js';
 import {hoursWGSL} from './window-hours.js';
 import {vertexBuffers} from './native-mesh.js';
-import {origin,angle,floor} from './college-plan.js';
+import {origin,angle,floor,height} from './college-plan.js';
 import {storey,ceiling} from './college-upper-plan.js';
 
 // The finishes of College Library, line by line as in college-material.js.
@@ -64,7 +64,7 @@ fn sat(x:f32)->f32{return clamp(x,0.,1.);}
 fn luma(v:vec3f)->f32{return dot(v,vec3f(.23,.71,.06));}
 fn square(v:vec3f)->vec3f{return v*v;}
 fn upstairs()->bool{return obj.extra.y>.5;}
-fn drop()->f32{return select(0.,${(3.181-ceiling).toFixed(3)},upstairs());}
+fn drop()->f32{return select(0.,${(height-ceiling).toFixed(3)},upstairs());}
 fn lateDay()->f32{return obj.extra.x*(1.-hourNight());}
 fn eye()->vec3f{
   let p=frame.eyeTime.xyz-vec3f(${origin.x.toFixed(6)},${floor.toFixed(6)}+select(0.,${storey.toFixed(6)},upstairs()),${origin.z.toFixed(6)});
@@ -129,8 +129,13 @@ fn coatAt(k:i32,tint:vec3f,st:vec2f,p:vec3f,n:vec3f)->Surface{
     var sand=swatch(uv*1.841,vec2f(1.,0.));
     if(upper){sand=.46*sand+.62*swatch(uv*2.73+.37,vec2f(3.,0.));}
     let d=nearEdge(toEdge(t)*size);
-    let seam=edge(d,.0041,.00191+aa)*lineCoverage(aa,.0041);
-    let rim=edge(d,.0079,.00264+aa)*lineCoverage(aa,.006);
+    var seam=edge(d,.0041,.00191+aa)*lineCoverage(aa,.0041);
+    var rim=edge(d,.0079,.00264+aa)*lineCoverage(aa,.006);
+    if(!upper){
+      let away=smoothstep(.0008,.0026,aa);
+      seam=mix(seam,edge(d,.0041,.00191+aa)*lineCoverage(aa,.0095),away);
+      rim*=1.-away;
+    }
     rgb*=1.009+.054*shaderNoise(floor(t))+.61*sand;
     rgb*=1.-.109*rim;
     rgb=mix(rgb,vec3f(.88,.835,.742)*(1.+.219*sand),.74*seam);
@@ -145,7 +150,7 @@ fn coatAt(k:i32,tint:vec3f,st:vec2f,p:vec3f,n:vec3f)->Surface{
     let d=nearEdge(toEdge(t*turn)*(.3048/turn));
     let aa=aaSpan(p.xz);
     let w=select(.00123,.0023,brick);
-    let joint=edge(d,w,.0011+aa)*lineCoverage(aa,w);
+    let joint=edge(d,w,.0011+aa)*lineCoverage(aa,select(w,.0041,brick));
     let rim=edge(d,w+.00188,.0016+aa)*lineCoverage(aa,w+.0018);
     let index=shaderNoise(id*2.+floor(fract(t)*turn));
     let scuff=swatch(p.xz*vec2f(.687,.52),vec2f(1.,0.));
@@ -429,7 +434,7 @@ fn sheer(i:Vary,k:i32,n:vec3f,v:vec3f)->vec4f{
   var view=vec2f(.2,.78);
   if(outer){
     // After dark a window is a mirror. What is bright inside covers the view.
-    let mirror=displayRGB(bounce*(.075+.7*fresnel));
+    let mirror=displayRGB(mix(vec3f(luma(bounce)),bounce,.35)*(.075+.7*fresnel));
     let cover=clamp(luma(mirror),.16,.92);
     color=mix(color,min(mirror/cover,vec3f(1.)),hourNight());
     alpha=mix(alpha,cover,hourNight());

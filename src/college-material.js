@@ -242,6 +242,13 @@ Surface coatAt(int k,vec3 rgb,vec3 p,vec3 n){
     float d=nearEdge(toEdge(t)*size);
     float seam=edge(d,.0041,.00191+aa)*lineCoverage(aa,.0041);
     float rim=edge(d,.0079,.00264+aa)*lineCoverage(aa,.006);
+    #ifndef HCW_UPPER
+    // These blocks are pale. From a few steps away the dark rim would
+    // cancel the light joint and leave a plain wall.
+    float away=smoothstep(.0008,.0026,aa);
+    seam=mix(seam,edge(d,.0041,.00191+aa)*lineCoverage(aa,.0095),away);
+    rim*=1.-away;
+    #endif
     rgb*=1.009+.054*id+.61*sand;
     rgb*=1.-.109*rim;
     rgb=mix(rgb,vec3(.88,.835,.742)*(1.+.219*sand),.74*seam);
@@ -257,7 +264,7 @@ Surface coatAt(int k,vec3 rgb,vec3 p,vec3 n){
     if(!brick)turn=vec2(1.);
     float d=nearEdge(toEdge(t*turn)*(.3048/turn));
     float aa=aaSpan(p.xz),w=brick?.0023:.00123;
-    float joint=edge(d,w,.0011+aa)*lineCoverage(aa,w);
+    float joint=edge(d,w,.0011+aa)*lineCoverage(aa,brick?.0041:w);
     float rim=edge(d,w+.00188,.0016+aa)*lineCoverage(aa,w+.0018);
     float index=shaderNoise(id*2.+floor(fract(t)*turn));
     vec3 scuff=swatch(p.xz*vec2(.687,.52),vec2(1,0));
@@ -668,7 +675,8 @@ void main(){
   film=clamp(film,vec3(0.),vec3(1.));
   if(outer){
     // After dark a window is a mirror. What is bright inside covers the view.
-    vec3 mirror=displayRGB(bounce*(.075+.7*fresnel));
+    // The glass is gray itself, so colors fade in it.
+    vec3 mirror=displayRGB(mix(vec3(luma(bounce)),bounce,.35)*(.075+.7*fresnel));
     float cover=clamp(luma(mirror),.16,.92);
     film=mix(film,min(mirror/cover,vec3(1.)),climate.y);
     alpha=mix(alpha,cover,climate.y);

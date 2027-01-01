@@ -1,5 +1,6 @@
 import * as gym from './redgym-plan.js';
 import * as union from './rathskeller-plan.js';
+import {height} from './college-plan.js';
 import {ceiling} from './college-upper-plan.js';
 
 const roomAxes=({angle,origin,floor})=>
@@ -50,7 +51,7 @@ fn roomBox(room:i32,p:vec3f)->RoomBox{
 // lobby, the corridor, the seats by the lake, the Media Lab and two stairs.
 // Its heights count from its own floor.
 fn upperBox(p:vec3f)->RoomBox{
-  let top=${ceiling.toFixed(3)};
+  let top=${(3.181-height+ceiling).toFixed(3)};
   if(p.z>23.&&abs(p.x)<15.){
     if(p.x<0.){return RoomBox(vec3f(-9.95,.1,28.),vec3f(-14.55,-4.16,23.55),vec3f(-5.07,7.06,32.46),vec2f(1.,3.));}
     return RoomBox(vec3f(10.35,.1,28.),vec3f(5.47,-4.16,23.55),vec3f(14.95,7.06,32.46),vec2f(2.,3.));
