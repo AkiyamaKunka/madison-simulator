@@ -12,6 +12,7 @@ Add new entries under **[Unreleased]** as part of your pull request.
 - **Lake Mendota night fireworks:** GPU-accelerated instanced fireworks over Lake Mendota visible at night from Memorial Union Terrace and across campus (WebGPU HDR + bloom and WebGL 2 parity), featuring rising rockets, multi-color chrysanthemum/willow/ring/brocade/palm shells, rippled water reflections, and spatial synthesized boom/crackle audio.
 - `CHANGELOG.md` and coding-agent self-update instructions in `AGENTS.md`.
 - **Badminton at the Nick (#220):** Play the computer, a friend on the same device or a practice feeder on Court 7. Start from the Dayton Street doors, the map or the Games menu.
+- **Inside the Bakke (#458):** Walk in from Observatory Drive and see all four floors: the lobby and its gates, the ice rink, eight courts, the weights, the pool, the white stair, Halo, Orbit, the climbing wall and the running track above the lake. The map finds it by name, or by what you can do there.
 
 ### Changed
 - **Live Madison clock default:** Time of day now defaults to live Madison time (`Auto`) so visitors immediately experience current campus daylight or night fireworks.

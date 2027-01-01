@@ -3,16 +3,16 @@ import {
   GraduationCap, Palette, Users, Hospital, Utensils, ShoppingBag, Store,
   IceCreamBowl, Pizza, Sandwich, ShoppingBasket, Croissant, CupSoda,
   Soup, CakeSlice, Milk, Beer, ChefHat, Coffee, Check, ArrowUpRight,
-  createElement,
+  Dumbbell, createElement,
 } from 'lucide';
 import {
-  DirectoryIndex, TEACHING, green, nick, destinationGroup, resolveDestination, roomDestination,
+  DirectoryIndex, TEACHING, green, nick, bakke, destinationGroup, resolveDestination, roomDestination,
 } from './destinations.js';
 
 import { campusGames, gamesAt } from './activities.js';
 
 export const directoryIcons={
-  Gamepad2,
+  Gamepad2, Dumbbell,
   GraduationCap, Palette, Users, Hospital, Utensils, ShoppingBag, Store,
   IceCreamBowl, Pizza, Sandwich, ShoppingBasket, Croissant, CupSoda, Soup,
   CakeSlice, Milk, Beer, ChefHat, Coffee, MapPin,
@@ -135,7 +135,7 @@ export class AtlasDirectory {
     this.atlas.action('group-food').hidden=!extras.length;
     if (!extras.length&&this.group==='food') this.group='places';
     this.atlas.action('group-games').hidden=!this.atlas.onGame;
-    this.sites=[...TEACHING,green,nick,...extras];
+    this.sites=[...TEACHING,green,nick,bakke,...extras];
     this.show();
   }
 
@@ -217,7 +217,7 @@ export class AtlasDirectory {
         this.matches=new Set(this.rows.map(r=>r.place.id));
         status=count(this.rows.length,'game')+' · Choose a location';
       } else if (group==='academic') {
-        const buildings=this.classrooms?classroomBuildings:TEACHING;
+        const buildings=this.classrooms?classroomBuildings:[...TEACHING,bakke];
         this.rows=buildings.map(place=>({place}));
         status=this.classrooms ? rooms+' rooms · '+terms : count(buildings.length,'building');
         this.matches=new Set(buildings.map(p=>p.id));
