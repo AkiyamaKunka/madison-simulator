@@ -453,8 +453,45 @@ function skate(a,e,w,t,{run=0,speed=3,pace=3}){
   fist(a,.5)
 }
 
-const acts={treadmill,bike,elliptical,row,step,lift,bench,stretch,shoot,swim,skate,sit};
-export const ACTS=['walk','jog','skate','swim','treadmill','bike','elliptical','row','step','lift','bench','stretch','shoot','sit','talk'];
+// Left, right, and a breath, at a bag .75 m ahead. The back heel turns in.
+function punch(a,e,w,t,o){
+  const T=2.3*(o.calm?1.8:1),k=((t+o.seed*.61)%T)/T,hit=(n,l=.13)=>Math.sin(PI*clamp((k-n)/l))**2;
+  const jab=hit(.06)+hit(.36),cross=hit(.19,.15),sway=Math.sin(k*TAU*2);
+  torso(a,.02*sway,.925+.012*sway,.02+.05*cross,.14+.06*(jab+cross),-.42+.3*jab*-.3+.62*cross,0,.3);
+  head(a,.1,.3-.4*cross);
+  leg(a,1,v(.13,.083,.2),0,.15,0);leg(a,0,onSole(-.15,0,-.24,.35+.25*cross,.1),.35+.25*cross,-.55+.35*cross,0);
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],go=i?jab:cross,S=shoulderPoint(a,side,a.style,0);
+    const guard=v(side*.1,1.38,S.z+.24),out=v(side*.03,1.33,Math.min(.5,S.z+.56)),p=guard.lerp(out,go);
+    arm(a,i,p,v(side*.5,-1,-.1),palm(side,v(0,mix(.75,.05,go),1),v(-side*mix(1,.15,go),-go,0)))
+  }
+  fist(a,1)
+}
+
+// Racquetball: two players side by side take turns. `front` is the way to the
+// wall, `other` where the partner stands, seen from here, and `lead` is .5 for
+// the one who hits second. Only the first one brings the ball.
+const RALLY=3.1,SWING=[[-.5,-.2,1.06,.34,.5,.8,.35,0],[-.2,-.46,1.28,-.2,-.35,.9,-.45,-.75],[-.07,-.5,1.02,-.02,-.8,.45,-.4,-.4],[0,-.44,.86,.26,-.96,-.1,.25,.1],[.09,.05,1.02,.44,.5,.25,.8,.5],[.22,.1,1.2,.34,.7,.7,.1,.45],[.5,-.2,1.06,.34,.5,.8,.35,0]];
+function rally(a,e,w,t,o){
+  const T=RALLY*(o.calm?1.7:1),k=(t/T+(o.lead??0))%1,p=k>.5?k-1:k;
+  let n=1;while(SWING[n][0]<p)n++;
+  const A=SWING[n-1],B=SWING[n],u=ease((p-A[0])/(B[0]-A[0])),at=j=>mix(A[j],B[j],u),low=up(-.25,-.03,p)*(1-up(.05,.3,p)),bob=.012*Math.sin(t*9);
+  torso(a,-.05*low,.9-.09*low+bob,-.02,.22+.16*low,at(7),0,.3);head(a,.02,-.5*at(7));
+  leg(a,0,v(-.2-.12*low,.083,.08+.1*low),0,-.25);leg(a,1,v(.22,.083,-.1),0,.25);
+  const wrist=v(at(1),at(2),at(3)),d=v(at(4),at(5),at(6)).normalize(),hand=palm(-1,d.clone().add(v(0,-.2,.5)),v(.2,0,1));
+  arm(a,0,wrist,v(-.5,-1,-.3),hand);arm(a,1,v(.3,1.05,.3),v(.7,-1,-.2));fist(a,.95,.3);
+  const face=v(0,0,1).addScaledVector(d,-d.z).normalize();
+  (e.racquet??=new M()).makeBasis(v(0,0,0).crossVectors(d,face),d,face).setPosition(holding(hand,-1,wrist,-.02,-.05));
+  e.pellet=null;
+  if(o.lead)return;
+  const mine=v(-.85,.72,.42),yours=mine.clone().add(v(o.other[0],0,o.other[1])),[from,to]=k<.5?[mine,yours]:[yours,mine],f=k*2%1,wall=v((from.x+to.x)/2,1.5,o.front-.05);
+  const go=.24,bounce=.66,q=(f-go)/(1-go),s=(q-bounce)/(1-bounce);
+  e.pellet=f<go?from.clone().lerp(wall,f/go):wall.clone().lerp(to,q);
+  if(f>=go)e.pellet.y=q<bounce?mix(wall.y,.035,(q/bounce)**1.7):.035+(to.y-.035)*s+1.5*s*(1-s)
+}
+
+const acts={punch,rally,treadmill,bike,elliptical,row,step,lift,bench,stretch,shoot,swim,skate,sit};
+export const ACTS=['walk','jog','skate','swim','treadmill','bike','elliptical','row','step','lift','bench','stretch','shoot','sit','punch','rally','talk'];
 
 /** Poses one figure at `t`. `o` holds the entry of the plain list. */
 export function perform(a,e,w,t,o){

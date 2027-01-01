@@ -158,7 +158,7 @@ export class VenuePeople extends IndoorPeople{
     this.settings=settings;
     this.movers=cast(room,room.movers||[]);
     this.ground={floor:(x,z)=>this.here.track&&this.here.o.act!=='swim'?ground(this.room,{x,z,foot:this.here.y}):this.here.y};
-    this.props=new Props();
+    this.props=new Props(room.scene,CROWD);
     this.feet=new IndoorShadows(room.scene,CROWD+6)
   }
   // Where someone is by the clock, less what a visitor in the way cost them.
@@ -241,7 +241,7 @@ export class VenuePeople extends IndoorPeople{
     const rank=e=>e.d-(e.fade>.5?.7:0);
     near.sort((a,b)=>rank(a)-rank(b)||a.id-b.id);
     const spare=Math.max(0,CROWD-this.cast.filter(e=>e.actor?.mesh.visible).length);
-    feet.count=0;
+    feet.count=0;this.props.clear();
     near.forEach((e,i)=>{
       let a=e.actor;
       const beside=Math.hypot(e.x-eye.x,e.z-eye.z)+Math.max(0,Math.abs(e.y-foot)-1)*4;
@@ -272,10 +272,10 @@ export class VenuePeople extends IndoorPeople{
         a.visitor?.update(a);
         e.last=time
       }
-      if(a.gear)for(const list of Object.values(a.gear))for(const m of list)m.visible=fade>.5;
+      if(a.gear&&fade>.5)this.props.show(a);
       if(e.o.act!=='swim')this.ink(e,a)
     });
-    feet.flush()
+    feet.flush();this.props.flush()
   }
   // Soft contact under the body and both feet, lighter as a foot lifts.
   ink(e,a){

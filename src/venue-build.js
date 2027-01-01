@@ -4,7 +4,7 @@
 // needs the same vertices in the same order: no canvas and no random numbers.
 import {Color} from 'three';
 import {FINISHES,SHEET} from './venue-finish.js';
-import {VenuePlan,bounds,covers,spans} from './venue-plan.js';
+import {VenuePlan,bounds,covers,spans,within} from './venue-plan.js';
 
 const RAD=Math.PI/180,STEP=.95,none=[];
 // Cuts along one side: required marks, a finer grid beside them, then the rest.
@@ -198,11 +198,16 @@ export class VenueBuilder{
   // drawSigns: text, sub, bg, fg, font, draw(c,w,h). yaw is where it faces.
   sign(x,y,z,w,h,yaw,options){
     const k=Math.min(options.px||300,1000/w),pw=Math.ceil(w*k),ph=Math.ceil(h*k),s=this.shelf;
-    if(s.x+pw+8>SHEET){s.x=0;s.y+=s.h+8;s.h=0}
-    const at=[s.x+4,s.y+4,pw,ph];
-    s.x+=pw+8;s.h=Math.max(s.h,ph);
-    if(s.y+ph+8>SHEET)throw Error('The sign sheet is full.');
-    this.signs.push({...options,at});
+    // Equal signs, such as those of restrooms, share one place on the sheet.
+    const name=options.draw?null:JSON.stringify([options,pw,ph]);
+    let at=this.signs.find(q=>name&&q.name===name)?.at;
+    if(!at){
+      if(s.x+pw+8>SHEET){s.x=0;s.y+=s.h+8;s.h=0}
+      at=[s.x+4,s.y+4,pw,ph];
+      s.x+=pw+8;s.h=Math.max(s.h,ph);
+      if(s.y+ph+8>SHEET)throw Error('The sign sheet is full.');
+      this.signs.push({...options,name,at})
+    }
     const r=yaw*RAD,a=[-Math.cos(r),0,-Math.sin(r)],p=along([x,y-h/2,z],a,-w/2,a,0);
     this.face('signs',null,p,a,[0,1,0],w>1.3?cuts(0,w):[0,w],[0,h],
       {uv:(u,v)=>[(at[0]+pw*u/w)/SHEET,1-(at[1]+ph*(1-v/h))/SHEET]})
@@ -218,8 +223,12 @@ export class VenueBuilder{
         const c=f.ceiling;
         this.sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{poly:f.poly,holes:c.holes??f.holes,y:y+c.h,step:c.step},false,inner)
       }
-      // The cut edge of the slab around an opening.
-      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6)
+      // The cut edge of the slab around an opening, where a floor begins there.
+      const starts=(p,q)=>[.1,.3,.5,.7,.9].some(t=>[-.06,.06].every(d=>{
+        const l=Math.hypot(q[0]-p[0],q[1]-p[1]);
+        return within(f.poly,p[0]+(q[0]-p[0])*t-(q[1]-p[1])/l*d,p[1]+(q[1]-p[1])*t+(q[0]-p[0])/l*d)
+      }));
+      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6,false,starts)
     }
     for(const c of plan.ceilings||none)this.at(c.zone).sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{...c,y:top(c)},false);
     for(const w of plan.walls||none)this.wall(w);
@@ -244,10 +253,11 @@ export class VenueBuilder{
     }
     return lines
   }
-  fascia(ring,y,h,paint,out=false){
+  fascia(ring,y,h,paint,out=false,keep){
     const turn=ring.reduce((s,p,i)=>{const q=ring[(i+1)%ring.length];return s+p[0]*q[1]-q[0]*p[1]},0)>0!==out;
     ring.forEach((p,i)=>{
       let q=ring[(i+1)%ring.length];
+      if(keep&&!keep(p,q))return;
       if(!turn)[p,q]=[q,p];
       const l=Math.hypot(q[0]-p[0],q[1]-p[1]),a=[(q[0]-p[0])/l,0,(q[1]-p[1])/l];
       this.face(null,paint,[p[0],y-h,p[1]],a,[0,1,0],cuts(0,l),[0,h])
