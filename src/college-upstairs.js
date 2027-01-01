@@ -38,8 +38,8 @@ export function directory(owned){
   board.position.set(at.x,floor+1.62,at.z);board.rotation.y=Math.PI-angle;
   return board
 }
-// The sign on the doors to the stairs, one picture for all four leaves.
-export const stairSign=owned=>picture(...signSize('stairsTo'),drawBoard,'stairsTo',owned);
+// The sign on the doors to the stairs, one picture for both.
+export const stairSign=owned=>picture(...signSize('stairDoor'),drawBoard,'stairDoor',owned);
 export const stairNumber=(letter,owned)=>picture(...signSize('1200'+letter),drawBoard,'1200'+letter,owned);
 
 // The second floor has three light sheets of its own. All other surfaces

@@ -21,7 +21,9 @@ const signs={
   down:[.78,.52,540,[['Elevator',.05,.07,.05],['2',.05,.185,.05],['You are here',.03,.185,.15],
     ['1',.05,.3,.05],['Exit',.036,.293,.15],['Check Out and Information',.024,.346,.15],['Open Book Café',.024,.394,.15],['Books, computers, group study',.024,.442,.15]]],
   stairsTo:[.167,.5,560,[['STAIRS',.024,.13],['to 2nd &',.0155,.2],['3rd floor',.0155,.232],['ONLY',.0155,.264]]],
-  // Above the stair doors downstairs. Photos show 1200B; A follows the plan.
+  // On and above the stair doors downstairs. Photos of 2026 show both on
+  // the east side. 1200A follows the plan.
+  stairDoor:[.25,.18,1000,[['STAIRS',.035,.08,.108],['to 2nd & 3rd floor ONLY',.014,.142]]],
   '1200A':number('1200A'),'1200B':number('1200B'),
   // The corridor, the stairs and the Media Lab.
   room2250:[1.5,.2,330,[['Room 2250',.13,.1]]],
@@ -37,7 +39,7 @@ export const sheetSize=[1024,1024];
 export const spots={};
 let x=4,y=4,row=0;
 for(const [name,[w,h,k]] of Object.entries(signs)){
-  if(name==='up'||name.startsWith('1200'))continue;
+  if(name==='up'||name==='stairDoor'||name.startsWith('1200'))continue;
   const W=Math.round(w*k),H=Math.round(h*k);
   if(x+W+4>sheetSize[0]){x=4;y+=row+6;row=0}
   spots[name]=[x,y,W,H];x+=W+6;row=Math.max(row,H)
@@ -68,11 +70,14 @@ export function drawSigns(canvas){
 export function drawBoard(canvas,name){
   const board=name==='directory'?'up':name,[w,h,k]=signs[board],W=canvas.width=Math.round(w*k),H=canvas.height=Math.round(h*k);
   const c=canvas.getContext('2d');
-  c.fillStyle=board==='up'?'#24344a':'#525a60';c.fillRect(0,0,W,H);
+  const white=board==='stairDoor';
+  c.fillStyle=board==='up'?'#24344a':white?'#eceae4':'#525a60';c.fillRect(0,0,W,H);
   if(board==='up'){
     c.fillStyle='#c29a5e';c.fillRect(0,0,.012*k,H);
     c.fillStyle='#4d5a6c';c.fillRect(.05*k,.122*k,W-.1*k,1.5);c.fillRect(.05*k,.38*k,W-.1*k,1.5)
   }
-  c.fillStyle='#eeece4';write(c,board,0,0);
+  c.fillStyle=white?'#1c1d1e':'#eeece4';write(c,board,0,0);
+  // Five steps next to the word.
+  if(white)for(let i=0;i<5;i++)c.fillRect((.024+.013*i)*k,(.1-.013*i)*k,.013*k+1,.005*k),c.fillRect((.024+.013*i)*k,(.1-.013*i)*k,.005*k,.013*k);
   return canvas
 }

@@ -88,7 +88,7 @@ function guard(w,points,start=true){
 
 // A steel leaf with a long bar on both sides, drawn from its hinge. The
 // floor-1 doors look the same. `sign` faces whoever comes from the hall.
-export function steelLeaf(m,way,h){
+function steelLeaf(m,way,h){
   const w=leaf-.012,u=way*w*.5;
   m.box(u,h*.5,0,w,h-.018,.045,0x2c3033,mat.gloss);
   for(const s of sides)m.side(0,0,s>0?0:pi,()=>{

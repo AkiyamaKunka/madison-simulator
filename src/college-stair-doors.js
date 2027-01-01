@@ -105,8 +105,10 @@ export class StairDoors{
         mesh.name=j?'Leaf':'Plate';mesh.position.set(hinge,0,z);this.root.add(mesh);
         if(!j){door.plate=mesh;continue}
         mesh.userData.way=way;door.leaves.push(mesh);
+        if(j>1)continue;
+        // Between the hinge and the narrow pane, on the right leaf only.
         const board=new T.Mesh(sign.geometry,sign.material);
-        board.name='Stairs sign';board.position.set(way*(leaf-.007)*.5,1.62,-.055);board.rotation.y=Math.PI;mesh.add(board)
+        board.name='Stairs sign';board.position.set(way*.225,1.62,-.028);board.rotation.y=Math.PI;mesh.add(board)
       }
       const plate=new T.Mesh(numbers[i].geometry,numbers[i].material);
       plate.name='Stairs number';plate.position.set(x,doorHeight+.17,line-.235);plate.rotation.y=Math.PI;plate.scale.setScalar(.72);
