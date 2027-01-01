@@ -69,6 +69,11 @@ export const FINISHES={
     boards(c,r,[512,256],8,[190,130,78],.12,'rgba(60,34,14,.4)');
     for(let i=0;i<8;i++){c.fillStyle='#2b1c12';c.fillRect(i*64+44,0,20,256);c.fillStyle='rgba(255,230,190,.3)';c.fillRect(i*64,0,3,256)}
   }),
+  // Upright oak strips on a light wall.
+  battens:finish([.72,1.44],[.56,.36,.18],[512,256],(c,r)=>{
+    boards(c,r,[512,256],8,[214,170,116],.12,'rgba(90,56,26,.35)');
+    for(let i=0;i<8;i++){c.fillStyle='#8d7454';c.fillRect(i*64+40,0,7,256);c.fillStyle='#e6dfd2';c.fillRect(i*64+47,0,17,256);c.fillStyle='rgba(255,240,214,.35)';c.fillRect(i*64,0,3,256)}
+  }),
   rubber:finish([2,2],[.04,.05,.06],[512,512],(c,r)=>{
     fill(c,'#3b3d42');specks(c,r,2600,['#55585f','#2c2e32','#4b4e55'],1,3);specks(c,r,700,['#8b93a0','#a9adb4','#7d5358'],1,2.6)
   }),
@@ -130,6 +135,9 @@ export const FINISHES={
   },{shine:.26})
 };
 
+// Terrazzo without its shine, for slopes, steps and a second height in a zone.
+FINISHES.stone={...FINISHES.terrazzo,shine:0};
+
 // Court markings as [points, width, closed], with the long side along v.
 // Turn them by swapping the two numbers of a point.
 const box=(w,l)=>[[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]];
@@ -182,7 +190,7 @@ export class Finishes{
     const k=mat+(clear?' clear':'');
     if(!this.made.has(k)){
       const o={vertexColors:true};
-      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,side:DoubleSide});
+      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,side:DoubleSide,forceSinglePass:true});
       else if(mat!=='paint')o.map=clear?this.get(mat).map:this.picture(mat);
       // A polished floor lets a little of the mirrored room through.
       if(clear)Object.assign(o,{transparent:true,opacity:1-FINISHES[mat].shine,depthWrite:false});

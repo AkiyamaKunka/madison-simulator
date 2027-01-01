@@ -2,7 +2,7 @@
 // water and a far skyline, in one mesh. Colors follow the clock, the season and
 // the snow on campus. A building may add a picture, for example one taken in
 // the game from its own windows.
-import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,SphereGeometry,SRGBColorSpace,TextureLoader} from 'three';
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,SRGBColorSpace,TextureLoader,Vector2} from 'three';
 import {indoorTexture} from './indoor-texture.js';
 import {unlit} from './venue-finish.js';
 import {bounds} from './venue-plan.js';
@@ -16,8 +16,8 @@ export class VenueOutlook{
     this.xyz=[];this.idx=[];this.kind=[];this.base=[];
     const y=o.y??-.25,[a,b,c,d]=bounds(plan.floors.flatMap(f=>f.poly)),x=(a+c)/2,z=(b+d)/2;
     this.at=[x,z];
-    this.sky(x,y,z);this.land(o,y,[a-.4,b-.4,c+.4,d+.4]);
-    for(const t of o.trees||[])this.tree(...t,y);
+    this.sky(x,y,z);const sky=this.idx.length;this.land(o,y,[a-.4,b-.4,c+.4,d+.4]);
+    for(const [u,v,h,w] of o.trees||[])this.tree(u,v,h,w,y,!!o.woods);
     for(const s of o.skyline||[])this.skyline(s,y);
     for(const [u,v] of o.lamps||[])this.post(u,v,y);
     const g=new BufferGeometry();
@@ -25,7 +25,7 @@ export class VenueOutlook{
     g.setAttribute('color',new BufferAttribute(new Float32Array(this.xyz.length),3));
     g.setIndex(this.idx);
     this.mesh=new Mesh(g,unlit({vertexColors:true,side:DoubleSide}));
-    this.mesh.frustumCulled=false;this.group.add(this.mesh)
+    this.mesh.frustumCulled=false;this.mesh.userData.sky=sky;this.group.add(this.mesh)
   }
   async load(walk){
     const p=walk.plan.outlook?.picture;
@@ -61,7 +61,10 @@ export class VenueOutlook{
   }
   // Rings of ground around the building, so nothing hides a mirrored room
   // below its floor. areas: {from,to,near,far,color,water} by bearing.
-  land({ground=0x6d8a4c,areas=[]},y,[a,b,c,d]){
+  // yards: polygons of ground where the walls stand back from those rings.
+  land({ground=0x6d8a4c,areas=[],yards=[]},y,[a,b,c,d]){
+    for(const {poly,color=ground} of yards)
+      this.add(GROUND,color,poly.map(([u,v])=>[[u,y,v]]),ShapeUtils.triangulateShape(poly.map(p=>new Vector2(...p)),[]));
     const x=(a+c)/2,z=(b+d)/2,w=(c-a)/2,h=(d-b)/2,n=144,far=[0,3,8,16,28,45,70,110,170,260,420,880];
     const ring=(i,j)=>{
       const t=i/n*2*Math.PI,s=Math.sin(t),k=-Math.cos(t),e=Math.min(w/Math.max(1e-6,Math.abs(s)),h/Math.max(1e-6,Math.abs(k)))+far[j];
@@ -75,15 +78,16 @@ export class VenueOutlook{
         [[ring(i,j),k],[ring(i+1,j),k],[ring(i+1,j+1),k],[ring(i,j+1),k]],[[0,1,2],[0,2,3]])
     }
   }
-  // A crown of a few uneven lumps, lighter on top, on a tapered trunk.
-  tree(u,v,h=11,wide=.36,y=0){
-    const seed=u*3.7+v*1.3,lumps=h>6?5:2,trunk=[],faces=[];
+  // A crown of a few uneven lumps, lighter on top, on a tapered trunk. Woods
+  // (outlook.woods) that stand far off get by with fewer.
+  tree(u,v,h=11,wide=.36,y=0,simple=false){
+    const seed=u*3.7+v*1.3,lumps=h>6?simple?4:5:2,trunk=[],faces=[];
     for(let i=0;i<5;i++)for(const [q,r] of [[0,.022*h],[.62*h,.008*h]])trunk.push([[u+r*Math.cos(i*1.571),y+q,v+r*Math.sin(i*1.571)]]);
     for(let i=0;i<4;i++)faces.push([2*i,2*i+2,2*i+1],[2*i+1,2*i+2,2*i+3]);
     this.add(WALL,0x6b5a4a,trunk,faces);
     for(let i=0;i<lumps;i++){
       const a=i*2.4+seed,r=h*wide*(i?.5+.24*noise(seed+i):.78),e=i?h*wide*.56:0;
-      const s=new SphereGeometry(r,7,5),p=s.attributes.position,points=[],o=[u+e*Math.cos(a),y+h*(i?.5+.26*noise(seed+i*3):.66),v+e*Math.sin(a)];
+      const s=new SphereGeometry(r,...simple?[6,4]:[7,5]),p=s.attributes.position,points=[],o=[u+e*Math.cos(a),y+h*(i?.5+.26*noise(seed+i*3):.66),v+e*Math.sin(a)];
       for(let j=0;j<p.count;j++){
         const [X,Y,Z]=[p.getX(j),p.getY(j),p.getZ(j)],k=.8+.4*noise(Math.round(X*50)+Math.round(Y*70)*3+Math.round(Z*90)*7+seed);
         points.push([[o[0]+X*k,o[1]+Y*k*.86,o[2]+Z*k],(.56+.44*(Y/r+1)/2+.18*(k-1))*(.78+.3*(o[1]+Y-y)/h)])

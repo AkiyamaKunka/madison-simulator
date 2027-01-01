@@ -291,7 +291,7 @@ const TYPES={
     }
   }},
   // u, v is the middle of the rim. back: meters to the wall, or top: height
-  // of the ceiling it hangs from.
+  // of the ceiling it hangs from, reach how far its braces lean back.
   hoop:{solid:()=>[],act:{act:'shoot',out:true},draw(g,o){
     const {frame}=g,Y=FIT.hoop.height,z=-.38,rim=0xd0501f,back=-(o.back??1.5),ring=(i,r,y,n=14)=>[r*Math.sin(i/n*TAU),y,r*Math.cos(i/n*TAU)];
     range(14,i=>g.rod(rim,ring(i,.235,Y),ring(i+1,.235,Y),.011,{n:4}));
@@ -303,7 +303,7 @@ const TYPES={
     if(o.board==='white')g.box(0xdedfdc,0,3.45,z-.016,1.74,.98,.014);else for(const q of [0,.02])g.pane(0,3.45,z-q,1.74,.98);
     g.box(frame,0,2.92,z-.02,1.83,.07,.06);
     if(o.top){
-      for(const s of pair){g.rod(frame,[s*.45,3.0,z-.08],[s*.45,o.top,-1.1],.045,{n:5,long:2});g.rod(frame,[s*.45,3.3,z-.15],[s*.45,o.top,-3.2],.03,{n:4,long:2})}
+      for(const s of pair){g.rod(frame,[s*.45,3.0,z-.08],[s*.45,o.top,-1.1],.045,{n:5,long:2});g.rod(frame,[s*.45,3.3,z-.15],[s*.45,o.top,-(o.reach??3.2)],.03,{n:4,long:2})}
       for(const y of [3.0,3.9])g.rod(frame,[-.45,y,z-.08-.12*(y-3)],[.45,y,z-.08-.12*(y-3)],.035)
     }else{
       for(const s of pair){g.rod(frame,[s*.5,3.1,z-.05],[s*.5,3.1,back],.03);g.rod(frame,[s*.5,3.85,z-.05],[s*.5,3.85,back],.03);g.rod(frame,[s*.5,3.1,back],[s*.5,3.85,z-.05],.02,{n:4})}
@@ -333,7 +333,7 @@ const TYPES={
       for(const a of aisles)if(i<n-1){g.box(C.gray,a,low+u/4,z-t/2+.14,1.1,u/2,.28,{sides:'news+'});g.box(0xe6c34a,a,low+u/2+.002,z-t/2+.27,1.1,.004,.03,{sides:'+'})}
       for(const s of pair)g.box(base,s*(w/2-.01),low/2,z,.02,low,t,{sides:'ew'})
     }
-    g.box(base,0,(H+.3)/2,-D/2+.02,w,H+.3,.03,{sides:'s'});
+    g.box(base,0,(H+.3)/2,-D/2+.02,w,H+.3,.03,{sides:'ns'});
     if(o.rail!==false)for(const s of pair)g.path(C.steel,[[s*(w/2-.04),.1+H*.1,D/2-.1],[s*(w/2-.04),Math.min(H+.35,1.6+H*.1),D/2-.1],[s*(w/2-.04),H+.4,-D/2+.06]],.02)
   }},
   // y is the middle of the board. text, sub, or the score of a game.
@@ -663,5 +663,27 @@ export function gearMovers(rows){
       const {act,move}=r,{wear,speed}=o.act;
       return {act,...move&&{move},...wear&&{wear},...speed&&{speed},...spot(o,list[i],r),level:o.level||0,seed:(o.act.seed||1)*37+k*11+i*5}
     })
+  })
+}
+
+// Places to sit, [x, height, z] in the axes of a piece. Where a visitor can
+// reach the front, a seat lies near its edge.
+const SEATS={
+  sofa:o=>{const w=wide(o,1.9),n=Math.max(1,Math.round((w-.3)/.75));return range(n,i=>[(w-.3)*((i+.5)/n-.5),.485,.2])},
+  lounge:()=>[[0,.44,.16]],stool:o=>[[0,o.low?.46:.56,0]],
+  seat:o=>{const w=wide(o,1.5),n=Math.max(1,Math.floor(w/.62));return range(n,i=>[w*((i+.5)/n-.5),.455,0])},
+  // Turned to the middle of the table. The fourth number is that turn.
+  cafe:o=>{const n=o.chairs??3;return o.stools?[]:range(n,i=>{const a=TAU*(i+.5)/n;return [.74*Math.sin(a),.47,.74*Math.cos(a),a/RAD+180]})},
+  // The first row, clear of the stairs.
+  bleacher:o=>{
+    const w=wide(o,8),n=o.rows||5,t=deep(o,n*.66)/n,y=Math.max(.1,high(o,n*.38)/n-.38*(high(o,n*.38)/n>.3))+.43,k=o.aisles??Math.floor(w/9);
+    return range(Math.floor(w/.7),i=>[w*((i+.5)/Math.floor(w/.7)-.5),y,deep(o,n*.66)/2-Math.min(.3,t/2)]).filter(([x])=>!range(k,i=>w*((i+.5)/k-.5)).some(a=>Math.abs(x-a)<.95))
+  }
+};
+/** Every place to sit in these rows: {u,v,y,yaw,level,type}. y counts from the floor of its level. */
+export function gearSeats(rows){
+  return rows.flatMap(row=>{
+    const o=read(row);
+    return SEATS[o.type]?gearPlaces(o).flatMap(p=>SEATS[o.type](o).map(([x,y,z,turn=0])=>{const [u,v]=local(p,x,z);return {u,v,y:o.y+y,foot:o.y,yaw:p.yaw+turn,level:o.level||0,type:o.type}})):[]
   })
 }
