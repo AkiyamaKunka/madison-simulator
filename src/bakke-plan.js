@@ -3,8 +3,7 @@
 // is drawn by hand in bakke-fixtures.js. Heights are estimates, see docs/bakke.md.
 import * as S from './bakke-shape.js';
 import {LEVELS as Y,angle,floor,origin} from './bakke-place.js';
-import {gear} from './bakke-gear.js';
-import {gearSolids} from './venue-gear.js';
+import {solids as equipment} from './bakke-people.js';
 import {arc,covers,spans} from './venue-plan.js';
 
 const ROOF=20.4,LOW=4.3,SLAB=Y[1]-LOW,TOP=ROOF-Y[2],ATTIC=ROOF-Y[3],UNDER=4.5;
@@ -23,19 +22,21 @@ const floors=[
   [0,'hall','West hall',S.westHall,'terrazzo'],
   [0,'hall','East hall',S.eastHall,'terrazzo'],
   [0,'strength','Strength floor',S.strength,'track',{paint:gray}],
-  [0,'strength','Powerlifting',S.lifting,'rubber'],[0,'strength','',S.adapted,'rubber',{walk:false}],
+  [0,'strength','Powerlifting',S.lifting,'track',{paint:dark}],[0,'strength','',S.adapted,'track',{walk:false,paint:dark}],
   [0,'pool','Cove Pool',S.pool,'deck',{holes:[S.basin],slab:.3,edge:0xe9efee}],
   [0,'pool','',S.basin,'water',{y:-.1,walk:false}],
   [0,'courts34','Courts 3 and 4',S.courts34,'maple'],
   [0,'courts12','Courts 1 and 2',S.courts12,'maple'],
-  [0,'rink','Ice rink lobby',S.skates,'rubber'],
-  [0,'rink','Sub-Zero Ice Center',S.rink,'rubber',{holes:[S.ice],slab:.02}],
+  [0,'rink','Ice rink lobby',S.skates,'track',{paint:dark}],
+  [0,'rink','Sub-Zero Ice Center',S.rink,'track',{paint:dark,holes:[S.ice],slab:.02}],
   [0,'rink','Sub-Zero Ice Center',S.ice,'ice'],
   [1,'second','Floor 2 gallery',S.floor2,'track',{paint:carpet,holes:[S.well2],slab:SLAB}],
   [2,'third','Fitness floor',S.fitness3,'track',{paint:ink,holes:[S.well3,S.circle(...S.DRUM)],slab:SLAB}],
   [2,'third','Turf',S.turf,'turf'],
   [2,'climb','Mt. Mendota climbing wall',S.climb,'track',{paint:mat}],
-  [2,'drum','Halo',S.circle(...S.DRUM),'rubber'],
+  // Mats below both climbing walls, one step high.
+  [2,'climb','Mt. Mendota climbing wall',S.mats,'track',{paint:0x4d6a86,y:.2,slab:.2,edge:0x3c566e}],
+  [2,'drum','Halo',S.circle(...S.DRUM),'track',{paint:dark}],
   [2,'courts58','Courts 5 to 8',S.courts58,'maple'],
   [3,'fourth','Track and lake view',S.deck4,'track',{paint:ink,holes:[S.well4,S.core4],slab:Y[3]-Y[2]-UNDER}],
   [3,'courts58','Running track',S.trackDeck,'track',{paint:ink,holes:[S.courtWell],slab:.7}],
@@ -200,7 +201,7 @@ const stairs=[
   flight(0,[[[-6,-34.71],[-6,-40.04],0,3.539],[[-4.77,-41.65],[-1.97,-41.65],3.539,Y[1]]],3.539,landing(-40.04)),
   flight(1,[[[-1.7,-38.45],[-4.77,-38.45],Y[1],7.61],[[-4.77,-41.65],[.3,-41.65],7.61,Y[2]]],7.61,landing(-37.25)),
   flight(2,[[[.3,-38.45],[-4.77,-38.45],Y[2],14.334],[[-4.77,-41.65],[-1.7,-41.65],14.334,Y[3]]],14.334,landing(-37.25)),
-  flight(2,[[[-7.61,-59.51],[-4.74,-62.54],Y[2],13.627],[[-3.64,-63.86],[-.86,-67.52],13.627,Y[3]]],13.627,[[-5.58,-63.34],[-3.9,-61.75],[-2.72,-63.16],[-4.56,-64.56]],{zone:'third',area:'Lake stair'})
+  flight(2,[[[-7.61,-59.51],[-4.74,-62.54],Y[2],13.627],[[-3.64,-63.86],[-.86,-67.52],13.627,Y[3]]],13.627,[[-5.61,-63.3],[-3.94,-61.71],[-2.7,-63.19],[-4.54,-64.59]],{zone:'third',area:'Lake stair'})
 ];
 
 // Round white columns, as [u, v, from level, to height].
@@ -238,39 +239,41 @@ const lamps=[
   ...strip(0,'hall',3.58,[16,-31.8],[81,-31.8]),...strip(0,'hall',3.58,[-49,-28],[-23,-28]),
   ...strip(0,'hall',3.58,[30.1,-38],[30.1,-34]),...strip(0,'hall',3.58,[55,-47],[55,-34]),...strip(0,'hall',3.58,[-44.9,-40],[-44.9,-30]),
   ...grid(0,'rink',3.58,[14.5,-9.5,20.5,-4],2.6,null,disc),
-  ...grid(0,'rink',7.3,[26,-16,87,7.5],7.6,null,{...bay,power:9,tint:0xf6faff}),
-  ...grid(0,'courts12',8,[-48,-12.5,-15.5,13],6.3,{poly:S.courts12},{...bay,power:8.5}),
-  ...grid(0,'courts34',7.9,[60,-62,94,-37],6.2,null,{...bay,power:8.5}),
-  ...grid(0,'pool',7.48,[5.5,-64.5,29.5,-42],3.8,null,{...disc,w:.9,d:.9,power:7,tint:0xf6fdff}),
+  ...grid(0,'rink',7.3,[26,-16,87,7.5],7.6,null,{...bay,power:12.5,tint:0xf6faff}),
+  ...grid(0,'courts12',8,[-48,-12.5,-15.5,13],6.3,{poly:S.courts12},{...bay,power:10.5}),
+  ...grid(0,'courts34',7.9,[60,-62,94,-37],6.2,null,{...bay,power:10.5}),
+  ...grid(0,'pool',7.48,[5.5,-64.5,29.5,-42],3.8,null,{...disc,w:.9,d:.9,power:9.5,tint:0xf6fdff}),
   ...grid(1,'second',LOW-.02,[-45,-66,11,-15.6],2.25,{poly:S.floor2,holes:[S.well3]},disc),
   ...grid(2,'third',UNDER-.02,[-45.6,-69.7,17.6,-13.7],2.7,{poly:S.ceiling3,holes:[S.well4]},{...disc,power:3.4}),
   {level:2,zone:'drum',y:3.66,u:cu,v:cv,w:6.4,d:6.4,kind:'disc',power:.55,bright:1.5},
   ...grid(3,'fourth',ATTIC-.5,[-54,-70.6,16,-7],4.3,{poly:S.roof4,holes:[S.core4,S.circle(cu,cv,cr+.8)]},{...disc,w:.5,d:.5,power:13,drop:.5}),
   {level:3,zone:'drum',y:2.86,u:cu,v:cv,w:12.4,d:12.4,kind:'disc',power:.35,bright:1.5},
-  ...grid(3,'courts58',ATTIC-.75,[23,-61.5,93,-37.5],6,null,{...bay,power:9}),
+  ...grid(3,'courts58',ATTIC-.75,[23,-61.5,93,-37.5],6,null,{...bay,power:11}),
   ...strip(3,'courts58',ATTIC-.06,[24,-64.6],[91,-64.6],{w:1.2,d:.3,power:2}),...strip(3,'courts58',ATTIC-.06,[24,-34.9],[91,-34.9],{w:1.2,d:.3,power:2})
 ];
 
 // What stops a visitor but is drawn in bakke-fixtures.js.
-export const posts=[-4.56,-3.49,-2.42,-1.35,-.28,.79],desks=[[-8.4,-20.75,6.4,.9,0],[2.35,-20.6,1,3,0],[3.6,-16.5,2.6,.8,35],[11.7,-26.9,.9,4.2,0],[17.3,-3.25,6.4,.5,0]];
+export const posts=[-4.56,-3.49,-2.42,-1.35,-.28,.79],desks=[[-8.4,-20.75,6.4,.9,0],[2.35,-20.6,1,3,0],[3.6,-16.5,2.6,.8,35],[11.7,-26.9,.9,4.2,0],[16,-4.55,5.4,.7,0]];
 const counter={u:-10.95,v:-15.6,w:10,d:.9,turn:-78,h:1.1};
 const solids=[...posts.map(u=>({u,v:-19.7,w:.14,d:1.3,h:1.1})),...desks.map(([u,v,w,d,turn])=>({u,v,w,d,turn,h:1.05})),counter,
-  {u:56.5,v:11.65,w:26,d:3.7,h:2.1},{u:-50,v:-34.75,w:9.4,d:1.2,h:9,level:2},{u:-55.3,v:-32.2,w:1.2,d:5,h:4,level:2},
-  {u:95.5,v:-53.8,w:2.2,d:7.2,h:2,level:2},{u:95.5,v:-45.7,w:2.2,d:7.2,h:2,level:2},{level:2,u:2.3,v:-41.3,w:2.6,d:.7,turn:-55,h:1.05},...gearSolids(gear)];
+  {u:-50,v:-34.75,w:9.4,d:1.2,h:9,level:2},{u:-55.3,v:-32.2,w:1.2,d:5,h:4,level:2},{level:2,u:2.3,v:-41.3,w:2.6,d:.7,turn:-55,h:1.05},...equipment];
 // The boards of the rink, open at the gate by the skate benches.
 const gate=S.ice.findIndex(([u,v],i)=>u<26&&S.ice[i+1]?.[1]<-9),boards=[[25.57,-4.5],...S.ice.slice(0,gate+1).reverse(),...S.ice.slice(gate+1).reverse(),[25.57,-6.1]];
 walls.push({level:0,zone:'rink',path:boards,h:1.07,t:.1,paint:0xf5f6f6,base:0xd8b53a,cap:0xb03038,bands:[{y0:.1,y1:.28,paint:0xe3c04a}]});
 glass(0,'rink',boards,1.3,{y:1.09,mull:1.8,t:.06});
 
+// University Bay from west to east, by bearing, as on the campus map: Picnic
+// Point across the water, then the shore that bends away behind the woods.
+const water=[{from:296,to:327,near:600,color:0x56734a},{from:309,to:358,near:100,water:true},{from:358,to:52,near:190,water:true},{from:52,to:68,near:300,water:true}];
 export const plan={name:'Bakke Recreation & Wellbeing Center',origin,angle,floor,
   levels:Y.map((y,i)=>({y,h:(Y[i+1]??ROOF)-y})),
   spawn:{u:-.94,v:-8.6,yaw:0,pitch:3},exits:[{u:-.94,v:-2.2,yaw:0}],
   floors,ceilings,walls,rails,stairs,columns,lamps,solids,elevators:[{u:5.9,v:-37.9,yaw:90}],
-  mirror:{lobby:['second','strength','stair']},light:{lamp:.84,day:1.25},
-  outlook:{ground:0x6f8b4d,areas:[{from:0,to:360,near:8,far:16,color:0x6b6c6e},{from:290,to:12,near:600,color:0x56734a},{from:296,to:8,near:75,water:true},{from:90,to:270,near:45,far:70,color:0x9d9b93}],
-    trees:Array.from({length:96},(_,i)=>{
+  whole:['track','battens','wood','tile'],mirror:{lobby:['second'],courts58:['courts58 gear'],rink:['rink gear'],pool:['pool gear']},light:{lamp:.84,day:1.25},
+  outlook:{ground:0x6f8b4d,woods:true,areas:[{from:0,to:360,near:8,far:16,color:0x6b6c6e},...water,{from:90,to:270,near:45,far:70,color:0x9d9b93}],
+    trees:Array.from({length:76},(_,i)=>{
       // Woods between the building and the lake, a few trees by the street.
-      const north=i<66,k=(i*.618)%1,u=north?-95+k*190:-70+k*190;
+      const north=i<56,k=(i*.618)%1,u=north?-95+k*190:-70+k*190;
       return [u,north?-84-(i*13%34)-Math.max(0,-u-20)*-.35:34+(i*17%26),9+(i*7)%7]
     }),
     lamps:[[-40,30],[-12,31],[16,31],[44,30],[72,30]],
