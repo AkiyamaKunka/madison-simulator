@@ -87,16 +87,15 @@ const TYPES={
     g.box(frame,0,.1,0,.12,.1,1.8);
     g.box(frame,0,.42,.66,.16,.6,.5);
     for(const s of pair){g.disc(C.gray,s*.1,.45,.66,.29,.04,14);g.disc(accent,s*.125,.45,.66,.1,.02,10)}
-    g.rod(frame,[0,.6,.7],[0,1.32,.5],.05,{n:6});
-    g.box(frame,0,1.44,.5,.46,.3,.05);g.display(0,1.44,.472,.4,.24);
+    g.rod(frame,[0,.6,.7],[0,1.36,.7],.05,{n:6});
+    g.box(frame,0,1.47,.7,.46,.3,.05);g.display(0,1.47,.672,.4,.24);
     if(!g.busy)for(const s of pair){
       const {link:l,x,pole:p}=FIT.elliptical,k=glide(s*.9),z=k.z-.15,turn=k.slope,b=p.z-.15,end=(q)=>[s*p.x,p.y+q*Math.cos(k.pole),b+q*Math.sin(k.pole)];
       g.rod(C.steel,[s*x,k.y,z],[s*x,k.y-l*Math.sin(turn),z-l*Math.cos(turn)],.022);
       g.tip(C.pad,s*x,k.pedal[0]-.022,k.pedal[1]-.15,.17,.045,.38,turn/RAD);
       g.rod(frame,end(0),end(p.long),.021);g.rod(C.pad,end(p.long-.3),end(p.long),.027)
     }
-    g.path(C.gray,[[-.24,1.16,.5],[-.24,1.18,.3]],.018);g.path(C.gray,[[.24,1.16,.5],[.24,1.18,.3]],.018);
-    g.rod(C.gray,[-.24,1.16,.5],[.24,1.16,.5],.018)
+    g.path(C.gray,[[-.17,1.2,.5],[-.17,1.16,.68],[.17,1.16,.68],[.17,1.2,.5]],.018)
   }},
   // Saddle, crank and grips where FIT.bike wants them, .1 ahead of the middle.
   bike:{solid:()=>[[0,0,.66,1.36,1.5]],act:{act:'bike',z:-.1},draw(g,o){
@@ -126,10 +125,10 @@ const TYPES={
     for(const s of pair){g.tip(C.pad,s*.12,.33,.42,.13,.03,.32,48);g.tip(accent,s*.12,.375,.41,.14,.02,.05,48)}
     if(!g.busy){g.box(C.pad,0,.455,-.1,.32,.05,.24);g.rod(C.pad,[-.24,.52,.6],[.24,.52,.6],.017)}
   }},
-  stepper:{solid:()=>[[0,0,.92,1.56,2.2]],act:{act:'step',z:-.2},draw(g){
+  stepper:{solid:()=>[[0,-.05,.92,1.66,2.2]],act:{act:'step',z:-.2},draw(g){
     const {accent,frame}=g;
     for(const s of pair){
-      g.box(frame,s*.36,.45,.16,.1,.84,1.16);g.box(frame,s*.36,.2,-.56,.1,.34,.34);
+      g.box(frame,s*.36,.45,.16,.1,.84,1.16);g.box(frame,s*.36,.2,-.61,.1,.36,.46);
       g.box(accent,s*.415,.62,.2,.012,.1,.9,{sides:s>0?'e':'w'});
       g.path(C.gray,[[s*.38,.86,-.5],[s*.38,1.36,-.36],[s*.38,1.5,.45]],.026);
       g.rod(frame,[s*.38,.85,.6],[s*.34,1.9,.56],.045,{n:4})
@@ -166,7 +165,7 @@ const TYPES={
   bench:{solid:o=>[[0,-.02,.62,1.42,o.bar===false&&o.tilt?1.15:.5],...o.bar===false?none:[[0,-.42,2.24,.56,1.3]]],
     act:o=>o.bar===false?{act:'lift',move:'curl',z:1.0,turn:180,out:true}:{act:'bench',z:.3,apart:2.25},draw(g,o){
     const {accent,frame}=g,top=FIT.bench.top,rack=o.bar!==false;
-    if(o.tilt&&!rack){g.tip(C.pad,0,.75,-.3,.28,.08,.8,-52);g.box(C.pad,0,top-.04,.2,.3,.08,.42)}
+    if(o.tilt&&!rack){g.tip(C.pad,0,.75,-.3,.28,.08,.8,-52);g.rod(C.steel,[0,.28,-.48],[0,.78,-.4],.025);g.box(C.pad,0,top-.04,.2,.3,.08,.42)}
     else{g.box(C.pad,0,top-.04,-.035,.28,.08,1.23);g.box(accent,0,top-.09,-.035,.24,.03,1.16)}
     g.box(frame,0,.27,-.03,.07,.07,1.1);
     for(const z of [-.52,.48]){g.box(frame,0,.18,z,.07,.26,.07);g.box(frame,0,.045,z,.56,.06,.08)}
@@ -253,7 +252,7 @@ const TYPES={
       spread(n,w-.12,(x,i)=>{
         const r=h+.014*(i/n),s=Math.cos(18*RAD),q=Math.sin(18*RAD);
         for(const k of pair)g.tip(C.pad,x,y+.018+r-k*.09*q,z+k*.09*s,2*r,2*r,.085,-18,{sides:k>0?'ens+':'ns+'});
-        g.tip(C.gray,x,y+.018+r+.091*-q-.045*q+.0,z+.135*s,1.15*r,1.15*r,.006,-18,{sides:'e'})
+        g.tip(C.gray,x,y+.018+r-.136*q,z+.135*s,1.15*r,1.15*r,.006,-18,{sides:'e'})
       })
     }
   }},
@@ -580,7 +579,7 @@ const TYPES={
   }},
   mirror:{solid:o=>[[0,0,wide(o,3),.06,high(o,2)+.3]],draw(g,o){
     const w=wide(o,3),h=high(o,2),n=Math.max(1,Math.round(w/1.2));
-    g.box(C.frame,0,.2+h/2,-.005,w,h,.02);spread(n,w,x=>{g.box(0xb9c4c8,x,.2+h/2,.008,w/n-.02,h-.03,.006,{sides:'n'});g.b.glow=0})
+    g.box(C.frame,0,.2+h/2,-.005,w,h,.02);spread(n,w,x=>{g.box(0xb9c4c8,x,.2+h/2,.008,w/n-.02,h-.03,.006,{sides:'n'})})
   }},
   turf:{solid:o=>[[0,0,wide(o,3),deep(o,10),.02]],draw(g,o){
     const w=wide(o,3),d=deep(o,10);g.box(null,0,.006,0,w,.012,d,{mat:'turf',sides:'news+'});
@@ -641,7 +640,7 @@ export function gearSolids(rows){
     const o=read(row),list=gearPlaces(o),busy=users(o,list),{level=0}=o;
     return list.flatMap(p=>{
       const out=o.T.solid(o).map(([x,z,w,d,h,y=0])=>{const [u,v]=local(p,x,z);return {u,v,w,d,h,turn:p.yaw,level,y:o.y+y}}),r=busy.get(p.i);
-      if(r?.out){const {at:[u,v],yaw}=spot(o,p,r),long=r.act==='stretch';if(!long)out.push({u,v,w:r.move?1:.6,d:.6,h:1.8,turn:yaw,level,y:o.y})}
+      if(r?.out){const {at:[u,v],yaw}=spot(o,p,r);out.push(r.act==='stretch'?{u:p.u,v:p.v,w:.6,d:1.7,h:1,turn:yaw,level,y:o.y}:{u,v,w:r.move?1:.6,d:.6,h:1.8,turn:yaw,level,y:o.y})}
       return out
     })
   })

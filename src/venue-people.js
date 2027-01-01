@@ -5,6 +5,7 @@
 // the seed. Only a visitor in the way delays someone, who then catches up.
 import {Matrix4,Sphere,Vector3} from 'three';
 import {IndoorPeople} from './indoor-people.js';
+import {dressForGym} from './life-visitor-material.js';
 import {IndoorShadows,indoorVisitor} from './indoor-visitors.js';
 import {ground} from './indoor-level.js';
 import {ACTS,FIT,perform} from './venue-motion.js';
@@ -21,14 +22,24 @@ const paths={
   skate:{speed:3.1,gap:4,smooth:.9,aside:1.6,calm:1.4},
   swim:{speed:1.05,gap:5,smooth:.25,aside:.3,calm:.6}
 };
-// The wardrobe has no sportswear. These wear shirts, sweatshirts and low
-// shoes. Each has colors of its own, which keep prints and seams legible.
-const teal=[.1,.6,.3,.5,.3,.2,.55,.2,.25],slate=[.24,.3,.2,.27,.32,.2,.33,.35,.24],plum=[.5,.3,.1,.16,.3,.2,.42,.3,.2];
-const ink=[.13,.14,.1,.14,.15,.1,.17,.17,.13],gold=[1.05,.2,0,.72,.25,0,.12,.16,.1],same=[1,0,0,0,1,0,0,0,1];
-const gym=[['m16',same],['f05',slate],['m09',same],['f05',teal],['m20',same],['m06',ink],['f05',ink],['m11',slate],
-  ['m16',teal],['f05',plum],['m09',[.9,.5,.3,.3,.2,.1,.25,.2,.1]],['m17',same],['f05',same],['m20',slate],['m16',ink],['m06',same]];
-const ice=[['f05',same],['m17',same],['f14',same],['m04',same],['f09',same],['m20',same],['f07',same],['m07',same],['f05',teal],['m06',same],['f04',same],['m16',same]];
-const water=[['m11',ink],['m20',ink]];
+// Everyday clothes become gym clothes: the tops get one color, the jeans turn
+// into dark pants or shorts (dressForGym), and scarves stay at home. A look is
+// [character, dye of the top, legs].
+const same=[1,0,0,0,1,0,0,0,1],tone=(r,g,b)=>[r,g,b].flatMap(c=>[.9*c,1.65*c,.45*c]);
+const black=[.065,.07,.08],navy=[.06,.08,.15],gray=[.19,.2,.22],wine=[.24,.05,.07],white=[.6,.6,.58];
+const pale=[.66,.47,.38],fair=[.6,.42,.33],tan=[.5,.34,.25];
+const long=(pants,calf)=>({pants,calf}),short=(pants,calf,hem=.56)=>({pants,calf,hem});
+const teal=[.1,.6,.3,.5,.3,.2,.55,.2,.25],slate=[.24,.3,.2,.27,.32,.2,.33,.35,.24];
+const ink=[.13,.14,.1,.14,.15,.1,.17,.17,.13];
+const gym=[['m16',same,short(black,pale)],['f04',tone(.17,.18,.21),short(black,pale,.6)],['m09',same,long(navy,white)],['f05',teal,long(black)],
+  ['m20',same,short(gray,fair)],['m06',ink,short(wine,fair)],['f04',tone(.5,.11,.28),long(black)],['f05',tone(.3,.31,.34),long(navy,white)],
+  ['m16',teal,long(black,white)],['f04',tone(.12,.33,.6),long(gray)],['m09',tone(.5,.12,.13),short(black,tan)],['f05',tone(.13,.14,.16),long(wine)],
+  ['m20',slate,long(black)],['f04',tone(.1,.42,.36),short(navy,pale,.6)],['m16',ink,short(navy,pale)],['m06',same,long(black,white)]];
+// Jeans are common on a rink. Some wear warm dark pants.
+const ice=[['f05',same],['m17',same,long(black)],['f14',same,long(black)],['m04',same],['f09',same],['m20',same,long(navy,white)],['f07',same],['m07',same],['f05',teal,long(black)],['m06',same],['f04',same,long(black)],['m16',same]];
+// A knitted hat passes for a swim cap between the splashes, and a top in the
+// color of skin for a bare back.
+const water=[['m06',tone(.62,.52,.44),short(black,fair)],['f14',tone(.03,.045,.09),long(black)]];
 const sizes={f:[.95,.97,.985],m:[1,1.015,1.03]};
 
 
@@ -100,11 +111,11 @@ function cast(room,list){
     const rule=paths[act],rnd=random(seed*7919+11);
     const person=(place,{agent:more,...extra}={})=>{
       const id=all.length,wear=act==='skate'?ice:act==='swim'?water:gym,pick=(id*7+from)%wear.length;
-      const [character,dye]=o.wear?[o.wear,same]:wear[pick];
+      const [character,dye=same,legs]=o.wear?(typeof o.wear==='string'?[o.wear]:o.wear):wear[pick];
       // Machines are built for one size. Others differ in height.
       const scale=rule||act==='talk'?sizes[character[0]][Math.floor(rnd()*3)]:1;
       const style=Math.floor(rnd()*24),phase=rnd();
-      const agent={character,dye,style,seed:seed*101+id*13,scale,idle:true,ride:false,seated:false,coffee:false,
+      const agent={character,dye,legs,style,seed:seed*101+id*13,scale,idle:true,ride:false,seated:false,coffee:false,
         speed:1,start:phase*9,...more};
       all.push({o:{...o,seed:phase*9+id*.61},rule,agent,id,dx:0,dz:1,grade:0,travel:0,path:still,slide:0,lag:0,shift:0,rate:1,
         body:new Sphere(new Vector3(),1.3),...place,...extra})
@@ -242,6 +253,7 @@ export class VenuePeople extends IndoorPeople{
       if(!a){
         a=e.actor=people.outfit(e.agent,detail);
         indoorVisitor(a);
+        if(a.legs)dressForGym(a.visitor?.shader,a.source,a.legs);
         a.manner.paired=e.o.act==='talk'&&(e.o.count||1)>1;
         a.mesh.name='Person at the gym';
         room.scene.add(a.mesh);this.props.outfit(a,e.o);
