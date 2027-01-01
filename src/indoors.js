@@ -3,7 +3,7 @@ import {Scene} from 'three';
 import {icon} from './interface.js';
 import {IndoorPeople} from './indoor-people.js';
 import {selectChair,standUp,sitDown} from './indoor-chair.js';
-import {terraceChairs} from './terrace-chair.js';
+import {outdoorChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
 import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
@@ -13,12 +13,13 @@ const create={
   union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
   college:async options=>(await import('./college-visit.js')).createCollege(options),
   redgym:async options=>(await import('./redgym.js')).createRedGym(options),
-  fugu:async options=>(await import('./fugu.js')).createFugu(options)
+  fugu:async options=>(await import('./fugu.js')).createFugu(options),
+  bookstore:async options=>(await import('./bookstore.js')).createBookstore(options)
 };
 export class Indoors{
   constructor({game,hud,state,audio,atlas,friends,counters,guide}){
     Object.assign(this,{game,hud,state,audio,atlas,friends,guide});
-    game.outdoorChairs=terraceChairs(game.world,game.life?.people.terrace.agents||[]);
+    game.outdoorChairs=outdoorChairs(game.world,game.life?.people.terrace.agents||[]);
     const b=this.action=document.createElement('button');
     b.id='door';b.className='glass';b.hidden=true;b.dataset.do='door';
     const actions=this.actions=document.createElement('div');
