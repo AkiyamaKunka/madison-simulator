@@ -2,6 +2,8 @@
 // with lit holds, and the mats below. Place and size are estimates.
 import {FACE,belays} from './bakke-people.js';
 
+// No hold covers the words beside a rope.
+const SIGN=1.25,signs=belays.map(u=>[u+.42,SIGN]);
 const HOLDS=[0xd8433b,0x2f7fc4,0xe7b52c,0x3f9e58,0x8a55b0,0xe8792b,0x2b2d31];
 const chance=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const minus=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -19,7 +21,9 @@ function facets(b,[u,v],across,out,xs,ys,depth,tint,dots){
     for(let k=0;k<dots;k++){
       let [s,t]=[chance(seed,k),chance(seed+9,k+3)];if(s+t>1)[s,t]=[1-s,1-t];
       s=.06+.84*s;t=.06+.84*t;if(s+t>.96){s*=.9;t*=.9}
-      hold(b,part,p.map((x,m)=>x+(q[m]-x)*s+(r[m]-x)*t),n,HOLDS[(Math.round(xs.length*seed)+(k>1))%HOLDS.length],.045+.05*chance(seed,k+7),seed+k)
+      const spot=p.map((x,m)=>x+(q[m]-x)*s+(r[m]-x)*t);
+      if(signs.some(([u,y])=>Math.abs(spot[0]-u)<.38&&Math.abs(spot[1]-y)<.28))continue;
+      hold(b,part,spot,n,HOLDS[(Math.round(xs.length*seed)+(k>1))%HOLDS.length],.045+.05*chance(seed,k+7),seed+k)
     }
   };
   for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){
@@ -44,7 +48,7 @@ export function climbing(b){
   facets(b,[u0,base],[1,0],[0,-1],xs,ys,(i,j)=>fold[i]?.[j]??deep,(i,j,k)=>[0xf1f0ec,0xe7e6e2,0xa9b2b9,0xdcdedf][i===2||i===5?0:(i*5+j*3+(k?1:0))%4],4);
   for(const u of belays){
     b.box(0xb3202c,u,9.1,FACE-.2,.26,.34,.3);b.rod(0xe7b52c,[u,.9,FACE-.3],[u,8.95,FACE-.3],.012,{n:4,long:3});
-    b.sign(u+.42,1.25,FACE-.012,.5,.3,0,{text:'Auto belay',sub:'Clip in first',bg:'#e7b52c',fg:'#1d1f23'})
+    b.sign(u+.42,SIGN,FACE-.012,.5,.3,0,{text:'Auto belay',sub:'Clip in first',bg:'#e7b52c',fg:'#1d1f23'})
   }
   // The bouldering wall leans out over its mats.
   facets(b,[-54.7,-34.4],[0,1],[-1,0],[0,1,2.1,3.2,4.3,5.25],[0,1.3,2.6,4],(i,j)=>i===0||i===5?.03+.1*j:.35+.22*j+.25*((i*3+j)%2),(i,j,k)=>[0x56606b,0xe6e5e1,0xf0efec][(i+j+(k||0))%3],4);

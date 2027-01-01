@@ -44,15 +44,17 @@ const floors=[
 ].map(([level,zone,area,poly,finish,more])=>({level,zone,area,poly,finish,...more}));
 
 // Heights above the level. Two floors high where a balcony looks down.
+// The round ceilings end inside the oak bands around them.
+const disk=S.circle(cu,cv,cr+.06,36);
 const ceilings=[
   [0,'lobby',S.vestibule,3,null],[0,'lobby',S.porch,4.2,'wood',0xd8cabb],[0,'lobby',S.eaves,LOW],[0,'lobby',S.ledge,LOW],
   [0,'lobby',S.high,Y[1]+LOW],[0,'strength',S.ceiling1,LOW,null,white,[S.well2]],[0,'strength',S.adapted,LOW],
   [0,'hall',S.westHall,3.6],[0,'hall',S.eastHall,3.6],[0,'pool',S.pool,7.5,null,0xf4f7f6],
   [0,'courts34',S.courts34,8.7,'metal'],[0,'courts12',S.courts12,8.8,'metal'],[0,'rink',S.rink,8,'metal'],[0,'rink',S.skates,3.6],
   [1,'second',S.floor2,LOW,null,white,[S.well3]],
-  [2,'third',S.ceiling3,UNDER,null,dark,[S.well4]],[2,'drum',S.circle(...S.DRUM),3.7],
+  [2,'third',S.ceiling3,UNDER,null,dark,[S.well4]],[2,'drum',disk,3.7],
   [2,'courts58',S.courts58,Y[3]-Y[2]-.7,null,white,[S.courtWell]],
-  [3,'fourth',S.roof4,ATTIC,'metal',white,[S.core4]],[3,'courts58',S.trackDeck,ATTIC,'metal',white],[3,'drum',S.circle(...S.DRUM),2.9]
+  [3,'fourth',S.roof4,ATTIC,'metal',white,[S.core4]],[3,'courts58',S.trackDeck,ATTIC,'metal',white],[3,'drum',disk,2.9]
 ].map(([level,zone,poly,y,finish=null,paint=finish?undefined:white,holes])=>({level,zone,poly,y,finish,paint,holes}));
 
 // Rooms on either side of a wall. A side that nobody sees is not built.
@@ -154,7 +156,7 @@ glass(2,'third',S.turf3,TOP,{bars:[3,5.5,7.6],doors:[[1,7,2,true],[1,21.8,2,true
 // Halo is a round room of glass, open to the north and south, under a drum of
 // oak slats. Another one hangs above Orbit.
 for(const from of [-68,112])glass(2,'drum',arc(cu,cv,cr+.1,from,from+136,12),3.05,{frame:0x6d737c,bars:[2.3]});
-for(const [level,y,h] of [[2,3.05,Y[3]-Y[2]-3.05],[3,2.88,ATTIC-2.88]])
+for(const [level,y,h] of [[2,3.05,Y[3]-Y[2]-3.05],[3,2.92,ATTIC-2.92]])
   walls.push({level,zone:'drum',path:S.circle(cu,cv,cr+.12,36),closed:true,y,h,t:.24,finish:'battens',base:false});
 glass(3,'fourth',line(1.4,-71.56,5.49,-72.16,17.4,-72.16),ATTIC,{bars:[2.9]});
 

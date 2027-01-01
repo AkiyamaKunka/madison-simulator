@@ -42,6 +42,13 @@ function balconies(b){
     }
   }
 }
+// A post where two panes of a glass wall meet at an angle.
+function corners(b){
+  for(const {level,zone,path,y=0,h,open} of b.plan.walls)if(path.length>2&&open?.length&&open.every(o=>!o.y0&&o.y1>=h-.01)){
+    b.in(zone,level);
+    for(const [u,v] of path.slice(1,-1))b.box(open[0].frame,u,y+h/2,v,.15,h,.15,{sides:'news',cell:2.8})
+  }
+}
 // Closed rooms: [level, u, v, yaw, width, glass].
 export const shut=[[0,-38.8,-26.8,0,1],[0,-21.4,-23.1,90,1.85],[0,-45,-40.6,180,1.85],[0,-46.3,-37.2,90,1.85],[0,-50.7,-28,90,1.85,1],[0,82.5,-31.8,270,1.85,1],
   [0,69,-30.35,0,1],[0,12.4,-15,270,1],[0,21.7,6.5,90,1],[0,31.4,-60.2,270,1.85],[0,-18.8,-16.5,0,2,1],[0,-18.8,-16,180,2,1],
@@ -104,7 +111,7 @@ function lobby(b){
   mount(b,[8.7,-17.7,180],BLACK,0,2.1,4.2,4.1,.04);
   b.sign(8.7,2.75,-17.64,3.9,1.2,180,{text:'Bakke',sub:'Recreation & Wellbeing Center',bg:'#1d1f23',px:190});
   b.sign(12.37,3.05,-9,3.4,.5,270,{text:'Sub-Zero Ice Center',bg:'#262b45',px:180});
-  b.sign(-12.36,3.05,-8.75,2.1,.38,98.5,{text:'Courts 1 and 2',bg:'#8f2f3a'})
+  b.sign(-12.325,3.05,-8.85,2.1,.38,98.5,{text:'Courts 1 and 2',bg:'#8f2f3a'})
 }
 // Framed pictures along the corridors, from the history of the place.
 function frames(b){
@@ -251,6 +258,6 @@ function outside(b){
   b.rail([terrace[1],terrace[2],terrace[3],terrace[0]].map(([u,v])=>[u,-.06,v]),{top:0xdcdbd6,paint:0xc4c5c3,post:2.4})
 }
 export function furnish(b){
-  for(const draw of [balconies,doors,lobby,frames,barbell,courts,rink,rental,pool,tracks,beams,stairLight,climbing,upstairs,outside,signs])draw(b);
+  for(const draw of [balconies,corners,doors,lobby,frames,barbell,courts,rink,rental,pool,tracks,beams,stairLight,climbing,upstairs,outside,signs])draw(b);
   drawGear(b,gear)
 }
