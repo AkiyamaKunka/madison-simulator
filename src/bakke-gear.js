@@ -49,15 +49,15 @@ const rink=[
 ];
 
 // --- Courts on floors 1 and 3
-// Hoops hang from a roof at height top, or reach back to a wall.
-const hoops=(level,zone,us,v,yaw,hold,act)=>({type:'hoop',level,zone,board:'white',items:us.map(u=>[u,v,yaw]),...hold,...act});
+// White frames hang from the roof, as in the photos.
+const hoops=(level,zone,us,v,yaw,hold,act)=>({type:'hoop',level,zone,frame:0xdedfdc,items:us.map(u=>[u,v,yaw]),...hold,...act});
 const low=[-41.28,-22.98],east=[66.87,86.52],high=[30.52,48.82,67.12,85.52],SOCCER={w:3.7,h:2,d:1,paint:0xe9e9e6};
 const gym=one(0,'courts12'),field=one(0,'courts34'),top=one(2,'courts58'),pads=(make,us,v,yaw)=>us.map(u=>make('pads',u,v,yaw,{w:6,paint:DARK}));
 const courts=[
   hoops(0,'courts12',low,-11.48,180,{top:8},busy(1,3)),hoops(0,'courts12',low,10.98,0,{top:8},busy(1,9)),
   hoops(0,'courts34',east,-60.92,180,{top:7.9},busy(1,8)),hoops(0,'courts34',east,-38.48,0,{top:7.9},busy(.5,4)),
-  // Under the track, which a brace to the roof would cross.
-  hoops(2,'courts58',high,-60.72,180,{back:5.5},busy(.75,6)),hoops(2,'courts58',high,-38.28,0,{back:4.6},busy(.75,2)),
+  // Their braces end before the rail of the track.
+  hoops(2,'courts58',high,-60.72,180,{top:9.4,reach:2},busy(.75,6)),hoops(2,'courts58',high,-38.28,0,{top:9.4,reach:1.8},busy(.75,2)),
   ...pads(gym,low,-15.9,180),...pads(gym,low,16.2,0),...pads(field,east,-65.2,180),...pads(field,east,-33.8,0),...pads(top,high,-66.1,180),...pads(top,high,-33.8,0),
   gym('seat',-32.1,-15.6,180,{w:3}),gym('seat',-32.1,15.9,0,{w:3}),gym('ballrack',-46.6,-15.6,180),gym('scoreboard',-52.06,.2,90,{y:5.2,w:3.4,h:1.6}),
   // Goals for indoor soccer stand against the end walls of Courts 3 and 4.
@@ -101,7 +101,7 @@ const fitness=[
 const turf=[
   near('sled',-35,-10.6,90),near('sled',-29.4,-7.2,270,{accent:GOLD}),third('rack',at(180,-24.6,-6.25,-22.3,-6.25),{platform:false,...busy(.5,3)}),
   third('fitbench',at(180,-36.9,-6.9,-34.6,-6.9)),near('kettlebells',-27.2,-5.75,0,busy(1,2)),near('ballrack',-31.8,-5.75,0),near('ballrack',-40.5,-13.6,90),
-  near('mat',-33.3,-11.4,90,busy(1,7)),near('seat',-40.45,-8,90,{w:2}),wall('seat',-44.1,-39.4,255,{w:2.2})
+  near('mat',-33.3,-11.4,90,busy(1,7)),near('seat',-40.45,-8,90,{w:2}),wall('seat',-44.1,-39.4,255,{w:2.2}),wall('locker',-43.1,-34.78,0,{w:3.2,h:1.3,tiers:4,cols:8,paint:0x8c9299})
 ];
 
 // --- Floor 4: treadmills before the lake, weights in Orbit

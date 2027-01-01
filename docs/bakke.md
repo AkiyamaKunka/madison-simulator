@@ -21,7 +21,8 @@ Pages and photos were read in December 2026.
 - All heights. Plans and a photo show 31 steps per floor, which fits 18 feet. The outer walls of the game are lower. Nobody sees both at once.
 - The number and place of machines, racks, tables and seats. Kinds and colors follow the photos. The red stand by the rink is 26 meters long, as on the map. [RINK magazine](https://read.uberflip.com/i/1504285-july-august-2023/17) of July 2023 gives room for 270 people, and the game draws it as benches without single seats.
 - Everybody in the building is made up, and so are the score, the clock times and the pictures on the walls.
-- The place and size of the climbing walls within their area, the boards and glass of the rink, lamps and roof beams.
+- The place and size of the climbing walls within their area, the shoe lockers beside them, the boards and glass of the rink, lamps and roof beams.
+- The hoops of Courts 1 to 4. Photos show only those of Courts 5 to 8, which hang from the roof on white frames.
 - The north door of Courts 1 and 2 is shut, so the way to the members' floors leads through the gates.
 
 ## Working on it

@@ -8,10 +8,12 @@ import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Terrace} from '../src/terrace.js';
 import {Street} from '../src/street.js';
-import {DirectoryIndex,resolveDestination} from '../src/destinations.js';
+import {DirectoryIndex,TEACHING,resolveDestination} from '../src/destinations.js';
 import {LEVELS,arrivals,bakke,door,floor} from '../src/bakke-place.js';
 import {furnish,plan} from '../src/bakke-room.js';
 import {posts,ways} from '../src/bakke-plan.js';
+import {courtWell} from '../src/bakke-shape.js';
+import {gear} from '../src/bakke-gear.js';
 import {elevatorStops,findSite,validateInterior} from '../src/indoor-sites.js';
 import {stepHeight} from '../src/indoor-level.js';
 import {assemble} from '../src/venue-build.js';
@@ -86,6 +88,10 @@ for(const {act,path,loop,level=0,width=.9,lanes=1} of people)if(path&&act!=='swi
 for(const m of company)if(m.path?.[0].length>2)for(const p of m.path)assert(p[2]>=floor&&p[2]<floor+LEVELS[3]+.1);
 assert(people.reduce((n,p)=>n+(p.count??1),0)>130);assert.equal(staff(walk).length,counters.length);
 
+// Hoops hang from the roof over the court, with their braces clear of the track.
+const edge=courtWell.map(p=>p[1]),hung=gear.filter(o=>o.type==='hoop'&&o.level===2);assert.equal(hung.length,2);
+for(const {items,top,reach} of hung)for(const [,v,yaw] of items){const end=v+(yaw?-reach:reach);assert(top>9&&end>Math.min(...edge)+.3&&end<Math.max(...edge)-.3,'a hoop brace on the track')}
+
 for(const w of ways)assert(w.cuts>0,'a passage without a wall at '+w.u+' '+w.v);
 for(const p of [room.spawn,...room.exits,...arrivals])assert(!room.blocked(p.x,p.z,.3,p.y),'blocked at '+(p.id||'the door'));
 const named=Object.fromEntries(arrivals.map(p=>[p.id,room.areaAt(p.x,p.z,p.y)]));
@@ -105,6 +111,10 @@ new Terrace(new T.Scene(),world,light);new Street(new T.Scene(),world,light);
 assert(!world.collide(door.x,door.z,.415));assert(Math.abs(world.floor(door.x,door.z)-floor)<.1);
 assert(world.collide(door.x,door.z-2,.4),'no building ahead');
 assert.equal(resolveDestination('bakke'),bakke);
+// The card on the map says the door is open. Closed buildings bring their own 'Exterior stop'.
+assert.equal(bakke.note,'The front door is open');
+assert.doesNotMatch(readFileSync(new URL('../src/atlas.js',import.meta.url),'utf8'),/Exterior stop/);
+assert.match(TEACHING[0].note,/Exterior stop$/);
 const directory=new DirectoryIndex();
 for(const query of ['bakke','ice rink','climbing','gym','Shake Smart','Cove Pool','running track','1976 Observatory Drive'])
   assert.equal(directory.search(query)[0]?.place.id,'bakke',query);

@@ -24,4 +24,4 @@ export const bakke={id:'bakke',name:'Bakke Recreation & Wellbeing Center',shortN
   aliases:['Bakke','Rec Well','RecWell','Gym','Fitness center','Ice rink','Ice skating','Skating','Hockey','Sub-Zero Ice Center',
     'Climbing','Climbing wall','Bouldering','Mt. Mendota','Swimming','Swimming pool','Cove Pool','Running track','Basketball','Volleyball',
     'Weights','Shake Smart','Smoothies','Halo Studio','Orbit','Natatorium','The Nat'],
-  approach:'The front door is open'};
+  note:'The front door is open'};

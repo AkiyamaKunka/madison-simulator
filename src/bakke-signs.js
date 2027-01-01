@@ -33,7 +33,8 @@ const more=[
   [0,'courts34',76.7,3.2,-65.17,3.4,.5,180,{text:'Courts 3 and 4',bg:WINE}],[0,'courts12',-32.1,3.3,-15.92,3.4,.5,180,{text:'Courts 1 and 2',bg:WINE}],
   [1,'second',-22.72,2.35,-33.55,3.6,.62,61.6,{text:'Mind   Body   Soul',bg:'#ece6da',fg:'#9c4a22'}],
   ...[30.52,48.82,67.12,85.52].map((u,i)=>[2,'courts58',u,2.55,-33.79,1.7,.42,0,{text:'Court '+(i+5),bg:WINE}]),[2,'third',18.18,2.78,-34.5,1.8,.28,270,{text:'Courts 5 to 8',bg:WINE}],
-  [2,'third',2.72,2.5,-41.18,1.7,.3,237,{text:'Gym services',bg:DARK}],[2,'third',-40.62,3.2,-31.7,4.6,.8,90,{text:'Mt. Mendota',bg:DARK}]
+  [2,'third',2.72,2.5,-41.18,1.7,.3,237,{text:'Gym services',bg:DARK}],[2,'climb',-43.1,1.95,-34.58,3.2,.42,0,{text:'Climbing shoes and harnesses',bg:DARK}],
+  [2,'third',-40.62,3.2,-31.7,4.6,.8,90,{text:'Mt. Mendota',bg:DARK}]
 ];
 export function signs(b){
   // Tall pictures first: signs of one height fill the rows of the sheet well.

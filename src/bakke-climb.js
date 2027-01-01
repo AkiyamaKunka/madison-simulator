@@ -49,6 +49,9 @@ export function climbing(b){
   // The bouldering wall leans out over its mats.
   facets(b,[-54.7,-34.4],[0,1],[-1,0],[0,1,2.1,3.2,4.3,5.25],[0,1.3,2.6,4],(i,j)=>i===0||i===5?.03+.1*j:.35+.22*j+.25*((i*3+j)%2),(i,j,k)=>[0x56606b,0xe6e5e1,0xf0efec][(i+j+(k||0))%3],4);
   b.box(0x3c4047,-55.15,4.06,-31.75,1.1,.1,5.3);
+  // Nearly flat panels across from it, with the red of the real wall.
+  facets(b,[-57.5,-29.25],[0,-1],[1,0],[0,1.4,2.8,4.2,5.6],[0,1.35,2.7,4],(i,j)=>.03+.1*((i*2+j)%3===1),(i,j,k)=>[0xe6e5e1,0xb3202c,0xa9b2b9,0xf0efec][(i*3+j+(k||0))%4],4);
+  b.box(0x3c4047,-57.43,4.04,-32.05,.16,.08,5.6);
   // A black board at 40 degrees. Lights show the route.
   const s=Math.sin(40*Math.PI/180),c=Math.cos(40*Math.PI/180),L=2.9,[U,V]=[-56.62,-29.5],along=(k,x,out=0)=>[U+x,.35+k*c-out*s,V-k*s-out*c];
   b.box(0x1b1c20,...along(L/2,0),L,.08,1.66,{turn:-90,tilt:50});
