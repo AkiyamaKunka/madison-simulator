@@ -213,7 +213,7 @@ function inStairs(room,hall,storey,outside,doors,lens,ray){
   put(east(s,1),floor+1.65,24.9,110);assert(room.visibleAt(t.x,t.z,floor+2));
   // The doors shut again when nobody is near, and nothing behind is drawn.
   put(0,floor+1.65,20,0);
-  assert(doors.children.filter(o=>o.name==='Plate').every(o=>o.visible)&&doors.children.every(o=>Math.abs(o.rotation.y)<1e-9));
+  assert(doors.children.filter(o=>o.name==='Plate').every(o=>o.visible)&&doors.children.every(o=>o.name!=='Leaf'||Math.abs(o.rotation.y)<1e-9));
   assert(!storey.visible&&hall.visible);
   console.log({stairs:views.length,most,both})
 }
@@ -251,8 +251,9 @@ async function trial(compact){
     }
   });
   // The board beside the elevator, the stair doors with one plate and two
-  // leaves each, and one sign that all four leaves share.
-  assert(geometry.size<52&&materials.size<=9&&triangles<326000&&bytes<33554432);
+  // leaves each, one sign that all four leaves share, and a number above
+  // either door.
+  assert(geometry.size<52&&materials.size<=11&&triangles<326000&&bytes<33554432);
   assert(outside.getObjectByName('College Library · October foliage'));
   const courtyard=outside.getObjectByName('College Library · court');
   // The gallery overhang ends at the door side of the courtyard.
@@ -322,8 +323,8 @@ async function trial(compact){
   assert(hall.children.every(o=>o.visible)&&outside.visible);
   assert(room.staff.every(t=>room.visibleAt(t.x,t.z)));
   // Unique owned textures include the loaded sheets, shadow map, shore
-  // profile, the elevator board, the sign on the stair doors and, for larger displays, the ceiling
-  // reflections. The second floor adds three sheets, its letters and its
+  // profile, the elevator board, the sign on the stair doors, the numbers above
+  // both and, for larger displays, the ceiling reflections. The second floor adds three sheets, its letters and its
   // own reflections.
   const textures=new Set(),collect=()=>root.traverse(o=>{
     if(!o.geometry)return;
@@ -332,10 +333,10 @@ async function trial(compact){
       if(v?.value?.isTexture&&v.value!==borrowed)textures.add(v.value)
   });
   collect();
-  assert.equal(textures.size,compact?10:11);
+  assert.equal(textures.size,compact?12:13);
   await secondFloor(room,root,compact);
   collect();
-  assert.equal(textures.size,compact?14:16);
+  assert.equal(textures.size,compact?16:18);
   const owned=[...materials,...geometry,...textures];
   let freed=0;
   for(const obj of owned)obj.addEventListener('dispose',()=>freed++);
