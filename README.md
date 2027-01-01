@@ -212,13 +212,13 @@ The [Union’s pool room](https://union.wisc.edu/sites/default/files/image/2025-
 
 [Enter the library](https://odysa.github.io/madverse/?start=open-book&mode=walk&inside=college) or [start in the courtyard](https://odysa.github.io/madverse/?start=open-book&mode=walk). Inside Helen C. White Hall, follow the signs right to Open Book Café. Press **O** near the counter for a hot drink. Go left from the entrance to browse the shelves, or walk past the information desk toward Lake Mendota. Press **X** at an empty chair. There are 170 free seats across the first floor.
 
-Take the elevator beside room 1191 to the second floor. Press **Enter** at its doors, or tap the button on a phone. Room 2191 is the big quiet study room, with 161 more free seats at its tables and carrels. The Prayer and Reflection Space is in its northwest corner. You can also [start upstairs](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor).
+Take the elevator beside room 1191 to the second floor. Press **Enter** at its doors, or tap the button on a phone. Room 2191 is the big quiet study room, with 161 more free seats at its tables and carrels. The Prayer and Reflection Space is in its northwest corner. Two staircases lead up as well. East of the elevator are seats at the lake windows and the Media Lab, with 160 more free seats. You can also [start upstairs](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor). After dark the lamps stay on and the windows [show the night](https://odysa.github.io/madverse/?mode=walk&inside=college&start=second-floor&light=night).
 
 | The reading room | Open Book Café |
 | --- | --- |
 | ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
 
-The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor, and rooms 2191, 2209 and 2250 and both stairs to the second. The outside stairs lead to an elevated walkway. The third floor is closed.
 
 ## Climb the Red Gym stairs
 
@@ -639,9 +639,9 @@ A link can add `&quality=high` after the starting point to try the highest setti
 
 **Settings → Ray tracing** adds nearby reflections, one bounce of diffuse light and short contact shadows on WebGPU and WebGL 2. Try the Terrace on High with [WebGPU](https://odysa.github.io/madverse/?renderer=webgpu&start=terrace&quality=high&rt=on) or [WebGL 2](https://odysa.github.io/madverse/?renderer=webgl2&start=terrace&quality=high&rt=on). Both accept `rt=on`, `rt=off` and `rt=auto`. Auto enables tracing on Balanced and High with hardware acceleration and the full texture set. Switching it off keeps the ordinary water reflections and shadow maps.
 
-Both backends can use the district worker to prepare terrain ahead of you with WebAssembly. If a tile arrives late, the game builds it immediately in JavaScript. Custom grades and landings keep their original sampler. A separate worker selects nearby triangles and builds the ray acceleration structure with WebAssembly SIMD. Both workers can fall back to JavaScript.
+The ray worker selects triangles, packs their materials and builds the static reflection tree with WebAssembly SIMD. The district worker prepares nearby terrain meshes along the direction of travel. If a terrain result arrives late, the game builds that tile immediately in JavaScript. Custom grades and landings keep their original sampler. The district worker also generates lake textures and partitions large buildings. Both the client and worker can expand building panels and middle-distance tree crowns in batches. An asynchronous client module paints pavement, prepares leaf textures and bus routes, packs distant crowns, selects visible shoots and ground vegetation, refits dynamic reflection data and checks pedestrian conflicts in dense traffic. JavaScript handles updates while the module loads and when a kernel fails.
 
-For comparisons, append `&selection=off` to either link for JavaScript triangle selection with the SIMD tree, or `&wasm=off` to disable both workers’ WASM paths. See [the worker benchmarks](devtool/wasm/README.md#production-workers) for rebuild commands and tests.
+For comparisons, use `?rt=on&selection=off` for JavaScript triangle selection with the SIMD tree, `?walkWasm=off` for JavaScript pavement updates, or `?wasm=off` to disable all WASM paths. Use `?wasm=all` to try the additional grass tint, woodland alpha and Temin Path kernels. JavaScript remains available when the browser blocks WASM. See [the WASM benchmarks](devtool/wasm/README.md) for rebuild commands and test coverage.
 
 When the outdoor scene first opens in WebGL 2, the game checks whether the graphics driver can link the detailed facade shader. If the driver rejects it, the same walls, entrances and window meshes use simpler shading and reflections. Run `node tests/facade-fallback.mjs` against the development server to simulate this failure and verify two districts.
 

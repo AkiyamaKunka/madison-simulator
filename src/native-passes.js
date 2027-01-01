@@ -10,6 +10,7 @@ import {vertexBuffers} from './native-mesh.js';
 import {createSurface,surfaceWGSL} from './native-surface.js';
 import {createSky,skyWGSL,createPost} from './native-sky.js';
 import {createOutlook} from './native-outlook.js';
+import {createCollegeRoom} from './native-college.js';
 import {createSpray} from './native-spray.js';
 import {createNativeFireworks} from './native-fireworks.js';
 import {createWeather} from './webgpu-weather.js';
@@ -74,7 +75,8 @@ export async function pipelines(d,game,format){
       variants.push(pipeline('Transparent '+surfaceKind,main,'vertex','fragment','less-equal',false,alpha,{surfaceKind},count)
         .then(program=>{glass[surfaceKind]=program}))
     }
-    variants.push(createOutlook(d,main,alpha,count).then(views=>Object.assign(specialized,views)));
+    for(const create of [createOutlook,createCollegeRoom])
+      variants.push(create(d,main,alpha,count).then(views=>Object.assign(specialized,views)));
     const [skyPass,spray,fireworks,details,waterfront]=await Promise.all([
       d.createRenderPipelineAsync({label:'Sky',layout:make(sky.layout),multisample:{count},
         vertex:{module:skyModule,entryPoint:'triangle'},
