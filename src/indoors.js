@@ -7,7 +7,7 @@ import {outdoorChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
 import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
-import {entrance,elevator,elevatorStops,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
+import {entrance,elevator,elevatorStops,floorKey,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
 const create={
   union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
@@ -42,11 +42,8 @@ export class Indoors{
     const lift=this.lift=document.createElement('div');
     lift.id='lift';lift.hidden=true;lift.setAttribute('role','group');lift.setAttribute('aria-label','Elevator floors');
     lift.onclick=e=>{const to=Number(e.target.dataset?.floor);if(to)this.ride(to)};
-    addEventListener('keydown',e=>{
-      if(lift.hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-      const button=lift.querySelector(`[data-key="${e.key}"]:not(:disabled)`);
-      if(button&&button.offsetParent){e.preventDefault();button.click()}
-    });
+    // First in line, or 3 would also ask for a bike.
+    addEventListener('keydown',e=>floorKey(e,lift),true);
     actions.append(b,lift,visits,chair);
     hud.append(actions);
     this.map=document.createElement('canvas');
