@@ -36,8 +36,8 @@ function side(r,[from,to,o={}]){
   walls.push(wall)
 }
 function room(r){
-  const {level,zone,area,poly,y,holes,finish,paint,slab,edge,ceiling,turn}=r;
-  if(finish)floors.push({step:finish==='track'?1.35:finish==='deck'?1.6:undefined,level,zone,area,poly,y,holes,finish,paint,slab,edge,turn,...ceiling&&{ceiling:{holes:[],...ceiling}}});
+  const {level,zone,area,poly,y,holes,finish,paint,slab,edge,ceiling,turn,bare}=r;
+  if(finish)floors.push({step:finish==='track'?1.35:finish==='deck'?1.6:undefined,level,zone,area,poly,y,holes,finish,paint,slab,edge,turn,bare,...ceiling&&{ceiling:{holes:[],...ceiling}}});
   for(const s of r.sides||[])side(r,s)
 }
 // Glass from a sill to the ceiling, with black bars about 1.5 m apart.
@@ -126,9 +126,9 @@ ceilings.push({level:1,zone:'courts1',y:10.3,finish:'metal',step:1.9,poly:rect(.
 
 // --- Level 2
 const fall=rect(37.9,6.77,74.2,15.4),toMomentum=way(6.5,1.1);
-room({level:2,zone:'cardio',area:'Level 2 fitness',finish:'track',paint:GRAY,h:3.9,look:white,slab:SLAB[2],holes:[gates,up,fall],ceiling:{h:3.9,finish:'acoustic',step:1.5,holes:[up]},
+room({level:2,zone:'cardio',area:'Level 2 fitness',finish:'track',paint:GRAY,h:3.9,look:white,slab:SLAB[2],holes:[gates,up,fall],bare:[[56.05,15.4]],ceiling:{h:3.9,finish:'acoustic',step:1.5,holes:[up]},
   poly:[corner,bend,front(99.9),[99.9,11.5],[95.45,11.5],[93.1,10.2],[74.2,10.2],[74.2,15.4],[37.35,15.4],[37.35,24.1],[31.6,24.1],[31.6,15.65],[28.2,15.65],[28.2,13.05],[-4.04,13.05]],
-  sides:[[0,2,{open:[pane(null,51.4,.35,3.7),{span:1,...pane(null,51.9,.35,3.7)}]}],[2,3,{open:[toMomentum]}],[3,6],[11,14],[14,15,{open:[pane(null,7.3,.35,3.7)]}]]});
+  sides:[[0,2,{open:[pane(null,51.4,.35,3.7),{span:1,...pane(null,51.9,.35,3.7)}]}],[2,3,{open:[toMomentum]}],[3,6],[11,14,{under:true}],[14,15,{open:[pane(null,7.3,.35,3.7)]}]]});
 room({level:2,zone:'momentum',area:'Momentum Studio',finish:'maple',h:10.3,look:white,ceiling:{h:10.3,finish:'slats',paint:WALNUT},
   poly:[[99.9,5.08],[118.42,6.33],[118.42,15.4],[103.1,15.4],[103.1,7.6],[99.9,7.6]],
   sides:[[0,2,{open:[0,1].flatMap(span=>[[.5,4.6],[5.3,9.8]].map(([a,b])=>({span,...pane(null,span?8.6:18,a,b)})))}],
@@ -142,16 +142,17 @@ const looks=[way(43.14,5.6),way(86.21,1.8),pane(78.06,11,.5,2.7,{mull:2.75,bars:
 const gym3=[corner,bend,front(80.9),[80.9,6.15],[78.1,6.15],[78.1,10.4],[66.2,10.4],[66.2,15.9],[91.7,15.9],[91.7,24.7],[37.35,24.7],[37.35,24.1],[31.6,24.1],[31.6,15.65],[28.2,15.65],[28.2,11.2],[.8,11.2],[.8,14.1],[-4.04,14.1]];
 room({level:3,zone:'strength',area:'Turf',poly:turf,finish:'turf',paint:0xfff8c8});
 room({level:3,zone:'strength',area:'Level 3 fitness',poly:[front(28.2),...gym3.slice(1,16)],holes:[upper],slab:SLAB[3],finish:'track',paint:GRAY});
-ceilings.push({level:3,zone:'strength',y:4.1,finish:'acoustic',step:1.5,holes:[upper],poly:[front(36.5),...gym3.slice(1),front(6),gap[2],gap[1],gap[0]]},
+ceilings.push({level:3,zone:'strength',y:4.1,finish:'acoustic',step:1.5,holes:[upper],poly:[front(36.5),...gym3.slice(1),corner,front(6),gap[2],gap[1],gap[0]]},
   {level:4,zone:'strength',y:ROOF-L4,finish:'metal',step:1.9,poly:[front(6),front(36.5),...gap]});
 room({level:3,zone:'strength',poly:gym3,h:4.1,look:white,sides:[[0,2,{open:[pane(null,51.4,.35,3.9),{span:1,...pane(null,33,.35,3.9)}]}],[2,3,{open:[toBalance]}],[3,8],
   [8,9,{open:[toSpark]}],[9,10,{open:looks}],[13,15],[15,16,{paint:COAL}],[16,18],[18,19,{open:[pane(null,8,.35,3.9)]}]]});
 walls.push({zone:'strength',level:3,y:4.1,h:ROOF-L3-4.1,front:false,...white,path:[gap[2],front(6),front(36.5)],open:[{span:1,at:15.3,w:30,...glass(.3,6.3,{bars:[2.2,4.2]})}]},
-  {zone:'strength',level:3,y:4.1,h:SLAB[4],path:gap,front:false,...white});
+  {zone:'strength',level:3,y:4.1,h:SLAB[4],path:gap,front:false,...white},
+  {zone:'strength',level:4,y:4.2,h:ROOF-L4-4.2,path:gap.slice(1),front:false,...white});
 room({level:3,zone:'spark',area:'Spark Studio',finish:'maple',paint:0x9cbbff,h:4,look:white,ceiling:{h:4},
   poly:[[91.7,16.3],[117.4,16.3],[117.4,24.7],[98.3,24.7],[98.3,18.7],[91.7,18.7]],sides:[[0,5],[5,6,{open:[bare(toSpark)]}]]});
 room({level:3,zone:'balance',area:'Balance Studio',finish:'maple',h:4,look:white,ceiling:{h:4},
-  poly:[front(80.9),front(99.9),[99.9,5.3],[102.5,5.3],[102.5,10.8],[83.8,10.8],[83.8,6.15],[80.9,6.15]],
+  poly:[front(80.9),front(99.7),[99.7,7.8],[102.5,7.8],[102.5,10.8],[83.8,10.8],[83.8,6.15],[80.9,6.15]],
   sides:[[0,1,{open:[pane(null,18.4,.5,3.7)]}],[1,7],[7,8,{open:[bare(toBalance)]}]]});
 // Courts 3 to 8 share one hall around Gym Services. The track hangs over it.
 const services=[[37,29.1],[37,55.3],[47.9,55.3],[47.9,29.1]],round=arc(114.16,50.5,3.37,0,90,8);
@@ -175,9 +176,10 @@ const lanes=[[114.16,50.5,3.37,0,90],[44.46,50.5,3.37,90,180],[51.36,15.82,10.27
 export const lane=out=>lanes.flatMap(([u,v,r,from,to])=>arc(u,v,r+out,from,to,r>9?14:10));
 const core=[[114.5,24.7],[114.5,11.4],[98.2,11.2],[75,10.3],[75,9],[47.4,9],[47.4,15.7],[41.16,15.7],[41.16,50.5],...arc(44.46,50.5,3.3,180,90,8).slice(1)];
 const top=ROOF-L4,toRacket=way(61.3,2.2,2.7),toElevation=way(10.3,1.8,2.3);
+const well=[...over.slice(1,-1),[48.2,53.87],...core.slice().reverse()];
 const outer=[gap[1],gap[0],front(36.5),bend,[60.67,1.12],[60.67,2],[121.3,5.96],[121.3,58],[37.35,58],[37.35,28.1],[31.6,28.1],[31.6,24.1],[31.6,15.65],[28.2,15.65]];
-room({level:4,zone:'track',area:'Level 4 track',poly:outer,holes:[[...over.slice(1,-1),[48.2,53.87],...core.slice().reverse()],upper],slab:SLAB[4],finish:'track',paint:GRAY,
-  h:top,look:white,ceiling:{h:top,finish:'metal',step:1.9,holes:[[...over.slice(1,-1),[48.2,53.87],...core.slice().reverse()]]},
+room({level:4,zone:'track',area:'Level 4 track',poly:outer,holes:[well,upper],bare:well.map((p,i)=>p.map((x,k)=>(x+well[(i+1)%well.length][k])/2)),slab:SLAB[4],finish:'track',paint:GRAY,
+  h:top,look:white,ceiling:{h:top,finish:'metal',step:1.9,holes:[well]},
   sides:[[2,8,{open:[pane(null,10.7,.35,5),{span:1,...pane(null,12.6,.35,5)},{span:3,...pane(null,60,.35,5)},{span:4,...pane(null,51.4,.35,5)},{span:5,...pane(82.5,74,.35,5)}]}],
     [10,11],[12,13],[13,14,{open:[toElevation,pane(7.1,3.3,.3,3)]}]]});
 walls.push({zone:'track',level:4,h:top,front:false,paint:COAL,step:1.7,path:[[117.53,24.7],...core,[48.2,53.87]],open:[{span:5,at:75-61.3,w:2.2,y1:2.7}]});
@@ -278,7 +280,7 @@ export const plan={
   elevators:[{u:29.79,v:14.55,yaw:180}],
   light:{lamp:1,day:1.3},
   // Seen out of a street window and back in through one higher up.
-  apart:{lobby:['courts3','elevation','strength','track'],fitness:['courts3','elevation','strength','track','balance','ride'],hall:['courts3','elevation','track','ride'],cardio:['courts3','elevation','track']},
+  apart:{lobby:['courts3','elevation','strength','track'],fitness:['courts3','elevation','strength','track','balance','ride','power','courts1'],stair:['courts1','power','lobby'],power:['fitness'],ride:['fitness'],hall:['courts3','elevation','track','ride'],cardio:['courts3','elevation','track']},
   // Dayton Street with its halls to the north, East Campus Mall to the west,
   // the Kohl Center lawn to the south. Shapes only, no real fronts.
   outlook:{y:-.8,ground:0x74904f,

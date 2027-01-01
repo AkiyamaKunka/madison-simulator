@@ -35,7 +35,7 @@ function stripes(b,axis,c,face,from,list,h,y=.35){
 function globe(b,u,y,v,r,top){
   const n=6,at=i=>-r*.94+1.88*r*i/n,size=i=>Math.max(.12*r,Math.sqrt(Math.max(0,r*r-at(i)**2)));
   b.glow=1.35;
-  for(let i=0;i<n;i++)b.rod(i%2?0xfff3df:0xf3e2c4,[u,y+at(i),v],[u,y+at(i+1),v],size(i),{n:11,r2:size(i+1)});
+  for(let i=0;i<n;i++)b.rod(i%2?0xfff3df:0xf3e2c4,[u,y+at(i),v],[u,y+at(i+1),v],size(i),{n:11,r2:size(i+1),caps:!i});
   b.glow=0;b.rod(0x3a3d42,[u,y+r*.94,v],[u,top,v],.01,{n:3})
 }
 export function dress(b){
@@ -123,7 +123,7 @@ export function dress(b){
   b.box(0x3a3d42,107.5,3.9,21.6,14,.12,.12,{sides:'ns-',cell:3});
   b.sign(117.27,2.5,20.5,3.4,.8,270,{text:'Spark',bg:BRAND,font:800,px:130});
   stripes(b,'u',24.59,-1,111.2,[[.5,RED],[.25,DARK],[.5,0x8f9196],[.25,DARK],[.5,RED]],3,.4);
-  b.in('balance',3);b.sign(102.38,2.5,8,2.6,.7,270,{text:'Balance',bg:'#3d6f86',font:800,px:130});
+  b.in('balance',3);b.sign(102.38,2.5,9.3,2.4,.65,270,{text:'Balance',bg:'#3d6f86',font:800,px:130});
   // --- Level 4
   // Red lines of the racquetball courts: short line, service line, boxes.
   b.in('racket',4);
