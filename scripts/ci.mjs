@@ -23,6 +23,7 @@ const suites={
   // A motorcycle at up to 200 mph needs people, cars, curbs and the street far ahead.
   fast:{node:'ride-fast'},
   rides:{node:'recumbent-fit paddler',browser:'recumbent'},
+  hotdog:{node:'hotdog-cart hotdog-riders'},
   layout:{node:'launch-touch bug-report',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs'},
   directory:{browser:'directory-ui'},
   entry:{node:'asset-recovery renderer-option',browser:'release-recovery madverse'},
@@ -123,6 +124,7 @@ const rules=[
   [/^src\/motorcycle-(frame|garage|engine|sport|tourer|vfour|racer|cruiser)\.js$/, 'travel rides visitors roads'],
   [/^src\/(motorcycle|cockpit-gloves)/, 'travel rides visitors'],
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
+  [/^src\/hotdog-/, 'hotdog'],
   [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
   [/^src\/vehicle-radio\./, 'travel layout'],
   [/^src\/third-person\./, 'travel'],
