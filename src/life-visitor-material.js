@@ -19,6 +19,10 @@ uniform vec2 gear;
 varying vec2 contact;
 uniform vec2 grasp;
 uniform float hipY,seatedScale,seatHeight;
+#ifdef SPORT
+  uniform vec4 sport;
+  uniform vec3 knee,ankle;
+#endif
 #ifdef LEGACY_VISITOR
   uniform vec2 cuff;
 #endif
@@ -75,6 +79,10 @@ void main(){
     // fabric gets a dye and exposure mask, extra layers a colour and weave.
     if(mimic.w>.5){
       piece=-floor(mimic.w*255.-127.5);
+      #ifdef SPORT
+        // No scarf in the gym.
+        if(piece>-1.5&&p.y<1.53){gl_Position=vec4(0.,0.,2.,1.);return;}
+      #endif
       trim.rgb=mimic.rgb;
       st=uv;
       #ifdef INDOOR_VISITOR
@@ -172,6 +180,17 @@ void main(){
       p.x+=tip*closeDetail*(motion.y*.00107+motion.z*.00079);
     }
   }
+  #ifdef SPORT
+    // Shorts end above the knee. The trouser leg below them closes in on the
+    // shin, down to the sock.
+    if(region<.5&&mimic.w<.5&&p.y<sport.w&&p.y>.06&&abs(p.x)<.3){
+      float k=(p.y-ankle.y)/(knee.y-ankle.y),w=smoothstep(ankle.y+.005,ankle.y+.075,p.y);
+      vec2 d=p.xz-mix(ankle.xz,knee.xz,k)*vec2(sign(p.x),1.);
+      float l=max(.001,length(d)),r=.041+.017*smoothstep(0.,.6,k)-.003*smoothstep(.7,1.,k);
+      p.xz-=d*(1.-min(1.,r/l))*w;
+      nn=normalize(mix(nn,vec3(d.x/l,.1*nn.y,d.y/l),.75*w));
+    }
+  #endif
   // The open neckline has both head and shirt UVs on the same torso
   // bone. Displace them together so an inhale cannot open the seam.
   if(closeDetail>0.&&p.y>hipY+.113&&abs(p.x)<.28&&j.x==1){
@@ -213,6 +232,10 @@ const fragment=`
 #endif
 `+common+physicallyBased+`
 uniform sampler2D wardrobe,detailMap;
+#ifdef SPORT
+  uniform vec4 sport;
+  uniform vec3 calf,ankle;
+#endif
 uniform vec3 eye;
 uniform mat3 coat;
 varying vec2 contact;
@@ -352,6 +375,20 @@ void main(){
   #ifdef RACER
     base=racer(base,piece<-.5?step(-3.5,piece):coatWeight,step(abs(piece),.5));
   #endif
+  float bare=0.;
+  #ifdef SPORT
+    // Gym pants in one color, with a stripe, or shorts over a bare calf.
+    float legs=(1.-trim.a)*(1.-exposed)*step(abs(piece),.5)*step(abs(rest.x),.3)*smoothstep(.088,.108,rest.y)*(1.-smoothstep(1.02,1.07,rest.y));
+    vec3 cloth=sport.rgb*clamp(.62+3.8*dot(albedo.rgb,vec3(.3,.55,.15)),.62,1.45);
+    if(sport.w>.1){
+      float hem=rest.y-sport.w,sock=1.-smoothstep(.172,.176,rest.y);
+      bare=legs*(1.-smoothstep(-.001,.001,hem));
+      cloth=mix(cloth*(1.-.3*(1.-smoothstep(.012,.015,hem))),mix(calf,vec3(.66),sock),step(hem,0.));
+    }else cloth=mix(cloth,calf,step(.001,dot(calf,calf))*step(abs(rest.z-ankle.z-.03*smoothstep(.3,.8,rest.y)),.011)*step(ankle.x,abs(rest.x)));
+    // Plain sneakers instead of leather.
+    base=mix(base,vec3(.05+1.5*dot(albedo.rgb,vec3(.3,.55,.15))),.85*step(abs(piece),.5)*(1.-smoothstep(.088,.108,rest.y)));
+    base=mix(base,cloth,legs);
+  #endif
   float sole=smoothstep(-.012,.057,rest.y);
   float shadow=(.755+.245*sole)*contact.y;
   #ifdef INDOOR_VISITOR
@@ -404,7 +441,7 @@ void main(){
   #ifdef INDOOR_VISITOR
     info=mix(info,vec3(.5,.5,.837),apronCover*.814);
   #endif
-  n=texturedNormal(world,n,st,info.rg,mix(.241,.839,fade)*(1.-.91*cutout)*(1.-cornea));
+  n=texturedNormal(world,n,st,info.rg,mix(.241,.839,fade)*(1.-.91*cutout)*(1.-cornea)*(1.-.8*bare));
   vec3 view=normalize(EYE-world);
   float rim=1.-max(.0,dot(n,view));
   rim*=rim*rim;
@@ -485,6 +522,15 @@ export function race(shader,jacket){
   shader.jacket=jacket;
   if(uniforms.jacket)uniforms.jacket.value=dyes;else uniforms.jacket={value:dyes};
   if(!defines.RACER){defines.RACER=1;shader.needsUpdate=true}
+}
+
+// Gym clothes: {pants,hem,calf}. Colors are linear. With a hem the pants are
+// shorts and calf is the skin below them, without one it is the side stripe.
+export function dressForGym(shader,asset,{pants,hem=0,calf=[0,0,0]}){
+  if(!shader)return;
+  const at=name=>({value:new T.Vector3(...asset.joints[name])});
+  Object.assign(shader.uniforms,{sport:{value:new T.Vector4(...pants,hem)},calf:{value:new T.Vector3(...calf)},knee:at('L Calf'),ankle:at('L Foot')});
+  shader.defines.SPORT=1;shader.needsUpdate=true
 }
 
 export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
