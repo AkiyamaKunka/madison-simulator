@@ -223,7 +223,8 @@ function smooth(scene,data,rounds){
   }
 }
 // Which zones a visitor can see from each part of each level. The last bit is
-// the world outside.
+// the world outside. plan.apart lists zones seen only out of one window and in
+// through another, as {zone:[others]}. They are not worth drawing.
 function views(model,scene){
   const {walk,plan}=model,{zones,ids}=scene,rows=new Map(),bytes=Math.ceil((zones.length+1)/8);
   const all=walk.surfaces.flatMap(s=>s.poly),x0=Math.min(...all.map(p=>p[0]))-.01,z0=Math.min(...all.map(p=>p[1]))-.01;
@@ -237,7 +238,7 @@ function views(model,scene){
       taken++;
       const at=[walk.levelAt(walk.floor+y),j,i].join();
       if(!rows.has(at))rows.set(at,new Uint8Array(bytes));
-      const row=rows.get(at),mark=b=>row[b>>3]|=1<<(b&7);
+      const row=rows.get(at),far=plan.apart?.[s.zone]?.map(z=>zones.indexOf(z))||[],mark=b=>{if(!far.includes(b))row[b>>3]|=1<<(b&7)};
       if(s.zone)mark(zones.indexOf(s.zone));
       for(let r=0;r<1400;r++){
         const c=1-2*(r+.5)/1400,a=r*2.399963+k,q=Math.sqrt(1-c*c);

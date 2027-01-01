@@ -5,6 +5,7 @@ import {ground,grounded,level,stepHeight,together} from './indoor-level.js';
 import {occupiedChair,besideChair} from './indoor-chair.js';
 import {inside as unionPoint,pose as unionPose} from './rathskeller-plan.js';
 import {pose as collegePose} from './college-plan.js';
+import {pose as bookstorePose} from './bookstore-plan.js';
 import {upper as quietFloor} from './college-upper-plan.js';
 import {arrivals as bakkeArrivals,door as bakkeDoor,floor as bakkeFloor} from './bakke-place.js';
 function unionArea(x,z){
@@ -59,7 +60,20 @@ export const INDOORS=[
     tables:[[4,5,6,10],[6,7,14,17]],
     attendants:[13],
     bounds:[503,274,530,302]},
-  {id:5,slug:'bakke',name:'Bakke Recreation & Wellbeing Center',floor:bakkeFloor,sound:'hall',useSpawn:true,
+  {id:5,slug:'bookstore',name:'University Book Store',floor:3.42,sound:'hall',useSpawn:true,
+    arrivals:[
+      {id:'apparel',...bookstorePose(4.6,9.8,308,-4)},
+      {id:'books',...bookstorePose(0.6,11.6,180,-14)}
+    ],
+    entries:[
+      door('University Book Store',159.4,239.4,181.08,2),
+      door('University Book Store',174.9,240.1,181.08,2),
+      door('University Book Store',200.68,240.56,181.04,2)
+    ],
+    tables:[[0,1,6,10]],
+    attendants:[13,7],
+    bounds:[155,240,183,263]},
+  {id:7,slug:'bakke',name:'Bakke Recreation & Wellbeing Center',floor:bakkeFloor,sound:'hall',useSpawn:true,
     entries:[door('the Bakke',bakkeDoor.x,bakkeDoor.z,bakkeDoor.yaw,bakkeDoor.pitch)],
     arrivals:bakkeArrivals,
     bounds:[-1714,-54,-1556,41]}

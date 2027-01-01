@@ -1,16 +1,14 @@
 // The world outside the windows: sky in the color of the hour, ground, trees,
 // water and a far skyline, in one mesh. Colors follow the clock, the season and
-// the snow on campus. A building may add a picture, for example one taken in
-// the game from its own windows.
-import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,SphereGeometry,SRGBColorSpace,TextureLoader} from 'three';
-import {indoorTexture} from './indoor-texture.js';
+// the snow on campus.
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,Vector2} from 'three';
 import {unlit} from './venue-finish.js';
 import {bounds} from './venue-plan.js';
 
 const SKY=0,GROUND=1,LEAF=2,WATER=3,WALL=4,PANE=5,LAMP=6,RAD=Math.PI/180;
 const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 export class VenueOutlook{
-  constructor(walk,model,light){
+  constructor(walk,light){
     const {plan}=walk,o=plan.outlook||{};
     this.group=new Group();this.group.name='Outlook';this.light=light;this.angle=walk.angle;
     this.xyz=[];this.idx=[];this.kind=[];this.base=[];
@@ -26,24 +24,6 @@ export class VenueOutlook{
     g.setIndex(this.idx);
     this.mesh=new Mesh(g,unlit({vertexColors:true,side:DoubleSide}));
     this.mesh.frustumCulled=false;this.mesh.userData.sky=sky;this.group.add(this.mesh)
-  }
-  async load(walk){
-    const p=walk.plan.outlook?.picture;
-    if(!p)return this;
-    // A strip on a wide arc. from and to are bearings on the plan, clockwise.
-    const {path,from,to,low=-20,high=60,radius=300}=p,n=24,xyz=[],uv=[],idx=[],[x,z]=this.at;
-    for(let i=0;i<=n;i++)for(const j of [0,1]){
-      const t=(from+(to-from)*i/n)*RAD;
-      xyz.push(x+radius*Math.sin(t),j?high:low,z-radius*Math.cos(t));uv.push(i/n,j);
-      if(i&&j)idx.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1)
-    }
-    const map=await indoorTexture(new TextureLoader(),path),g=new BufferGeometry();
-    map.colorSpace=SRGBColorSpace;map.name='Venue view';
-    g.setAttribute('position',new BufferAttribute(new Float32Array(xyz),3));
-    g.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));g.setIndex(idx);
-    this.picture=new Mesh(g,unlit({map,side:DoubleSide}));
-    this.picture.frustumCulled=false;this.group.add(this.picture);
-    return this
   }
   add(kind,color,points,faces){
     const first=this.kind.length,c=new Color(color);
@@ -61,7 +41,10 @@ export class VenueOutlook{
   }
   // Rings of ground around the building, so nothing hides a mirrored room
   // below its floor. areas: {from,to,near,far,color,water} by bearing.
-  land({ground=0x6d8a4c,areas=[]},y,[a,b,c,d]){
+  // yards: polygons of ground where the walls stand back from those rings.
+  land({ground=0x6d8a4c,areas=[],yards=[]},y,[a,b,c,d]){
+    for(const {poly,color=ground} of yards)
+      this.add(GROUND,color,poly.map(([u,v])=>[[u,y,v]]),ShapeUtils.triangulateShape(poly.map(p=>new Vector2(...p)),[]));
     const x=(a+c)/2,z=(b+d)/2,w=(c-a)/2,h=(d-b)/2,n=144,far=[0,3,8,16,28,45,70,110,170,260,420,880];
     const ring=(i,j)=>{
       const t=i/n*2*Math.PI,s=Math.sin(t),k=-Math.cos(t),e=Math.min(w/Math.max(1e-6,Math.abs(s)),h/Math.max(1e-6,Math.abs(k)))+far[j];
@@ -135,6 +118,5 @@ export class VenueOutlook{
       }
     }
     color.needsUpdate=true;
-    this.picture?.material.color.setRGB(...G.map(v=>v*1.05))
   }
 }

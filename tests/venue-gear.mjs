@@ -23,11 +23,9 @@ const outside=(s,x,y,z)=>{
   const c=Math.cos(s.turn*RAD),q=Math.sin(s.turn*RAD),a=x-s.u,b=z-s.v,low=5*s.level+s.y;
   return Math.max(Math.abs(a*c+b*q)-s.w/2,Math.abs(b*c-a*q)-s.d/2,y-low-s.h,low-y)
 };
-const big={bleacher:1400,tower:2600,'dive-tower':2600,climb:2000,'climb-wall':2000,volleyball:800,curtain:700};
+const big={bleacher:1400,tower:2600,curtain:700};
 
 test('every type has solids around it, closed faces and few triangles',()=>{
-  // The names in the two building plans.
-  for(const name of 'gate desk counter locker table bench rack platform cable dumbbells bleacher net lifeguard hoop goal bike planter mat treadmill elliptical rower sled sofa climb-wall curtain cooler machine smith tv plate-machine spin-bike dive-tower springboard start-block guard-chair pool-lift scoreboard stair-climber curved-treadmill fitbench crank stretch-cage mirror turf ball-rack heavy-bag padded-wall cardio'.split(' '))assert(GEAR.includes(name),name);
   for(const type of GEAR){
     const row={type,u:3,v:-2,yaw:30,level:1,zone:'a',n:2,pitch:3,act:{fraction:.5,seed:2}},solids=gearSolids([row]),model=draw([row]);
     assert.ok(model.triangles/2<=(big[type]||670),type+' '+model.triangles/2);
@@ -36,7 +34,6 @@ test('every type has solids around it, closed faces and few triangles',()=>{
         const [a,e,f]=[0,1,2].map(k=>new T.Vector3().fromArray(xyz,3*idx[i+k])),n=e.sub(a).cross(f.sub(a));
         assert.ok(n.dot(new T.Vector3().fromArray(norm,3*idx[i]))>=-1e-7,type+' is inside out')
       }
-      if(type==='rope'||type==='lane-rope')continue;
       for(let i=0;i<count;i++){
         const [x,y,z]=xyz.subarray(3*i,3*i+3);
         if(y>5.005&&y<6.8)assert.ok(Math.min(...solids.map(s=>outside(s,x,y,z)))<.03,`${type} sticks out at ${y-5}`)

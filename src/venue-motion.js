@@ -85,13 +85,6 @@ function arm(a,i,wrist,pole,hand,share=.5){
   }
 }
 const fist=(a,l,r=l)=>{const g=a.visitor?.shader.uniforms.grasp.value;if(g){g.x=l;g.y=r}};
-// Hands beside the body while the legs do the work.
-function idleArms(a,swingBy=0){
-  for(let i=0;i<2;i++){
-    const side=sides[i][1];
-    arm(a,i,v(side*.25,.5,.06+side*swingBy).add(column(a.matrices.body,3)).add(v(0,-.53,0)),v(side*.25,0,-1))
-  }
-}
 
 // The standing crowd pose, for feet and balance before anything else.
 function stand(a,e,w,t){

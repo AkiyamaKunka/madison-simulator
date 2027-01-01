@@ -21,7 +21,7 @@ import {besideChair,freeChairs} from '../src/indoor-chair.js';
 import {onPlan} from '../src/venue-people.js';
 import {counters,movers,people,seats,staff,tables} from '../src/bakke-people.js';
 
-const model=assemble({plan,furnish}),{walk}=model,site=findSite(5);
+const model=assemble({plan,furnish}),{walk}=model,site=findSite(7);
 const room=validateInterior({...site,...walk.visit()}),step=.45;
 assert.deepEqual(plan.levels.map(l=>l.y),LEVELS);
 // Walk everywhere from the front door on a grid.
