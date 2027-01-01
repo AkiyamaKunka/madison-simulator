@@ -11,7 +11,7 @@ import {courtFurniture} from './white-site.js';
 import {selleryPosts,selleryHoop,selleryGlass} from './district-sellery.js';
 import {Batch,shade,fixedLocal} from './mesh.js';
 import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random, wayTo} from './geo.js';
-import {lamp as mallLamp,planter as mallPlanter,uspsBox,cafeTable,furnishMall,shelter} from './mall-furniture.js';
+import {lamp as mallLamp,planter as mallPlanter,uspsBox,cafeTable,fourLakes,furnishMall,shelter} from './mall-furniture.js';
 import {car} from './life-motor.js';
 import {blockBody} from './car-shape.js';
 import {parkAlongStreets} from './street-parking.js';
@@ -358,6 +358,7 @@ export function renderProps(group,surface,lod,world,small,wasm=nativeKernels('pr
       case 'mall-light': mallLamp(m,lod); break;
       case 'usps-box': uspsBox(m,lod); break;
       case 'cafe-table': if(lod<2)cafeTable(m,lod); break;
+      case 'four-lakes': fourLakes(m,lod); break;
       case 'bus_shelter': glass=shelter(m,o,lod,world); break;
       case 'touring': tourer(m,lod); break;
       case 'street_lamp': lantern(m,lod,o.side); break;
