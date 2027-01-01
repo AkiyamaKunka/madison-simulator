@@ -88,10 +88,31 @@ vec3 swatch(vec2 u,vec2 k){
 // Box projection. Wall and ceiling highlights stay fixed in room space,
 // even when the camera moves from one end of a reading room to the other.
 vec3 reflected(vec3 p,vec3 r,float level,float gloss){
+  float bottom=0.,top=3.181-DROP;
+  vec2 grid=vec2(3,2);
   #ifdef HCW_UPPER
+  grid=vec2(3,4);
   vec3 origin=vec3(-33.5,1.6,12.4);
   vec2 lo=vec2(-42.42,.39),hi=vec2(-19.65,51.66),cell=vec2(0.);
-  if(p.x> -24.25&&p.z>16.43){
+  if(p.z>23.&&abs(p.x)<15.){
+    // The stairs reach from the first floor to the third.
+    bottom=-4.16;top=7.06;
+    lo=vec2(p.x<0.?-14.55:5.47,23.55);hi=lo+vec2(9.48,8.91);
+    origin=vec3(p.x<0.?-9.95:10.35,.1,28.);cell=vec2(p.x<0.?1.:2.,3.);
+  }else if(p.x>19.62){
+    if(p.z<23.05){
+      lo=vec2(19.62,4.51);hi=vec2(32.05,23.1);
+      origin=vec3(27.4,1.6,10.2);cell=vec2(2.,2.);
+    }else{
+      lo=vec2(22.86,23.1);hi=vec2(41.58,41.04);
+      origin=vec3(34.9,1.6,31.);cell.y=3.;
+    }
+  }else if(p.x> -14.04){
+    lo=vec2(-14.04,16.7);hi=vec2(14.97,22.94);
+    origin=vec3(.4,1.6,19.2);cell.y=2.;
+    if(p.z<16.7){lo.y=.39;hi.y=16.7;origin=vec3(0.,1.6,5.);cell.x=1.;}
+    if(p.x>14.97)hi.x=19.62;
+  }else if(p.x> -24.25&&p.z>16.43){
     lo=vec2(-24.25,16.43);hi=vec2(-14.04,20.56);
     origin=vec3(-20.4,1.6,18.6);cell=vec2(2.,1.);
   }else if(p.x < -42.42){
@@ -136,11 +157,11 @@ vec3 reflected(vec3 p,vec3 r,float level,float gloss){
   vec2 span=mix(p.xz-lo,hi-p.xz,step(vec2(0.),r.xz));
   vec2 xz=max(span,vec2(.045))/max(abs(r.xz),vec2(.00001));
   float walls=min(xz.x,xz.y);
-  float t=(r.y<0.?p.y:3.181-DROP-p.y)/max(abs(r.y),.00001);
+  float t=(r.y<0.?p.y-bottom:top-p.y)/max(abs(r.y),.00001);
   vec3 d=normalize(p+r*max(.055,min(walls,t))-origin);
   vec2 face=vec2(.5)+vec2(atan(d.x,d.z),2.*asin(clamp(d.y,-1.,1.)))/TAU;
   vec2 safe=vec2(.012,.024);
-  vec3 value=textureLod(probes,(cell+clamp(face,safe,1.-safe))/vec2(3,2),level).rgb;
+  vec3 value=textureLod(probes,(cell+clamp(face,safe,1.-safe))/grid,level).rgb;
   value=square(value)*8.;
   #ifndef HCW_SMALL
     if(r.y>.105&&t<walls&&t<18.){
@@ -257,11 +278,13 @@ Surface coatAt(int k,vec3 rgb,vec3 p,vec3 n){
     float join=edge(nearEdge(band),.0028,aaSpan(p.xz))*lineCoverage(aaSpan(p.xz),.003);
     rgb*=1.02+.118*coarse+1.169*pile-.131*join;
     rgb+=vec3(.047,.041,.009)*smoothstep(.14,.283,pile.g);
+    #ifndef HCW_UPPER
     if(p.x>5.29&&p.x<15.03&&p.z<11.8){
       float stripe=fract((p.z+.041)*1.13);
       float weave=smoothstep(.403,.419,stripe)*(1.-smoothstep(.71,.72,stripe));
       rgb=mix(rgb,vec3(.466,.514,.447)+.51*pile,weave*.507);
     }
+    #endif
     bump=pile.g*.001132;
     rough=.972;shine=.005;
   }else if(k==11){

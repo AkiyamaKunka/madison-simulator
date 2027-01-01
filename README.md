@@ -214,7 +214,7 @@ Take the elevator beside room 1191 to the second floor. Press **Enter** at its d
 | --- | --- |
 | ![Two readers at a table overlooking Lake Mendota on a sunny fall morning](docs/screenshots/college.jpg) | ![Curved booths and the coffee counter in Open Book Café](docs/screenshots/open-book.jpg) |
 
-The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor and room 2191 on the second. The outside stairs lead to an elevated walkway. The second-floor corridor, room 2250 and the inside stairs are closed for now.
+The [library model and sources](docs/college-visit.md) cover rooms 1191, 1193, 1209, 1250 and 1250A on the first floor, and rooms 2191, 2209 and 2250 and both stairs to the second. The outside stairs lead to an elevated walkway. The third floor is closed.
 
 ## Climb the Red Gym stairs
 

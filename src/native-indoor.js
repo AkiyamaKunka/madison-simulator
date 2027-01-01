@@ -47,10 +47,23 @@ fn roomBox(room:i32,p:vec3f)->RoomBox{
   if(p.z>23.){return RoomBox(vec3f(.183,1.594,20.30),vec3f(-4.75,0.,17.54),vec3f(4.75,3.181,32.46),vec2f(0.));}
   return RoomBox(vec3f(.183,1.594,20.30),vec3f(-14.04,0.,9.64),vec3f(15.04,3.181,22.94),vec2f(0.));
 }
-// The second floor of College Library has one large room, two bays and a lobby.
+// The second floor of College Library: one large room with two bays and a
+// lobby, the corridor, the seats by the lake, the Media Lab and two stairs.
 // Its heights count from its own floor.
 fn upperBox(p:vec3f)->RoomBox{
   let top=${ceiling.toFixed(3)};
+  if(p.z>23.&&abs(p.x)<15.){
+    if(p.x<0.){return RoomBox(vec3f(-9.95,.1,28.),vec3f(-14.55,-4.16,23.55),vec3f(-5.07,7.06,32.46),vec2f(1.,3.));}
+    return RoomBox(vec3f(10.35,.1,28.),vec3f(5.47,-4.16,23.55),vec3f(14.95,7.06,32.46),vec2f(2.,3.));
+  }
+  if(p.x>19.62){
+    if(p.z<23.05){return RoomBox(vec3f(27.4,1.6,10.2),vec3f(19.62,0.,4.51),vec3f(32.05,top,23.1),vec2f(2.,2.));}
+    return RoomBox(vec3f(34.9,1.6,31.),vec3f(22.86,0.,23.1),vec3f(41.58,top,41.04),vec2f(0.,3.));
+  }
+  if(p.x> -14.04){
+    if(p.z<16.7){return RoomBox(vec3f(0.,1.6,5.),vec3f(-14.04,0.,.39),vec3f(14.97,top,16.7),vec2f(1.,2.));}
+    return RoomBox(vec3f(.4,1.6,19.2),vec3f(-14.04,0.,16.7),vec3f(select(14.97,19.62,p.x>14.97),top,22.94),vec2f(0.,2.));
+  }
   if(p.x> -24.25&&p.z>16.43){return RoomBox(vec3f(-20.4,1.6,18.6),vec3f(-24.25,0.,16.43),vec3f(-14.04,top,20.56),vec2f(2.,1.));}
   if(p.x< -42.42){
     if(p.z<12.2){return RoomBox(vec3f(-44.6,1.6,6.4),vec3f(-46.2,0.,4.51),vec3f(-42.42,top,12.2),vec2f(1.));}
@@ -69,7 +82,7 @@ fn roomReflection(room:i32,p:vec3f,r:vec3f,lod:f32)->vec3f{
   let uv=vec2f(.5)+vec2f(atan2(d.x,d.z),2.*asin(clamp(d.y,-1.,1.)))/6.283185;
   let pad=exp2(ceil(lod))*vec2f(.501/512.,.501/256.);
   let tap=clamp(uv,pad,vec2f(1.)-pad);
-  let grid=vec2f(3.,2.);
+  let grid=vec2f(3.,select(2.,4.,room==3));
   var c=textureSampleLevel(roomProbe,clamped,(box.cell+tap)/grid,lod).rgb;
   let seam=min(uv.x,1.-uv.x);
   if(seam<pad.x){
