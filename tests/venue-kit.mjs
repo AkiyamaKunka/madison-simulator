@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import {Player} from '../src/player.js';
-import {rect,switchback,arc} from '../src/venue-plan.js';
+import {rect,arc} from '../src/venue-plan.js';
 import {VenueBuilder,assemble} from '../src/venue-build.js';
 import {decodeLight,encodeLight,hour,plainLight} from '../src/venue-light.js';
 import {bake} from '../scripts/venue-bake.mjs';
@@ -12,7 +12,9 @@ import {stepHeight,together} from '../src/indoor-level.js';
 import {IndoorMap} from '../src/indoor-map.js';
 
 const well=rect(0,-3,6.6,1.6),hall=rect(-8,-6,8,6),half=.93;
-const climb=(y0,y1)=>switchback({x:0,z:-1.9,yaw:90,side:1,w:1.8,run:4.4,y0,y1,zone:'stair'});
+// Two flights with a landing between them.
+const climb=(y0,y1)=>({zone:'stair',w:1.8,landings:[{y:(y0+y1)/2,poly:rect(4.4,-2.8,6.2,1)}],
+  runs:[{a:[0,-1.9],b:[4.4,-1.9],y0,y1:(y0+y1)/2},{a:[4.4,.1],b:[0,.1],y0:(y0+y1)/2,y1}]});
 const plan={name:'Test hall',origin:{x:100,z:-50},angle:.3,floor:7,
   levels:[{y:0,h:4},{y:4,h:4},{y:8,h:4}],
   spawn:{u:-5,v:4,yaw:0},exits:[{u:-2,v:4.9,yaw:0}],
@@ -92,6 +94,21 @@ let drawn=0;
 for(let i=0;i<corners.length;i+=3)drawn+=size([0,1,2].map(k=>[spots[3*corners[i+k]],spots[3*corners[i+k]+2]]));
 assert.ok(Math.abs(drawn-size(hall)+size(gap))<1e-3,'the ceiling covers '+drawn);
 
+// A lower level, a slope with one rail, a wall that hangs over an opening and
+// a slab edge left out in front of glass.
+{
+  const low={name:'Low',origin:{x:0,z:0},levels:[{y:-3,mark:'LL',title:'Lower Level'},{y:0,mark:1}],spawn:{u:0,v:0,yaw:0},exits:[],
+    floors:[{zone:'a',poly:hall},{level:1,zone:'b',poly:hall,holes:[well],bare:[[3.3,-3]]}],
+    stairs:[{zone:'a',ramp:true,rail:1,kind:'solid',runs:[{a:[-6,4],b:[6,4],y0:-3,y1:0}]}],
+    walls:[{level:1,zone:'b',path:[[-8,0],[8,0]],y:1}],elevators:[{u:-7,v:-5,yaw:0}]};
+  const m=assemble({plan:low}),b=m.walk,under=m.parts.find(p=>p.zone==='b');
+  assert.deepEqual(b.levels.map(l=>[l.mark,l.y]),[['LL',-3],[1,0]]);assert.equal(b.elevators[0].label,'Elevator to floor 2');
+  assert.ok(Math.abs(b.floorAt(0,4,-1.5)+1.5)<1e-6&&b.blocked(0,4.93,.1,-1.5)&&!b.blocked(0,3.2,.1,-1.5),'one rail on a slope');
+  assert.deepEqual(b.flights(),[]);
+  const faces=test=>{let n=0;for(let i=0;i<under.count;i++)n+=test(under.xyz.subarray(3*i,3*i+3),under.norm.subarray(3*i,3*i+3));return n};
+  assert.ok(faces(([,y],n)=>n[1]<-.9&&Math.abs(y-1.004)<1e-4)>1,'the wall is open from below');
+  assert.ok(!faces(([,,v],n)=>n[2]>.9&&Math.abs(v+3)<1e-4)&&faces(([,,v],n)=>n[2]<-.9&&Math.abs(v-1.6)<1e-4),'edges of the slab')
+}
 // Every face looks away from its solid, and every index has a vertex.
 for(const {xyz,norm,idx,count,zone,mat} of model.parts)for(let i=0;i<idx.length;i+=3){
   const [a,b,c]=[0,1,2].map(k=>{assert.ok(idx[i+k]<count);return [...xyz.subarray(3*idx[i+k],3*idx[i+k]+3)]});

@@ -1,16 +1,14 @@
 // The world outside the windows: sky in the color of the hour, ground, trees,
 // water and a far skyline, in one mesh. Colors follow the clock, the season and
-// the snow on campus. A building may add a picture, for example one taken in
-// the game from its own windows.
-import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,SRGBColorSpace,TextureLoader,Vector2} from 'three';
-import {indoorTexture} from './indoor-texture.js';
+// the snow on campus.
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,Vector2} from 'three';
 import {unlit} from './venue-finish.js';
 import {bounds} from './venue-plan.js';
 
 const SKY=0,GROUND=1,LEAF=2,WATER=3,WALL=4,PANE=5,LAMP=6,RAD=Math.PI/180;
 const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 export class VenueOutlook{
-  constructor(walk,model,light){
+  constructor(walk,light){
     const {plan}=walk,o=plan.outlook||{};
     this.group=new Group();this.group.name='Outlook';this.light=light;this.angle=walk.angle;
     this.xyz=[];this.idx=[];this.kind=[];this.base=[];
@@ -26,24 +24,6 @@ export class VenueOutlook{
     g.setIndex(this.idx);
     this.mesh=new Mesh(g,unlit({vertexColors:true,side:DoubleSide}));
     this.mesh.frustumCulled=false;this.mesh.userData.sky=sky;this.group.add(this.mesh)
-  }
-  async load(walk){
-    const p=walk.plan.outlook?.picture;
-    if(!p)return this;
-    // A strip on a wide arc. from and to are bearings on the plan, clockwise.
-    const {path,from,to,low=-20,high=60,radius=300}=p,n=24,xyz=[],uv=[],idx=[],[x,z]=this.at;
-    for(let i=0;i<=n;i++)for(const j of [0,1]){
-      const t=(from+(to-from)*i/n)*RAD;
-      xyz.push(x+radius*Math.sin(t),j?high:low,z-radius*Math.cos(t));uv.push(i/n,j);
-      if(i&&j)idx.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1)
-    }
-    const map=await indoorTexture(new TextureLoader(),path),g=new BufferGeometry();
-    map.colorSpace=SRGBColorSpace;map.name='Venue view';
-    g.setAttribute('position',new BufferAttribute(new Float32Array(xyz),3));
-    g.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));g.setIndex(idx);
-    this.picture=new Mesh(g,unlit({map,side:DoubleSide}));
-    this.picture.frustumCulled=false;this.group.add(this.picture);
-    return this
   }
   add(kind,color,points,faces){
     const first=this.kind.length,c=new Color(color);
@@ -138,6 +118,5 @@ export class VenueOutlook{
       }
     }
     color.needsUpdate=true;
-    this.picture?.material.color.setRGB(...G.map(v=>v*1.05))
   }
 }

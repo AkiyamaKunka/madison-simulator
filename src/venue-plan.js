@@ -34,15 +34,6 @@ export const spans=w=>w.path.slice(0,w.closed?undefined:-1).map((a,i)=>{
   const d=[(b[0]-a[0])/length,(b[1]-a[1])/length];
   return {a,b,length,d,open:(w.open||none).filter(o=>(o.span||0)===i)}
 });
-// A stair that turns back once: two flights and a landing between them. The
-// visitor starts at (x,z), climbs toward yaw (0 is -v, 90 is +u), turns to the
-// given side (1 is right) and arrives beside the start.
-export function switchback({x,z,yaw=0,side=1,w=1.8,gap=.2,run=3.6,y0,y1,deep=w,...rest}){
-  const a=yaw*RAD,f=[Math.sin(a),-Math.cos(a)],r=[Math.cos(a)*side,Math.sin(a)*side],mid=(y0+y1)/2;
-  const at=(s,t)=>[x+f[0]*s+r[0]*t,z+f[1]*s+r[1]*t],o=w+gap;
-  return {...rest,w,landings:[{y:mid,poly:[at(run,-w/2),at(run+deep,-w/2),at(run+deep,o+w/2),at(run,o+w/2)]}],
-    runs:[{a:at(0,0),b:at(run,0),y0,y1:mid},{a:at(run,o),b:at(0,o),y0:mid,y1}]}
-}
 
 export class VenuePlan{
   constructor(plan){

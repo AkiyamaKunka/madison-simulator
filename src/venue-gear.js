@@ -161,15 +161,15 @@ const TYPES={
       if(o.smith)for(const s of pair)g.rod(C.steel,[s*.52,.1,Z-.42],[s*.52,h-.1,Z-.42],.018);
       if(!g.busy)bar(g,1.4,Z-.44,accent,Math.min(2.2,g.gap-.04))
   }},
-  // Flat bench. bar:false leaves out the uprights, tilt:true raises the back.
-  bench:{solid:o=>[[0,-.02,.62,1.42,o.bar===false&&o.tilt?1.15:.5],...o.bar===false?none:[[0,-.42,2.24,.56,1.3]]],
-    act:o=>o.bar===false?{act:'lift',move:'curl',z:1.0,turn:180,out:true}:{act:'bench',z:.3,apart:2.25},draw(g,o){
-    const {accent,frame}=g,top=FIT.bench.top,rack=o.bar!==false;
-    if(o.tilt&&!rack){g.tip(C.pad,0,.75,-.3,.28,.08,.8,-52);g.rod(C.steel,[0,.28,-.48],[0,.78,-.4],.025);g.box(C.pad,0,top-.04,.2,.3,.08,.42)}
+  // Flat bench with a bar. tilt:true raises the back and has none.
+  bench:{solid:o=>[[0,-.02,.62,1.42,o.tilt?1.15:.5],...o.tilt?none:[[0,-.42,2.24,.56,1.3]]],
+    act:o=>o.tilt?{act:'lift',move:'curl',z:1.0,turn:180,out:true}:{act:'bench',z:.3,apart:2.25},draw(g,o){
+    const {accent,frame}=g,top=FIT.bench.top;
+    if(o.tilt){g.tip(C.pad,0,.75,-.3,.28,.08,.8,-52);g.rod(C.steel,[0,.28,-.48],[0,.78,-.4],.025);g.box(C.pad,0,top-.04,.2,.3,.08,.42)}
     else{g.box(C.pad,0,top-.04,-.035,.28,.08,1.23);g.box(accent,0,top-.09,-.035,.24,.03,1.16)}
     g.box(frame,0,.27,-.03,.07,.07,1.1);
     for(const z of [-.52,.48]){g.box(frame,0,.18,z,.07,.26,.07);g.box(frame,0,.045,z,.56,.06,.08)}
-    if(rack){
+    if(!o.tilt){
       for(const s of pair){
         g.box(frame,s*.57,.56,-.42,.07,1.06,.07);g.box(frame,s*.57,.04,-.42,.08,.06,.5);
         g.box(accent,s*.57,1.0,-.36,.06,.05,.09);g.box(accent,s*.57,1.07,-.32,.06,.12,.025);
@@ -179,9 +179,9 @@ const TYPES={
       if(!g.busy)bar(g,1.045,-.355,accent,Math.min(2.2,g.gap-.04))
     }
   }},
-  cable:{solid:o=>[[0,.1,wide(o,o.single?.62:1.72),.86,2.3]],act:{act:'lift',move:'curl',z:-.75,out:true},draw(g,o){
-    const {accent,frame}=g,w=wide(o,o.single?.62:1.72),x=o.single?0:w/2-.26;
-    for(const s of o.single?[1]:pair){
+  cable:{solid:()=>[[0,.1,1.72,.86,2.3]],act:{act:'lift',move:'curl',z:-.75,out:true},draw(g){
+    const {accent,frame}=g,x=.6;
+    for(const s of pair){
       g.box(frame,s*x,.05,.1,.46,.08,.82);
       g.box(frame,s*x,1.13,.38,.44,2.14,.1);
       // The weight stack behind its open front.
@@ -192,18 +192,18 @@ const TYPES={
       g.rod(C.steel,[s*x,1.04,.2],[s*x,2.1,.2],.01,{n:3});
       g.box(frame,s*x,2.2,.1,.44,.09,.68);
       // Column with a carriage, pulley and handle.
-      const y=g.i%2?1.5:.95,cx=s*x-s*(o.single?0:.06);
+      const y=g.i%2?1.5:.95,cx=s*(x-.06);
       g.rod(C.steel,[cx,.1,-.2],[cx,2.16,-.2],.03,{n:6});
       g.box(accent,cx,y,-.2,.1,.17,.1);g.disc(C.pad,cx,y,-.29,.05,.03,10);
       g.rod(C.pad,[cx,y-.05,-.3],[cx,y-.3,-.3],.006,{n:3});
       g.rod(C.pad,[cx-.07,y-.34,-.3],[cx+.07,y-.34,-.3],.016);
       for(const q of pair)g.rod(C.gray,[cx+q*.06,y-.34,-.3],[cx,y-.28,-.3],.006,{n:3})
     }
-    if(!o.single){g.box(frame,0,2.2,.36,w-.9,.09,.08);g.rod(C.steel,[-w/2+.5,2.08,.3],[w/2-.5,2.08,.3],.018);g.box(frame,0,.05,.44,w-.9,.07,.07)}
+    g.box(frame,0,2.2,.36,.82,.09,.08);g.rod(C.steel,[-.36,2.08,.3],[.36,2.08,.3],.018);g.box(frame,0,.05,.44,.82,.07,.07)
   }},
   // Three looks take turns: chest press, lat pulldown, leg extension.
-  machine:{solid:()=>[[0,0,1.16,1.66,2.1]],draw(g,o){
-    const {accent,frame}=g,kind=o.look??g.i%3,tall=kind===1?2.02:1.56;
+  machine:{solid:()=>[[0,0,1.16,1.66,2.1]],draw(g){
+    const {accent,frame}=g,kind=g.i%3,tall=kind===1?2.02:1.56;
     // Stack beside the seat, in a shroud.
     g.box(frame,-.42,tall/2,-.3,.26,tall-.06,.44);
     g.box(C.gray,-.42,.52,-.07,.18,.8,.02,{sides:'n'});range(5,i=>g.box(C.pad,-.42,.2+.16*i,-.058,.18,.012,.01,{sides:'n'}));
@@ -310,16 +310,6 @@ const TYPES={
       g.box(frame,0,3.45,back+.02,1.2,1.0,.04)
     }
   }},
-  volleyball:{solid:o=>{const w=wide(o,9.5);return [[-w/2-.5,0,.34,.34,2.6],[w/2+.5,0,.34,.34,2.6],[0,0,w+1,.1,1.2,1.35]]},draw(g,o){
-    const w=wide(o,9.5),x=w/2+.5,top=o.top??2.43;
-    for(const s of pair){g.rod(C.gray,[s*x,0,0],[s*x,top+.12,0],.05,{n:8});g.rod(g.accent,[s*x,.05,0],[s*x,1.85,0],.13,{n:10,caps:true});
-      for(const y of [top-.03,top-.96])g.rod(C.pad,[s*w/2,y,0],[s*x,y,0],.008,{n:3});
-      g.rod(s>0?g.accent:C.white,[s*4.5,top-1,0],[s*4.5,top+.8,0],.008,{n:4})}
-    g.box(C.white,0,top-.035,0,w,.07,.012);g.box(C.white,0,top-.97,0,w,.05,.012);
-    g.pane(0,top-.5,0,w,.9,0x303438);
-    spread(Math.round(w/.3),w,x=>g.rod(C.pad,[x,top-.96,0],[x,top-.05,0],.004,{n:3}));
-    for(const k of [.25,.5,.75])g.rod(C.pad,[-w/2,top-.96*k,0],[w/2,top-.96*k,0],.004,{n:3,long:3})
-  }},
   // rows, w length, d and h in all. Spectators look along yaw. aisles: number of stairs.
   bleacher:{solid(o){const n=o.rows||5;return [[0,0,wide(o,8)+.02,deep(o,n*.66)+.02,high(o,n*.38)+.42]]},draw(g,o){
     const n=o.rows||5,w=wide(o,8),D=deep(o,n*.66),H=high(o,n*.38),t=D/n,u=H/n,paint=g.accent,base=o.frame??C.gray;
@@ -340,7 +330,7 @@ const TYPES={
   scoreboard:{y:4.5,solid:()=>[],draw(g,o){
     const w=wide(o,3),h=high(o,1.5),red='#ff4a38',amber='#ffc24a';
     g.box(C.pad,0,0,-.08,w+.1,h+.1,.16,{sides:'news+-'});
-    g.glow(1,()=>g.sign(0,0,.006,w,h,o.draw||o.text?{bg:'#131417',...o}:{bg:'#131417',px:120,draw(c,W,H){
+    g.glow(1,()=>g.sign(0,0,.006,w,h,o.text?{bg:'#131417',...o}:{bg:'#131417',px:120,draw(c,W,H){
       const put=(text,x,y,size,color,font='700')=>{c.fillStyle=color;c.font=`${font} ${size*H}px "DM Sans Variable",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,x*W,y*H,W*.3)};
       put('HOME',.2,.17,.15,'#ffffff');put('GUEST',.8,.17,.15,'#ffffff');put(o.score?.[0]??'42',.2,.48,.42,red);put(o.score?.[1]??'38',.8,.48,.42,red);
       put(o.time??'7:25',.5,.3,.3,amber);put('PERIOD',.5,.6,.11,'#ffffff');put(o.period??'2',.5,.8,.24,amber);
@@ -358,18 +348,13 @@ const TYPES={
     spread(n,w,x=>{g.box(C.pad,x,h+.01,-.12,.22,.015,.16);g.box(C.pad,x,h+.08,-.1,.04,.14,.03);g.box(C.pad,x,h+.25,-.1,.52,.32,.03);g.display(x,h+.25,-.12,.48,.28)})
   }},
   // A post of an entrance. The wings between two posts stand open, so visitors
-  // pass. shut:true closes them. The row runs across the way.
-  gate:{solid:o=>[[0,0,.2,1.36,1.06],...o.shut?[[0,.02,o.n>1?o.pitch??1.05:1,.08,1.3]]:none],draw(g,o){
-    const {accent}=g,half=(g.gap<3?g.gap:1)/2-.05;
+  // pass. The row runs across the way.
+  gate:{solid:()=>[[0,0,.2,1.36,1.06]],draw(g){
+    const {accent}=g;
     g.box(C.steel,0,.5,0,.14,.9,1.3);g.box(C.pad,0,.975,0,.16,.05,1.32);g.box(C.pad,0,.03,0,.18,.06,1.34);
     g.glow(1.2,()=>{g.box(0x58d68a,0,1.002,.48,.07,.004,.16,{sides:'+'});for(const s of pair)g.box(0x58d68a,0,.7,s*.652,.03,.2,.004,{sides:s>0?'n':'s'})});
     g.box(accent,0,1.003,-.35,.1,.005,.2,{sides:'+'});
-    for(const s of pair){
-      if(s<0?!g.i:g.i===g.n-1)continue;
-      const shut=o.shut,x=s*(shut?.07+half/2-.02:.1),p=[x,.66,0];
-      if(shut){g.pane(...p,half-.03,1.1,0xd6eef2);g.box(C.white,x,1.215,0,half-.03,.02,.014)}
-      else{g.box(0xb9d3d8,s*.078,.62,0,.012,.7,.5,{sides:'news+'})}
-    }
+    for(const s of pair)if(s<0?g.i:g.i<g.n-1)g.box(0xb9d3d8,s*.078,.62,0,.012,.7,.5,{sides:'news+'})
   }},
   // cols doors across and tiers high.
   locker:{solid:o=>[[0,0,wide(o,1.8)+.02,deep(o,.45)+.04,high(o,1.8)+.02]],draw(g,o){
@@ -404,19 +389,12 @@ const TYPES={
       for(const z of [-.3,.32])g.rod(C.wood,[s*.3,.28,z*.9],[s*.34,0,z*1.1],.022,{r2:.014})
     }
   }},
-  stool:{solid:o=>[[0,0,.46,.46,o.low?.5:.8]],draw(g,o){
-    const h=o.low?.46:.76;
-    g.rod(o.paint??g.accent,[0,h-.07,0],[0,h,0],.19,{n:14,caps:true});g.rod(C.steel,[0,.03,0],[0,h-.07,0],.03,{n:6});
-    g.rod(C.frame,[0,0,0],[0,.03,0],.2,{n:14,caps:true});
-    if(!o.low)range(8,i=>g.rod(C.steel,[.15*Math.sin(i/8*TAU),.28,.15*Math.cos(i/8*TAU)],[.15*Math.sin((i+1)/8*TAU),.28,.15*Math.cos((i+1)/8*TAU)],.01,{n:3}))
-  }},
-  // Round table with chairs: 2 to 4, or stools:true.
+  // Round table with 2 to 4 chairs.
   cafe:{solid:o=>{const n=o.chairs??3;return [[0,0,.84,.84,.78],...range(n,i=>{const a=TAU*(i+.5)/n;return [.74*Math.sin(a),.74*Math.cos(a),.56,.56,.88]})]},draw(g,o){
     const n=o.chairs??3;
     g.rod(C.white,[0,.72,0],[0,.75,0],.4,{n:20,caps:true});g.rod(C.frame,[0,.03,0],[0,.72,0],.035,{n:6});g.rod(C.frame,[0,0,0],[0,.03,0],.24,{n:14,caps:true});
     range(n,i=>{
       const a=TAU*(i+.5)/n,s=Math.sin(a),c=Math.cos(a),turn=a/RAD,p=(x,y,z)=>[.74*s+x*c+z*s,y,.74*c-x*s+z*c],paint=o.paint??g.accent;
-      if(o.stools){g.rod(paint,p(0,.4,0),p(0,.45,0),.17,{n:12,caps:true});g.rod(C.steel,p(0,.02,0),p(0,.4,0),.025);g.rod(C.frame,p(0,0,0),p(0,.02,0),.17,{n:12,caps:true});return}
       g.box(paint,...p(0,.45,0),.4,.04,.4,{turn});g.box(paint,...p(0,.7,.19),.38,.28,.025,{turn});
       for(const x of pair){g.rod(C.steel,p(x*.17,.43,-.16),p(x*.2,0,-.19),.012,{n:4});g.rod(C.steel,p(x*.17,.84,.2),p(x*.19,0,.19),.012,{n:4})}
     })
@@ -441,20 +419,9 @@ const TYPES={
       g.box(C.pad,x,y-.08,.213,.14,.05,.008,{sides:'n'});g.box(C.gray,x,y-.28,-.08,.3,.26,.26)
     }
   }},
-  // y is the middle. text and sub, or a picture of a running class.
-  screen:{y:2.35,solid:o=>[[0,0,wide(o,1.3)+.08,.14,high(o,wide(o,1.3)*.5625)+.08,-(high(o,wide(o,1.3)*.5625)+.08)/2]],draw(g,o){
-    const w=wide(o,1.3),h=high(o,w*.5625);
-    g.box(C.pad,0,0,-.01,w+.05,h+.05,.06);
-    if(o.text||o.draw){g.glow(1,()=>g.sign(0,0,.024,w,h,{bg:'#16324a',...o}));return}
-    g.glow(1.15,()=>{
-      const k=g.i%3,put=(paint,x,y,a,b,z=.026)=>g.box(paint,x*w,y*h,z,a*w,b*h,.004,{sides:'n'});
-      put([0x1b4a63,0x3a2346,0x1f4b34][k],0,0,1,1,.022);put([0xd98a3a,0x6fb7d6,0xe0c24e][k],0,-.3,1,.4,.024);
-      put(C.white,-.3,.36,.3,.09);put([0xf0d5b8,0xffffff,0xa81d2a][k],.12,.02,.09,.3);put([0xa81d2a,0xe8b13c,0xffffff][k],-.16,-.06,.08,.34);put(C.pad,0,-.45,1,.1);put(C.red,-.42,-.45,.14,.08,.028)
-    })
-  }},
   // look:'tall' for upright leaves. w makes it a long planter.
-  plant:{solid:o=>[[0,0,wide(o,.84)+.06,deep(o,.84)+.06,o.size==='small'?1:1.75]],draw(g,o){
-    const w=wide(o,.44),d=deep(o,.44),h=high(o,.46),top=o.size==='small'?.5:1.2,long=w>.9,round=!o.w&&!o.d,n=round?16:Math.min(60,Math.round(w*14));
+  plant:{solid:o=>[[0,0,wide(o,.84)+.06,deep(o,.84)+.06,1.75]],draw(g,o){
+    const w=wide(o,.44),d=deep(o,.44),h=high(o,.46),top=1.2,long=w>.9,round=!o.w&&!o.d,n=round?16:Math.min(60,Math.round(w*14));
     if(round){g.rod(o.paint??C.frame,[0,0,0],[0,h,0],.16,{n:12,r2:.22});g.rod(0x2b2018,[0,h-.05,0],[0,h-.04,0],.21,{n:12,caps:true})}
     else{g.box(o.paint??C.frame,0,h/2,0,w,h,d);g.box(0x2b2018,0,h+.004,0,w-.06,.008,d-.06,{sides:'+'})}
     range(n,i=>{
@@ -476,12 +443,6 @@ const TYPES={
     for(let j=1;j<l;j++){const k=j/l;g.rod(N[0],back(-1,k),back(1,k),.005,N[1]);for(const s of pair)g.rod(N[0],back(s,k),[s*x,h*(1-k),0],.005,N[1])}
     for(const s of pair)for(const q of [.33,.66])g.rod(N[0],[s*x*(1-.1*q),h-.05*q,-t*q],[s*x*(1-.2*q),.03,-d*q],.005,N[1]);
     for(const q of [.35,.7])g.rod(N[0],[-x*(1-.1*q),h-.05*q,-t*q],[x*(1-.1*q),h-.05*q,-t*q],.005,N[1])
-  }},
-  // w long, across yaw. y is the water.
-  rope:{solid:()=>[],draw(g,o){
-    const w=wide(o,25),n=Math.round(w),c=o.colors??[g.accent,C.white];
-    g.rod(C.pad,[-w/2,0,0],[w/2,0,0],.008,{n:3,long:9});
-    spread(n,w,(x,i)=>g.rod(Math.min(i,n-1-i)<5?c[0]:c[i%2],[x-w/n*.47,0,0],[x+w/n*.47,0,0],.055,{n:6}))
   }},
   // At the edge of a pool. Swimmers climb out against yaw.
   ladder:{solid:()=>[[0,-.16,.66,.62,1.0]],draw(g){
@@ -539,11 +500,10 @@ const TYPES={
     for(const s of pair){g.path(C.steel,[[s*.4,0,-d/2+.1],[s*.4,y+.9,-d/2+.1],[s*.4,y+.9,-.1],[s*.4,0,-.1]],.022,{n:6});g.rod(C.steel,[s*.4,y+.45,-d/2+.1],[s*.4,y+.45,-.1],.016)}
     for(let k=1;k<y/.25;k++)g.box(C.gray,0,k*.25,-d/2+.07,.7,.03,.12)
   }},
-  // Lifting platform, or a diving platform when it stands high.
+  // Lifting platform.
   platform:{solid:o=>[[0,0,wide(o,2.4),deep(o,2.4),.06]],draw(g,o){
     const w=wide(o,2.4),d=deep(o,2.4),s=Math.min(.6,w/4);
-    g.box(o.look==='white'?C.white:C.wood,0,.025,0,w-2*s,.05,d);for(const q of pair)g.box(o.look==='white'?C.white:C.pad,q*(w-s)/2,.026,0,s,.052,d);
-    if(o.y>1)for(const q of pair)for(const y of [.55,1.05])g.rod(C.steel,[q*(w/2-.04),y,-d/2],[q*(w/2-.04),y,d/2-.5],.02)
+    g.box(C.wood,0,.025,0,w-2*s,.05,d);for(const q of pair)g.box(C.pad,q*(w-s)/2,.026,0,s,.052,d)
   }},
   // Boards at 5, 7.5 and 10 m. They reach along yaw over the water.
   tower:{solid:o=>[[0,-deep(o,8)/4,wide(o,7),deep(o,8)/2,high(o,10)]],draw(g,o){
@@ -556,15 +516,6 @@ const TYPES={
     }
     g.box(g.accent,0,h/2,-d/2+.1,2.6,h,.08)
   }},
-  // Panels with holds. w, h, and d its depth.
-  climb:{solid:o=>[[0,0,wide(o,6)+.02,deep(o,.8)+.4,high(o,8)]],draw(g,o){
-    const w=wide(o,6),h=high(o,8),d=deep(o,.8),n=Math.round(w/1.2),m=Math.round(h/1.2),hold=[0xd8502a,0x2f7fb5,0xe0b53a,0x4b9a55,g.accent,0x7a4a9a];
-    spread(n,w,(x,i)=>{
-      for(let j=0;j<m;j++){const z=d/2-.1*((i+j*2)%3);g.box(i%2?0xe2e1dc:C.white,x,h*(j+.5)/m,z-d/2,w/n-.012,h/m-.012,d-.02,{sides:'new+-'});
-        range(4,k=>{const a=chance(i*31+j,k),b=chance(i*17+j*5,k+9);g.ball(hold[(i+(k>2))%6],x+(a-.5)*w/n*.8,h*(j+.1+.8*b)/m,z,.05+.03*a,{n:5,rows:2})})}
-      g.rod(hold[(i+2)%6],[x,.4,d/2+.1],[x,h-.1,d/2+.02],.008,{n:3,long:4})
-    })
-  }},
   // Net between courts: w long, h high, across yaw.
   curtain:{solid:o=>[[0,0,wide(o,8),.12,high(o,6)]],draw(g,o){
     const w=wide(o,8),h=high(o,6),low=Math.min(2.4,h*.4);
@@ -573,26 +524,18 @@ const TYPES={
     range(Math.round((h-low)/.5),i=>g.rod(C.net,[-w/2,low+.5*(i+1),0],[w/2,low+.5*(i+1),0],.005,{n:3,long:9}));
     g.rod(C.frame,[-w/2,h,0],[w/2,h,0],.04,{n:6,long:3})
   }},
-  // Wall pads, a mirror, a strip of turf: flat things of w by h or d.
+  // Wall pads and a mirror: flat things of w by h.
   pads:{solid:o=>[[0,0,wide(o,6),.1,high(o,2)+.06]],draw(g,o){
     const w=wide(o,6),h=high(o,1.9);spread(Math.round(w/.6),w,x=>g.box(o.paint??g.accent,x,h/2+.1,0,w/Math.round(w/.6)-.015,h-.08,.07,{sides:'news+'}))
   }},
   mirror:{solid:o=>[[0,0,wide(o,3),.06,high(o,2)+.3]],draw(g,o){
     const w=wide(o,3),h=high(o,2),n=Math.max(1,Math.round(w/1.2));
     g.box(C.frame,0,.2+h/2,-.005,w,h,.02);spread(n,w,x=>{g.box(0xb9c4c8,x,.2+h/2,.008,w/n-.02,h-.03,.006,{sides:'n'})})
-  }},
-  turf:{solid:o=>[[0,0,wide(o,3),deep(o,10),.02]],draw(g,o){
-    const w=wide(o,3),d=deep(o,10);g.box(null,0,.006,0,w,.012,d,{mat:'turf',sides:'news+'});
-    for(let z=-Math.floor((d-1)/2);z<d/2-.3;z++)for(const s of pair)g.box(C.white,s*w*.36,.014,z,z%5?.2:w*.24,.003,.05,{sides:'+'})
   }}
 };
-// Other names, as the plans of the Bakke and the Nick use them.
-const ALIAS={'stationary-bike':['bike'],'spin-bike':['bike',{spin:true}],'curved-treadmill':['treadmill',{curved:true}],cardio:['treadmill'],
-  'stair-climber':['stepper'],smith:['rack',{smith:true,platform:false}],'plate-machine':['leverage'],selector:['machine'],crank:['rower'],
-  'ball-rack':['ballrack'],counter:['desk',{h:1.1,screens:0}],table:['cafe',{stools:true}],'cafe-table':['cafe'],'bench-seat':['seat'],'lounge-chair':['lounge'],
-  lifeguard:['guard'],'guard-chair':['guard'],'start-block':['block'],'starting-block':['block'],'pool-lift':['lift'],'pool-ladder':['ladder'],'lane-rope':['rope'],
-  'dive-tower':['tower'],'climb-wall':['climb'],'heavy-bag':['bag'],'stretch-cage':['cage'],fitbench:['bench',{bar:false,tilt:true}],'flat-bench':['bench',{bar:false}],
-  net:['goal'],'hockey-goal':['goal'],tv:['screen'],planter:['plant',{w:3,d:.5,h:.55}],cooler:['fountain'],trash:['bin'],turnstile:['gate'],'padded-wall':['pads']};
+// Kinds of the same machine.
+const ALIAS={'spin-bike':['bike',{spin:true}],'curved-treadmill':['treadmill',{curved:true}],smith:['rack',{smith:true,platform:false}],
+  crank:['rower'],fitbench:['bench',{tilt:true}]};
 export const GEAR=[...Object.keys(TYPES),...Object.keys(ALIAS)];
 
 // Alias and defaults filled in. Plain numbers of a plan (size) work too.
@@ -660,8 +603,8 @@ export function gearMovers(rows){
   return rows.flatMap((row,k)=>{
     const o=read(row),list=gearPlaces(o);
     return [...users(o,list)].sort((a,b)=>a[0]-b[0]).map(([i,r])=>{
-      const {act,move}=r,{wear,speed}=o.act;
-      return {act,...move&&{move},...wear&&{wear},...speed&&{speed},...spot(o,list[i],r),level:o.level||0,seed:(o.act.seed||1)*37+k*11+i*5}
+      const {act,move}=r;
+      return {act,...move&&{move},...spot(o,list[i],r),level:o.level||0,seed:(o.act.seed||1)*37+k*11+i*5}
     })
   })
 }
@@ -670,10 +613,10 @@ export function gearMovers(rows){
 // reach the front, a seat lies near its edge.
 const SEATS={
   sofa:o=>{const w=wide(o,1.9),n=Math.max(1,Math.round((w-.3)/.75));return range(n,i=>[(w-.3)*((i+.5)/n-.5),.485,.2])},
-  lounge:()=>[[0,.44,.16]],stool:o=>[[0,o.low?.46:.56,0]],
+  lounge:()=>[[0,.44,.16]],
   seat:o=>{const w=wide(o,1.5),n=Math.max(1,Math.floor(w/.62));return range(n,i=>[w*((i+.5)/n-.5),.455,0])},
   // Turned to the middle of the table. The fourth number is that turn.
-  cafe:o=>{const n=o.chairs??3;return o.stools?[]:range(n,i=>{const a=TAU*(i+.5)/n;return [.74*Math.sin(a),.47,.74*Math.cos(a),a/RAD+180]})},
+  cafe:o=>{const n=o.chairs??3;return range(n,i=>{const a=TAU*(i+.5)/n;return [.74*Math.sin(a),.47,.74*Math.cos(a),a/RAD+180]})},
   // The first row, clear of the stairs.
   bleacher:o=>{
     const w=wide(o,8),n=o.rows||5,t=deep(o,n*.66)/n,y=Math.max(.1,high(o,n*.38)/n-.38*(high(o,n*.38)/n>.3))+.43,k=o.aisles??Math.floor(w/9);
