@@ -1,3 +1,6 @@
+import {indexTrees} from './tree-index.js';
+import {indexFootprints} from './footprint-kernel.js';
+import {indexRoadways} from './roadway-kernel.js';
 import {rendererOption} from './renderer-option.js';
 import * as T from 'three';
 import {createSpray} from './hagenah-water.js';
@@ -14,6 +17,7 @@ import {exposureAt} from './irradiance.js';
 import {Weather} from './weather.js';
 import {breathe,prepareScenery} from './scenery-build.js';
 import {WorldStream} from './stream.js';
+import {nativeKernels} from './walk-bridge.js';
 import {prepareFacades} from './landmark-surfaces.js';
 import {DistrictQueue} from './district-client.js';
 import districtURL from './district-worker.js?worker&url';
@@ -69,7 +73,11 @@ export class Runtime{
     // Select one renderer per visit. Never probe WebGL on a WebGPU visit.
     this.nativeRequested=backend!=='webgl2'&&!!navigator.gpu;
     if(!this.nativeRequested)this.openGL();
-    this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,11200);
+    // Campus coordinates never move. Updating this identity matrix each
+    // pass forces Three to multiply every static descendant's world matrix.
+    // Leave world propagation on for new objects and all moving parents.
+    this.scene=new T.Scene();this.scene.matrixAutoUpdate=false;
+    this.camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,11200);
     this.shadowEye=new T.Vector3();
     this.scale=1;this.time=12;this.frame=0;this.average=0;this.handling=0;
     this.q=this.quality();
@@ -128,6 +136,7 @@ export class Runtime{
     this.districts=null;this.lakeData=null
   }
   async initialize(inside){
+    nativeKernels(); // Overlap compilation with fetching the survey and light bake.
     // Keep WebKit and low-memory phones below their texture budget even
     // when deviceMemory is unavailable. Larger hardware uses full atlases.
     const ram=navigator.deviceMemory||4;
@@ -159,6 +168,9 @@ export class Runtime{
   }
   async build(world,bounce,afternoon,threaded,inside){
     this.world=world;this.audio.world=world;world.texturedShore=true;
+    indexRoadways(world,nativeKernels('roads'));
+    indexTrees(world,nativeKernels('treeIndex'));
+    indexFootprints(world,nativeKernels('footprints'));
     if(this.settings.summerPiers)world.setPiers(true);
     await breathe();
     const light=this.light=new Light(this.renderer,null,this.q,world,bounce,{compact:this.compact,afternoon});
@@ -239,7 +251,7 @@ export class Runtime{
   async finishOutside([woods,florets]){
     const {world,light,scene}=this;
     if(this.software)florets.texture.anisotropy=1;
-    plantDetails(light,woods);
+    plantDetails(light,woods,nativeKernels('textures'));
     await breathe();
     this.weather??=new Weather(scene,world,light,await this.lakeData);
     this.lakeData=null;

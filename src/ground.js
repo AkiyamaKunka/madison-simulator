@@ -1,5 +1,8 @@
+import {nearbyTrees} from './tree-index.js';
+import {nativeKernels} from './walk-bridge.js';
 import {enableFade} from './lod-fade.js';
 import {terrainGeometry,scales,steps,stitchTerrain} from './terrain-geometry.js';
+import {localTerrain} from './terrain-sample.js';
 import {terrainMorph} from './terrain-lod.js';
 import * as T from 'three';
 import {recTile} from './rec-courts.js';
@@ -431,7 +434,7 @@ function splat(world,x,z,scale){
     g.addColorStop(0,'rgba(0,0,0,'+o+')');g.addColorStop(.36,'rgba(0,0,0,'+o*.65+')');g.addColorStop(1,transparent);
     ctx.fillStyle=g;ctx.fillRect(a-r,b-r,2*r,2*r);
   }
-  for(const t of world.treesGrid.near(x+64,z+64,84)){
+  for(const t of nearbyTrees(world,x+64,z+64,84,64,.53)){
     const [a,b,h]=t,s=h*.53;
     if(a<x-s||a>x+128+s||b<z-s||b>z+128+s)continue;
     spot(a,b,s,.22);spot(a,b,h*.105,.4);
@@ -471,10 +474,11 @@ export function terrainGeo(w,x,z,step,scale){
 
 export function buildGround(w,light,x,z,lod,walk,packet){
   const scale=scales[lod],step=steps[lod];
+  if(packet===undefined)packet=localTerrain(nativeKernels('terrain'),w,x,z,lod);
   const g=packet===undefined?terrainGeo(w,x,z,step,scale):terrainGeometry(packet);
   if(!g)return null;
   const t=splat(w,x,z,scale);
-  const bank=shoulderField(w.roadsGrid.get(x,z),x,z);
+  const bank=shoulderField(w.roadsGrid.get(x,z),x,z,nativeKernels('path'));
   const extra=bank?{shoulders:{value:bank},tileOrigin:{value:new T.Vector2(x,z)}}:{};
   // Three includes define insertion order in the program key. Match warmup.
   const defines=g.userData.needsClip?{GROUND_CLIP:1}:{};
@@ -483,7 +487,7 @@ export function buildGround(w,light,x,z,lod,walk,packet){
   if(w.nielsenCourts&&w.areasGrid.get(x,z).includes(w.nielsenCourts))defines.NIELSEN_COURTS=1;
   else if(recTile(w,x,z))defines.REC_COURTS=1;
   if(fieldTile(w,x,z))defines.LAKESHORE_FIELDS=1;
-  extra.grassMap={value:grassField()};
+  extra.grassMap={value:grassField(nativeKernels('textures'))};
   if(!lod&&walk){defines.WALK_FIELD=1;Object.assign(extra,walk.u)}
   const shader=material({...light.u,...extra,groundMap:{value:t}},vert,frag,{defines});
   enableFade(shader);

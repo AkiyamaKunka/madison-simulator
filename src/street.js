@@ -1,3 +1,5 @@
+import {staticBatch} from './panel-batch.js';
+import {nativeKernels} from './walk-bridge.js';
 import * as T from 'three';
 import {musicSeats,musicSeat} from './hamel-seats.js';
 import {courtArt,courtProps} from './union-court-art.js';
@@ -7,7 +9,7 @@ import {lakeshoreFixtures} from './lakeshore-fields.js';
 import {fieldFixture,fieldWire} from './lakeshore-fixtures.js';
 import {courtFurniture} from './white-site.js';
 import {selleryPosts,selleryHoop,selleryGlass} from './district-sellery.js';
-import {Batch,shade} from './mesh.js';
+import {Batch,shade,fixedLocal} from './mesh.js';
 import {PI, TAU, RAD, bbox, clamp, closest, dist, Grid, inPolygon, random, wayTo} from './geo.js';
 import {lamp as mallLamp,planter as mallPlanter,uspsBox,cafeTable,furnishMall,shelter} from './mall-furniture.js';
 import {car} from './life-motor.js';
@@ -242,10 +244,11 @@ function rack(m,o,lod,world){
     const dx=-Math.sin(heading),dz=Math.cos(heading);
     if(!lod)for(const s of [-1,1])o.wheels.push({x:X+s*.524*dx,z:Z+s*.524*dz,a:heading});
     const rear=world.altitude(X-.524*dx,Z-.524*dz),front=world.altitude(X+.524*dx,Z+.524*dz);
-    const begin=m.pos.length,grade=(front-rear)/1.048;
+    const begin=m.tile.length,grade=(front-rear)/1.048;
     m.at(X,(front+rear)*.5,Z,heading);
     bicycle(m,rental?0xca2433:paint[Math.floor(r()*paint.length)],lod);
-    for(let i=begin;i<m.pos.length;i+=3)m.pos[i+1]+=grade*((m.pos[i]-X)*dx+(m.pos[i+2]-Z)*dz)
+    if(m.gradeVertices)m.gradeVertices(begin,X,Z,dx,dz,grade);
+    else for(let i=3*begin;i<m.pos.length;i+=3)m.pos[i+1]+=grade*((m.pos[i]-X)*dx+(m.pos[i+2]-Z)*dz)
   }
 }
 // West Dayton at North Bassett. The taper and upper straps match
@@ -325,10 +328,10 @@ function lots(w,tiles){
     }
   }
 }
-function renderProps(group,surface,lod,world,small,fades={keep:surface,detail:surface}){
+export function renderProps(group,surface,lod,world,small,wasm=nativeKernels('props'),fades={keep:surface,detail:surface}){
   // Small props exist only in the two nearer levels. Batch them apart so
   // they dissolve in before their cell reaches the 48 / 76 m detail edge.
-  const m=new Batch(),fine=new Batch();
+  const m=staticBatch(wasm),fine=staticBatch(wasm);
   let glass,panes,wire;
   for(const o of group){
     m.at(o.x,o.y,o.z,o.a);fine.at(o.x,o.y,o.z,o.a);
@@ -372,8 +375,8 @@ function renderProps(group,surface,lod,world,small,fades={keep:surface,detail:su
       case 'picnic_table': if(lod<2)picnic(fine);break
     }
   }
-  const solid=m.idx.length?m.mesh(fades.keep,lod<2):null;
-  const loose=fine.idx.length?fine.mesh(fades.detail,true):null;
+  const solid=m.idx.length?(m.finish?.()??m).mesh(fades.keep,lod<2):null;
+  const loose=fine.idx.length?(fine.finish?.()??fine).mesh(fades.detail,true):null;
   if(!solid&&!loose)return null;
   const obj=solid||loose;
   if(solid&&loose){
@@ -578,7 +581,7 @@ export function streetReach(q){
 }
 export class Street{
   constructor(scene,world,light){
-    this.group=new T.Group();this.group.name='Street life';scene.add(this.group);
+    this.group=fixedLocal(new T.Group());this.group.name='Street life';scene.add(this.group);
     this.surface=finish(light);this.world=world;
     this.surface.street=this; // so that bus-fleet.js finds it
     // Twins of the street finish that dissolve near their streaming edges.
@@ -591,8 +594,8 @@ export class Street{
   build(key,items,lod){
     const old=this.visible.get(key)?.mesh;
     if(old){this.group.remove(old);old.geometry.dispose()}
-    const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!this.q,this.fades);
-    if(mesh)this.group.add(mesh);
+    const mesh=renderProps(items,this.surface,lod,this.world,this.compact||!this.q,undefined,this.fades);
+    if(mesh)this.group.add(fixedLocal(mesh));
     this.visible.set(key,{mesh,lod,items})
   }
   parkedCars(x,z,r){return [...this.tiles.near(x,z,r)].filter(o=>o.kind==='car')}
@@ -653,8 +656,10 @@ export class Street{
     const start=performance.now();
     while(this.todo.length&&(jump||performance.now()-start<1.75)){
       const {key,items,lod,d}=this.todo.shift();
+      // A downgrade can run after the frame that scheduled it. Its
+      // previous close-up contact shadows must leave in this frame too.
+      if(!lod||this.visible.get(key)?.lod===0)rebatch=true;
       this.build(key,items,lod);
-      if(!lod)rebatch=true;
       if(d<45)shadows=true
     }
     if(rebatch)this.contact.update(this.visible);

@@ -7,6 +7,9 @@ Add new entries under **[Unreleased]** as part of your pull request.
 
 ## [Unreleased]
 
+### Performance
+- Move campus geometry, street lookups, vegetation, lighting and WebGPU mesh preparation into browser-side Rust/WebAssembly with a JavaScript fallback (#438, #439).
+
 ### Added
 - **Picnic Point Fire Circle #6 — Ebling Circle (#89):** Walk from the Picnic Point pin up the lake steps to sit along the curved stacked-limestone seating wall around the unlit stone fire pit, with two accessible openings, the hillside stone retaining wall, direct `?start=picnic&sit=1` seating, bag drinks, and photo mode on both WebGPU and WebGL 2.
 - **Regent Street restaurants & shops (#123):** Added recognizable storefronts, awnings, patio seating, and warm night lighting along the Regent Street corridor (Jordan's Big 10 Pub, Wingstop, Budget Bicycle Center, Indie Coffee, The Red Zone & The Annex, Capital Lock, 1202 & 1325 Regent, and Mickies Dairy Bar) plus red-and-gold lanterns, end plaques, and warm window/soffit glow on Hong Kong Station.
