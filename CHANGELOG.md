@@ -15,9 +15,11 @@ Add new entries under **[Unreleased]** as part of your pull request.
 - **Stairs and the rest of the second floor at College Library (#460):** Walk up either staircase from the first floor. The corridor, the seats by the lake windows and the Media Lab are open, and you can sit in the pods, egg chairs and armchairs.
 
 ### Changed
+- **Night at College Library (#460):** The windows, the sun on the floor and the view outside follow the hour. After dark the lamps stay on, the glass reflects the room, and street lamps and windows across the street are lit.
 - **Live Madison clock default:** Time of day now defaults to live Madison time (`Auto`) so visitors immediately experience current campus daylight or night fireworks.
 
 ### Fixed
+- **College Library on WebGPU (#460):** The sofa pattern, striped carpet, blinds, shiny columns and plain painted walls look the same as on WebGL 2. Street trees outside the Media Lab are no longer blurred, and the stair doors on the first floor have their numbers.
 - **Motorcycles, figures and the library on WebGPU:** The five motorcycles have their stripes, lettering and lamps again, riders and walkers no longer tear apart away from the middle of the map, and the second floor of College Library has its room signs, carpet, pierced chair backs and clear glass back.
 
 ## 2027-01-01

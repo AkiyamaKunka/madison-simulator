@@ -101,6 +101,10 @@ The geometry and shelf contents are deterministic. Each lit surface receives a s
 
 The view outside the glass uses reduced versions of the campus elevations, terrain, October trees and the distant shore. The distant shore follows the same 64 m USGS elevation grid as the outdoor scene, sampled from the north reading windows. Twelve sailboats follow the outdoor scene's courses and anchorages. Thirty-four more boats fill the nearby piers. The arch, loading door and roof visible from the north study tables belong to the Water Science and Engineering Laboratory. Changing the pier setting swaps the seasonal decks in the window view while the player stays seated. The reduced scene omits street traffic, outdoor visitors and distant activity. Indoor visibility tests use the four main openings, full-height walls, the backs of the tall ranges and the actual window apertures.
 
+The hour comes from the outdoor scene, so the clock button works during a visit. The light sheets hold a clear morning and a clear late afternoon. `src/window-hours.js` fades the sun patches with the sun and takes the sky's share out of the room light after dark, using the share of visible sky in the sun sheet. What is left is the light of the ceiling lamps. A second bake with dark windows checked this: near the windows the mean error falls from 51 to 12 of 255, so there are no extra sheets to load. Outside, the sky, water, boats, trees and buildings get darker, seven street lamps and about half of the windows across the street are lit, and the glass reflects the room. The brightness of the night view and which windows are lit are estimates. The fireworks over the lake are not in the window view. The Rathskeller and the Red Gym still show their baked daylight at night.
+
+Both renderers draw the same finishes. `src/college-material.js` is the WebGL 2 version and `src/native-college.js` follows it line by line for WebGPU. Change both together. Twenty views of both floors differ by less than 2 of 255 on average. WebGPU leaves out the shading under hands and cups.
+
 The committed sheets are sufficient to run the game. Rebuild the art only after changing the artwork or its fonts. Rebuild the lighting after any change to geometry, material numbers, chart density, lamp positions or the average colours in the artwork. The order of the geometry batches matters even when the atlas dimensions stay the same. Three wide posters hang in tall frames. `src/indoor-mat.js` cuts a plain mat around each of them after the light charts are packed, in the average colour the bake already uses for that poster. That step needs no new lighting.
 
 ```sh
@@ -123,6 +127,7 @@ node tests/college-visit.mjs
 node tests/college-berths.mjs
 node tests/college-upper.mjs
 node tests/college-stairs.mjs
+node tests/college-hours.mjs
 INSIDE=college node tests/portable.mjs
 INSIDE=college START=second-floor node tests/portable.mjs
 ```
@@ -133,6 +138,8 @@ On the first floor these check the entrance on the outdoor terrain, all four cle
 
 `tests/college-stairs.mjs` walks and runs up and down both stairs, tries every edge, the gate and the shut doors, sends a friend along, and checks that nothing touches a visitor on the steps. It looks for gaps with both floors and the open doors in one model, and for both stairs on the small map.
 
+`tests/college-hours.mjs` checks that the rooms use the hour of the outdoor scene, that WebGPU knows every finish and uses the same numbers as WebGL 2, and that the numbers above the stair doors are there.
+
 With the development server running, a browser test rides the elevator with the keyboard, or by touch with `MOBILE=1`. It cuts the first download on purpose, tries again, takes a seat, opens the map, photo mode and the pause menu, rides three more times, leaves the building from the second floor and follows a link that starts upstairs.
 
 ```sh
@@ -142,7 +149,7 @@ URL=http://127.0.0.1:5174/ node tests/college-climb.mjs
 URL=http://127.0.0.1:5174/ STAIRS=B MOBILE=1 WIDTH=375 HEIGHT=812 node tests/college-climb.mjs
 ```
 
-The last two climb the west and the east stairs, first with the download cut off.
+The last two climb the west and the east stairs, first with the download cut off. Add `RENDERER=webgpu` to run any of them with WebGPU.
 
 ```sh
 OMP_NUM_THREADS=1 node tests/college-sight.mjs --inspect
