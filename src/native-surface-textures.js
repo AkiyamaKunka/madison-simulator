@@ -42,21 +42,24 @@ export async function createSurface(device,game,pond={view:null}){
   const repeat=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',
     addressModeU:'repeat',addressModeV:'repeat',maxAnisotropy:game.software?2:8});
   const live=new Set(),cache=new WeakMap(),sheets=new WeakMap(),updates=new WeakMap();
-  function upload(image,array=false,chart=false){
+  function upload(image,array=false,chart=false,layered=array){
     const {data,width,height,depth=1}=image.image;
     // Temin path distance fields are single-channel, linearly filtered
     // survey data. Keep all resolutions on the same grid as WebGL.
     const red=!array&&data?.byteLength===width*height;
     const half=!array&&data instanceof Uint16Array&&data.length===width*height*4;
-    const levelCount=chart||red||half?1:1+Math.floor(Math.log2(Math.max(width,height)));
+    // The library's ceiling lights need blurred copies, which need four channels.
+    const blur=red&&image.generateMipmaps;
+    const levelCount=chart||red&&!blur||half?1:1+Math.floor(Math.log2(Math.max(width,height)));
     const texture=device.createTexture({
-      label:image.name||'Campus surface',size:[width,height,depth],format:red?'r8unorm':half?'rgba16float':'rgba8unorm',
+      label:image.name||'Campus surface',size:[width,height,depth],format:red&&!blur?'r8unorm':half?'rgba16float':'rgba8unorm',
       mipLevelCount:levelCount,usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING|
         (levelCount>1?GPUTextureUsage.STORAGE_BINDING:0)|(data?0:GPUTextureUsage.RENDER_ATTACHMENT)
     });
     function write(){
       if(data){
-        queue.writeTexture({texture},data,{bytesPerRow:red?width:width*(half?8:4),rowsPerImage:height},[width,height,depth])
+        const pixels=blur?Uint8Array.from({length:data.length*4},(_,i)=>data[i>>2]):data;
+        queue.writeTexture({texture},pixels,{bytesPerRow:red&&!blur?width:width*(half?8:4),rowsPerImage:height},[width,height,depth])
       }else{
         queue.copyExternalImageToTexture({source:image.image,flipY:!!image.flipY},
           {texture,premultipliedAlpha:!!image.premultiplyAlpha},[width,height])
@@ -92,7 +95,7 @@ export async function createSurface(device,game,pond={view:null}){
       live.delete(dispose);cache.delete(image);sheets.delete(image);updates.delete(image);texture.destroy()
     }
     live.add(dispose);if(!array)image.addEventListener?.('dispose',dispose);
-    return texture.createView({dimension:array?'2d-array':'2d'})
+    return texture.createView({dimension:layered?'2d-array':'2d'})
   }
   // One small unfiltered survey grid locates every blade on the same
   // triangles as the ground mesh, even as the active survey scrolls.
@@ -127,7 +130,9 @@ export async function createSurface(device,game,pond={view:null}){
       [sheet(image),sheet(grass),sheet(shoulders),...(windows||[neutral,neutral,neutral])];
     // No pond is seen from a room, so the lettering upstairs takes its place.
     const extra=room?.letters?map(room.letters):windows&&pond.view;
-    const bindings=extra?defaults.slice(0,-1).concat({binding:12,resource:extra}):defaults;
+    const bindings=extra?defaults.slice(0,-1).concat({binding:12,resource:extra}):defaults.slice();
+    // Rooms have no outdoor close-ups. The ceiling lights of the library use their place.
+    if(room?.strips?.value)bindings[4]={binding:4,resource:upload(room.strips.value,false,false,true)};
     const result=device.createBindGroup({layout,entries:[...bindings,
       ...views.map((resource,i)=>({binding:i+5,resource}))]});
     if(!windows)cache.set(image,result);

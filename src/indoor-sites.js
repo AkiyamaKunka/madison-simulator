@@ -48,7 +48,7 @@ export const INDOORS=[
       [22,23,6,10],[32,33,14,17],[44,45,12,3],[97,98,17,12],
       [106,107,14,6],[136,137,3,10],[173,174,12,17]
     ],
-    attendants:[0,13],
+    attendants:[0,13,7],
     bounds:[-155,3,-60,72]},
   {id:3,slug:'redgym',name:'Red Gym',floor:2.86,sound:'hall',useSpawn:true,
     entries:[door('Red Gym',121.18633,106.76843,.91673,4)],
