@@ -4,7 +4,7 @@
 // needs the same vertices in the same order: no canvas and no random numbers.
 import {Color} from 'three';
 import {FINISHES,SHEET} from './venue-finish.js';
-import {VenuePlan,bounds,covers,spans,within} from './venue-plan.js';
+import {VenuePlan,bounds,covers,spans} from './venue-plan.js';
 
 const RAD=Math.PI/180,STEP=.95,none=[];
 // Cuts along one side: required marks, a finer grid beside them, then the rest.
@@ -223,12 +223,10 @@ export class VenueBuilder{
         const c=f.ceiling;
         this.sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{poly:f.poly,holes:c.holes??f.holes,y:y+c.h,step:c.step},false,inner)
       }
-      // The cut edge of the slab around an opening, where a floor begins there.
-      const starts=(p,q)=>[.1,.3,.5,.7,.9].some(t=>[-.06,.06].every(d=>{
-        const l=Math.hypot(q[0]-p[0],q[1]-p[1]);
-        return within(f.poly,p[0]+(q[0]-p[0])*t-(q[1]-p[1])/l*d,p[1]+(q[1]-p[1])*t+(q[0]-p[0])/l*d)
-      }));
-      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6,false,starts)
+      // The cut edge of the slab around an opening. f.bare lists the middle of
+      // edges to leave out, where the opening runs up to a wall of glass.
+      const edge=(p,q)=>!f.bare?.some(([u,v])=>Math.hypot((p[0]+q[0])/2-u,(p[1]+q[1])/2-v)<.3);
+      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6,false,edge)
     }
     for(const c of plan.ceilings||none)this.at(c.zone).sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{...c,y:top(c)},false);
     for(const w of plan.walls||none)this.wall(w);
@@ -298,6 +296,12 @@ export class VenueBuilder{
             {turn:Math.atan2(d[1],d[0])/RAD,sides:back?'s+':'n+'})
       }
       this.at(w.zone);
+      // Ceilings and slabs end at the middle of a wall. A wall that hangs over an
+      // opening closes the rest from below.
+      if(w.y||w.under){
+        const N=[-d[1],0,d[0]];
+        this.face(null,w.paint??0xf3f1ec,along([a[0],y+.004,a[1]],N,-t/2,N,0),D,N,cuts(0,l,none,w.step),[0,t])
+      }
       for(const o of open)this.opening(o,{a,D,y,t,h,w})
       if(w.cap)this.box(w.cap,...along([a[0],y+h+.02,a[1]],D,l/2,D,0),l+t,.04,t+.04,{turn:Math.atan2(d[1],d[0])/RAD})
       if(w.ends)for(const [s,k] of [[0,-1],[l,1]]){
@@ -339,6 +343,8 @@ export class VenueBuilder{
         for(const k of [-1,1])
           this.face(null,body,[...(k>0?p:q)].map((x,i)=>x+[n[0]*k,-.35,n[1]*k][i]),a.map(x=>x*k),[0,1,0],cuts(0,l),cuts(0,h+.35));
         this.face(null,body,[p[0]+n[0],p[1]+h,p[2]+n[1]],a,[-n[0]/.07,0,-n[1]/.07],cuts(0,l),[0,.14]);
+        for(const [e,k,end] of [[p,1,!i],[q,-1,i===path.length-2]])if(end)
+          this.face(null,body,[e[0]-n[0]*k,e[1]-.35,e[2]-n[1]*k],[n[0]*k/.07,0,n[1]*k/.07],[0,1,0],[0,.14],[0,h+.35]);
         continue
       }
       this.rod(top,at(0,h),at(1,h),.032,{n:8});
