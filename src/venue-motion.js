@@ -292,7 +292,7 @@ function stretch(a,e,w,t,o){
 // A jump shot: dribble, gather, rise, release, and the ball comes back.
 const G=9.81,FREE=2.35,SET=3.02,RELEASE=3.42;
 const leap=k=>{const s=clamp((k-SET)/.52);return .96*s*(1-s)};
-export function shotPlan(ahead=FIT.hoop.ahead,height=FIT.hoop.height){
+function shotPlan(ahead=FIT.hoop.ahead,height=FIT.hoop.height){
   const hand=v(-.05,2.1,.31),from=hand.clone().add(v(0,leap(RELEASE),0)),F=.72+.075*ahead,drop=.56,hops=[.8,.56,.41];
   return {ahead,height,hand,from,F,drop,hops,T:RELEASE+F+drop+hops[0]+hops[1]+hops[2]}
 }

@@ -31,9 +31,9 @@ const pale=[.66,.47,.38],fair=[.6,.42,.33],tan=[.5,.34,.25];
 const long=(pants,calf)=>({pants,calf}),short=(pants,calf,hem=.56)=>({pants,calf,hem});
 const teal=[.1,.6,.3,.5,.3,.2,.55,.2,.25],slate=[.24,.3,.2,.27,.32,.2,.33,.35,.24];
 const ink=[.13,.14,.1,.14,.15,.1,.17,.17,.13];
-const gym=[['m16',same,short(black,pale)],['f04',tone(.17,.18,.21),short(black,pale,.6)],['m09',same,long(navy,white)],['f05',teal,long(black)],
-  ['m20',same,short(gray,fair)],['m06',ink,short(wine,fair)],['f04',tone(.5,.11,.28),long(black)],['f05',tone(.3,.31,.34),long(navy,white)],
-  ['m16',teal,long(black,white)],['f04',tone(.12,.33,.6),long(gray)],['m09',tone(.5,.12,.13),short(black,tan)],['f05',tone(.13,.14,.16),long(wine)],
+const gym=[['m16',same,short(black,pale)],['f04',tone(.17,.18,.21),short(black,pale,.6)],['m09',same,long(navy,white)],['f04',teal,long(black)],
+  ['m20',same,short(gray,fair)],['m06',ink,short(wine,fair)],['f04',tone(.5,.11,.28),long(black)],['m11',tone(.3,.31,.34),long(navy,white)],
+  ['m16',teal,long(black,white)],['f04',tone(.12,.33,.6),long(gray)],['m09',tone(.5,.12,.13),short(black,tan)],['f04',tone(.13,.14,.16),long(wine)],
   ['m20',slate,long(black)],['f04',tone(.1,.42,.36),short(navy,pale,.6)],['m16',ink,short(navy,pale)],['m06',same,long(black,white)]];
 // Jeans are common on a rink. Some wear warm dark pants.
 const ice=[['f05',same],['m17',same,long(black)],['f14',same,long(black)],['m04',same],['f09',same],['m20',same,long(navy,white)],['f07',same],['m07',same],['f05',teal,long(black)],['m06',same],['f04',same,long(black)],['m16',same]];
