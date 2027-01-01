@@ -44,6 +44,7 @@
 }
 @media(max-width:465px){
   #hud.inside #door{left:auto;right:var(--edge);transform:none;max-width:55vw;width:184px}
+  #lift{left:auto;right:var(--edge);transform:none}
 }
 @media(max-height:540px) and (orientation:landscape){
   #door,#door-actions.joint{bottom:calc(var(--btm) + 63px);max-width:49vw;min-height:37px}

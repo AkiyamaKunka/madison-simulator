@@ -177,8 +177,9 @@ export class VenueBuilder{
     }
   }
   // Painted lines lie a few millimeters above the floor.
-  line(paint,points,w,y,{mat,closed}={}){
-    const part=this.part(mat||'paint'),c=this.rgb(paint),n=points.length,up=[0,1,0];
+  // down faces the floor, for a strip of light under a ceiling.
+  line(paint,points,w,y,{mat,closed,down}={}){
+    const part=this.part(mat||'paint'),c=this.rgb(paint),n=points.length,up=[0,down?-1:1,0];
     const list=[];
     for(let i=0;i<n-(closed?0:1);i++){
       const [p,q]=[points[i],points[(i+1)%n]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),k=Math.max(1,Math.round(l/1.2));
@@ -194,7 +195,7 @@ export class VenueBuilder{
       for(const k of [-1,1])this.vertex(part,[p[0]+t[0]*g/2*k+(s?a[1]*s:0),y,p[1]+t[1]*g/2*k-(s?a[0]*s:0)],up,0,0,c)
     });
     for(let i=0;i<m-(closed?0:1);i++){
-      const a=first+2*i,b=first+2*((i+1)%m);part.idx.push(a,a+1,b,b,a+1,b+1)
+      const a=first+2*i,b=first+2*((i+1)%m),k=down?1:0;part.idx.push(a+k,a+1-k,b+k,b+k,a+1-k,b+1-k)
     }
   }
   // Crisp lettering. All signs of a building share one picture. Options go to
