@@ -41,7 +41,7 @@ const suites={
   native:{node:'building-morph district-buffers level-stream native-field-wire native-garden native-lawn native-machine native-recovery native-shadow native-shore-packets native-snack-pose native-timing native-traffic renderer-option shadow-proxy window-programs',
     browser:'webgpu-precipitation native-windows native-climate native-lens native-needles native-ray-kernel native-ray-receivers native-trail native-livery'},
   optics:{browser:'optics native-lens'},
-  indoors:{node:'dining-doors indoor indoor-stairs college-upper running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit native-snack-pose',browser:'indoor-layout'},
+  indoors:{node:'dining-doors indoor indoor-stairs college-upper running snack-life bake-flags redgym rathskeller rathskeller-visit college-access snack-fit native-snack-pose venue-people venue-kit',browser:'indoor-layout'},
   foliage:{node:'tree-view tree-swap street-canopy leaf-fall near-groundcover native-garden',browser:'leaf-lighting lod-fade ray-shaders native-needles'},
   visitors:{node:'motorcycle motorcycle-garage motorcycle-sport motorcycle-tourer motorcycle-vfour motorcycle-racer motorcycle-cruiser motorcycle-cockpit motorcycle-mirrors human-gait night-crowd visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters native-machine',
     browser:'visitor-grip motorcycle-livery'}
@@ -147,6 +147,7 @@ const rules=[
   [/^src\/pool[.-]/, 'pool indoors'],
   [/^src\/(sailing|regatta|fishing|water-|waterfront|paddle-|mendota-|ripples|shallows|creek|audio\.)/, 'lake travel layout'],
   [/^src\/indoor-visitors\.js$/, 'indoors layout rooms'],
+  [/^(src|scripts)\/venue-[^/]+\.m?js$/, 'indoors'],
   [/^src\/(indoor|college-|redgym|rathskeller|snack|servings|counters|directory-)/, 'indoors layout'],
   [/^src\/life-(enamel|traffic-surface)\.js$/, 'roads shaders'],
   [/^src\/bus-board\./, 'roads layout'],

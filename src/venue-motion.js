@@ -1,0 +1,398 @@
+// What people do in a gym, a pool or on a rink. Each move is a function of
+// its own time only, so a picture or a pause holds it. Every pose is solved
+// from contacts: soles on the floor, belt or pedals, hands on the bar or ball.
+// Rig meters: x toward the wearer's left, y up, z ahead.
+import {Euler,Matrix4,Quaternion,Vector3} from 'three';
+import {clamp,mix,PI,TAU} from './geo.js';
+import {attend} from './life-attention.js';
+import {animateStudent,reachTarget,shoulderPoint} from './people.js';
+import {Stride,strideLength} from './room-stride.js';
+
+// Where the machines must be, in meters from the floor under `at` and ahead
+// of it. Buildings model their equipment around these points.
+export const FIT={
+  treadmill:{deck:.17},
+  bike:{seat:1,crank:{y:.33,z:.03,r:.17},bar:{x:.25,y:1.19,z:.42}},
+  // The head lies away from where the person faces. Uprights stand at z -.72.
+  bench:{top:.45,pad:[-.95,.28],bar:{low:.79,high:1.16,z:-.33}},
+  mat:{top:.015},
+  hoop:{ahead:4.3,height:3.05}
+};
+export const BLADE=.07,BALL=.12;
+
+const V=Vector3,M=Matrix4,UPPER=.31,FORE=.279,THIGH=.459,SHIN=.447;
+const sides=[['l',-1],['r',1]];
+const euler=new Euler(),spin=new M(),q=new Quaternion();
+const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+const up=(a,b,t)=>ease((t-a)/(b-a));
+const v=(x,y,z)=>new V(x,y,z);
+
+// Hips and chest. `tip` is the share of the lean that the pelvis takes too.
+function torso(a,x,y,z,pitch,yaw=0,roll=0,tip=.3){
+  const m=a.matrices;
+  m.body.makeRotationFromEuler(euler.set(pitch,yaw,roll,'YXZ')).setPosition(x,y,z);
+  a.hips=(a.pelvis??=new M()).makeRotationFromEuler(euler.set(pitch*tip,yaw*Math.max(.5,tip),roll*Math.max(.5,tip),'YXZ')).setPosition(x,y,z)
+}
+function head(a,pitch,yaw=0,roll=0){
+  const mood=a.u.motion.value.w*.12;
+  a.matrices.head.makeRotationFromEuler(euler.set(pitch,yaw+mood,roll,'YXZ')).setPosition(shoulderPoint(a,0,a.style,a.u.motion.value.y))
+}
+function leg(a,i,ankle,pitch=0,yaw=0,swivel=0){
+  const m=a.matrices,[s,side]=sides[i],hip=v(side*.088,0,0).applyMatrix4(a.hips);
+  // Lower the hips a little before a leg would have to stretch.
+  m[s+'shoe'].makeRotationFromEuler(euler.set(pitch,yaw,0,'YXZ')).setPosition(ankle);
+  reachTarget(m[s+'thigh'],m[s+'shin'],hip,ankle,THIGH,SHIN,1,swivel)
+}
+// The sole keeps its contact point while the shoe tips about it.
+function onSole(x,y,z,pitch,ball=.1){
+  const c=Math.cos(pitch),s=Math.sin(pitch);
+  return v(x,y+.082*c+ball*s,z+.082*s-ball*c)
+}
+// Fingers along `f`, the palm facing `p`.
+function palm(side,f,p){
+  f=f.clone().normalize();
+  const x=p.clone().multiplyScalar(-side).addScaledVector(f,side*p.dot(f)).normalize();
+  return new M().makeBasis(x,f,v(0,0,0).crossVectors(x,f))
+}
+const column=(m,i)=>v(0,0,0).setFromMatrixColumn(m,i);
+// A wrist whose closed hand holds something at `at`, `r` in front of the palm.
+const holding=(hand,side,at,r=.03,along=.07)=>at.clone().addScaledVector(column(hand,1),-along).addScaledVector(column(hand,0),side*r);
+function arm(a,i,wrist,pole,hand,share=.5){
+  const m=a.matrices,[s,side]=sides[i],A=shoulderPoint(a,side,a.style,a.u.motion.value.y);
+  const d=wrist.clone().sub(A),len=clamp(d.length(),.09,UPPER+FORE-.003);d.normalize();
+  const c=(UPPER*UPPER-FORE*FORE+len*len)/(2*len),h=Math.sqrt(Math.max(0,UPPER*UPPER-c*c));
+  const out=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();
+  const elbow=A.clone().addScaledVector(d,c).addScaledVector(out,h),end=A.clone().addScaledVector(d,len);
+  const bone=(o,from,to)=>{
+    const y=to.clone().sub(from).normalize(),z=out.clone().addScaledVector(y,-out.dot(y)).normalize();
+    o.makeBasis(v(0,0,0).crossVectors(y,z),y,z).setPosition(from)
+  };
+  bone(m[s+'arm'],A,elbow);bone(m[s+'fore'],elbow,end);
+  const fore=m[s+'fore'],key=m[i?'rear':'front'];
+  if(!hand){key.copy(fore).multiply(spin.makeRotationY(side*.2));return}
+  key.copy(hand);
+  // The forearm takes part of the turn of the wrist.
+  const z=column(fore,2),y=column(fore,1),t=column(hand,2).addScaledVector(y,-column(hand,2).dot(y));
+  if(t.lengthSq()>.04){
+    const turn=Math.atan2(v(0,0,0).crossVectors(z,t).dot(y),z.dot(t));
+    fore.multiply(spin.makeRotationY(clamp(turn,-2.4,2.4)*share))
+  }
+}
+const fist=(a,l,r=l)=>{const g=a.visitor?.shader.uniforms.grasp.value;if(g){g.x=l;g.y=r}};
+// Hands beside the body while the legs do the work.
+function idleArms(a,swingBy=0){
+  for(let i=0;i<2;i++){
+    const side=sides[i][1];
+    arm(a,i,v(side*.25,.5,.06+side*swingBy).add(column(a.matrices.body,3)).add(v(0,-.53,0)),v(side*.25,0,-1))
+  }
+}
+
+// The standing crowd pose, for feet and balance before anything else.
+function stand(a,e,w,t){
+  a.hips=null;e.travel=e.agent.start+t;
+  animateStudent(a,e,w,t)
+}
+
+/** `run` is the distance covered, `speed` the pace right now and `at` where
+ * the line lies some meters on, seen from here. */
+export function gait(a,e,w,t,{run,speed,jog,pace=speed,shift=0,at}){
+  stand(a,e,w,t);
+  const s=e.stride??=new Stride(),go=clamp(speed/1.1);
+  s.run=jog?.78*ease((speed-1.2)/1.1):0;s.speed=Math.max(.5,speed);s.weight=ease(go);s.z=1;s.x=s.yaw=0;
+  const cycle=run/strideLength(pace,jog?.78:0)+shift;
+  s.phase=cycle-Math.floor(cycle);
+  a.striding=true;
+  const closed=s.pose(a,e,w,.25);
+  if(at)turnFeet(a,s,at);
+  fist(a,closed)
+}
+// In a bend the body turns over a foot that stands still. Find where the line
+// was halfway through this step, and where it will be in the next.
+function turnFeet(a,s,at){
+  const {duty,centre,width}=s.g,length=strideLength(s.speed,s.run),m=a.matrices;
+  for(let i=0;i<2;i++){
+    const [k,side]=sides[i],f=(s.phase+i*.5)%1;
+    const plant=n=>{
+      const along=(duty*.5-f+n)*length,q=at(along),c=Math.cos(q.turn),b=Math.sin(q.turn);
+      return [q.x+side*width*c+centre*b-side*width,q.z-side*width*b+centre*c-centre-along,q.turn]
+    };
+    let p=plant(0);
+    if(f>duty){const n=plant(1),u=ease((f-duty)/(1-duty));p=p.map((x,j)=>mix(x,n[j],u))}
+    if(Math.abs(p[0])+Math.abs(p[1])+Math.abs(p[2])<.002)continue;
+    const shoe=m[k+'shoe'],hip=column(m[k+'thigh'],3),ankle=column(shoe,3).add(v(p[0]*s.weight,0,p[1]*s.weight));
+    const d=ankle.clone().sub(hip),flat=Math.hypot(d.x,d.z),most=Math.sqrt(Math.max(.01,.903**2-d.y*d.y));
+    if(flat>most){ankle.x=hip.x+d.x*most/flat;ankle.z=hip.z+d.z*most/flat}
+    shoe.setPosition(0,0,0).premultiply(spin.makeRotationY(p[2]*s.weight)).setPosition(ankle);
+    reachTarget(m[k+'thigh'],m[k+'shin'],hip,ankle,THIGH,SHIN,1,-side*.06+p[2]*.5)
+  }
+}
+
+function treadmill(a,e,w,t,o){
+  const speed=o.calm?1.15:o.speed??2.8;
+  gait(a,e,w,t,{run:(t+o.seed*.37)*speed,speed,jog:speed>1.9})
+}
+
+function bike(a,e,w,t,o){
+  const {crank:C,bar}=FIT.bike,rate=(o.calm?.55:1.28)*(o.pace??1),c=(t*rate+o.seed*.31)*TAU;
+  torso(a,.012*Math.sin(c),FIT.bike.seat+.095,-.2,.56+.012*Math.sin(2*c)+.01*a.u.motion.value.y,.02*Math.cos(c),.02*Math.sin(c),.55);
+  head(a,.16+.03*Math.sin(t*.5+o.seed),.1*Math.sin(t*.31+o.seed));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],b=c+(i?PI:0);
+    // Toes dip a little as the pedal comes up behind.
+    const tip=.14-.17*Math.cos(b-.5);
+    leg(a,i,onSole(side*.115,C.y+C.r*Math.sin(b)+.014,C.z+C.r*Math.cos(b),tip),tip);
+    const hand=palm(side,v(side*.12,-.12,1),v(0,-1,-.15));
+    arm(a,i,holding(hand,side,v(side*bar.x,bar.y,bar.z)),v(side*.5,-1,-.2),hand)
+  }
+  fist(a,.8);
+  e.turn=c
+}
+
+// Three ways to lift. The bar or the dumbbells follow the same points.
+function lift(a,e,w,t,o){
+  const move=o.move??'squat',T=({squat:4.2,press:3.6,curl:3.4})[move]*(o.calm?1.6:1),k=((t+o.seed*.71)%T)/T;
+  const breath=a.u.motion.value.y;
+  if(move==='squat'){
+    const d=up(.08,.44,k)*(1-up(.5,.8,k)),pitch=.1+.6*d;
+    const hipY=mix(.962,.56,d),hipZ=mix(-.02,-.27,d);
+    torso(a,0,hipY,hipZ,pitch,0,0,.75);
+    // Eyes stay ahead.
+    head(a,.06+.12*d);
+    const bar=v(0,.475,-.135).applyMatrix4(a.matrices.body),back=column(a.matrices.body,1);
+    for(let i=0;i<2;i++){
+      const side=sides[i][1];
+      leg(a,i,v(side*.2,.083,0),0,side*.42,-side*.38*(.3+.7*d));
+      const hand=palm(side,back.clone().add(v(0,0,-.35)),v(0,.1,1));
+      arm(a,i,holding(hand,side,bar.clone().add(v(side*.37,0,0))),v(side*.25,-1,-.55),hand,.35)
+    }
+    e.bar=bar;fist(a,.9);return
+  }
+  if(move==='press'){
+    const p=up(.1,.38,k)*(1-up(.52,.84,k));
+    torso(a,0,.972,-.005,-.04-.05*Math.sin(p*PI),0,0,.3);head(a,-.03-.1*Math.sin(p*PI));
+    const bar=v(0,mix(1.5,2.07,p),mix(.17,.045,p));
+    for(let i=0;i<2;i++){
+      const side=sides[i][1];
+      leg(a,i,v(side*.16,.083,.01),0,side*.2,-side*.1);
+      const hand=palm(side,v(0,.92,-.4),v(0,.4,.92));
+      arm(a,i,holding(hand,side,bar.clone().add(v(side*.3,0,0))),v(side*mix(.25,1,p),mix(-1,-.2,p),mix(.35,.1,p)),hand)
+    }
+    e.bar=bar;fist(a,.9);return
+  }
+  torso(a,0,.975,-.005,.02+.01*breath);head(a,.07,.1*Math.sin(t*.4+o.seed));
+  e.bells=[];
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],c=(k+(i?.5:0))%1,p=up(.02,.2,c)*(1-up(.26,.48,c)),g=mix(-.12,2.25,p);
+    leg(a,i,v(side*.13,.083,.02),0,side*.18);
+    const S=shoulderPoint(a,side,a.style,breath),elbow=S.clone().add(v(side*.07,-.3,.02+.05*p));
+    const f=v(side*.03,-Math.cos(g),Math.sin(g));
+    const wrist=elbow.clone().addScaledVector(f.clone().normalize(),FORE);
+    // Palms face ahead and up.
+    const hand=palm(side,f,v(-side*.25*(1-p),Math.sin(g),Math.cos(g)));
+    arm(a,i,wrist,v(side*.15,-.2,-1),hand);
+    e.bells.push(wrist.clone().addScaledVector(column(hand,1),.07).addScaledVector(column(hand,0),-side*.03))
+  }
+  fist(a,.92)
+}
+
+function bench(a,e,w,t,o){
+  const {top,bar:B}=FIT.bench,T=3.5*(o.calm?1.6:1),k=((t+o.seed*.53)%T)/T;
+  // Lower slowly, press faster, pause with straight arms.
+  const p=1-up(.06,.46,k)*(1-up(.52,.8,k));
+  torso(a,0,top+.125,0,-PI/2+.05,0,0,1);head(a,-PI/2+.16);
+  const bar=v(0,mix(B.low,B.high,p),mix(B.z,B.z-.14,p));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1];
+    leg(a,i,v(side*.25,.083,.47),0,side*.3,-side*.3);
+    const hand=palm(side,v(0,.93,-.36),v(0,.36,.93));
+    arm(a,i,holding(hand,side,bar.clone().add(v(side*.4,0,0))),v(side,-.45,.3),hand)
+  }
+  e.bar=bar;fist(a,.92)
+}
+
+// Seated on a mat: reach for the toes, hold, sit up again.
+function stretch(a,e,w,t,o){
+  const T=10,k=((t+o.seed*.9)%T)/T,d=up(.12,.38,k)*(1-up(.7,.92,k)),y=FIT.mat.top;
+  const pulse=.012*Math.sin(t*1.9);
+  torso(a,0,y+.118,0,mix(.06,.86,d)+pulse,0,0,.45);head(a,mix(.08,.62,d),.12*(1-d)*Math.sin(t*.5+o.seed));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1];
+    // Heels rest on the mat with the toes up.
+    leg(a,i,v(side*.1,y+.075,.886),-PI/2+.12,side*.12);
+    const along=mix(.5,.79,d),hand=palm(side,v(side*.06,-.12-.14*d,1),v(-side*.25,-1,0));
+    arm(a,i,v(side*mix(.15,.13,d),y+mix(.225,.205,d),along-.02),v(side,.25,-.4),hand)
+  }
+  fist(a,.22)
+}
+
+// A jump shot: dribble, gather, rise, release, and the ball comes back.
+const G=9.81,FREE=2.35,SET=3.02,RELEASE=3.42;
+const leap=k=>{const s=clamp((k-SET)/.52);return .96*s*(1-s)};
+export function shotPlan(ahead=FIT.hoop.ahead,height=FIT.hoop.height){
+  const hand=v(-.05,2.1,.31),from=hand.clone().add(v(0,leap(RELEASE),0)),F=.72+.075*ahead,drop=.56,hops=[.8,.56,.41];
+  return {ahead,height,hand,from,F,drop,hops,T:RELEASE+F+drop+hops[0]+hops[1]+hops[2]}
+}
+const HOLD=v(-.03,1.03,.36);
+function ballAt(p,k,dribbles){
+  if(k<FREE){
+    const n=k-.25;if(n<0||!dribbles)return HOLD.clone();
+    const beat=(FREE-.25)/3,c=n/beat,u=c-Math.floor(c),s=1-Math.abs(2*u-1);
+    // Move out to the side for the first bounce, back in on the last.
+    const side=up(0,.5,c)*(1-up(2.5,3,c)),top=mix(HOLD.y,.86,side);
+    return v(mix(HOLD.x,-.34,side),BALL+(top-BALL)*(1-s*s),mix(HOLD.z,.33,side))
+  }
+  if(k<RELEASE){
+    const dip=v(-.06,.9,.33),set=v(-.1,1.74,.24);
+    if(k<FREE+.3)return HOLD.clone().lerp(dip,up(FREE,FREE+.3,k));
+    if(k<SET+.12)return dip.lerp(set,up(FREE+.3,SET+.12,k));
+    return set.lerp(p.hand,((k-SET-.12)/(RELEASE-SET-.12))**1.5)
+  }
+  let n=k-RELEASE;
+  if(n<p.F){
+    const u=n/p.F,vy=(p.height-p.from.y+.5*G*p.F*p.F)/p.F;
+    return v(p.from.x*(1-u),p.from.y+vy*n-.5*G*n*n,mix(p.from.z,p.ahead,u))
+  }
+  n-=p.F;
+  if(n<p.drop){
+    // The net takes the speed out of it.
+    const u=n/p.drop,v0=(p.height-BALL)/p.drop-.5*G*p.drop;
+    return v(0,p.height-v0*n-.5*G*n*n,p.ahead+.05*u)
+  }
+  n-=p.drop;
+  const all=p.hops[0]+p.hops[1]+p.hops[2],z=mix(p.ahead+.05,HOLD.z,n/all),x=HOLD.x*n/all;
+  let h=n;
+  for(const t of p.hops.slice(0,2)){if(h<t)return v(x,BALL+.5*G*h*(t-h),z);h-=t}
+  const t=p.hops[2],vy=(HOLD.y-BALL+.5*G*t*t)/t;
+  return v(x,BALL+vy*h-.5*G*h*h,z)
+}
+function shoot(a,e,w,t,o){
+  const p=e.plan??=shotPlan(o.ahead,o.height),k=(t+o.seed*1.37)%p.T;
+  // Shooters lift off just before the release.
+  const s=clamp((k-SET)/.52),air=o.calm?0:leap(k);
+  const crouch=up(FREE,FREE+.35,k)*(1-up(FREE+.4,SET+.05,k)),land=up(SET+.48,SET+.56,k)*(1-up(SET+.6,SET+1,k));
+  const low=clamp(.35*(1-up(FREE+.4,SET,k))+crouch+.8*land);
+  const ball=ballAt(p,k,!o.calm),held=k<.25||k>=FREE&&k<RELEASE||o.calm&&k<RELEASE;
+  if(k>SET&&k<RELEASE)ball.y+=air;
+  const watch=up(SET-.2,SET,k)*(1-up(p.T-1,p.T-.3,k));
+  torso(a,0,mix(.965,.83,low)+air,-.02-.1*low,.08+.3*low-.1*watch,-.08,0,.4);
+  const point=Math.sin(PI*clamp(s*1.15));
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],tip=(o.calm?0:.75)*point;
+    const foot=onSole(side*.16,0,i?.02:.13,tip*(air>.01?1:clamp(air*40)),.13);foot.y+=air;
+    leg(a,i,foot,tip*(air>.01?1:clamp(air*40)),side*.12,-side*.08)
+  }
+  const neck=shoulderPoint(a,0,a.style,0),to=ball.clone().sub(neck.add(v(0,.13,0)));
+  const look=clamp(-Math.atan2(to.y,Math.hypot(to.x,to.z)),-.6,.5);
+  // Look at the rim to aim, then follow the ball.
+  const aim=-Math.atan2(p.height-1.75,p.ahead);
+  head(a,mix(look*.75,aim,up(FREE+.2,FREE+.5,k)*(1-up(RELEASE+.1,RELEASE+.4,k))),clamp(.5*Math.atan2(to.x,Math.abs(to.z)+.3),-.5,.5));
+  // Hand on the ball: `n` points from its center to the palm.
+  const on=(i,n,f)=>{
+    const side=sides[i][1];n.normalize();
+    const hand=palm(side,f.addScaledVector(n,-f.dot(n)),n.clone().negate());
+    return {hand,wrist:ball.clone().addScaledVector(n,BALL+.022).addScaledVector(column(hand,1),-.075)}
+  };
+  const rest=i=>{
+    const side=sides[i][1];
+    return {hand:palm(side,v(-side*.1,.25,1),v(-side,.15,0)),wrist:v(side*.2,1.0,.24)}
+  };
+  const blend=(A,B,n)=>{
+    if(n<=0)return A;if(n>=1)return B;
+    q.setFromRotationMatrix(A.hand).slerp(new Quaternion().setFromRotationMatrix(B.hand),n);
+    return {hand:new M().makeRotationFromQuaternion(q),wrist:A.wrist.clone().lerp(B.wrist,n)}
+  };
+  const lift=up(FREE+.32,SET+.1,k);
+  const shotHand=n=>on(0,v(-.75,-.3,-.62).lerp(v(-.02,-.6,-.8),n),v(.1,.75,.65).lerp(v(0,.8,-.6),n));
+  const guideHand=n=>on(1,v(.95,-.1,-.3).lerp(v(.98,-.1,.05),n),v(0,.6,.8).lerp(v(0,.95,.1),n));
+  let R,L;
+  if(held){
+    R=shotHand(lift);L=guideHand(lift)
+  }else if(k<FREE){
+    // The palm rides down with the ball, then waits for it.
+    const real=ball.y,top=.86;ball.y=Math.max(real,top-.2);
+    const D=on(0,v(-.05,1,-.12),v(.12,-.1,1));ball.y=real;
+    const H=shotHand(0),G2=guideHand(0);
+    const go=up(.25,.5,k)*(1-up(FREE-.24,FREE,k));
+    R=blend(H,D,go);L=blend(G2,rest(1),go)
+  }else{
+    // Hold the follow-through, then get ready for the rebound.
+    const n=k-RELEASE,done=up(.55,1.1,n),reach=up(p.T-RELEASE-.35,p.T-RELEASE,n);
+    const b=ball.clone(),flop=up(0,.2,n),g=mix(2.214,.2,flop);
+    ball.copy(p.hand);ball.y+=air;
+    const R0=shotHand(1),L0=guideHand(1);
+    R0.hand=palm(-1,v(0,Math.sin(g),Math.cos(g)),v(0,-Math.cos(g),Math.sin(g)));
+    R0.wrist.add(v(0,.02,.07).multiplyScalar(flop));L0.wrist.y-=.22*up(.05,.45,n);
+    R=blend(R0,rest(0),done);L=blend(L0,rest(1),done);
+    ball.copy(HOLD);
+    R=blend(R,shotHand(0),reach);L=blend(L,guideHand(0),reach);
+    ball.copy(b)
+  }
+  const high=up(FREE+.4,SET,k)*(1-up(RELEASE+.5,RELEASE+1,k));
+  arm(a,0,R.wrist,v(-.45,-1,-.55).lerp(v(-.35,-.4,1),high),R.hand);
+  arm(a,1,L.wrist,v(.6,-1,-.4).lerp(v(.8,-.3,.6),high),L.hand);
+  fist(a,.3,.16);
+  e.ball=ball;e.held=held;e.air=air
+}
+
+// Front crawl at the surface. `run` is the distance covered.
+function swim(a,e,w,t,{run=0,calm}){
+  const c=run/2.1*TAU,roll=.48*Math.sin(c);
+  // The water hides all but the shoulders, the head and the arm in the air.
+  torso(a,0,-.1,0,PI/2-.07,0,0,1);
+  const turn=new M().makeRotationZ(-roll),low=new M().makeRotationZ(-roll*.45),place=(m,r)=>{const p=column(m,3);m.setPosition(0,0,0).premultiply(r).setPosition(p)};
+  place(a.matrices.body,turn);place(a.hips,low);
+  // Breathe to the right, every other stroke.
+  const air=up(.5,.9,Math.cos(c*.5-.9)),neck=shoulderPoint(a,0,a.style,0);
+  a.matrices.head.makeRotationFromEuler(euler.set(PI/2-.42,0,0)).premultiply(spin.makeRotationZ(-roll*.25-1.15*air)).setPosition(neck);
+  const kick=c*3;
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],s=side*Math.sin(kick);
+    leg(a,i,v(side*.085,-.14+.1*s,-.86),PI/2+.95+.2*side*Math.cos(kick),0);
+    // 0 is the hand entering ahead. Pull under the body, lift out at the hip.
+    const f=((c/TAU+(i?.5:0))%1+1)%1,S=shoulderPoint(a,side,a.style,0);
+    const keys=[[0,.0,-.02,.55],[.14,.02,-.1,.57],[.3,-.01,-.44,.3],[.45,-.06,-.46,-.08],[.6,.1,-.1,-.48],[.72,.25,.02,-.28],[.86,.26,.06,.17],[1,.0,-.02,.55]];
+    let n=1;while(keys[n][0]<f)n++;
+    const A=keys[n-1],B=keys[n],P=keys[Math.max(0,n-2)],N=keys[Math.min(7,n+1)],u=(f-A[0])/(B[0]-A[0]);
+    const at=j=>{const m0=(B[j]-P[j])*.5,m1=(N[j]-A[j])*.5,x=u*u,y=x*u;return (2*y-3*x+1)*A[j]+(y-2*x+u)*m0+(3*x-2*y)*B[j]+(y-x)*m1};
+    const wrist=S.clone().add(v(side*at(1),at(2),at(3)));
+    const over=up(.55,.7,f)*(1-up(.9,1,f)),dir=wrist.clone().sub(S).normalize();
+    const hand=palm(side,v(0,mix(-.25,-.55,over),1).lerp(v(0,-1,-.1),up(.15,.3,f)*(1-up(.55,.7,f))),v(0,-.6,-1).lerp(v(0,-.7,-.3),over));
+    arm(a,i,wrist,v(side*mix(.9,.3,over),mix(.35,1.2,over),mix(.1,-.1,over)).addScaledVector(dir,.01),hand)
+  }
+  fist(a,.1);
+  e.foam=c
+}
+
+// Push and glide, one skate after the other. `run` is the distance covered.
+function skate(a,e,w,t,{run=0,speed=3,pace=3}){
+  const go=clamp(speed/1.2),c=((run/(1.9*pace+.9)+.07)%1+1)%1,sway=-Math.cos(c*TAU-.62);
+  const y=.083+BLADE,deep=mix(.95,.86,go)+BLADE-.012*Math.cos(2*TAU*c);
+  torso(a,.085*sway*go,deep,-.05*go,mix(.07,.44,go),-.13*go*Math.sin(c*TAU-.3),.07*go*sway,.55);
+  head(a,mix(.08,.12,go),.05*Math.sin(t*.6));
+  const keys=[[0,.07,.1,0],[.3,.07,.05,0],[.44,.16,-.02,0],[.58,.4,-.3,0],[.7,.39,-.44,.12],[.86,.16,-.24,.09],[1,.07,.1,0]];
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],f=(c+(i?.5:0))%1;let n=1;while(keys[n][0]<f)n++;
+    const A=keys[n-1],B=keys[n],u=ease((f-A[0])/(B[0]-A[0])),at=j=>mix(A[j],B[j],u);
+    const push=up(.32,.5,f)*(1-up(.72,.96,f)),off=up(.58,.7,f)*(1-up(.84,1,f));
+    leg(a,i,v(side*mix(.11,at(1),go),y+at(3)*go,mix(0,at(2),go)),.42*off*go,side*(.1+.62*push*go),-side*.25*push*go);
+    // Arms swing across against the legs.
+    const s=side*Math.sin(c*TAU-.3)*go,S=shoulderPoint(a,side,a.style,0);
+    arm(a,i,S.clone().add(v(side*(.15-.06*s),-.45+.05*Math.abs(s),.13+.25*s)),v(side*.55,-.2,-1))
+  }
+  fist(a,.5)
+}
+
+const acts={treadmill,bike,lift,bench,stretch,shoot,swim,skate};
+export const ACTS=['walk','jog','skate','swim','treadmill','bike','lift','bench','stretch','shoot','talk'];
+
+/** Poses one figure at `t`. `o` holds the entry of the plain list. */
+export function perform(a,e,w,t,o){
+  a.striding=false;e.bar=e.bells=e.ball=null;
+  const act=acts[o.act];
+  if(act){
+    // Blinking, breathing and glances are those of the crowd.
+    attend(a,e,t);
+    act(a,e,w,t,o)
+  }else if(o.act==='walk'||o.act==='jog')gait(a,e,w,t,{...o,jog:o.act==='jog'&&!o.calm});
+  else stand(a,e,w,t)
+}

@@ -11,6 +11,12 @@
 #door span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #door kbd{font:inherit;font-size:13px;font-weight:720;color:var(--ink);padding:4px 7px;background:#fff8e9;border-radius:6px;box-shadow:0 2px #ac967b}
 #hud.inside #door{bottom:var(--btm);border-radius:28px}
+#lift{position:absolute;bottom:calc(var(--btm) + 54px);left:50%;transform:translateX(-50%);display:flex;gap:4px}
+#lift[hidden]{display:none}
+#lift button{min-width:40px;height:40px;border-radius:20px;padding:0;font-size:15px;font-weight:700;color:var(--cream);background:var(--glass);border:1px solid var(--line)}
+#lift button:hover:enabled{background:#683f24e6}
+#lift button[aria-current]{background:var(--cream);color:var(--ink);opacity:1}
+#lift button:disabled:not([aria-current]){opacity:.45}
 #door-actions.joint{
   display:flex;position:absolute;left:50%;bottom:calc(var(--btm) + 76px);
   transform:translateX(-50%);gap:3px;padding:4px;border-radius:27px;

@@ -7,7 +7,7 @@ import {terraceChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
 import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
-import {entrance,elevator,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
+import {entrance,elevator,elevatorStops,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
 const create={
   union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
@@ -35,7 +35,16 @@ export class Indoors{
     const visits=document.createElement('div');
     visits.className='indoor-visits';
     visits.append(pool,counters.trigger);
-    actions.append(b,visits,chair);
+    // Every floor of a taller building, beside the button of its elevator.
+    const lift=this.lift=document.createElement('div');
+    lift.id='lift';lift.hidden=true;lift.setAttribute('role','group');lift.setAttribute('aria-label','Elevator floors');
+    lift.onclick=e=>{const to=Number(e.target.dataset?.floor);if(to)this.ride(to)};
+    addEventListener('keydown',e=>{
+      if(lift.hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+      const button=lift.querySelector(`[data-floor="${e.key}"]:not(:disabled)`);
+      if(button&&button.offsetParent){e.preventDefault();button.click()}
+    });
+    actions.append(b,lift,visits,chair);
     hud.append(actions);
     this.map=document.createElement('canvas');
     this.map.className='atlas-mini indoor-mini';
@@ -49,11 +58,24 @@ export class Indoors{
     if(this.game.fishing?.busy)return;
     const room=this.game.interior;
     if(!room)return this.game.player?.chair?null:entrance(this.state);
-    const stop=!this.game.player?.chair&&elevator(room,this.state);
+    const stop=!this.game.player?.chair&&elevator(room,this.state,this.floor);
     // A ride enters the same building again, at the other end.
     if(stop)return {site:{id:room.id,name:stop.arrive.name,arrival:stop.arrive,ride:true},door:stop};
     // A second press on the elevator must not lead outside.
     return performance.now()<this.settled?null:this.exit(room)
+  }
+  ride(floor){
+    this.floor=floor;
+    this.action.click();
+    this.floor=null
+  }
+  floors(ride){
+    const {lift}=this,{interior:room}=this.game,stops=ride&&room.levels?.length>2?elevatorStops(room,this.state):[];
+    lift.hidden=!stops.length;
+    const here=stops.length&&room.levels.findIndex(l=>Math.abs(l.y-stops[0].y)<.5)+1,key=stops.length&&room.id+'/'+here;
+    if(lift.hidden||lift.dataset.key===key)return;
+    lift.dataset.key=key;
+    lift.innerHTML=room.levels.map((l,i)=>`<button data-floor="${i+1}"${i+1===here?' disabled aria-current="true"':stops.some(s=>s.to===i+1)?'':' disabled'} aria-label="Floor ${i+1}">${i+1}</button>`).join('')
   }
   exit(room){
     let i=nearestDoor(room.exits,this.state,3.7);
@@ -81,8 +103,10 @@ export class Indoors{
       try{
         visit=validateInterior({...site,...model,scene});
         visit.floorplan=new IndoorMap(visit);
-        if(visit.tables||visit.attendants){
-          visit.people=new IndoorPeople(visit,game.life.people);
+        if(visit.tables||visit.attendants||visit.movers){
+          // Only a gym or a rink needs people who run, lift or skate.
+          const Crowd=visit.movers?(await import('./venue-people.js')).VenuePeople:IndoorPeople;
+          visit.people=new Crowd(visit,game.life.people,game.settings);
           visit.dispose=()=>{visit.people.dispose();model.dispose()}
         }
       }catch(err){model.dispose();throw err}
@@ -155,7 +179,7 @@ export class Indoors{
     game.optics.temporal.reset();game.optics.rays.reset();
     game.force=true;atlas.lastMini=null;
     hud.classList.remove('inside');audio.indoor=null;
-    this.action.hidden=true;this.key=null;
+    this.action.hidden=true;this.lift.hidden=true;this.key=null;
     this.actions.classList.remove('joint')
   }
   sit(){
@@ -179,11 +203,12 @@ export class Indoors{
       this.actions.classList.toggle('joint',joint);
       if(next){
         const {label:name}=next.door,{ride}=next.site;
-        b.innerHTML=icon(ride?next.door.to>1?'ArrowUp':'ArrowDown':room?'LogOut':'DoorOpen',18)+'<span>'+(ride?name:room?'Step outside':joint?'Enter':'Enter '+name)+'</span><kbd>Enter</kbd>';
+        b.innerHTML=icon(ride?next.door.arrive.y>next.door.y?'ArrowUp':'ArrowDown':room?'LogOut':'DoorOpen',18)+'<span>'+(ride?name:room?'Step outside':joint?'Enter':'Enter '+name)+'</span><kbd>Enter</kbd>';
         b.title=(ride?name:room?'Exit via '+name:'Enter '+name)+' (Enter)';
         b.setAttribute('aria-label',ride?name:room?'Step outside via '+name:'Enter '+name)
       }
     }
+    this.floors(next?.site.ride);
     const area=room??game.outdoorChairs;
     if(!room&&(state.mode!=='walk'||next||this.guide?.active||game.fishing?.busy||
         !area?.grid.get(state.x,state.z).length)){

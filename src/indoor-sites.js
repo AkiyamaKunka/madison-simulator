@@ -92,10 +92,14 @@ export function entrance(p,sites=INDOORS){
 }
 // An elevator answers on its own floor, within reach and when the visitor
 // looks toward its doors. Anywhere else the way outside stays on offer.
-export function elevator(room,s){
-  return room.elevators?.find(p=>Math.abs(p.y-s.foot)<.5&&gap(p,s)<1.9&&
-    Math.cos((p.yaw-s.yaw)*Math.PI/180)>.4)
+// The first stop is where a press on the button leads, unless the visitor
+// picked another floor.
+export function elevator(room,s,to){
+  const stops=elevatorStops(room,s);
+  return stops.find(p=>p.to===to)||stops[0]
 }
+export const elevatorStops=(room,s)=>(room.elevators||[]).filter(p=>Math.abs(p.y-s.foot)<.5&&gap(p,s)<1.9&&
+  Math.cos((p.yaw-s.yaw)*Math.PI/180)>.4);
 export function stepOut(site,i){
   const pos=site.entries[i]||site.entries[0];
   return {...pos,yaw:(pos.yaw+180)%360,pitch:-5}
