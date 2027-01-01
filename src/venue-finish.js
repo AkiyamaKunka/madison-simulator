@@ -69,18 +69,16 @@ export const FINISHES={
     boards(c,r,[512,256],8,[190,130,78],.12,'rgba(60,34,14,.4)');
     for(let i=0;i<8;i++){c.fillStyle='#2b1c12';c.fillRect(i*64+44,0,20,256);c.fillStyle='rgba(255,230,190,.3)';c.fillRect(i*64,0,3,256)}
   }),
-  rubber:finish([2,2],[.04,.05,.06],[512,512],(c,r)=>{
-    fill(c,'#3b3d42');specks(c,r,2600,['#55585f','#2c2e32','#4b4e55'],1,3);specks(c,r,700,['#8b93a0','#a9adb4','#7d5358'],1,2.6)
+  // Upright oak strips on a light wall.
+  battens:finish([.72,1.44],[.56,.36,.18],[512,256],(c,r)=>{
+    boards(c,r,[512,256],8,[214,170,116],.12,'rgba(90,56,26,.35)');
+    for(let i=0;i<8;i++){c.fillStyle='#8d7454';c.fillRect(i*64+40,0,7,256);c.fillStyle='#e6dfd2';c.fillRect(i*64+47,0,17,256);c.fillStyle='rgba(255,240,214,.35)';c.fillRect(i*64,0,3,256)}
   }),
   track:finish([2,2],[.85,.85,.85],[256,256],(c,r)=>{fill(c,'#f0f0f0');specks(c,r,5200,['#dadada','#ffffff','#cfcfcf'],.8,2)}),
   terrazzo:finish([2.4,2.4],[.59,.57,.52],[1024,1024],(c,r)=>{
     fill(c,'#cbc7bf');specks(c,r,9000,['#e6e3dc','#b3aea5','#f3f1ec','#a09a92'],2,8);
     specks(c,r,1500,['#857d74','#6f6a66','#c9b28f','#9c5a50'],2,7);grid(c,2,2,2.4,'#8f8a7f')
   },{shine:.17}),
-  concrete:finish([4,4],[.4,.39,.37],[512,512],(c,r)=>{fill(c,'#aeaca7');for(let i=0;i<260;i++){
-    const R=24+r()*80,x=r()*512,y=r()*512,d=r()>.5?'255,255,255':'60,58,55';
-    wrap(c,x,y,R,()=>{const g=c.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,`rgba(${d},.055)`);g.addColorStop(1,`rgba(${d},0)`);c.fillStyle=g;c.fillRect(-R,-R,2*R,2*R)})
-  }specks(c,r,1500,['#9b9893','#c2c0bb'],.6,1.6)},{shine:.07}),
   tile:finish([2.4,2.4],[.73,.75,.74],[512,512],(c,r)=>{
     fill(c,'#e2e4e2');for(let i=0;i<64;i++){c.fillStyle=`rgba(${r()>.5?'255,255,255':'150,165,170'},${.12*r()})`;c.fillRect(i%8*64,(i>>3)*64,64,64)}
     grid(c,8,8,2.6,'#b4b9b9')
@@ -91,9 +89,6 @@ export const FINISHES={
   },{shine:.1}),
   block:finish([1.6,1.6],[.8,.8,.8],[512,512],(c,r)=>{
     courses(c,r,8,4,'#cfcfcf',k=>shade([238,238,237],.965+.035*k));specks(c,r,2600,['rgba(150,150,150,.25)','rgba(255,255,255,.3)'],.7,1.8)
-  }),
-  brick:finish([1.6,1.072],[.4,.15,.09],[1024,512],(c,r)=>{
-    courses(c,r,16,8,'#b3a698',k=>shade([172,98,74],.84+.26*k));specks(c,r,3000,['rgba(70,30,20,.2)','rgba(235,190,160,.18)'],.8,2)
   }),
   acoustic:finish([1.2,1.2],[.86,.85,.82],[512,512],(c,r)=>{
     fill(c,'#eeede9');specks(c,r,3400,['rgba(150,148,142,.34)','rgba(255,255,255,.6)'],.7,1.9);
@@ -137,8 +132,8 @@ FINISHES.stone={...FINISHES.terrazzo,shine:0};
 // Turn them by swapping the two numbers of a point.
 const box=(w,l)=>[[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]];
 const curve=(x,z,r,a,b,n=24)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return [x+r*Math.cos(t),z+r*Math.sin(t)]});
-export function basketball({length:l=28.65,width:w=15.24}={}){
-  const lines=[[box(w,l),.05,true],[[[-w/2,0],[w/2,0]],.05],[curve(0,0,1.83,0,360,36).slice(0,-1),.05,true]];
+export function basketball({length:l=28.65}={}){
+  const w=15.24,lines=[[box(w,l),.05,true],[[[-w/2,0],[w/2,0]],.05],[curve(0,0,1.83,0,360,36).slice(0,-1),.05,true]];
   for(const s of [-1,1]){
     const f=([x,z])=>[x*s,(l/2-z)*s],hoop=1.6,r=6.75,x=6.6,z=hoop+Math.sqrt(r*r-x*x),a=Math.atan2(z-hoop,x)*180/Math.PI;
     lines.push([[[-1.83,0],[-1.83,5.79],[1.83,5.79],[1.83,0]].map(f),.05],[curve(0,5.79,1.83,0,180).map(f),.05],
@@ -149,16 +144,16 @@ export function basketball({length:l=28.65,width:w=15.24}={}){
 export const volleyball=()=>[[box(9,18),.05,true],[[[-4.5,0],[4.5,0]],.05],[[[-4.5,-3],[4.5,-3]],.05],[[[-4.5,3],[4.5,3]],.05]];
 
 export function drawSigns(c,signs){
-  for(const {at:[x,y,w,h],text='',sub,bg='#17181b',fg='#ffffff',font='700',align='center',draw} of signs){
+  for(const {at:[x,y,w,h],text='',sub,bg='#17181b',fg='#ffffff',font='700',draw} of signs){
     c.save();c.fillStyle=bg;c.fillRect(x-4,y-4,w+8,h+8);
     c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);
     if(draw)draw(c,w,h);
     else{
-      const size=Math.min(h*(sub?.46:.62),1e3),left=align==='left'?h*.22:w/2;
-      c.fillStyle=fg;c.textAlign=align;c.textBaseline='middle';
+      const size=Math.min(h*(sub?.46:.62),1e3);
+      c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
       c.font=`${font} ${size}px "DM Sans Variable",sans-serif`;
-      c.fillText(text,left,h*(sub?.36:.54),w*.92);
-      if(sub){c.font=`500 ${h*.24}px "DM Sans Variable",sans-serif`;c.fillText(sub,left,h*.75,w*.92)}
+      c.fillText(text,w/2,h*(sub?.36:.54),w*.92);
+      if(sub){c.font=`500 ${h*.24}px "DM Sans Variable",sans-serif`;c.fillText(sub,w/2,h*.75,w*.92)}
     }
     c.restore()
   }

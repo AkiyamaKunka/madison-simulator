@@ -14,10 +14,11 @@ import {PLACES} from './places.js';
 import {shoreName,waterModesVisible,WATER_MODE_RANGE} from './waterfront-place.js';
 import {dist,closest,clamp} from './geo.js';
 import {Friends} from './room-ui.js';
-import {toggleMicKey} from './voice-keys.js';
+import {isLivePanel,toggleMicKey} from './voice-keys.js';
 import {worldAvailable,worldEndpoint} from './world.js';
 import {invitation,invitedPiers} from './room-meet.js';
 import {standUp} from './indoor-chair.js';
+import {eblingDirectApproach} from './picnic-point-site.js';
 import {COURSES} from './regatta.js';
 import {RegattaSession} from './regatta-session.js';
 import {FlockSession} from './flamingo-session.js';
@@ -150,7 +151,7 @@ const isWheeled=m=>m==='bike'||m==='recumbent';
 let initialVisit=findSite(link.get('inside'),invited?null:link.get('start'));
 if(initialVisit?.arrival?.stop)origin=resolveDestination(initialVisit.arrival.stop,VENUES);
 let initialCast=!initialVisit&&link.get('fish')==='1';
-let initialSeat=!initialVisit&&!initialCast&&origin.id==='terrace'&&link.get('sit')==='1';
+let initialSeat=!initialVisit&&!initialCast&&(origin.id==='terrace'||origin.id==='picnic')&&link.get('sit')==='1';
 let initialRace=!invited&&!initialVisit&&!initialSeat&&!initialCast&&COURSES.find(c=>c.id===link.get('race'));
 let initialFlock=!invited&&!initialRace&&!initialVisit&&!initialCast&&!initialSeat&&link.get('hunt')==='flamingos';
 let initialTrip=!invited&&!initialVisit&&!initialSeat&&!initialCast&&!initialRace&&!initialFlock&&tripStop(link.get('trip'));
@@ -553,9 +554,9 @@ async function prepare(startsInside=!!initialVisit){
         set goal(point){player.goal=point}
       };
       enableLook(canvas,lens,{
-        active,photo:()=>zoom,activity,
+        active:()=>active()&&!panelName,photo:()=>zoom,activity,
         moveTo:(x,y)=>{
-          if(view==='game'&&!flying()&&!game.fishing.busy){
+          if(view==='game'&&!panelName&&!flying()&&!game.fishing.busy){
             if(flock.tap(x,y))return;
             if(buckyEligible()&&game.bucky?.tap(game.camera,x,y,state,player)){game.force=true;return}
             const goal=player.moveToPoint(game.camera,x,y);
@@ -621,7 +622,7 @@ if(clockToggle){
 }
 if(climateMenu){
   climateMenu.addEventListener('pointerenter',e=>{
-    if(e.pointerType!=='mouse'||view!=='game')return;
+    if(e.pointerType!=='mouse'||view!=='game'||panelName)return;
     clearTimeout(climateLeaveTimer);
     climateHovered=true;
     setClimateMenu(true)
@@ -760,7 +761,7 @@ function buckyEligible(){
     (state.mode==='walk'||state.mode==='bike'||state.mode==='recumbent')
 }
 function allowBuckyPrompt(){
-  return buckyEligible()&&indoors.action.hidden&&!nearbyGame()&&!nearHotdog()&&
+  return buckyEligible()&&!panelName&&indoors.action.hidden&&!nearbyGame()&&!nearHotdog()&&
     !game.bus?.near&&!game.cars?.near&&!game.bus?.riding&&!game.cars?.boarding&&!guide.active&&!game.snack?.active
 }
 function interactBucky(){
@@ -815,11 +816,12 @@ function exitHotdog(){
 // A door, chair or other counter takes precedence. The Sett shares its
 // entrance between the pub on floor 1 and bowling on the lower level.
 function nearbyGame(){
-  if(flying()||state.mode!=='walk'||player.raised||player.airborne||
-    player.chair||game.fishing.busy||game.snack?.active||guide.active||indoors.seat)return;
   // The Nick has both on offer: Enter goes through the door, L plays.
-  if(!indoors.action.hidden)return indoors.play;
-  if(game.interior)return;
+  const both=!indoors.action.hidden&&indoors.play;
+  if(game.interior&&!both||flying()||state.mode!=='walk'||player.raised||player.airborne||
+    player.chair||game.fishing.busy||game.snack?.active||guide.active||
+    indoors.seat||!indoors.action.hidden&&!both)return;
+  if(both)return both;
   if(!indoors.counter.hidden&&counters.near!==sett)return;
   for(const {id,path} of invitations){
     if(id==='bags'?atBags(state):closest(path,state.x,state.z).dist<10)return id
@@ -942,8 +944,9 @@ async function travel(destination=origin,to,activity){
       view='loading';loading.hidden=false;
       loading.querySelector('strong').textContent=destination.name
     }
-    // A clear aisle behind a green sunburst chair on the lower deck.
-    const atLake=seating?{...destination,x:28.79,z:3.62,yaw:346.73,pitch:-14}:destination;
+    // A clear aisle behind a green sunburst chair on the lower deck,
+    // or inside Ebling Circle facing the northwest curved stone wall.
+    const atLake=seating?(destination.id==='picnic'?{...destination,...eblingDirectApproach(game.world)}:{...destination,x:28.79,z:3.62,yaw:346.73,pitch:-14}):destination;
     // A direct start paints the active court itself. Don't build and
     // immediately discard the walk-up display during the loading screen.
     if(openGame&&play==='bags')game.bagsCourt.suspend(true);
@@ -1263,7 +1266,7 @@ function telemetry(start=false){
   }
   if(indoors.action.hidden)indoors.actions.classList.toggle('joint',nearby==='bowling'&&counters.near===sett);
   refreshBus();refreshCar();syncWaterModes(start);
-  const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?'Memorial Union Terrace':areaName(nearest,best));
+  const name=counters?.near?.name||room||(player.chair&&!game.bus?.riding?(player.chair.at.place||'Memorial Union Terrace'):areaName(nearest,best));
   if(area!==name||start){area=name;$('#area').textContent=name}
   $('#visited').textContent=room?'Campus map':visited.size+' / '+PLACES.length+' visited';
   const bearing=state.mode==='sail'?player.sail.viewYaw:state.mode==='car'?player.driving.viewYaw:state.mode==='moto'?player.ride.viewYaw:state.yaw;
@@ -1402,7 +1405,14 @@ function rayOptions(){
     select.querySelector('[value=off]').textContent='Unavailable'
   }
 }
-function popup(name,error){
+function resumeLive(){
+  view='game';
+  lastTick=lastDraw=performance.now();
+  if(profiling)game?.perf?.resetPacing();
+  audio.mode('game');
+  if(!document.hidden&&!queued)queued=requestAnimationFrame(update)
+}
+function popup(name,error,{pause=false}={}){
   closeClimateMenu();
   if(name==='chat'&&friends?.chat){
     if(panelName)dismiss();
@@ -1414,9 +1424,19 @@ function popup(name,error){
   }
   previous=panelName==='pause'&&name!=='pause'&&name!=='error'?'pause':'';
   if(panelName==='bug'&&name!=='bug'){disposeBugReport?.();disposeBugReport=null;bugReport=null}
-  if(view==='game'){view='pause';stop()}
+  const live=isLivePanel(name,{pause,racing:!!(race?.run&&!race.run.finished)});
+  if(view==='game'){
+    if(live){
+      unlock();
+      player?.stop();
+    }else{
+      view='pause';stop()
+    }
+  }else if(view==='pause'&&live){
+    resumeLive()
+  }
   panelName=name;
-  showPage(name,{origin,settings,audio,touch:name==='help'?touch:isTouch,area,error,canStartHunt:name==='activities'&&friends?.hunt?.canStart,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
+  showPage(name,{origin,settings,audio,paused:view==='pause',touch:name==='help'?touch:isTouch,area,error,canStartHunt:name==='activities'&&friends?.hunt?.canStart,character:game?.character??settings.character??defaultCharacter(),race,flock,moto:state.mode==='moto'},!!previous);
   if(name==='options')followMadison();
   if(name==='friends')friends?.mount();
   if(name==='gestures')friends.gestures.mount();
@@ -1432,7 +1452,8 @@ function dismiss(silent=false,back=false){
   if(previous&&back){popup(previous);return}
   if(panelName==='friends')friends?.clearInvite();
   panelName=previous='';panel.close();
-  if(view==='pause'&&!silent)screen('game')
+  if(view==='pause'&&!silent)screen('game');
+  else if(view==='game'&&!silent)canvas.focus({preventScroll:true})
 }
 async function openBugReport(){
   if((view!=='game'&&view!=='pause')||!game||openBugReport.busy)return;
@@ -1546,6 +1567,7 @@ function pickBike(id){
 function dispatch(what){
   if(view==='loading')return;
   if(what!=='sound'&&audio.enabled&&audio.ctx?.state!=='running')audio.init();
+  if(what!=='sound'&&audio.enabled)friends?.voice?.unlockAudio();
   switch(what){
     case 'play':
       if(view==='title')track('play_clicked',{mode:invitation(location.hash)?'online':'solo'});
@@ -1568,8 +1590,8 @@ function dispatch(what){
     case 'pool':playPool();break;
     case 'flock':
       if(!flock?.hunt)break;
-      if(view==='game')flock.interact();
-      else if(view==='pause')popup('flock');
+      if(view==='game'&&!panelName)flock.interact();
+      else if(view==='pause'||panelName)popup('flock');
       break;
     case 'flock-claim':if(flock?.hunt){dismiss();flock.interact()}break;
     case 'flock-route':if(flock?.hunt){dismiss();flock.route()}break;
@@ -1596,8 +1618,8 @@ function dispatch(what){
     case 'bug':openBugReport();break;
     case 'chat':if(friends?.chat&&(view==='game'||view==='pause'))popup('chat');break;
     case 'gestures':
-      if(view==='game'&&!flying())friends.gestures.toggle();
-      else if(panelName==='friends')popup('gestures');
+      if(panelName==='friends')popup('gestures');
+      else if(view==='game'&&!panelName&&!flying())friends.gestures.toggle();
       break;
     case 'wave':friends?.gestures.play('wave');break;
     case 'market':if(counters&&(view==='game'||view==='pause'))counters.show();break;
@@ -1685,7 +1707,7 @@ function dispatch(what){
     case 'clear':target(null);break;
     case 'reload':location.reload();break
   }
-  if(active()&&document.activeElement instanceof HTMLButtonElement)canvas.focus({preventScroll:true})
+  if(active()&&!panelName&&document.activeElement instanceof HTMLButtonElement)canvas.focus({preventScroll:true})
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -1748,7 +1770,7 @@ $('#zoom').addEventListener('input',e=>setZoom(e.target.value));
 canvas.addEventListener('wheel',e=>{
   if(view==='photo'){e.preventDefault();setZoom(zoom*Math.exp(-.00152*e.deltaY))}
   // Closer to the motorcycle, or further away from it.
-  else if(view==='game'&&state.mode==='moto'&&game.thirdPerson.active){e.preventDefault();game.thirdPerson.scale(Math.exp(.0012*e.deltaY))}
+  else if(view==='game'&&!panelName&&state.mode==='moto'&&game.thirdPerson.active){e.preventDefault();game.thirdPerson.scale(Math.exp(.0012*e.deltaY))}
 },{passive:false});
 document.addEventListener('fullscreenchange',fullIcon);
 window.addEventListener('keydown',e=>{
@@ -1775,6 +1797,7 @@ window.addEventListener('keydown',e=>{
       else if(saveName())e.target.blur();
       return
     }
+    if(view==='game'&&toggleMicKey(e,friends?.voice))return;
     // Chrome lets a page refuse Escape on a dialog only a few times, then closes
     // it while the game still waits behind the pause menu. Going back one step
     // here keeps both in agreement. Escape that ends text composition stays put.
@@ -1842,7 +1865,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();
     if(climateMenuOpen()){closeClimateMenu(true);return}
     if(document.pointerLockElement){unlock();return}
-    if(view==='photo')photo();else if(view==='game')popup('pause');return
+    if(view==='photo')photo();else if(view==='game')popup('pause',undefined,{pause:true});return
   }
   if(key==='KeyP'&&active())return photo();
   if(view==='photo'){if(key==='Enter')save();if(key==='KeyL')changeFocus();if(key==='KeyN')dispatch('net');return}
@@ -1908,11 +1931,11 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('storage',()=>flock?.refresh());
 window.addEventListener('pageshow',()=>flock?.refresh());
 window.addEventListener('blur',()=>{
-  if(view==='game'&&race?.run&&!race.run.finished)popup('pause');
+  if(view==='game'&&race?.run&&!race.run.finished)popup('pause',undefined,{pause:true});
   else{cancelGuide();player?.stop()}
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&view==='game'&&race?.run&&!race.run.finished)popup('pause');
+  if(document.hidden&&view==='game'&&race?.run&&!race.run.finished)popup('pause',undefined,{pause:true});
   friends?.gestures.reset();
   friends?.voice?.syncAudioState();
   audio.fade();radio.sync();player?.stop();lastTick=lastDraw=performance.now();

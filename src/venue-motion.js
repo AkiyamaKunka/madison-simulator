@@ -85,13 +85,6 @@ function arm(a,i,wrist,pole,hand,share=.5){
   }
 }
 const fist=(a,l,r=l)=>{const g=a.visitor?.shader.uniforms.grasp.value;if(g){g.x=l;g.y=r}};
-// Hands beside the body while the legs do the work.
-function idleArms(a,swingBy=0){
-  for(let i=0;i<2;i++){
-    const side=sides[i][1];
-    arm(a,i,v(side*.25,.5,.06+side*swingBy).add(column(a.matrices.body,3)).add(v(0,-.53,0)),v(side*.25,0,-1))
-  }
-}
 
 // The standing crowd pose, for feet and balance before anything else.
 function stand(a,e,w,t){
@@ -490,8 +483,32 @@ function rally(a,e,w,t,o){
   if(f>=go)e.pellet.y=q<bounce?mix(wall.y,.035,(q/bounce)**1.7):.035+(to.y-.035)*s+1.5*s*(1-s)
 }
 
-const acts={punch,rally,treadmill,bike,elliptical,row,step,lift,bench,stretch,shoot,swim,skate,sit};
-export const ACTS=['walk','jog','skate','swim','treadmill','bike','elliptical','row','step','lift','bench','stretch','shoot','sit','punch','rally','talk'];
+// Up a wall .55 m ahead by one hold at a time, to `high` meters. At the top the
+// rope takes over: down with both feet off the wall, a rest, and up again.
+function climb(a,e,w,t,o){
+  const H=o.high??6,pace=o.calm?.11:.22,rise=H/pace,fall=H/1.2,T=rise+fall+9,k=(t+o.seed*7.3)%T;
+  const h=k<rise?pace*k:k<rise+2?H:H*clamp(1-(k-rise-2)/fall),hang=up(rise,rise+1.2,k)*(1-up(rise+1.6+fall,rise+2.4+fall,k)),rest=up(rise+1.8+fall,rise+3+fall,k)*(1-up(T-1.5,T,k));
+  const c=h/.44,free=Math.max(hang,rest),sway=.05*Math.sin(c*PI)*(1-free);
+  torso(a,sway,.925+h-.07*hang,.06-.12*hang,mix(.1,-.14,hang),0,-.07*Math.sin(c*PI)*(1-free),.4);
+  head(a,mix(mix(-.45,.2,hang),-.3,rest),.25*Math.sin(t*.4+o.seed)*(1-hang));
+  // One limb moves while the other three hold on. 0 and 1 are the feet.
+  const at=(i,lag)=>{const q=c+lag,n=Math.floor(q);return .44*(n+up(.72,1,q-n)-lag+.5)};
+  for(let i=0;i<2;i++){
+    const side=sides[i][1],low=at(i,i?.5:0),top=at(i,i?.25:.75),lift=up(.72,1,(c+(i?.5:0))%1),pull=.16*Math.sin(PI*lift);
+    const foot=v(side*.2,Math.max(.083,.1+low-.05),.36-pull).lerp(v(side*.13,Math.max(.083,.2+h),.3),hang).lerp(v(side*.11,.083,0),rest);
+    const hip=v(side*.088,0,0).applyMatrix4(a.hips),far=foot.distanceTo(hip),most=(THIGH+SHIN)*.985;
+    if(far>most)foot.lerp(hip,1-most/far);
+    leg(a,i,foot,mix(-.12,.15,hang)*(1-rest),side*mix(.55,.1,free),side*.25*(1-free));
+    const S=shoulderPoint(a,side,a.style,0),go=Math.sin(PI*up(.72,1,(c+(i?.25:.75))%1));
+    const hold=v(side*.23,Math.max(S.y+.06,Math.min(S.y+.5,1.68+top-.22)),.47-.1*go),rope=v(side*.04,S.y-.08+.1*i,.27),down=S.clone().add(v(side*.1,-.54,.04));
+    const wrist=hold.lerp(rope,hang).lerp(down,rest);
+    arm(a,i,wrist,v(side*.8,-1,-.2),palm(side,v(0,mix(1,-1,rest),.15),v(-side*free,0,1-free+.01)))
+  }
+  fist(a,mix(.75,.15,rest))
+}
+
+const acts={climb,punch,rally,treadmill,bike,elliptical,row,step,lift,bench,stretch,shoot,swim,skate,sit};
+export const ACTS=['walk','jog','skate','swim','treadmill','bike','elliptical','row','step','lift','bench','stretch','shoot','sit','punch','rally','climb','talk'];
 
 /** Poses one figure at `t`. `o` holds the entry of the plain list. */
 export function perform(a,e,w,t,o){

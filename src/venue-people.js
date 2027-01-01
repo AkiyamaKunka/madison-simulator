@@ -42,20 +42,19 @@ const ice=[['f05',same],['m17',same,long(black)],['f14',same,long(black)],['m04'
 const water=[['m06',tone(.62,.52,.44),short(black,fair)],['f14',tone(.03,.045,.09),long(black)]];
 const sizes={f:[.95,.97,.985],m:[1,1.015,1.03]};
 
-
 // A closed line with its length measured along it. People walk an open path
-// out and back, keeping right.
+// out and back, keeping right. Points of a way over stairs have a height.
 export function track(points,loop,{offset=0,smooth=.4}={}){
-  const list=points.map(p=>Array.isArray(p)?p:[p.x,p.z]),h=.2;
+  const h=.2,high=points[0].length>2;
   const line=[];
   const add=(pts,shut)=>{
     for(let i=0;i<pts.length-(shut?0:1);i++){
       const [a,b]=pts[i],[c,d]=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/h));
-      for(let k=0;k<n;k++)line.push([mix(a,c,k/n),mix(b,d,k/n)])
+      for(let k=0;k<n;k++)line.push([mix(a,c,k/n),mix(b,d,k/n),...high?[mix(pts[i][2],pts[(i+1)%pts.length][2],k/n)]:[]])
     }
     if(!shut)line.push(pts.at(-1))
   };
-  add(list,loop);
+  add(points,loop);
   const soften=(pts,shut,r)=>{
     for(let n=Math.round(2*(r/h)**2);n>0;n--){
       const old=pts.map(p=>[...p]),m=pts.length;
@@ -67,7 +66,7 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
   const shift=(pts,shut,o)=>pts.map((p,i)=>{
     const m=pts.length,a=pts[shut?(i+m-1)%m:Math.max(0,i-1)],b=pts[shut?(i+1)%m:Math.min(m-1,i+1)];
     const u=b[0]-a[0],v=b[1]-a[1],l=Math.hypot(u,v)||1;
-    return [p[0]-v/l*o,p[1]+u/l*o]
+    return [p[0]-v/l*o,p[1]+u/l*o,...high?[p[2]]:[]]
   });
   soften(line,loop,smooth);
   let ring;
@@ -75,7 +74,7 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
   else{
     const out=shift(line,false,offset),back=shift(line,false,-offset).reverse(),round=(from,to)=>{
       const [a,b]=from,[c,d]=to,x=(a+c)/2,z=(b+d)/2,n=Math.max(4,Math.ceil(PI*offset/h)),s=Math.atan2(b-z,a-x);
-      return Array.from({length:n-1},(_,i)=>{const q=s-PI*(i+1)/n;return [x+offset*Math.cos(q),z+offset*Math.sin(q)]})
+      return Array.from({length:n-1},(_,i)=>{const q=s-PI*(i+1)/n;return [x+offset*Math.cos(q),z+offset*Math.sin(q),...high?[from[2]]:[]]})
     };
     ring=[...out,...round(out.at(-1),back[0]),...back,...round(back.at(-1),out[0])]
   }
@@ -90,13 +89,13 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
     while(j-i>1){const k=(i+j)>>1;if(d<s[k])j=k;else i=k}
     const t=(d-s[i])/(s[i+1]-s[i]||1),a=ring[i],b=ring[(i+1)%n],p=dir[i],q=dir[(i+1)%n];
     const u=mix(p[0],q[0],t),v=mix(p[1],q[1],t),l=Math.hypot(u,v)||1;
-    return {x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),dx:u/l,dz:v/l}
+    return {x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),dx:u/l,dz:v/l,...high&&{y:mix(a[2],b[2],t)}}
   }}
 }
 
 /** A list in the axes of a VenuePlan (u, v, yaw from -v) to campus ones. */
 export const onPlan=(plan,list)=>list.map(o=>({...o,
-  ...o.path&&{path:o.path.map(p=>{const {x,z}=plan.point(...p);return [x,z]})},
+  ...o.path&&{path:o.path.map(p=>{const {x,z}=plan.point(...p);return p.length>2?[x,z,plan.floor+p[2]]:[x,z]})},
   ...o.at&&{at:(({x,z})=>[x,z])(plan.point(...o.at)),yaw:(o.yaw||0)+plan.angle/RAD}}));
 /** Circles a visitor cannot walk through: [x, z, radius, floor height]. */
 export const standing=(room,list)=>cast(room,list).filter(e=>!e.track).map(e=>[e.x,e.z,e.o.act==='talk'||e.o.act==='shoot'?.28:.45,e.y]);
@@ -121,8 +120,8 @@ function cast(room,list){
         body:new Sphere(new Vector3(),1.3),...place,...extra})
     };
     if(rule){
-      const lanes=o.lanes??1,wide=o.width??.9,pts=o.reverse?[...o.path].reverse():o.path;
-      const made=Array.from({length:lanes},(_,j)=>track(pts,o.loop,{smooth:o.smooth??rule.smooth,
+      const lanes=o.lanes??1,wide=o.width??.9,pts=o.path;
+      const made=Array.from({length:lanes},(_,j)=>track(pts,o.loop,{smooth:rule.smooth,
         offset:o.loop?(j-(lanes-1)/2)*wide:wide*(.5+j)}));
       const share=made.map((t,j)=>Math.min(Math.ceil((count-j)/lanes),Math.max(1,Math.floor(t.length/rule.gap))));
       made.forEach((t,j)=>{
@@ -131,19 +130,19 @@ function cast(room,list){
         // lane never needs overtaking.
         for(let i=0;i<share[j];i++){
           const begin=(i+.3*(rnd()-.5))*space+j*space*.37,sway=Math.min(.6,.1*space)*(share[j]>1),rate=.1+.08*rnd(),off=rnd()*TAU;
-          person({x:0,z:0,y:level(room,o,...[pts[0][0]??pts[0].x,pts[0][1]??pts[0].z])},{track:t,lane:j,speed:v,
+          person({x:0,z:0,y:level(room,o,pts[0][0],pts[0][1])},{track:t,lane:j,speed:v,
             reach:(time,pace)=>begin+pace*time+sway*Math.sin(rate*time+off),
             drift:(time,pace)=>pace+sway*rate*Math.cos(rate*time+off)})
         }
       })
     }else if(act==='talk'){
-      const [x,z]=Array.isArray(o.at)?o.at:[o.at.x,o.at.z],r=count<2?0:.43+.06*count,y=level(room,o,x,z),spin=(o.yaw||0)*RAD;
+      const [x,z]=o.at,r=count<2?0:.43+.06*count,y=level(room,o,x,z),spin=(o.yaw||0)*RAD;
       for(let i=0;i<count;i++){
         const a=spin+TAU*i/count,dx=count<2?Math.sin(a):-Math.cos(a),dz=count<2?-Math.cos(a):-Math.sin(a);
         person({x:x+r*Math.cos(a),z:z+r*Math.sin(a),y,dx,dz},{agent:{speaker:i?-1:1,tableX:seed%19}})
       }
     }else{
-      const [x,z]=Array.isArray(o.at)?o.at:[o.at.x,o.at.z],a=(o.yaw||0)*RAD,y=level(room,o,x,z)+(act==='treadmill'?o.deck??FIT.treadmill.deck:0);
+      const [x,z]=o.at,a=(o.yaw||0)*RAD,y=level(room,o,x,z)+(act==='treadmill'?FIT.treadmill.deck:0);
       person({x,z,y,dx:Math.sin(a),dz:-Math.cos(a)})
     }
   });
@@ -217,7 +216,7 @@ export class VenuePeople extends IndoorPeople{
     const q=e.track.at(e.run),bear=e.bear||0,c=Math.cos(bear),s=Math.sin(bear);
     e.x=q.x-q.dz*e.slide;e.z=q.z+q.dx*e.slide;
     e.dx=q.dx*c-q.dz*s;e.dz=q.dz*c+q.dx*s;
-    if(act!=='swim'&&e.o.y==null)e.y=ground(this.room,{x:e.x,z:e.z,foot:e.y})
+    if(act!=='swim'&&e.o.y==null)e.y=ground(this.room,{x:e.x,z:e.z,foot:q.y??e.y})
   }
   // A point further along the line, as the walker sees it.
   ahead(e,on){
@@ -247,7 +246,7 @@ export class VenuePeople extends IndoorPeople{
       const beside=Math.hypot(e.x-eye.x,e.z-eye.z)+Math.max(0,Math.abs(e.y-foot)-1)*4;
       const fade=(e.fade=e.fade==null||!dt?+(i<spare):clamp(e.fade+(i<spare?2.5:-2.5)*Math.abs(dt)))*clamp((range-e.d)*.7)*clamp((beside-.5)*3);
       e.body.center.set(e.x,e.y+.9,e.z);
-      e.body.radius=e.o.act==='shoot'?6:1.5;
+      e.body.radius=e.o.act==='shoot'?6:e.o.act==='climb'?9:1.5;
       if(fade<=0||feet.count>feet.mesh.instanceMatrix.count-3||!this.view.intersectsSphere(e.body)){if(a)a.mesh.visible=false;return}
       const detail=e.d<(quality===0?6.2:10)+(a?.detail?.95:0)?1:0;
       if(!a){

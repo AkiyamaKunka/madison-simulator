@@ -33,7 +33,7 @@ export async function openVenue({plan,furnish},{scene,renderer,compact=false,lig
     const model=assemble({plan,furnish}),{walk}=model,zones={};
     finishes.signs=model.signs;
     root.position.set(walk.origin.x,walk.floor,walk.origin.z);root.rotation.y=-walk.angle;
-    const baked=await loadLight(model,bake),lights=new VenueLight(model,baked),outlook=await new VenueOutlook(walk,model,light).load(walk);
+    const baked=await loadLight(model,bake),lights=new VenueLight(model,baked),outlook=new VenueOutlook(walk,light);
     let now=hour(light);
     lights.set(now);outlook.paint(now);
     const zone=name=>zones[name]??=Object.assign(new Group(),{name,box:new Box3()});
@@ -48,13 +48,14 @@ export async function openVenue({plan,furnish},{scene,renderer,compact=false,lig
       mesh.name=part.zone+' '+part.mat;group.box.union(g.boundingBox);group.add(mesh);
       if(FINISHES[part.mat]?.px[0]>600)await pause()
     }
-    // Panes and lettering of all zones are few triangles: two draw calls.
-    const whole=['glass','signs'].map(mat=>{
+    // Panes and lettering of all zones are few triangles, so each is one mesh.
+    // plan.whole names other finishes that many zones share.
+    const whole=['glass','signs',...walk.plan.whole||[]].map(mat=>{
       const items=lights.items.filter(i=>i.part.mat===mat),g=new BufferGeometry();
       if(!items.length)return null;
       const total=items.reduce((n,{part})=>n+part.count,0),idx=[];
       const make=(name,size)=>g.setAttribute(name,new BufferAttribute(new Float32Array(total*size),size)).attributes[name];
-      const xyz=make('position',3),color=make('color',3),uv=mat==='signs'&&make('uv',2);
+      const xyz=make('position',3),color=make('color',3),uv=mat!=='glass'&&make('uv',2);
       let n=0;
       for(const item of items){
         const {part}=item,tint=color.array.subarray(3*n,3*(n+part.count));
@@ -108,8 +109,9 @@ export async function openVenue({plan,furnish},{scene,renderer,compact=false,lig
         root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
         look(camera);
         if(time-last>.05||time<last){last=time;if(lights.update(light))outlook.paint(lights.now)}
-        // Ripples on a pool, a few times a second.
-        if(!reduced?.matches&&time-shimmer>.06){
+        // Ripples on a pool, a few times a second. The game's own setting for
+        // motion counts, and starts from the system's.
+        if(!(this.people?.settings?.reduce??reduced?.matches)&&time-shimmer>.06){
           shimmer=time;
           for(const {mesh,xyz,rest,count,zone:z} of water)if(zones[z].visible){
             const a=mesh.geometry.attributes.uv;

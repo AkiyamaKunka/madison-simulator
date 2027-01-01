@@ -5,6 +5,7 @@ import {ground,grounded,level,stepHeight,together} from './indoor-level.js';
 import {occupiedChair,besideChair} from './indoor-chair.js';
 import {inside as unionPoint,pose as unionPose} from './rathskeller-plan.js';
 import {pose as collegePose} from './college-plan.js';
+import {pose as bookstorePose} from './bookstore-plan.js';
 import {upper as quietFloor} from './college-upper-plan.js';
 import {arrivals as nickStarts,court7,floor as nickFloor} from './nick-site.js';
 function unionArea(x,z){
@@ -59,6 +60,19 @@ export const INDOORS=[
     tables:[[4,5,6,10],[6,7,14,17]],
     attendants:[13],
     bounds:[503,274,530,302]},
+  {id:5,slug:'bookstore',name:'University Book Store',floor:3.42,sound:'hall',useSpawn:true,
+    arrivals:[
+      {id:'apparel',...bookstorePose(4.6,9.8,308,-4)},
+      {id:'books',...bookstorePose(0.6,11.6,180,-14)}
+    ],
+    entries:[
+      door('University Book Store',159.4,239.4,181.08,2),
+      door('University Book Store',174.9,240.1,181.08,2),
+      door('University Book Store',200.68,240.56,181.04,2)
+    ],
+    tables:[[0,1,6,10]],
+    attendants:[13,7],
+    bounds:[155,240,183,263]},
   // The sidewalk outside is .7 m lower than Level 1, like the doors inside.
   {id:6,slug:'nick',name:'Nicholas Recreation Center',floor:nickFloor,sound:'hall',useSpawn:true,
     entries:[door('The Nick',83.2,683,180,7)],

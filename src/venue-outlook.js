@@ -1,23 +1,21 @@
 // The world outside the windows: sky in the color of the hour, ground, trees,
 // water and a far skyline, in one mesh. Colors follow the clock, the season and
-// the snow on campus. A building may add a picture, for example one taken in
-// the game from its own windows.
-import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,SRGBColorSpace,TextureLoader,Vector2} from 'three';
-import {indoorTexture} from './indoor-texture.js';
+// the snow on campus.
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,Vector2} from 'three';
 import {unlit} from './venue-finish.js';
 import {bounds} from './venue-plan.js';
 
 const SKY=0,GROUND=1,LEAF=2,WATER=3,WALL=4,PANE=5,LAMP=6,RAD=Math.PI/180;
 const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 export class VenueOutlook{
-  constructor(walk,model,light){
+  constructor(walk,light){
     const {plan}=walk,o=plan.outlook||{};
     this.group=new Group();this.group.name='Outlook';this.light=light;this.angle=walk.angle;
     this.xyz=[];this.idx=[];this.kind=[];this.base=[];
     const y=o.y??-.25,[a,b,c,d]=bounds(plan.floors.flatMap(f=>f.poly)),x=(a+c)/2,z=(b+d)/2;
     this.at=[x,z];
-    this.sky(x,y,z);this.land(o,y,[a-.4,b-.4,c+.4,d+.4]);
-    for(const t of o.trees||[])this.tree(...t,y);
+    this.sky(x,y,z);const sky=this.idx.length;this.land(o,y,[a-.4,b-.4,c+.4,d+.4]);
+    for(const [u,v,h,w] of o.trees||[])this.tree(u,v,h,w,y,!!o.woods);
     for(const s of o.skyline||[])this.skyline(s,y);
     for(const [u,v] of o.lamps||[])this.post(u,v,y);
     const g=new BufferGeometry();
@@ -25,25 +23,7 @@ export class VenueOutlook{
     g.setAttribute('color',new BufferAttribute(new Float32Array(this.xyz.length),3));
     g.setIndex(this.idx);
     this.mesh=new Mesh(g,unlit({vertexColors:true,side:DoubleSide}));
-    this.mesh.frustumCulled=false;this.group.add(this.mesh)
-  }
-  async load(walk){
-    const p=walk.plan.outlook?.picture;
-    if(!p)return this;
-    // A strip on a wide arc. from and to are bearings on the plan, clockwise.
-    const {path,from,to,low=-20,high=60,radius=300}=p,n=24,xyz=[],uv=[],idx=[],[x,z]=this.at;
-    for(let i=0;i<=n;i++)for(const j of [0,1]){
-      const t=(from+(to-from)*i/n)*RAD;
-      xyz.push(x+radius*Math.sin(t),j?high:low,z-radius*Math.cos(t));uv.push(i/n,j);
-      if(i&&j)idx.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1)
-    }
-    const map=await indoorTexture(new TextureLoader(),path),g=new BufferGeometry();
-    map.colorSpace=SRGBColorSpace;map.name='Venue view';
-    g.setAttribute('position',new BufferAttribute(new Float32Array(xyz),3));
-    g.setAttribute('uv',new BufferAttribute(new Float32Array(uv),2));g.setIndex(idx);
-    this.picture=new Mesh(g,unlit({map,side:DoubleSide}));
-    this.picture.frustumCulled=false;this.group.add(this.picture);
-    return this
+    this.mesh.frustumCulled=false;this.mesh.userData.sky=sky;this.group.add(this.mesh)
   }
   add(kind,color,points,faces){
     const first=this.kind.length,c=new Color(color);
@@ -78,15 +58,16 @@ export class VenueOutlook{
         [[ring(i,j),k],[ring(i+1,j),k],[ring(i+1,j+1),k],[ring(i,j+1),k]],[[0,1,2],[0,2,3]])
     }
   }
-  // A crown of a few uneven lumps, lighter on top, on a tapered trunk.
-  tree(u,v,h=11,wide=.36,y=0){
-    const seed=u*3.7+v*1.3,lumps=h>6?5:2,trunk=[],faces=[];
+  // A crown of a few uneven lumps, lighter on top, on a tapered trunk. Woods
+  // (outlook.woods) that stand far off get by with fewer.
+  tree(u,v,h=11,wide=.36,y=0,simple=false){
+    const seed=u*3.7+v*1.3,lumps=h>6?simple?4:5:2,trunk=[],faces=[];
     for(let i=0;i<5;i++)for(const [q,r] of [[0,.022*h],[.62*h,.008*h]])trunk.push([[u+r*Math.cos(i*1.571),y+q,v+r*Math.sin(i*1.571)]]);
     for(let i=0;i<4;i++)faces.push([2*i,2*i+2,2*i+1],[2*i+1,2*i+2,2*i+3]);
     this.add(WALL,0x6b5a4a,trunk,faces);
     for(let i=0;i<lumps;i++){
       const a=i*2.4+seed,r=h*wide*(i?.5+.24*noise(seed+i):.78),e=i?h*wide*.56:0;
-      const s=new SphereGeometry(r,7,5),p=s.attributes.position,points=[],o=[u+e*Math.cos(a),y+h*(i?.5+.26*noise(seed+i*3):.66),v+e*Math.sin(a)];
+      const s=new SphereGeometry(r,...simple?[6,4]:[7,5]),p=s.attributes.position,points=[],o=[u+e*Math.cos(a),y+h*(i?.5+.26*noise(seed+i*3):.66),v+e*Math.sin(a)];
       for(let j=0;j<p.count;j++){
         const [X,Y,Z]=[p.getX(j),p.getY(j),p.getZ(j)],k=.8+.4*noise(Math.round(X*50)+Math.round(Y*70)*3+Math.round(Z*90)*7+seed);
         points.push([[o[0]+X*k,o[1]+Y*k*.86,o[2]+Z*k],(.56+.44*(Y/r+1)/2+.18*(k-1))*(.78+.3*(o[1]+Y-y)/h)])
@@ -137,6 +118,5 @@ export class VenueOutlook{
       }
     }
     color.needsUpdate=true;
-    this.picture?.material.color.setRGB(...G.map(v=>v*1.05))
   }
 }

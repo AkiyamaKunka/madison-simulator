@@ -3,7 +3,7 @@ import {Scene} from 'three';
 import {icon} from './interface.js';
 import {IndoorPeople} from './indoor-people.js';
 import {selectChair,standUp,sitDown} from './indoor-chair.js';
-import {terraceChairs} from './terrace-chair.js';
+import {outdoorChairs} from './terrace-chair.js';
 import {grounded,together} from './indoor-level.js';
 import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
@@ -14,12 +14,13 @@ const create={
   college:async options=>(await import('./college-visit.js')).createCollege(options),
   redgym:async options=>(await import('./redgym.js')).createRedGym(options),
   fugu:async options=>(await import('./fugu.js')).createFugu(options),
+  bookstore:async options=>(await import('./bookstore.js')).createBookstore(options),
   nick:async options=>(await import('./nick-room.js')).createNick(options)
 };
 export class Indoors{
   constructor({game,hud,state,audio,atlas,friends,counters,guide}){
     Object.assign(this,{game,hud,state,audio,atlas,friends,guide});
-    game.outdoorChairs=terraceChairs(game.world,game.life?.people.terrace.agents||[]);
+    game.outdoorChairs=outdoorChairs(game.world,game.life?.people.terrace.agents||[]);
     const b=this.action=document.createElement('button');
     b.id='door';b.className='glass';b.hidden=true;b.dataset.do='door';
     const actions=this.actions=document.createElement('div');
@@ -77,7 +78,10 @@ export class Indoors{
     const here=stops.length&&room.levels.findIndex(l=>Math.abs(l.y-stops[0].y)<.5)+1,key=stops.length&&room.id+'/'+here;
     if(lift.hidden||lift.dataset.key===key)return;
     lift.dataset.key=key;
-    lift.innerHTML=room.levels.map((l,i)=>`<button data-floor="${i+1}"${i+1===here?' disabled aria-current="true"':stops.some(s=>s.to===i+1)?'':' disabled'} data-key="${(l.mark??i+1)>0?l.mark??i+1:0}" aria-label="${l.title||'Floor '+(i+1)}">${l.mark??i+1}</button>`).join('')
+    lift.innerHTML=room.levels.map((l,i)=>{
+      const to=i+1,mark=l.mark??to,off=to===here?'disabled aria-current="true"':stops.some(s=>s.to===to)?'':'disabled';
+      return `<button data-floor="${to}" data-key="${mark>0?mark:0}" aria-label="${l.title||'Floor '+to}" ${off}>${mark}</button>`
+    }).join('')
   }
   exit(room){
     let i=nearestDoor(room.exits,this.state,3.7);
