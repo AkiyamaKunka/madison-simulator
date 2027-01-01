@@ -110,7 +110,8 @@ export async function openVenue({plan,furnish},{scene,renderer,compact=false,lig
         look(camera);
         if(time-last>.05||time<last){last=time;if(lights.update(light))outlook.paint(lights.now)}
         // Ripples on a pool, a few times a second.
-        if(!reduced?.matches&&time-shimmer>.06){
+        // The game's own setting counts, and starts from the system's.
+        if(!(this.people?.settings?.reduce??reduced?.matches)&&time-shimmer>.06){
           shimmer=time;
           for(const {mesh,xyz,rest,count,zone:z} of water)if(zones[z].visible){
             const a=mesh.geometry.attributes.uv;
