@@ -43,6 +43,8 @@
   #hud.inside #door{max-width:max(36vw,172px);gap:6px;padding-inline:11px}
 }
 @media(max-width:465px){
+  /* Up to three floors in a row, clear of the stick and the camera. */
+  #lift{left:auto;right:calc(var(--edge) + 56px);transform:none;flex-wrap:wrap-reverse;width:128px}
   #hud.inside #door{left:auto;right:var(--edge);transform:none;max-width:55vw;width:184px}
 }
 @media(max-height:540px) and (orientation:landscape){

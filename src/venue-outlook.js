@@ -2,7 +2,7 @@
 // water and a far skyline, in one mesh. Colors follow the clock, the season and
 // the snow on campus. A building may add a picture, for example one taken in
 // the game from its own windows.
-import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,SphereGeometry,SRGBColorSpace,TextureLoader} from 'three';
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Group,Mesh,ShapeUtils,SphereGeometry,SRGBColorSpace,TextureLoader,Vector2} from 'three';
 import {indoorTexture} from './indoor-texture.js';
 import {unlit} from './venue-finish.js';
 import {bounds} from './venue-plan.js';
@@ -61,7 +61,10 @@ export class VenueOutlook{
   }
   // Rings of ground around the building, so nothing hides a mirrored room
   // below its floor. areas: {from,to,near,far,color,water} by bearing.
-  land({ground=0x6d8a4c,areas=[]},y,[a,b,c,d]){
+  // yards: polygons of ground where the walls stand back from those rings.
+  land({ground=0x6d8a4c,areas=[],yards=[]},y,[a,b,c,d]){
+    for(const {poly,color=ground} of yards)
+      this.add(GROUND,color,poly.map(([u,v])=>[[u,y,v]]),ShapeUtils.triangulateShape(poly.map(p=>new Vector2(...p)),[]));
     const x=(a+c)/2,z=(b+d)/2,w=(c-a)/2,h=(d-b)/2,n=144,far=[0,3,8,16,28,45,70,110,170,260,420,880];
     const ring=(i,j)=>{
       const t=i/n*2*Math.PI,s=Math.sin(t),k=-Math.cos(t),e=Math.min(w/Math.max(1e-6,Math.abs(s)),h/Math.max(1e-6,Math.abs(k)))+far[j];
