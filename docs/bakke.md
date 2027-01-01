@@ -27,6 +27,6 @@ Pages and photos were read in December 2026.
 
 ## Working on it
 
-`src/bakke-shape.js` holds the outlines, `src/bakke-plan.js` floors, walls, glass, rails, stairs and lamps, `src/bakke-gear.js` the equipment, `src/bakke-climb.js` the climbing walls, `src/bakke-signs.js` the signs, `src/bakke-people.js` who is there and `src/bakke-fixtures.js` what else is drawn by hand. u runs east and v south, in meters from the front door. After a change run `node scripts/venue-bake.mjs src/bakke-room.js public/inside/bakke.bin` and `node tests/bakke.mjs`. Look at it with both renderers: WebGL 2 leaves out faces that look away, WebGPU shows them.
+`src/bakke-shape.js` holds the outlines, `src/bakke-plan.js` floors, walls, glass, rails, stairs and lamps, `src/bakke-gear.js` the equipment, `src/bakke-climb.js` the climbing walls, `src/bakke-signs.js` the signs, `src/bakke-people.js` who is there and `src/bakke-fixtures.js` what else is drawn by hand. u runs east and v south, in meters from the front door. After a change run `node scripts/venue-bake.mjs src/bakke-room.js public/inside/bakke.bin` and `node tests/bakke.mjs`. Look at it with both renderers and run `node tests/renderer-parity.mjs`.
 
 The test walks to every area and seat, climbs the stairs both ways and keeps the bake under 700 KB. Aim for at most 60 draw calls and 400,000 triangles in a view. Moving people does not change the bake, moving anything else does.
