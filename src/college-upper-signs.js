@@ -16,8 +16,8 @@ const signs={
   notice:[.216,.279,900,[['Prayer and',.0125,.04],['Reflection Space',.0125,.063],['A quiet corner, open to all.',.0062,.105],
     ['Please turn off your devices.',.0062,.125],['Share it when others come.',.0062,.145],['Study at the tables outside.',.0062,.165]]],
   // One board beside the elevator doors on each floor.
-  up:[.78,.52,540,[['Elevator',.05,.07,.05],['2',.05,.185,.05],['Room 2191',.036,.178,.15],['Quiet study',.024,.231,.15],
-    ['Study rooms A–D',.024,.279,.15],['Prayer and Reflection Space',.024,.327,.15],['1',.05,.437,.05],['You are here',.03,.437,.15]]],
+  up:[.78,.52,540,[['Elevator',.05,.07,.05],['2',.05,.185,.05],['Rooms 2191, 2209, 2250',.03,.178,.15],['Quiet study, study rooms A–D',.024,.231,.15],
+    ['Lake seats, Media Lab',.024,.279,.15],['Prayer and Reflection Space',.024,.327,.15],['1',.05,.437,.05],['You are here',.03,.437,.15]]],
   down:[.78,.52,540,[['Elevator',.05,.07,.05],['2',.05,.185,.05],['You are here',.03,.185,.15],
     ['1',.05,.3,.05],['Exit',.036,.293,.15],['Check Out and Information',.024,.346,.15],['Open Book Café',.024,.394,.15],['Books, computers, group study',.024,.442,.15]]],
   stairsTo:[.167,.5,560,[['STAIRS',.024,.13],['to 2nd &',.0155,.2],['3rd floor',.0155,.232],['ONLY',.0155,.264]]],

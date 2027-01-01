@@ -117,6 +117,8 @@ async function secondFloor(room,root,compact){
     lens.rotation.set(p.pitch*Math.PI/180,-p.yaw*Math.PI/180,0,'YXZ');
     room.tick(2,.02,lens)
   };
+  // Both renderers know this material. A converted sheet would be too dark.
+  for(const o of [board,doors.getObjectByName('Stairs sign')])assert(o.material.isMeshBasicMaterial&&o.material.map.colorSpace===T.NoColorSpace);
   // The board can be read from across room 1193, so it must not pop up.
   stand(pose(-20.5,12.5,171),floor);assert(board.visible);
   for(let i=0;i<2;i++){

@@ -25,7 +25,8 @@ function lettering(draw,name){
 function picture(w,h,draw,name,owned){
   const map=lettering(draw,name),geometry=new T.PlaneGeometry(w,h),{uv}=geometry.attributes;
   for(let i=0;i<4;i++)uv.setY(i,1-uv.getY(i));
-  map.colorSpace=T.SRGBColorSpace;owned.push(map);
+  // Rooms are drawn in display colors, so the sheet is not converted.
+  map.colorSpace=T.NoColorSpace;owned.push(map);
   return {geometry,material:new T.MeshBasicMaterial({name:'College Library · '+name,map,color:0xf5f5f5,toneMapped:false})}
 }
 // Tells visitors on the first floor what is upstairs. It hangs beside the
