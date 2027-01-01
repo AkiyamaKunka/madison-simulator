@@ -1,15 +1,18 @@
 // Run with node tests/venue-kit.mjs. A small building of three levels: walking,
 // stairs, openings, glass, elevators, the small map, geometry and baked light.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
+import {DoubleSide} from 'three';
 import {Player} from '../src/player.js';
 import {rect,arc} from '../src/venue-plan.js';
 import {VenueBuilder,assemble} from '../src/venue-build.js';
 import {decodeLight,encodeLight,hour,plainLight} from '../src/venue-light.js';
 import {bake} from '../scripts/venue-bake.mjs';
-import {clearWalk,elevator,elevatorStops,validateInterior} from '../src/indoor-sites.js';
+import {clearWalk,elevator,elevatorStops,floorKey,validateInterior} from '../src/indoor-sites.js';
 import {stepHeight,together} from '../src/indoor-level.js';
 import {IndoorMap} from '../src/indoor-map.js';
+import {Finishes,unlit} from '../src/venue-finish.js';
 
 const well=rect(0,-3,6.6,1.6),hall=rect(-8,-6,8,6),half=.93;
 // Two flights with a landing between them.
@@ -79,6 +82,18 @@ const lift=level=>({...spot(-7,-5,level),foot:7+4*level,yaw:walk.angle*57.2958})
 assert.deepEqual([0,1,2].map(l=>elevatorStops(room,lift(l)).map(p=>p.to)),[[2,3],[3,1],[2,1]]);
 assert.equal(elevator(room,lift(0),3).arrive.y,15);assert.equal(elevator(room,lift(0)).to,2);
 for(const e of room.elevators)assert.ok(!room.blocked(e.arrive.x,e.arrive.z,.3,e.arrive.y));
+// A number key belongs to the elevator only while its buttons are in reach.
+{
+  const press=(key,{tag='BODY',panel=null,...lift}={},more={})=>{
+    let kept=false,rode=0;
+    floorKey({key,target:{tagName:tag},preventDefault(){kept=true},...more},{offsetParent:{},ownerDocument:{querySelector:()=>panel},
+      querySelector:q=>q.includes('"3"')?{click(){rode++}}:null,...lift});
+    return [kept,rode]
+  };
+  assert.deepEqual(press('3'),[true,1]);assert.deepEqual(press('1'),[true,0]);assert.deepEqual(press('3',{},{repeat:true}),[true,0]);
+  for(const off of [{hidden:true},{offsetParent:null},{tag:'INPUT'},{panel:{}}])assert.deepEqual(press('3',off),[false,0]);
+  assert.deepEqual(press('w'),[false,0]);assert.match(readFileSync(new URL('../src/indoors.js',import.meta.url),'utf8'),/floorKey\(e,lift\),true\)/)
+}
 // The small map follows the level. Two connected levels keep working.
 const map=new IndoorMap(room);
 assert.deepEqual([7,8.9,9,12.9,13.1,15].map(y=>map.levels[map.level(y)].name),['1F','1F','2F','2F','3F','3F']);
@@ -136,4 +151,14 @@ assert.equal(plainLight(model).lamp.length,3*model.vertices);
 assert.ok(hour().bright>.9);
 const dark={value:{x:0,y:1,z:0}},night=hour({u:{climate:dark,dusk:{value:{x:0,y:1,z:0}},keyLight:{value:{x:.6,y:1,z:1}}}});
 assert.ok(night.day.every(x=>x<.03)&&night.lamp[0]>.9&&night.zenith[2]<.03);
+// WebGL shows a hall as WebGPU develops it: the same curve, and both sides of a face.
+{
+  const sky=readFileSync(new URL('../src/native-sky.js',import.meta.url),'utf8'),shader={fragmentShader:'#include <colorspace_fragment>'};
+  const pass=sky.slice(sky.indexOf('fn shoulder('),sky.indexOf('if(finishFX.y'));
+  unlit({}).onBeforeCompile(shader);
+  const plain=text=>text.replaceAll('vec3f','vec3').replace(/\s/g,'');
+  for(const part of ['vec3(.951,.99,1.057),vec3(1.015,1.,.987),smoothstep(.08,.54','.156*(vec3(1.)-exp(-max(c-knee,vec3(0.))/.156))','.63+.257*smoothstep(.887,1.51,peak)','.16*s*(vec3(1.)-s)*(s*2.-vec3(.867))'])
+    for(const text of [pass,shader.fragmentShader])assert(plain(text).includes(part),'the two renderers differ in '+part);
+  const made=new Finishes([]);assert.equal(made.get('paint').side,DoubleSide);assert.equal(made.get('glass').side,DoubleSide);made.dispose()
+}
 console.log('ok',model.vertices,'vertices');

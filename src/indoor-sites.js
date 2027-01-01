@@ -121,6 +121,13 @@ export function elevator(room,s,to){
 }
 export const elevatorStops=(room,s)=>(room.elevators||[]).filter(p=>Math.abs(p.y-s.foot)<.5&&gap(p,s)<1.9&&
   Math.cos((p.yaw-s.yaw)*Math.PI/180)>.4);
+// A number key presses the button of its floor while the buttons can be used.
+export function floorKey(e,lift){
+  if(lift.hidden||!lift.offsetParent||!/^\d$/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||lift.ownerDocument.querySelector('dialog[open]'))return;
+  e.preventDefault();
+  if(!e.repeat)lift.querySelector(`[data-key="${e.key}"]:not(:disabled)`)?.click()
+}
 export function stepOut(site,i){
   const pos=site.entries[i]||site.entries[0];
   return {...pos,yaw:(pos.yaw+180)%360,pitch:-5}
