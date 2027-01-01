@@ -165,14 +165,14 @@ function pool(b){
     const m=(v+lanes[i])/2;
     b.line(0x1e3f78,[[7.4,m],[26.5,m]],.25,-.094);for(const u of [7.4,26.5])b.line(0x1e3f78,[[u,m-.5],[u,m+.5]],.25,-.094)
   });
-  for(const v of lanes.slice(1,-1))for(let u=5.5;u<28.4;u+=1.04)b.rod(u<9||u>24.6?RED:0x2f62c0,[u,-.07,v],[u+.96,-.07,v],.055,{n:5});
+  for(const v of lanes.slice(1,-1))for(let u=5.5;u<28.4;u+=1.04)b.rod(0x2f62c0,[u,-.07,v],[u+.96,-.07,v],.055,{n:5});
   // The ceiling hangs in long white waves.
   for(let u=3;u<31;u+=3.1)b.box(0xf7f9f8,u,7.2,u>17?-52:-54,1.5,.34,u>17?26.6:26.8,{sides:'ew-'});
   // Flags tell a backstroke swimmer that the wall is near.
   for(const u of [10,23.9]){
     for(const v of [-63.4,-41.7])b.rod(steel,[u,0,v],[u,2.35,v],.03,{n:6,long:3});
     b.rod(0xe8ecec,[u,2.3,-63.4],[u,2.3,-41.7],.008,{n:3,long:9});
-    for(let v=-63,i=0;v<-42;v+=.42,i++)b.rod([0x2451a8,0xf4f6f6,0xb3202c][i%3],[u,2.3,v],[u,2,v],.13,{n:4,r2:.006})
+    for(let v=-63,i=0;v<-42;v+=.42,i++)b.rod([0x2451a8,0xf4f6f6][i%2],[u,2.3,v],[u,2,v],.13,{n:4,r2:.006})
   }
   for(const v of [-60.4,-44.9]){mount(b,[2.1,v,90],0xf4f6f6,0,2.5,.7,.7,.06);mount(b,[2.1,v,90],RED,0,2.68,.03,.24,.01,.06);mount(b,[2.1,v,90],0x1d1f23,.1,2.5,.2,.03,.01,.06)}
   b.sign(20,4.6,-65.58,5,.8,180,{text:'Cove Pool',bg:'#1d4f74',px:140})
