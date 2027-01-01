@@ -4,7 +4,7 @@
 // needs the same vertices in the same order: no canvas and no random numbers.
 import {Color} from 'three';
 import {FINISHES,SHEET} from './venue-finish.js';
-import {VenuePlan,bounds,covers,spans} from './venue-plan.js';
+import {VenuePlan,bounds,covers,spans,within} from './venue-plan.js';
 
 const RAD=Math.PI/180,STEP=.95,none=[];
 // Cuts along one side: required marks, a finer grid beside them, then the rest.
@@ -225,8 +225,12 @@ export class VenueBuilder{
         const c=f.ceiling;
         this.sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{poly:f.poly,holes:c.holes??f.holes,y:y+c.h,step:c.step},false,inner)
       }
-      // The cut edge of the slab around an opening.
-      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6)
+      // The cut edge of the slab around an opening, where a floor begins there.
+      const starts=(p,q)=>[.1,.3,.5,.7,.9].some(t=>[-.06,.06].every(d=>{
+        const l=Math.hypot(q[0]-p[0],q[1]-p[1]);
+        return within(f.poly,p[0]+(q[0]-p[0])*t-(q[1]-p[1])/l*d,p[1]+(q[1]-p[1])*t+(q[0]-p[0])/l*d)
+      }));
+      for(const ring of f.holes||none)this.fascia(ring,y,f.slab??.4,f.edge??0xeeece6,false,starts)
     }
     for(const c of plan.ceilings||none)this.at(c.zone).sheet(c.finish,c.paint??(c.finish?null:0xf2f1ec),{...c,y:top(c)},false);
     for(const w of plan.walls||none)this.wall(w);
@@ -251,10 +255,11 @@ export class VenueBuilder{
     }
     return lines
   }
-  fascia(ring,y,h,paint,out=false){
+  fascia(ring,y,h,paint,out=false,keep){
     const turn=ring.reduce((s,p,i)=>{const q=ring[(i+1)%ring.length];return s+p[0]*q[1]-q[0]*p[1]},0)>0!==out;
     ring.forEach((p,i)=>{
       let q=ring[(i+1)%ring.length];
+      if(keep&&!keep(p,q))return;
       if(!turn)[p,q]=[q,p];
       const l=Math.hypot(q[0]-p[0],q[1]-p[1]),a=[(q[0]-p[0])/l,0,(q[1]-p[1])/l];
       this.face(null,paint,[p[0],y-h,p[1]],a,[0,1,0],cuts(0,l),[0,h])

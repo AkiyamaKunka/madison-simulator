@@ -333,7 +333,7 @@ const TYPES={
       for(const a of aisles)if(i<n-1){g.box(C.gray,a,low+u/4,z-t/2+.14,1.1,u/2,.28,{sides:'news+'});g.box(0xe6c34a,a,low+u/2+.002,z-t/2+.27,1.1,.004,.03,{sides:'+'})}
       for(const s of pair)g.box(base,s*(w/2-.01),low/2,z,.02,low,t,{sides:'ew'})
     }
-    g.box(base,0,(H+.3)/2,-D/2+.02,w,H+.3,.03,{sides:'s'});
+    g.box(base,0,(H+.3)/2,-D/2+.02,w,H+.3,.03,{sides:'ns'});
     if(o.rail!==false)for(const s of pair)g.path(C.steel,[[s*(w/2-.04),.1+H*.1,D/2-.1],[s*(w/2-.04),Math.min(H+.35,1.6+H*.1),D/2-.1],[s*(w/2-.04),H+.4,-D/2+.06]],.02)
   }},
   // y is the middle of the board. text, sub, or the score of a game.

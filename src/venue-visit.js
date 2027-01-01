@@ -8,6 +8,15 @@ import {VenueLight,hour,loadLight} from './venue-light.js';
 import {VenueMirror} from './venue-mirror.js';
 import {VenueOutlook} from './venue-outlook.js';
 
+// Sofas and benches of a hall: come from the front of a seat with a back,
+// from any side of one without, and not through a wall.
+export const seatSide=walk=>(p,chair,dx,dz,d)=>{
+  if(d<.3||d>1.45||Math.abs((p.foot??p.y??chair.foot)-chair.foot)>.3)return false;
+  const a=chair.yaw*Math.PI/180;
+  if(chair.back&&dx*Math.sin(a)-dz*Math.cos(a)<-.2*d)return false;
+  for(let h=d-.05;h>.62;h-=.08)if(walk.blocked(chair.x+dx*h/d,chair.z+dz*h/d,.1,chair.foot))return false;
+  return true
+};
 const pause=()=>new Promise(r=>setTimeout(r,0));
 export async function openVenue({plan,furnish},{scene,renderer,compact=false,light,bake,extra}){
   const root=new Group(),finishes=new Finishes([],compact||light?.software?1:Math.min(8,renderer?.capabilities?.getMaxAnisotropy?.()||1));
@@ -87,16 +96,7 @@ export async function openVenue({plan,furnish},{scene,renderer,compact=false,lig
     };
     const pools=(plan.floors||[]).filter(f=>f.walk===false).map(f=>({...f,top:walk.height(f)}));
     let last=-1,shimmer=0;
-    // Sofas and benches of a hall: come from the front of a seat with a back,
-    // from any side of one without, and not through a wall.
-    const beside=(p,chair,dx,dz,d)=>{
-      if(d<.3||d>1.45||Math.abs((p.foot??p.y??chair.foot)-chair.foot)>.3)return false;
-      const a=chair.yaw*Math.PI/180;
-      if(chair.back&&dx*Math.sin(a)-dz*Math.cos(a)<-.2*d)return false;
-      for(let h=d-.05;h>.62;h-=.08)if(walk.blocked(chair.x+dx*h/d,chair.z+dz*h/d,.1,chair.foot))return false;
-      return true
-    };
-    return {...walk.visit(),seats:[],counters:[],staff:[],beside,...more,root,walk,model,zones,
+    return {...walk.visit(),seats:[],counters:[],staff:[],beside:seatSide(walk),...more,root,walk,model,zones,
       visibleAt(x,z,foot){
         const [u,v]=walk.inside(x,z),y=foot-walk.floor;
         // Swimmers have no floor under them.
