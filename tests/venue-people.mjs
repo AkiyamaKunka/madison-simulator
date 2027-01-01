@@ -33,7 +33,7 @@ test('feet and hands stay where they belong in every act',()=>{
     ...['squat','press','curl'].map(move=>({act:'lift',move,at})),
     ...['treadmill','bike','bench','stretch','shoot'].map(act=>({act,at})),{act:'talk',at,count:2},
     {act:'walk',path:[[-5,-2],[5,-2]]},{act:'jog',path:oval,loop:true},
-    {act:'skate',path:oval,loop:true},{act:'swim',path:[[-6,-2],[6,-2]],y:0}];
+    {act:'skate',path:oval,loop:true},{act:'swim',path:[[-6,-2],[6,-2]],y:0},{act:'climb',at,high:2}];
   for(const o of cases){
     const v=gym([{...o,yaw:180,seed:5}]),name=o.act+(o.move||''),last=[];
     for(let f=0;f<560;f++){
@@ -52,6 +52,12 @@ test('feet and hands stay where they belong in every act',()=>{
       if(f%5)continue;
       const low=[5,10].map(j=>Math.min(...parts(a,j).map(i=>position(a,i).y)));
       if(o.act==='swim'){assert(Math.max(...low)<.05,'feet stay in the water');continue}
+      if(o.act==='climb'){
+        // The wall is .55 m ahead. Nobody reaches through it or the floor.
+        assert(Math.min(...low)>-.007,'a climber below the mat '+low);
+        for(const j of [5,10,13,14])for(const i of parts(a,j))assert(position(a,i).z<.62,'a climber in the wall '+position(a,i).z);
+        continue
+      }
       if(o.act==='bike'){
         for(const [i,y] of low.entries()){
           const C=FIT.bike.crank,pedal=C.y+C.r*Math.sin(e.turn+i*Math.PI);
@@ -169,4 +175,18 @@ test('paths close on themselves without a jump',()=>{
       assert(step<.0505&&step>.02,'step '+step);assert(a.dx*b.dx+a.dz*b.dz>.88,'turn at '+s)
     }
   }
+});
+
+test('a path with heights leads up a stair, and a climber comes down again',()=>{
+  look(0,4,9,0,2,-4);
+  const v=gym([{act:'walk',path:[[-6,-3,0],[-3,-3,0],[3,-3,3.4],[6,-3,3.4]],count:1,seed:1},{act:'climb',at:[-5,-6],high:3,seed:2}],{},{floorAt:x=>3.4*Math.min(1,Math.max(0,(x+3)/6))}),[walker,climber]=v.movers,heights=[],tops=[];
+  for(let t=0;t<40;t+=1/30){
+    v.tick(t,1/30,camera,2,away);
+    const want=3.4*Math.min(1,Math.max(0,(walker.x+3)/6));
+    assert(Math.abs(walker.y-want)<.13,'off the stair at '+walker.x+': '+(walker.y-want));
+    heights.push(walker.y);tops.push(climber.actor.matrices.body.elements[13])
+  }
+  assert(Math.min(...heights)<.1&&Math.max(...heights)>3.3);
+  assert(Math.max(...tops)>3.5&&Math.min(...tops)<1.05,'climbs from '+Math.min(...tops)+' to '+Math.max(...tops));
+  v.dispose()
 });

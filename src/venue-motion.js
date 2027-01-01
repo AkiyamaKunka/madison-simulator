@@ -503,6 +503,8 @@ function climb(a,e,w,t,o){
   for(let i=0;i<2;i++){
     const side=sides[i][1],low=at(i,i?.5:0),top=at(i,i?.25:.75),lift=up(.72,1,(c+(i?.5:0))%1),pull=.16*Math.sin(PI*lift);
     const foot=v(side*.2,Math.max(.083,.1+low-.05),.36-pull).lerp(v(side*.13,Math.max(.083,.2+h),.3),hang).lerp(v(side*.11,.083,0),rest);
+    const hip=v(side*.088,0,0).applyMatrix4(a.hips),far=foot.distanceTo(hip),most=(THIGH+SHIN)*.985;
+    if(far>most)foot.lerp(hip,1-most/far);
     leg(a,i,foot,mix(-.12,.15,hang)*(1-rest),side*mix(.55,.1,free),side*.25*(1-free));
     const S=shoulderPoint(a,side,a.style,0),go=Math.sin(PI*up(.72,1,(c+(i?.25:.75))%1));
     const hold=v(side*.23,Math.max(S.y+.06,Math.min(S.y+.5,1.68+top-.22)),.47-.1*go),rope=v(side*.04,S.y-.08+.1*i,.27),down=S.clone().add(v(side*.1,-.54,.04));
