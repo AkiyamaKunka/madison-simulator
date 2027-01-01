@@ -1,5 +1,6 @@
 import { gamesAt } from './activities.js';
 import { BAGS_SPOT } from './bags-sim.js';
+import { bakke } from './bakke-place.js';
 import { PLACES } from './places.js';
 import { buildings } from './teaching-data.js';
 
@@ -31,7 +32,8 @@ export const nick={id:'nick',name:'Nicholas Recreation Center',shortName:'The Ni
   category:'game',area:'West Dayton Street',radius:2.4,x:94,z:683.3,yaw:248,pitch:7,
   address:'797 W. Dayton Street',aliases:['The Nick','Rec Well','RecWell','Nick Recreation Center','recreation center','gym','SERF','Soderholm Family Aquatic Center','swimming pool','running track','racquetball','weight room'],
   note:'Walk in from Dayton Street: pool, fitness floors, eight courts and a track on five levels. Badminton is on Court 7.'};
-const fixed=new Map([...PLACES,green,nick,...TEACHING].map(place=>[place.id,place]));
+export { bakke };
+const fixed=new Map([...PLACES,green,nick,bakke,...TEACHING].map(place=>[place.id,place]));
 const roomId=(building,number)=>building.id+'-r'+number.toLowerCase();
 for (const building of TEACHING) for (const room of building.rooms) {
   const id=roomId(building,room.number);
@@ -154,7 +156,7 @@ export class DirectoryIndex {
       used.add(place.id);
       return true;
     });
-    this.entries=[...PLACES,green,nick,...TEACHING,...this.extras].map(index);
+    this.entries=[...PLACES,green,nick,bakke,...TEACHING,...this.extras].map(index);
   }
   // An unlisted room can still lead to its building. Keep these suggestions
   // separate from real matches so an unknown room never gets an identifier.

@@ -154,7 +154,7 @@ assert.ok(night.day.every(x=>x<.03)&&night.lamp[0]>.9&&night.zenith[2]<.03);
 // WebGL shows a hall as WebGPU develops it: the same curve, and both sides of a face.
 {
   const sky=readFileSync(new URL('../src/native-sky.js',import.meta.url),'utf8'),shader={fragmentShader:'#include <colorspace_fragment>'};
-  const pass=sky.slice(sky.indexOf('fn shoulder('),sky.indexOf('if(finishFX.y'));
+  const pass=sky.slice(sky.indexOf('fn shoulder('),sky.indexOf('@fragment fn display('));
   unlit({}).onBeforeCompile(shader);
   const plain=text=>text.replaceAll('vec3f','vec3').replace(/\s/g,'');
   for(const part of ['vec3(.951,.99,1.057),vec3(1.015,1.,.987),smoothstep(.08,.54','.156*(vec3(1.)-exp(-max(c-knee,vec3(0.))/.156))','.63+.257*smoothstep(.887,1.51,peak)','.16*s*(vec3(1.)-s)*(s*2.-vec3(.867))'])

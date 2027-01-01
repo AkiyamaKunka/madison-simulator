@@ -10,6 +10,7 @@ Add new entries under **[Unreleased]** as part of your pull request.
 ### Performance
 - On GitHub Pages, load interiors and motorcycle models when needed and keep recent versions available for open tabs (#339).
 - Move campus geometry, street lookups, vegetation, lighting and WebGPU mesh preparation into browser-side Rust/WebAssembly with a JavaScript fallback (#438, #439).
+- Pack the same Lake Mendota depth readings into a smaller download for the browser and offline game (#339, #494).
 
 ### Added
 - **University Avenue corridor realism pass:** Upgraded 20 buildings from Charter/Park St and University Square through Lake St, Frances St, Gilman St, and Bassett/Gorham with authentic stepped architecture, Prairie-style Fluno Center detailing, recessed mullioned storefronts with warm evening interior glow, unobstructed signage, and recognizable UW–Madison student venues (University Square / Fresh Madison Market, Varsity, Kung Fu Tea, Liquid, Estación Inka, Sushi Express, A8 China, Hair Forum, Wando's Bar & Grill, Vintage Spirits & Grill, The Eleanor / Poke It Up & Bill's Key Shop, Gilman Plaza, Cheba Hut, The James podium, The Crossing, and St. Francis House) on both WebGPU and WebGL 2.
@@ -20,6 +21,7 @@ Add new entries under **[Unreleased]** as part of your pull request.
 - `CHANGELOG.md` and coding-agent self-update instructions in `AGENTS.md`.
 - **Inside the Nicholas Recreation Center (#459):** Walk in through either pair of doors on West Dayton Street and explore all five levels on foot or by elevator: the pool and its stands, fitness floors, eight courts, the turf and sprint ramp, studios, racquetball and the running track. Racks, machines, bikes and bleachers stand where photos and plans put them, people lift, ride, run, swim and play, and 243 seats are free. At the doors, **Enter** goes in and **L** starts badminton. Links like `?inside=nick&start=track` open a room directly.
 - **Badminton at the Nick (#220):** Play the computer, a friend on the same device or a practice feeder on Court 7. Start from the Dayton Street doors, the map or the Games menu.
+- **Inside the Bakke (#458):** Walk in from Observatory Drive and see all four floors: the lobby and its gates, the ice rink, eight courts, the weights, the pool, the white stair, Halo, Orbit, the climbing wall and the running track above the lake. The map finds it by name, or by what you can do there.
 - **Stairs and the rest of the second floor at College Library (#460):** Walk up either staircase from the first floor. The corridor, the seats by the lake windows and the Media Lab are open, and you can sit in the pods, egg chairs and armchairs.
 
 ### Changed

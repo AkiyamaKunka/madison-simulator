@@ -15,7 +15,8 @@ const create={
   redgym:async options=>(await import('./redgym.js')).createRedGym(options),
   fugu:async options=>(await import('./fugu.js')).createFugu(options),
   bookstore:async options=>(await import('./bookstore.js')).createBookstore(options),
-  nick:async options=>(await import('./nick-room.js')).createNick(options)
+  nick:async options=>(await import('./nick-room.js')).createNick(options),
+  bakke:async options=>(await import('./bakke-room.js')).createBakke(options)
 };
 export class Indoors{
   constructor({game,hud,state,audio,atlas,friends,counters,guide}){

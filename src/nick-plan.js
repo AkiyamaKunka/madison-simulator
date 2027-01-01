@@ -71,7 +71,7 @@ room({level:0,zone:'lower',area:'Lower Level',finish:'track',paint:GRAY,h:3.4,lo
 const basins=[rect(41.02,29.67,92.98,52.58),rect(98.45,29.67,114.26,52.58)];
 const tall=(list,w,rows,more)=>list.flatMap(c=>rows.map(([a,b])=>pane(c,w,a,b,{mull:1.3,bars:[(a+b)/2],...more})));
 const band=[{y0:4.2,y1:4.75,paint:RED},...tile];
-room({level:0,zone:'pool',area:'Soderholm Family Aquatic Center',poly:rect(37.35,24.1,121.3,58),holes:basins,finish:'deck',slab:.3,edge:0xdfe9ea,h:14.4,look:block,base:0x8d9196,
+room({level:0,zone:'pool',area:'Aquatic Center',poly:rect(37.35,24.1,121.3,58),holes:basins,finish:'deck',slab:.3,edge:0xdfe9ea,h:14.4,look:block,base:0x8d9196,
   sides:[[1,4,{bands:band,open:[...tall([54.5,63.3,72.1,81,89.8,98.6,107.5],2.6,[[5.3,8.5],[9.1,12.7]],{span:1}),{span:2,...rideGlass}]}]]});
 room({level:0,zone:'pool',area:'Pool entrance',poly:rect(37.35,17.25,39.9,24.1),finish:'deck',h:2.7,look:{finish:'tile'},ceiling:{h:2.7},
   sides:[[0,2],[2,3,{open:[{...toDeck,lining:false}]}],[3,4,{open:[{...bare(toPool),c:19.4}]}]]});
