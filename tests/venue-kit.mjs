@@ -1,7 +1,9 @@
 // Run with node tests/venue-kit.mjs. A small building of three levels: walking,
 // stairs, openings, glass, elevators, the small map, geometry and baked light.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
+import {DoubleSide} from 'three';
 import {Player} from '../src/player.js';
 import {rect,arc} from '../src/venue-plan.js';
 import {VenueBuilder,assemble} from '../src/venue-build.js';
@@ -10,6 +12,7 @@ import {bake} from '../scripts/venue-bake.mjs';
 import {clearWalk,elevator,elevatorStops,validateInterior} from '../src/indoor-sites.js';
 import {stepHeight,together} from '../src/indoor-level.js';
 import {IndoorMap} from '../src/indoor-map.js';
+import {Finishes,unlit} from '../src/venue-finish.js';
 
 const well=rect(0,-3,6.6,1.6),hall=rect(-8,-6,8,6),half=.93;
 // Two flights with a landing between them.
@@ -136,4 +139,14 @@ assert.equal(plainLight(model).lamp.length,3*model.vertices);
 assert.ok(hour().bright>.9);
 const dark={value:{x:0,y:1,z:0}},night=hour({u:{climate:dark,dusk:{value:{x:0,y:1,z:0}},keyLight:{value:{x:.6,y:1,z:1}}}});
 assert.ok(night.day.every(x=>x<.03)&&night.lamp[0]>.9&&night.zenith[2]<.03);
+// WebGL shows a hall as WebGPU develops it: the same curve, and both sides of a face.
+{
+  const sky=readFileSync(new URL('../src/native-sky.js',import.meta.url),'utf8'),shader={fragmentShader:'#include <colorspace_fragment>'};
+  const pass=sky.slice(sky.indexOf('fn shoulder('),sky.indexOf('if(finishFX.y'));
+  unlit({}).onBeforeCompile(shader);
+  const plain=text=>text.replaceAll('vec3f','vec3').replace(/\s/g,'');
+  for(const part of ['vec3(.951,.99,1.057),vec3(1.015,1.,.987),smoothstep(.08,.54','.156*(vec3(1.)-exp(-max(c-knee,vec3(0.))/.156))','.63+.257*smoothstep(.887,1.51,peak)','.16*s*(vec3(1.)-s)*(s*2.-vec3(.867))'])
+    for(const text of [pass,shader.fragmentShader])assert(plain(text).includes(part),'the two renderers differ in '+part);
+  const made=new Finishes([]);assert.equal(made.get('paint').side,DoubleSide);assert.equal(made.get('glass').side,DoubleSide);made.dispose()
+}
 console.log('ok',model.vertices,'vertices');

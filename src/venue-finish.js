@@ -158,9 +158,23 @@ export function drawSigns(c,signs){
     c.restore()
   }
 }
-// WebGL draws the campus in display space, WebGPU in linear light. Encode plain
-// three.js materials for WebGL, which is the only renderer that reads this.
-const encode=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','gl_FragColor.rgb=sqrt(max(gl_FragColor.rgb,vec3(0.)));')};
+// WebGPU develops linear light in one last pass. Three's plain materials get
+// the same curve here for WebGL, the only renderer that reads it. Keep it in
+// step with develop() in native-sky.js.
+const develop=`
+vec3 hallTone(vec3 c){
+  c=max(c,vec3(0.));
+  c*=mix(vec3(.951,.99,1.057),vec3(1.015,1.,.987),smoothstep(.08,.54,dot(c,vec3(.2126,.7152,.0722))));
+  float peak=max(c.r,max(c.g,c.b));
+  if(peak>.844){
+    vec3 knee=vec3(.844),rolled=min(c,knee)+.156*(vec3(1.)-exp(-max(c-knee,vec3(0.))/.156));
+    c=mix(c*max(rolled.r,max(rolled.g,rolled.b))/peak,rolled,.63+.257*smoothstep(.887,1.51,peak));
+  }
+  vec3 s=mix(12.92*c,1.055*pow(c,vec3(1./2.4))-vec3(.055),step(vec3(.0031308),c));
+  return s+.16*s*(vec3(1.)-s)*(s*2.-vec3(.867));
+}
+`;
+const encode=s=>{s.fragmentShader=develop+s.fragmentShader.replace('#include <colorspace_fragment>','gl_FragColor.rgb=hallTone(gl_FragColor.rgb);')};
 export const unlit=options=>Object.assign(new MeshBasicMaterial(options),{onBeforeCompile:encode});
 // One unlit material per finish, for the lifetime of a visit.
 export class Finishes{
@@ -179,11 +193,12 @@ export class Finishes{
   get(mat,clear=false){
     const k=mat+(clear?' clear':'');
     if(!this.made.has(k)){
-      const o={vertexColors:true};
-      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,side:DoubleSide,forceSinglePass:true});
+      // WebGPU draws both sides of every face, so WebGL does too.
+      const o={vertexColors:true,side:DoubleSide};
+      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,forceSinglePass:true});
       else if(mat!=='paint')o.map=clear?this.get(mat).map:this.picture(mat);
       // A polished floor lets a little of the mirrored room through.
-      if(clear)Object.assign(o,{transparent:true,opacity:1-FINISHES[mat].shine,depthWrite:false});
+      if(clear)Object.assign(o,{transparent:true,opacity:1-FINISHES[mat].shine,depthWrite:false,forceSinglePass:true});
       const m=unlit(o);m.name='Venue '+k;this.made.set(k,m)
     }
     return this.made.get(k)
