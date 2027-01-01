@@ -110,18 +110,18 @@ const sky=[3.8,12.8,21.6].map(c=>pane(c,2.6,.9,9.4,{span:2,mull:1.3,bars:[3.1,5.
 // Basketball courts, 84 by 50 feet, in a field of red. Centers of their middle.
 export const courts=[{level:1,v:40.96,at:[10.27,27.92]},{level:3,v:41.03,at:[10.2,27.88]},{level:3,v:41.03,at:[56.97,74.65,92.33,109.98]}];
 const court=(u,v)=>rect(u-7.62,v-12.8,u+7.62,v+12.8);
-function maple(level,zone,names,poly,groups,holes=[]){
-  const red=groups.map(({v,at})=>rect(at[0]-8.85,v-14.4,at.at(-1)+8.85,v+14.4)),o={level,zone,finish:'maple',slab:.02,step:1.75};
-  floors.push({...o,area:names[0],poly,holes:[...red,...holes]});
+function maple(level,zone,rooms,groups,holes=[]){
+  const o={level,zone,finish:'maple',slab:.02,step:1.75};
   groups.forEach(({v,at},i)=>{
-    floors.push({...o,area:names[i],poly:red[i],holes:at.map(u=>court(u,v)),paint:STAIN},...at.map(u=>({...o,area:names[i],poly:court(u,v)})))
+    const [area,poly]=rooms[i],red=rect(at[0]-8.85,v-14.4,at.at(-1)+8.85,v+14.4);
+    floors.push({...o,area,poly,holes:[red,...i?[]:holes]},{...o,area,poly:red,holes:at.map(u=>court(u,v)),paint:STAIN},...at.map(u=>({...o,area,poly:court(u,v)})))
   })
 }
 const pads=[{y0:0,y1:.45,paint:0xa8743a},{y0:.45,y1:2.3,paint:0x7d8087}];
 room({level:1,zone:'courts1',area:'Courts 1 and 2',poly:rect(.3,24.9,37.35,58),h:10.3,look:block,
   sides:[[0,4,{bands:pads,open:[bare({...lounge,y0:.09,y1:3.79}),bare(toCourts),...sky]}]]});
 
-maple(1,'courts1',['Courts 1 and 2'],rect(.3,24.9,37.35,58),[courts[0]]);
+maple(1,'courts1',[['Courts 1 and 2',rect(.3,24.9,37.35,58)]],[courts[0]]);
 ceilings.push({level:1,zone:'courts1',y:10.3,finish:'metal',step:1.9,poly:rect(.3,24.9,37.35,58)});
 
 // --- Level 2
@@ -157,7 +157,7 @@ room({level:3,zone:'balance',area:'Balance Studio',finish:'maple',h:4,look:white
 // Courts 3 to 8 share one hall around Gym Services. The track hangs over it.
 const services=[[37,29.1],[37,55.3],[47.9,55.3],[47.9,29.1]],round=arc(114.16,50.5,3.37,0,90,8);
 const over=[[48.2,24.7],[117.53,24.7],...round,[48.2,53.87]],high=ROOF-L3,LOW=4.1;
-maple(3,'courts3',['Courts 7 and 8','Courts 3 to 6'],rect(.3,24.7,121.3,58),courts.slice(1),[services.slice().reverse()]);
+maple(3,'courts3',[['Courts 7 and 8',rect(.3,24.7,48,58)],['Courts 3 to 6',rect(48,24.7,121.3,58)]],courts.slice(1),[services.slice().reverse()]);
 walls.push({zone:'courts3',level:3,path:services,closed:true,h:LOW,front:false,paint:0xd9dadc,bands:[{y0:0,y1:1.1,paint:DARK}]});
 const west3={level:3,zone:'courts3',poly:[[.3,24.7],[121.3,24.7],[121.3,58],[37.35,58],[.3,58]],h:LOW,look:block};
 side(west3,[0,3,{bands:pads,open:looks.map(bare)}]);

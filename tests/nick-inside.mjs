@@ -125,6 +125,8 @@ for(const {xyz:X,idx:I} of model.parts)for(let i=0;i<I.length;i+=3){
 assert(faces.has(1)&&faces.has(-1),'one sees through the wall at the lobby windows');
 assert.equal(findSite('nick','track').arrival.id,'track');assert.equal(findSite('nick').slug,'nick');
 assert.equal(site.play.id,'badminton');assert.equal(room.areaAt(court7.x,court7.z,court7.y),'Courts 7 and 8');
+// The edge of a hall has the name of its courts too.
+for(const [u,v] of [[60,25.6],[119.5,41],[101,56]]){const p=walk.pose(u,v,0,0,3);assert.equal(room.areaAt(p.x,p.z,p.y),'Courts 3 to 6')}
 // The elevator stops at all five floors.
 for(const e of room.elevators)assert(elevatorStops(room,{...e,foot:e.y}).length===4,e.label);
 const map=new IndoorMap(room);
