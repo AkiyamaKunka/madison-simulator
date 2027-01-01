@@ -6,6 +6,8 @@ import {Vector3,Vector4,BufferGeometry,Object3D,Texture} from 'three';
 import {collegeMaterials} from '../src/college-material.js';
 import {collegeKinds,collegeWGSL} from '../src/native-college.js';
 import {indoorWGSL} from '../src/native-indoor.js';
+import {outlookWGSL} from '../src/native-outlook.js';
+import {readFileSync} from 'node:fs';
 import {classify} from '../src/native-surface.js';
 import {hoursGLSL,hoursWGSL} from '../src/window-hours.js';
 import {stairs} from '../src/college-stairs-plan.js';
@@ -50,6 +52,15 @@ for(const name of ['hourPatches','hourAmbient','hourReflection','hourHash','hour
   const sorted=v=>v.slice().sort((x,y)=>x-y);
   if(name!=='hourSurface')assert.deepEqual(sorted(b),sorted(a),name)
 }
+// The low ceiling upstairs, its lamps and its reflections stand at one height.
+const drop=+first.fragmentShader.match(/DROP=(\.\d+)/)[1];
+assert.equal(+collegeWGSL.match(/fn drop\(\)->f32\{return select\(0\.,([\d.]+)/)[1],drop);
+assert.equal(+indoorWGSL.match(/let top=([\d.]+);/)[1],+(3.181-drop).toFixed(3));
+// The leaves of the street trees in front of the Media Lab.
+const view=readFileSync(new URL('../src/college-outlook.js',import.meta.url),'utf8');
+assert.deepEqual(numbers(open(outlookWGSL,'single')),numbers(open(view,'single')));
+// At night a wall keeps the light of the lamps, however much sky it saw.
+assert.match(open(hoursGLSL,'hourAmbient'),/lamps=max\(/);
 // A window elsewhere that has no night light keeps its baked day.
 const other=(name,u)=>classify({name,uniforms:u},new BufferGeometry(),new Object3D()).extra[3];
 assert.equal(other('Terrace through windows',{late:{value:0}}),0);
