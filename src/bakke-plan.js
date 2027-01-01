@@ -3,10 +3,12 @@
 // is drawn by hand in bakke-fixtures.js. Heights are estimates, see docs/bakke.md.
 import * as S from './bakke-shape.js';
 import {LEVELS as Y,angle,floor,origin} from './bakke-place.js';
+import {gear} from './bakke-gear.js';
+import {gearSolids} from './venue-gear.js';
 import {arc,covers,spans} from './venue-plan.js';
 
 const ROOF=20.4,LOW=4.3,SLAB=Y[1]-LOW,TOP=ROOF-Y[2],ATTIC=ROOF-Y[3],UNDER=4.5;
-export const TINT={white:0xf0eeea,dark:0x54565e,tan:0xcbbb9f,stone:0xc4b38f,gray:0x9a9692,ink:0x707075,carpet:0x857a73,
+export const TINT={white:0xf0eeea,dark:0x54565e,tan:0xe3d9c6,stone:0xc4b38f,gray:0x9a9692,ink:0x707075,carpet:0x857a73,
   track:0x8f2f3a,mat:0x6d7177,steel:0xc9ccd0,oak:0xc49a68,light:0xd4d4d0};
 const {white,dark,tan,stone,gray,ink,carpet,mat,steel}=TINT;
 const [cu,cv,cr]=S.DRUM;
@@ -192,7 +194,7 @@ const rails=[
 
 const landing=(v,...more)=>[[-7.2,v],[-4.77,v],[-4.77,-42.85],[-6.7,-42.85],[-7.2,-42.3],...more];
 const flight=(level,runs,y,poly,more)=>({runs:runs.map(([a,b,from,to])=>({a,b,y0:from,y1:to})),landings:[{y,poly}],w:2.3,
-  zone:'stair',area:'Main stair',rail:'bars',paint:0xe6e3dc,sides:0xf4f3ef,nose:0x2f3b55,...more});
+  zone:'stair',area:'Main stair',rail:'bars',look:{paint:0xc4c5c3,top:0xdcdbd6,gap:.13},paint:0xe6e3dc,sides:0xf4f3ef,nose:0x2f3b55,...more});
 const stairs=[
   flight(0,[[[-6,-34.71],[-6,-40.04],0,3.539],[[-4.77,-41.65],[-1.97,-41.65],3.539,Y[1]]],3.539,landing(-40.04)),
   flight(1,[[[-1.7,-38.45],[-4.77,-38.45],Y[1],7.61],[[-4.77,-41.65],[.3,-41.65],7.61,Y[2]]],7.61,landing(-37.25)),
@@ -253,7 +255,7 @@ export const posts=[-4.56,-3.49,-2.42,-1.35,-.28,.79],desks=[[-8.4,-20.75,6.4,.9
 const counter={u:-10.95,v:-15.6,w:10,d:.9,turn:-78,h:1.1};
 const solids=[...posts.map(u=>({u,v:-19.7,w:.14,d:1.3,h:1.1})),...desks.map(([u,v,w,d,turn])=>({u,v,w,d,turn,h:1.05})),counter,
   {u:56.5,v:11.65,w:26,d:3.7,h:2.1},{u:-50,v:-34.75,w:9.4,d:1.2,h:9,level:2},{u:-55.3,v:-32.2,w:1.2,d:5,h:4,level:2},
-  {u:95.5,v:-53.8,w:2.2,d:7.2,h:2,level:2},{u:95.5,v:-45.7,w:2.2,d:7.2,h:2,level:2},{level:2,u:2.3,v:-41.3,w:2.6,d:.7,turn:-55,h:1.05}];
+  {u:95.5,v:-53.8,w:2.2,d:7.2,h:2,level:2},{u:95.5,v:-45.7,w:2.2,d:7.2,h:2,level:2},{level:2,u:2.3,v:-41.3,w:2.6,d:.7,turn:-55,h:1.05},...gearSolids(gear)];
 // The boards of the rink, open at the gate by the skate benches.
 const gate=S.ice.findIndex(([u,v],i)=>u<26&&S.ice[i+1]?.[1]<-9),boards=[[25.57,-4.5],...S.ice.slice(0,gate+1).reverse(),...S.ice.slice(gate+1).reverse(),[25.57,-6.1]];
 walls.push({level:0,zone:'rink',path:boards,h:1.07,t:.1,paint:0xf5f6f6,base:0xd8b53a,cap:0xb03038,bands:[{y0:.1,y1:.28,paint:0xe3c04a}]});

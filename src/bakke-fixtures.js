@@ -2,6 +2,8 @@
 // courts, ice, pool, track, beams, balcony fronts and the ground outside.
 import * as S from './bakke-shape.js';
 import {TINT,desks,posts,ways} from './bakke-plan.js';
+import {gear} from './bakke-gear.js';
+import {drawGear} from './venue-gear.js';
 import {basketball,volleyball} from './venue-finish.js';
 import {arc,covers,spans} from './venue-plan.js';
 
@@ -160,7 +162,7 @@ function beams(b){
 function stairLight(b){
   b.in('stair');b.glow=2.6;
   for(const {runs,landings,zone} of b.plan.stairs)if(zone==='stair'){
-    for(const {poly,y} of landings)b.line(0xfff6ea,beside(poly,.3,true),.08,y-.262,{closed:true});
+    for(const {poly,y} of landings)b.sheet(null,0xfff6ea,{poly:beside(poly,.24,true),holes:[beside(poly,.36,true)],y:y-.262,step:4},false);
     for(const {a,b:c,y0,y1} of runs){
       const l=Math.hypot(c[0]-a[0],c[1]-a[1]),d=[(c[0]-a[0])/l,(c[1]-a[1])/l],up=(y1-y0)/l;
       for(const k of [-.9,.9])b.box(0xfff6ea,(a[0]+c[0])/2-d[1]*k,(y0+y1)/2-.235,(a[1]+c[1])/2+d[0]*k,Math.hypot(l,y1-y0)-.5,.02,.07,{turn:Math.atan2(d[1],d[0])/RAD,tilt:Math.atan(up)/RAD,sides:'-'})
@@ -181,8 +183,8 @@ function climbing(b){
   b.in('third',2);b.sign(-40.72,3.2,-31.7,4.6,.8,90,{text:'Mt. Mendota',bg:'#2b2e34'})
 }
 function upstairs(b){
-  // The round ceilings of Halo and Orbit: a bright disc with a darker ring.
-  for(const [level,y,r] of [[2,3.655,2],[3,2.855,2.4]]){b.in('drum',level);b.line(0xe8e4da,ring(-27.15,-22.45,r,36),.14,y,{closed:true})}
+  // The round ceilings of Halo and Orbit: a bright disc with a thin ring.
+  for(const [level,y,r] of [[2,3.655,2],[3,2.855,2.4]]){b.in('drum',level);b.sheet(null,0xd9d5cc,{poly:ring(-27.15,-22.45,r+.1),holes:[ring(-27.15,-22.45,r-.1)],y:y-.01,step:4},false)}
   b.in('drum',3);b.sign(-27.15,3.35,-14.05,2.6,.46,180,{text:'Orbit',bg:'#1d1f23'});
   b.in('drum',2);b.sign(-27.15,3.9,-14.05,2.6,.46,180,{text:'Halo',bg:'#1d1f23'});
   b.in('third',2).box(0xf4f3ef,2.3,.5,-41.3,2.6,1,.7,{turn:-55});
@@ -210,5 +212,6 @@ function outside(b){
   b.rail([terrace[1],terrace[2],terrace[3],terrace[0]].map(([u,v])=>[u,-.06,v]),{top:0xdcdbd6,paint:0xc4c5c3,post:2.4})
 }
 export function furnish(b){
-  for(const draw of [balconies,doors,lobby,courts,rink,pool,tracks,beams,stairLight,climbing,upstairs,outside])draw(b)
+  for(const draw of [balconies,doors,lobby,courts,rink,pool,tracks,beams,stairLight,climbing,upstairs,outside])draw(b);
+  drawGear(b,gear)
 }
