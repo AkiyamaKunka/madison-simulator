@@ -1,4 +1,4 @@
-import {flattenToWall} from './building-morph.js';
+import {flattenToWall,wallCursor} from './building-morph.js';
 import {ecbId,skywalkId} from './ecb-site.js';
 import {warfId} from './warf-site.js';
 import {warfTower} from './district-warf.js';
@@ -12,7 +12,8 @@ import {loftsId} from './art-lofts-site.js';
 import {artLofts} from './district-art-lofts.js';
 import {educationId} from './education-site.js';
 import {educationalSciences} from './district-education.js';
-import {Batch,shade} from './mesh.js';
+import {shade} from './mesh.js';
+import {facadeBatch} from './panel-batch.js';
 import {facadeMesh,CUT_STONE,ENAMEL} from './landmark-surfaces.js';
 import {streetFrontages,streetWindows} from './building-reveals.js';
 import {academicDoors} from './directory-doors.js';
@@ -92,6 +93,7 @@ import {olive} from './landmark-oliv.js';
 import {northModels} from './henry-north.js';
 import {gorhamModels} from './henry-gorham.js';
 import {stateStorefrontModels} from './street-storefronts.js';
+import {universityAveModels} from './street-university-ave.js';
 import {fuguExterior} from './fugu-exterior.js';
 import {luckysId} from './street-luckys-site.js';
 import {luckys} from './street-luckys.js';
@@ -100,7 +102,7 @@ import {isGreekMansion,greekRowHouse,dressGreekRow} from './greek-row.js';
 
 const streetLandmarks=new Map([
   [eastStop,eastCanopy],[lutherId,luther],
-  ...northModels,...gorhamModels,...stateStorefrontModels,[1059739111,olive],
+  ...northModels,...gorhamModels,...stateStorefrontModels,...universityAveModels,[1059739111,olive],
   [338130757,presHouseApartments],[360719077,presHouseChapel],
   [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
   [98799451,overture],[102744378,frances],[102737839,gritty],
@@ -337,7 +339,7 @@ function buildFacade(m,b,w,lod){
       if(id===37965212&&p===rings[0]&&i===14){slichter(m,b,w,lod);continue}
       if(id===173709889&&p===rings[0]&&(dejopeFront(m,b,i/2,lod)||dejopePodium(m,b,w,i/2,lod)))continue;
       if(langdon&&p===rings[0]&&langdon(m,b,w,i/2))continue;
-      let trimStart=m.pos.length;
+      let trimStart=wallCursor(m);
       let floor=Math.min(w.altitude(x,z),w.altitude(X,Z),w.altitude(midX,midZ),base)-.91;
       const wall=(lo,hi,co,mt,rep=3,out=0)=>{
         let u=x+nx*out,v=z+nz*out,U=X+nx*out,V=Z+nz*out;
@@ -378,7 +380,7 @@ function buildFacade(m,b,w,lod){
           windowBand(m,A,B,base,div,tint,128,count,n-1);
           windowBand(m,A,B,div,top,tint,131,count,1)
         }else windowBand(m,A,B,base,top,tint,material,count,n);
-        trimStart=m.pos.length;
+        trimStart=wallCursor(m);
         if(near&&!cut&&a>3.88&&historic&&n>0){
           // Extruded jambs and projecting sills on the historic low floors.
           const rows=Math.min(n,3),H=(top-base)/n;
@@ -403,7 +405,7 @@ function buildFacade(m,b,w,lod){
         }
       }
       if(near)flattenToWall(m,trimStart,x,z,nx,nz);
-      trimStart=m.pos.length;
+      trimStart=wallCursor(m);
       if(a>1.1&&(near||decorated&&!simple)){
         wall(top-.46,top-.28,0x84776b,0,1,.048);
         wall(top-.28,top+.12,tile===7?0xb4866f:0xe4d9c7,0,1,.107);
@@ -429,8 +431,9 @@ function buildFacade(m,b,w,lod){
   if(id===37965212)lakeStone(m,start);
   m.at()
 }
-export function cityBlock(items,w,light,lod){
-  const b=new Batch();
-  for(const item of items)building(b,item,w,lod);
-  return facadeMesh(b,w,light,lod)
+export function blockBatch(items,w,lod,wasm){
+  return facadeBatch(items,w,lod,wasm,building)
+}
+export function cityBlock(items,w,light,lod,wasm){
+  return facadeMesh(blockBatch(items,w,lod,wasm),w,light,lod,wasm)
 }

@@ -17,6 +17,7 @@ import {swatches} from './outdoor-materials.js';
 import {architectureWGSL,streetWGSL} from './native-architecture.js';
 import {outlookKinds} from './native-surface-textures.js';
 import {indoorWGSL} from './native-indoor.js';
+import {classifyCollege} from './native-college.js';
 import {BLEACHERS} from './landmark-bleachers.js';
 import {PANEL as BANNER_PANEL} from './landmark-banners.js';
 import {side as trailSide,pixels as trailPixels} from './trail.js';
@@ -52,7 +53,9 @@ export function classify(material,geometry,object){
   // These have their own depth and blend state. The draw list still sorts
   // reflection and lamp cards by material.transparent.
   const outlook=object.name==='Opal light'?87:outlookKinds.get(material.name);
-  if(outlook)return {kind:outlook,extra:[u.late?.value||0,+!!(u.panorama??u.skyDome)?.value,u.seconds?.value||0,0]};
+  if(outlook)return {kind:outlook,extra:[u.late?.value||0,+!!(u.panorama??u.skyDome)?.value,u.seconds?.value||0,+!!u.climate]};
+  const library=u.illumination&&classifyCollege(material);
+  if(library)return library;
   const waterfront=waterfrontKind(material,a,object);
   if(waterfront)return {kind:waterfront,waterfront:true,transparent:material.transparent};
   if(u.pantry)return {kind:64,transparent:material.transparent};
@@ -95,9 +98,8 @@ export function classify(material,geometry,object){
     if(u.sideMap.value.image?.width)y=u.bakery.value?2:1;
     if(u.bayMap.value.image?.width)z=u.bayPlate.value
   }else if(kind===11){
-    x=u.illumination?2:u.wool?0:1;
-    // The second floor of College Library adds two to the hour of the light.
-    y=(u.late?.value||0)+(u.letters?2:0);
+    x=u.wool?0:1;
+    y=u.late?.value||0;
     z=object.name==='Hearths'?3:material.transparent?1:0
   }else if(kind===20&&u.woodReach?.value){
     x=u.woodReach.value.x;y=u.woodReach.value.y

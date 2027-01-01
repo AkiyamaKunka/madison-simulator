@@ -100,9 +100,11 @@ export class Indoors{
     if(!visit){
       const {renderer,compact,light,world}=game;
       const scene=new Scene();
+      // The room keeps a fixed origin. Signs, doors and actors still update.
+      scene.matrixAutoUpdate=false;
       const build=create[site.slug];
       if(!build)return false;
-      const model=await build({scene,world,renderer,compact,light,afternoon:light.afternoon});
+      const model=await build({scene,world,renderer,compact,light,afternoon:light.afternoon,still:()=>game.settings.reduce});
       try{
         visit=validateInterior({...site,...model,scene});
         visit.floorplan=new IndoorMap(visit);
@@ -125,7 +127,7 @@ export class Indoors{
     try{
       let spot=peer?indoorMeeting(visit,peer,others):approach(visit,i,arrival);
       // Upstairs pictures load with the first visitor who needs them.
-      try{if(spot)await visit.prepare?.(spot.y??visit.floor)}
+      try{if(spot)await visit.prepare?.(spot.y??visit.floor,spot)}
       catch(error){
         this.notice=error.notice;
         if(ride||peer)throw error;

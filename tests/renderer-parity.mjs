@@ -3,7 +3,8 @@
 //
 // Tier 1 (Auto-discovered per-op / per-shader micro-probes):
 //   Statically discovers every surfaceKind in src/native-surface.js,
-//   src/native-waterfront.js and src/native-surface-textures.js, then walks the
+//   src/native-waterfront.js, src/native-surface-textures.js and
+//   src/native-college.js, then walks the
 //   live campus + every registered interior in src/indoor-sites.js (INDOORS) to
 //   deduplicate unique (domain, kind, transparent, matType, colorSpace) ops,
 //   renders isolated 64x64 micro-probes on both backends, and checks PSNR, MAE,
@@ -26,6 +27,7 @@ import {createServer} from 'vite';
 import {fairWeather} from './screen.mjs';
 import {PLACES} from '../src/places.js';
 import {INDOORS} from '../src/indoor-sites.js';
+import {collegeKinds} from '../src/native-college.js';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const WIDTH=640,HEIGHT=360,PROBE_SIZE=64;
@@ -51,7 +53,7 @@ function discoverDefinedKinds(){
   const classifyBlock=surf.slice(surf.indexOf('export function classify('),surf.indexOf('export const surfaceWGSL'));
   const wfBlock=wf.slice(wf.indexOf('export function waterfrontKind('),wf.indexOf('export function waterfrontPass('));
   const outlookBlock=tex.slice(tex.indexOf('export const outlookKinds'),tex.indexOf('function outlookTable'));
-  const kinds=new Set([0]);
+  const kinds=new Set([0,...Object.values(collegeKinds)]);
   for(const m of classifyBlock.matchAll(/kind:[^,}]+/g))
     for(const n of m[0].matchAll(/\b(\d+)\b/g))kinds.add(Number(n[1]));
   const kindExpr=classifyBlock.match(/const kind=[\s\S]*?;/);
@@ -87,7 +89,8 @@ const MODE_GATED_KINDS=new Map([
   [82,'Maples through glass outlook (covered in tests/native-outlook.mjs)'],
   [84,'College window foliage outlook (covered in tests/native-outlook.mjs)'],
   [86,'College reflected sails outlook (covered in tests/native-outlook.mjs)'],
-  [87,'Red Gym opal lamp bulb card (covered in tests/native-outlook.mjs)']
+  [87,'Red Gym opal lamp bulb card (covered in tests/native-outlook.mjs)'],
+  [92,'College window glass, seen from its open side only (covered in Tier 2 indoor-college)']
 ]);
 
 // Strict, general, zero-waiver parity bars applied uniformly across all
@@ -111,6 +114,7 @@ const TIER1_INDOOR_STOPS=[];
 for(const site of INDOORS){
   TIER1_INDOOR_STOPS.push({slug:site.slug,entry:0,label:site.slug});
   if(site.slug==='union')TIER1_INDOOR_STOPS.push({slug:'union',arrival:'lakeview-lounge',label:'union-lakeview'});
+  if(site.slug==='college')TIER1_INDOOR_STOPS.push({slug:'college',arrival:'second-floor',label:'college-upstairs'});
 }
 
 // Tier 2 canonical viewpoints: outdoor day/sunset/night + all auto-discovered INDOORS.

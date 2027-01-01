@@ -36,7 +36,7 @@ export class IndoorMap{
     this.room=room;
     // Two connected levels, or as many as the building lists.
     this.levels=room.levels||[room.floor,...room.upper?[room.upper]:[]].map((y,i)=>({name:i+1+'F',y}));
-    this.flights=room.flights||(room.upper&&room.stairs?.length?[{from:0,to:1,path:room.stairs}]:[]);
+    this.flights=room.flights||(!room.upper?[]:room.stairways||(room.stairs?.length?[room.stairs]:[])).map(path=>({from:0,to:1,path}));
     this.sheets=this.levels.map((l,i)=>room.outline?null:floorplan(room,l.y,i))
   }
   level(foot){
