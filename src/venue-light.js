@@ -14,8 +14,9 @@ export function encodeLight(model,{lamp,day,view}){
     for(let i=0;i<n;i++){
       const [r,g,b]=[light[3*i],light[3*i+1],light[3*i+2]],sum=r+g+b;
       level[i]=Math.round(255*Math.sqrt(Math.min(1,sum/3/LIMIT)));
-      // Dim places have no color worth keeping.
-      red[i]=level[i]<4?42:Math.round(127*r/sum);blue[i]=level[i]<4?42:Math.round(127*b/sum)
+      // Dim places have no color worth keeping. Even steps of color look the
+      // same and save an eighth of the file.
+      red[i]=level[i]<4?42:2*Math.round(63.5*r/sum);blue[i]=level[i]<4?42:2*Math.round(63.5*b/sum)
     }
     planes.push(level,red,blue)
   }
@@ -101,7 +102,8 @@ export class VenueLight{
       const x=lamp[j]*L[k]+day[j]*D[k];
       color[at]=paint[at]*(x>.65?.65+(x-.65)/(1+1.3*(x-.65)):x)
     }
-    if(part.mesh)part.mesh.geometry.attributes.color.needsUpdate=true
+    if(part.mesh)part.mesh.geometry.attributes.color.needsUpdate=true;
+    if(part.shared)part.shared.needsUpdate=true
   }
   set(now){
     this.now=now;this.queue=[];

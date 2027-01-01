@@ -190,7 +190,7 @@ export class Finishes{
     const k=mat+(clear?' clear':'');
     if(!this.made.has(k)){
       const o={vertexColors:true};
-      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,side:DoubleSide});
+      if(mat==='glass')Object.assign(o,{transparent:true,opacity:.08,depthWrite:false,side:DoubleSide,forceSinglePass:true});
       else if(mat!=='paint')o.map=clear?this.get(mat).map:this.picture(mat);
       // A polished floor lets a little of the mirrored room through.
       if(clear)Object.assign(o,{transparent:true,opacity:1-FINISHES[mat].shine,depthWrite:false});

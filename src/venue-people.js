@@ -44,14 +44,14 @@ const sizes={f:[.95,.97,.985],m:[1,1.015,1.03]};
 
 
 // A closed line with its length measured along it. People walk an open path
-// out and back, keeping right.
+// out and back, keeping right. Points of a way over stairs have a height.
 export function track(points,loop,{offset=0,smooth=.4}={}){
-  const list=points.map(p=>Array.isArray(p)?p:[p.x,p.z]),h=.2;
+  const list=points.map(p=>Array.isArray(p)?p:[p.x,p.z]),h=.2,high=list[0].length>2;
   const line=[];
   const add=(pts,shut)=>{
     for(let i=0;i<pts.length-(shut?0:1);i++){
       const [a,b]=pts[i],[c,d]=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/h));
-      for(let k=0;k<n;k++)line.push([mix(a,c,k/n),mix(b,d,k/n)])
+      for(let k=0;k<n;k++)line.push([mix(a,c,k/n),mix(b,d,k/n),...high?[mix(pts[i][2],pts[(i+1)%pts.length][2],k/n)]:[]])
     }
     if(!shut)line.push(pts.at(-1))
   };
@@ -67,7 +67,7 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
   const shift=(pts,shut,o)=>pts.map((p,i)=>{
     const m=pts.length,a=pts[shut?(i+m-1)%m:Math.max(0,i-1)],b=pts[shut?(i+1)%m:Math.min(m-1,i+1)];
     const u=b[0]-a[0],v=b[1]-a[1],l=Math.hypot(u,v)||1;
-    return [p[0]-v/l*o,p[1]+u/l*o]
+    return [p[0]-v/l*o,p[1]+u/l*o,...high?[p[2]]:[]]
   });
   soften(line,loop,smooth);
   let ring;
@@ -75,7 +75,7 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
   else{
     const out=shift(line,false,offset),back=shift(line,false,-offset).reverse(),round=(from,to)=>{
       const [a,b]=from,[c,d]=to,x=(a+c)/2,z=(b+d)/2,n=Math.max(4,Math.ceil(PI*offset/h)),s=Math.atan2(b-z,a-x);
-      return Array.from({length:n-1},(_,i)=>{const q=s-PI*(i+1)/n;return [x+offset*Math.cos(q),z+offset*Math.sin(q)]})
+      return Array.from({length:n-1},(_,i)=>{const q=s-PI*(i+1)/n;return [x+offset*Math.cos(q),z+offset*Math.sin(q),...high?[from[2]]:[]]})
     };
     ring=[...out,...round(out.at(-1),back[0]),...back,...round(back.at(-1),out[0])]
   }
@@ -90,13 +90,13 @@ export function track(points,loop,{offset=0,smooth=.4}={}){
     while(j-i>1){const k=(i+j)>>1;if(d<s[k])j=k;else i=k}
     const t=(d-s[i])/(s[i+1]-s[i]||1),a=ring[i],b=ring[(i+1)%n],p=dir[i],q=dir[(i+1)%n];
     const u=mix(p[0],q[0],t),v=mix(p[1],q[1],t),l=Math.hypot(u,v)||1;
-    return {x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),dx:u/l,dz:v/l}
+    return {x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),dx:u/l,dz:v/l,...high&&{y:mix(a[2],b[2],t)}}
   }}
 }
 
 /** A list in the axes of a VenuePlan (u, v, yaw from -v) to campus ones. */
 export const onPlan=(plan,list)=>list.map(o=>({...o,
-  ...o.path&&{path:o.path.map(p=>{const {x,z}=plan.point(...p);return [x,z]})},
+  ...o.path&&{path:o.path.map(p=>{const {x,z}=plan.point(...p);return p.length>2?[x,z,plan.floor+p[2]]:[x,z]})},
   ...o.at&&{at:(({x,z})=>[x,z])(plan.point(...o.at)),yaw:(o.yaw||0)+plan.angle/RAD}}));
 /** Circles a visitor cannot walk through: [x, z, radius, floor height]. */
 export const standing=(room,list)=>cast(room,list).filter(e=>!e.track).map(e=>[e.x,e.z,e.o.act==='talk'||e.o.act==='shoot'?.28:.45,e.y]);
@@ -158,7 +158,7 @@ export class VenuePeople extends IndoorPeople{
     this.settings=settings;
     this.movers=cast(room,room.movers||[]);
     this.ground={floor:(x,z)=>this.here.track&&this.here.o.act!=='swim'?ground(this.room,{x,z,foot:this.here.y}):this.here.y};
-    this.props=new Props();
+    this.props=new Props(room.scene,CROWD);
     this.feet=new IndoorShadows(room.scene,CROWD+6)
   }
   // Where someone is by the clock, less what a visitor in the way cost them.
@@ -217,7 +217,7 @@ export class VenuePeople extends IndoorPeople{
     const q=e.track.at(e.run),bear=e.bear||0,c=Math.cos(bear),s=Math.sin(bear);
     e.x=q.x-q.dz*e.slide;e.z=q.z+q.dx*e.slide;
     e.dx=q.dx*c-q.dz*s;e.dz=q.dz*c+q.dx*s;
-    if(act!=='swim'&&e.o.y==null)e.y=ground(this.room,{x:e.x,z:e.z,foot:e.y})
+    if(act!=='swim'&&e.o.y==null)e.y=ground(this.room,{x:e.x,z:e.z,foot:q.y??e.y})
   }
   // A point further along the line, as the walker sees it.
   ahead(e,on){
@@ -241,13 +241,13 @@ export class VenuePeople extends IndoorPeople{
     const rank=e=>e.d-(e.fade>.5?.7:0);
     near.sort((a,b)=>rank(a)-rank(b)||a.id-b.id);
     const spare=Math.max(0,CROWD-this.cast.filter(e=>e.actor?.mesh.visible).length);
-    feet.count=0;
+    feet.count=0;this.props.clear();
     near.forEach((e,i)=>{
       let a=e.actor;
       const beside=Math.hypot(e.x-eye.x,e.z-eye.z)+Math.max(0,Math.abs(e.y-foot)-1)*4;
       const fade=(e.fade=e.fade==null||!dt?+(i<spare):clamp(e.fade+(i<spare?2.5:-2.5)*Math.abs(dt)))*clamp((range-e.d)*.7)*clamp((beside-.5)*3);
       e.body.center.set(e.x,e.y+.9,e.z);
-      e.body.radius=e.o.act==='shoot'?6:1.5;
+      e.body.radius=e.o.act==='shoot'?6:e.o.act==='climb'?9:1.5;
       if(fade<=0||feet.count>feet.mesh.instanceMatrix.count-3||!this.view.intersectsSphere(e.body)){if(a)a.mesh.visible=false;return}
       const detail=e.d<(quality===0?6.2:10)+(a?.detail?.95:0)?1:0;
       if(!a){
@@ -272,10 +272,10 @@ export class VenuePeople extends IndoorPeople{
         a.visitor?.update(a);
         e.last=time
       }
-      if(a.gear)for(const list of Object.values(a.gear))for(const m of list)m.visible=fade>.5;
+      if(a.gear&&fade>.5)this.props.show(a);
       if(e.o.act!=='swim')this.ink(e,a)
     });
-    feet.flush()
+    feet.flush();this.props.flush()
   }
   // Soft contact under the body and both feet, lighter as a foot lifts.
   ink(e,a){

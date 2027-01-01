@@ -200,11 +200,16 @@ export class VenueBuilder{
   // drawSigns: text, sub, bg, fg, font, draw(c,w,h). yaw is where it faces.
   sign(x,y,z,w,h,yaw,options){
     const k=Math.min(options.px||300,1000/w),pw=Math.ceil(w*k),ph=Math.ceil(h*k),s=this.shelf;
-    if(s.x+pw+8>SHEET){s.x=0;s.y+=s.h+8;s.h=0}
-    const at=[s.x+4,s.y+4,pw,ph];
-    s.x+=pw+8;s.h=Math.max(s.h,ph);
-    if(s.y+ph+8>SHEET)throw Error('The sign sheet is full.');
-    this.signs.push({...options,at});
+    // Equal signs, such as those of restrooms, share one place on the sheet.
+    const name=options.draw?null:JSON.stringify([options,pw,ph]);
+    let at=this.signs.find(q=>name&&q.name===name)?.at;
+    if(!at){
+      if(s.x+pw+8>SHEET){s.x=0;s.y+=s.h+8;s.h=0}
+      at=[s.x+4,s.y+4,pw,ph];
+      s.x+=pw+8;s.h=Math.max(s.h,ph);
+      if(s.y+ph+8>SHEET)throw Error('The sign sheet is full.');
+      this.signs.push({...options,name,at})
+    }
     const r=yaw*RAD,a=[-Math.cos(r),0,-Math.sin(r)],p=along([x,y-h/2,z],a,-w/2,a,0);
     this.face('signs',null,p,a,[0,1,0],w>1.3?cuts(0,w):[0,w],[0,h],
       {uv:(u,v)=>[(at[0]+pw*u/w)/SHEET,1-(at[1]+ph*(1-v/h))/SHEET]})
